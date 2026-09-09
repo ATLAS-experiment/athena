@@ -184,8 +184,8 @@ StatusCode HGTDTrackExtensionAlg::execute(const EventContext& ctx) const
   ATH_MSG_DEBUG("measurement index size = " << measurementIndex.size());
 
 
-  if (m_trackStatePrinter.isSet()) {
-    m_trackStatePrinter->printMeasurements(ctx, uncalibratedMeasurementContainers, measurements.measurementOffsets());
+  if (m_trackObserverTool.isEnabled()) {
+    m_trackObserverTool->measurements(ctx, uncalibratedMeasurementContainers, measurements.measurementOffsets());
   }
 
   // ================================================== //
@@ -228,6 +228,10 @@ StatusCode HGTDTrackExtensionAlg::execute(const EventContext& ctx) const
   addCountsAndProperties(actsTracksContainer, m_addCounts.value());
 
   detail::ExpectedLayerPatternHelper::add(actsTracksContainer);
+
+  if ( m_trackObserverTool.isEnabled() ) {
+     m_trackObserverTool->newEvent(ctx, detContext.geometry);
+  }
 
   int extension_index{0};
   // Loop over each track particle and decorate it with various information
@@ -343,6 +347,10 @@ StatusCode HGTDTrackExtensionAlg::execute(const EventContext& ctx) const
       numHGTDHitsHandle(*trackParticle) = trackData.numHGTDHits;
   } // loop on tracks
 
+  if ( m_trackObserverTool.isEnabled() ) {
+     m_trackObserverTool->finalizeEvent(ctx);
+  }
+
   // ================================================== //
   // ===================== OUTPUTS ==================== //
   // ================================================== //
@@ -403,7 +411,7 @@ bool HGTDTrackExtensionAlg::findExtension(
   const auto &trackSelectorCfg = trackFinder().trackSelector.config();
   auto stopBranchProxy = [&](const detail::RecoTrackContainer::TrackProxy &track,
                             const detail::RecoTrackContainer::TrackStateProxy &trackState) -> BranchStopperResult {
-    return stopBranch(track, trackState, trackSelectorCfg, detContext.geometry, measurementIndex, 0, event_stat[category_i]);
+    return stopBranch(track, trackState, trackSelectorCfg, detContext.geometry, 0, event_stat[category_i]);
   };
   options.extensions.branchStopper.connect(stopBranchProxy); 
 
@@ -793,8 +801,10 @@ bool HGTDTrackExtensionAlg::addTrack(const DetectorContextHolder& detContext,
                                            const Acts::Surface& refSurface,
                                            const Acts::TrackExtrapolationStrategy& extrapolationStrategy,
                                            detail::RecoTrackContainer &actsTracksContainer,
-                                           const detail::MeasurementIndex& measurementIndex,
+                                           const detail::MeasurementIndex&,
                                            const detail::RecoTrackContainer& tracksContainerTemp) const{
+   // @TODO MeasurementIndex is not used and could be removed, but would be useful incase ambiguity
+   //       resolution would be needed.
 
   std::array<unsigned int, 4> expectedLayerPattern{};
 
@@ -843,8 +853,8 @@ bool HGTDTrackExtensionAlg::addTrack(const DetectorContextHolder& detContext,
 
   if ( not trackFinder().trackSelector.isValidTrack(track)) {
     ATH_MSG_WARNING("Track " << track.index() << " failed track selection");
-    if ( m_trackStatePrinter.isSet() ) {
-      m_trackStatePrinter->printTrack(detContext.geometry, tracksContainerTemp, track, measurementIndex, true);
+    if ( m_trackObserverTool.isEnabled() ) {
+      m_trackObserverTool->newTrack(detContext.geometry, tracksContainerTemp, track,ITrackObserverTool::kTrackFailedInvalidTrack );
     }
     return false;
   }

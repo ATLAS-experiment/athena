@@ -21,9 +21,9 @@ def ActsHGTDTrackExtensionAlgCfg(flags,
         from ActsConfig.ActsMonitoringConfig import ActsHGTDTrackExtensionMonitoringCfg
         kwargs.setdefault('MonTool', acc.popToolsAndMerge(ActsHGTDTrackExtensionMonitoringCfg(flags)))
 
-    if enableTrackStatePrinter and 'TrackStatePrinter' not in kwargs:
+    if enableTrackStatePrinter and 'TrackObserverTool' not in kwargs:
         from ActsConfig.ActsTrackFindingConfig import ActsTrackStatePrinterToolCfg
-        kwargs.setdefault("TrackStatePrinter", acc.popToolsAndMerge(ActsTrackStatePrinterToolCfg(flags)))
+        kwargs.setdefault("TrackObserverTool", acc.popToolsAndMerge(ActsTrackStatePrinterToolCfg(flags)))
 
     kwargs.setdefault('ACTSTracksLocation', 'HgtdTracks')
     kwargs.setdefault("etaBins", [2.0, 3.0, 3.2, 3.4, 999.0])

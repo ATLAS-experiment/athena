@@ -62,14 +62,6 @@ namespace ActsTrk
     using ExpectedLayerPattern = std::array<unsigned int, 4>;
 
   private:
-    void printSeed(unsigned int iseed,
-                   const DetectorContextHolder& detContext,
-                   const detail::ICkfSeedSource& seeds,
-                   const Acts::BoundTrackParameters &seedParameters,
-                   const detail::MeasurementIndex &measurementIndex,
-                   std::size_t& nPrinted,
-                   const char *seedType,
-                   bool isKF = false) const;
 
     StatusCode addTrack(const DetectorContextHolder& detContext,
                         detail::RecoTrackContainerProxy &track,
@@ -85,7 +77,7 @@ namespace ActsTrk
                         std::size_t& ntracks,
                         std::size_t iseed,
                         std::size_t category_i,
-                        const char *seedType,
+                        std::string_view seedType,
                         std::optional<std::vector<unsigned int>>& trackCategories) const;
 
     StatusCode storeTrackCollectionToStoreGate(const EventContext& ctx,
@@ -106,7 +98,7 @@ namespace ActsTrk
                             std::size_t& ntracks,
                             std::size_t iseed,
                             std::size_t category_i,
-                            const char *seedType,
+                            std::string_view seedType,
                             std::optional<std::vector<unsigned int>>& trackCategories,
                             const TrackFinderOptionsType& options,
                             const TrackFinderOptionsType& secondOptions,
@@ -208,7 +200,7 @@ namespace ActsTrk
                const detail::ICkfSeedSource &seeds,
                detail::RecoTrackContainer &actsTracksContainer,
                std::size_t seedCollectionIndex,
-               const char *seedType,
+               std::string_view seedType,
                EventStats &event_stat,
                std::vector<int>* destiny,
                const Acts::PerigeeSurface& pSurface,

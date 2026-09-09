@@ -13,7 +13,7 @@
 #include "ActsGeometryInterfaces/ITrackingGeometrySvc.h"
 #include "ActsGeometryInterfaces/IGeometryRealmConvTool.h"
 #include "ActsToolInterfaces/ITrackParamsEstimationTool.h"
-#include "src/TrackStatePrinterTool.h"
+#include "ActsToolInterfaces/ITrackObserverTool.h"
 #include "ActsGeometry/ATLASMagneticFieldWrapper.h"
 
 // ACTS
@@ -31,6 +31,7 @@
 
 // Handle Keys
 #include "src/detail/Definitions.h"
+#include "src/detail/MeasurementIndex.h"
 #include "ActsEvent/TrackContainerHandlesHelper.h"
 #include "ActsEvent/TrackContainer.h"
 #include "ActsEvent/ContextUtility.h"
@@ -109,7 +110,7 @@ namespace ActsTrk {
     // Tool Handles
     ToolHandle<GenericMonitoringTool> m_monTool{this, "MonTool", "", "Monitoring tool"};
     ServiceHandle<ActsTrk::ITrackingGeometrySvc> m_trackingGeometrySvc{this, "TrackingGeometrySvc", "ActsTrackingGeometrySvc"};
-    ToolHandle<ActsTrk::TrackStatePrinterTool> m_trackStatePrinter{this, "TrackStatePrinter", "", "optional track state printer"};
+    ToolHandle<ActsTrk::ITrackObserverTool> m_trackObserverTool{this, "TrackObserverTool", "", "optional tool to observe track finding e.g. the TrackStatePrinterTool."};
     ToolHandle<ActsTrk::IPixelOnTrackCalibratorTool<detail::RecoTrackStateContainer>> m_pixelCalibTool{this, "PixelCalibrator", "", "Opt. pixel measurement calibrator"};
     ToolHandle<ActsTrk::IStripOnTrackCalibratorTool<detail::RecoTrackStateContainer>> m_stripCalibTool{this, "StripCalibrator", "", "Opt. strip measurement calibrator"};
     ToolHandle<ActsTrk::IHGTDOnTrackCalibratorTool<detail::RecoTrackStateContainer>> m_hgtdCalibTool{this, "HGTDCalibrator", "", "Opt. HGTD measurement calibrator"};
@@ -323,7 +324,6 @@ namespace ActsTrk {
         const detail::RecoTrackContainer::TrackStateProxy &trackState,
         const Acts::TrackSelector::EtaBinnedConfig &trackSelectorCfg,
         const Acts::GeometryContext &tgContext,
-        const detail::MeasurementIndex &measurementIndex,
         const std::size_t typeIndex,
         EventStats::value_type &event_stat_category_i) const;
 

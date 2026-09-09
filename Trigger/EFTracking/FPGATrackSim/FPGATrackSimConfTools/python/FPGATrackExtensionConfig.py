@@ -22,7 +22,7 @@ def FPGATrackExtensionAlgCfg(flags,enableTrackStatePrinter=False, **kwargs):
     if enableTrackStatePrinter:
         from ActsConfig.ActsTrackFindingConfig import ActsTrackStatePrinterToolCfg
         printerTool = acc.popToolsAndMerge(ActsTrackStatePrinterToolCfg(flags))
-        kwargs["TrackStatePrinter"] = printerTool 
+        kwargs["TrackObserverTool"] = printerTool
 
     from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))

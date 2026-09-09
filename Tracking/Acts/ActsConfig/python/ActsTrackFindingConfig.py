@@ -197,9 +197,9 @@ def ActsMainTrackFindingAlgCfg(flags,
 
         kwargs.setdefault('TrackParamsEstimationTool', seedOrder(flags, pixel=[tpe], strip=[tpe]))
 
-    if flags.Acts.doPrintTrackStates and 'TrackStatePrinter' not in kwargs:
+    if flags.Acts.doPrintTrackStates and 'TrackObserverTool' not in kwargs:
         kwargs.setdefault(
-            "TrackStatePrinter",
+            "TrackObserverTool",
             acc.popToolsAndMerge(ActsTrackStatePrinterToolCfg(flags)),
         )
 

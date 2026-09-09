@@ -95,7 +95,7 @@ namespace ActsTrk {
     ATH_CHECK(m_monTool.retrieve(EnableTool{not m_monTool.empty()}));
     ATH_CHECK(m_trackingGeometrySvc.retrieve());
     ATH_CHECK(m_ctxProvider.initialize());
-    ATH_CHECK(m_trackStatePrinter.retrieve(EnableTool{not m_trackStatePrinter.empty()}));
+    ATH_CHECK(m_trackObserverTool.retrieve(EnableTool{not m_trackObserverTool.empty()}));
     ATH_CHECK(m_pixelCalibTool.retrieve(EnableTool{not m_pixelCalibTool.empty()}));
     ATH_CHECK(m_stripCalibTool.retrieve(EnableTool{not m_stripCalibTool.empty()}));
     ATH_CHECK(m_hgtdCalibTool.retrieve(EnableTool{not m_hgtdCalibTool.empty()}));
@@ -468,7 +468,6 @@ namespace ActsTrk {
       const detail::RecoTrackContainer::TrackStateProxy &trackState,
       const Acts::TrackSelector::EtaBinnedConfig &trackSelectorCfg,
       const Acts::GeometryContext &tgContext,
-      const detail::MeasurementIndex &measurementIndex,
       const std::size_t typeIndex,
       EventStats::value_type &event_stat_category_i) const {
     if (m_addCounts) {
@@ -479,12 +478,12 @@ namespace ActsTrk {
       }
     }
 
-    if (m_trackStatePrinter.isSet()) {
-      m_trackStatePrinter->printTrackState(tgContext, trackState,
-                                           measurementIndex, true);
-    }
-
     if (!m_doBranchStopper) {
+      if (m_trackObserverTool.isEnabled()) {
+         m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
+                                            ITrackObserverTool::kTrackInProgress,
+                                            ITrackObserverTool::kUseFilteredParameters);
+      }
       return BranchStopperResult::Continue;
     }
 
@@ -499,9 +498,15 @@ namespace ActsTrk {
                   parameters[Acts::eBoundQOverP];
       if (std::abs(pT) < cutSet.ptMin * m_branchStopperPtMinFactor) {
         ++event_stat_category_i[kNStoppedTracksMinPt];
+        // @TODO move debug messages to special track monitor ?
         ATH_MSG_DEBUG("CkfBranchStopper: drop branch with q*pT="
                       << pT << " after " << track.nMeasurements()
                       << " measurements");
+        if (m_trackObserverTool.isEnabled()) {
+           m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
+                                              ITrackObserverTool::kTrackIsFinal | ITrackObserverTool::kTrackFailedPtCut,
+                                              ITrackObserverTool::kUseFilteredParameters);
+        }
         return BranchStopperResult::StopAndDrop;
       }
     }
@@ -514,6 +519,11 @@ namespace ActsTrk {
       ATH_MSG_DEBUG("CkfBranchStopper: drop branch with eta="
                     << eta << " after " << track.nMeasurements()
                     << " measurements");
+      if (m_trackObserverTool.isEnabled()) {
+         m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
+                                            ITrackObserverTool::kTrackIsFinal | ITrackObserverTool::kTrackFailedEtaCut,
+                                            ITrackObserverTool::kUseFilteredParameters);
+      }
       return BranchStopperResult::StopAndDrop;
     }
 
@@ -534,6 +544,11 @@ namespace ActsTrk {
     }
 
     if (!(tooManyHoles || tooManyOutliers || tooManyHolesAndOutliers)) {
+      if (m_trackObserverTool.isEnabled()) {
+         m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
+                                            ITrackObserverTool::kTrackInProgress,
+                                            ITrackObserverTool::kUseFilteredParameters);
+      }
       return BranchStopperResult::Continue;
     }
 
@@ -562,6 +577,13 @@ namespace ActsTrk {
                     << " branch with nHoles=" << track.nHoles()
                     << ", nOutliers=" << track.nOutliers()
                     << ", nMeasurements=" << track.nMeasurements());
+    }
+    if (m_trackObserverTool.isEnabled()) {
+       m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
+                                            ( tooManyOutliers ?     ITrackObserverTool::kTrackFailedOutlierCut : ITrackObserverTool::kTrackIsFinal)
+                                          | ( tooManyHoles ?        ITrackObserverTool::kTrackFailedHoleCut    : ITrackObserverTool::kTrackIsFinal)
+                                          | ( !enoughMeasurements ? ITrackObserverTool::kTrackFailedHitCut     : ITrackObserverTool::kTrackIsFinal),
+                                          ITrackObserverTool::kUseFilteredParameters);
     }
 
     return enoughMeasurements ? BranchStopperResult::StopAndKeep
