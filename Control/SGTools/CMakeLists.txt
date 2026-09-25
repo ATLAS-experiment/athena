@@ -45,11 +45,6 @@ atlas_add_test( TransientAddress_test
                 test/TransientAddress_test.cxx
                 LINK_LIBRARIES SGTools )
 
-atlas_add_test( CurrentEventStore_test
-                SOURCES
-                test/CurrentEventStore_test.cxx
-                LINK_LIBRARIES SGTools )
-
 atlas_add_test( WithEventContext_test
                 SOURCES
                 test/WithEventContext_test.cxx

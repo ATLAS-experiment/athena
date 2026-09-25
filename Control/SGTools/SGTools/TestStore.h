@@ -1,6 +1,6 @@
 // This file's extension implies that it's C, but it's really -*- C++ -*-.
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 /**
  * @file SGTools/TestStore.h
@@ -17,7 +17,6 @@
 #include "AthenaKernel/IProxyDict.h"
 #include "SGTools/StringPool.h"
 #include "SGTools/DataProxy.h"
-#include "SGTools/CurrentEventStore.h"
 #include "CxxUtils/checker_macros.h"
 #include <unordered_map>
 #include <mutex>

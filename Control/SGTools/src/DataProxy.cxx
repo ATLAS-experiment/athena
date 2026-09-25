@@ -17,7 +17,7 @@
 
 #include "SGTools/TransientAddress.h"
 #include "SGTools/T2pMap.h"
-#include "SGTools/CurrentEventStore.h"
+#include "SGTools/WithEventContext.h"
 #include "AthenaKernel/DataBucketBase.h"
 #include "AthenaKernel/IProxyDict.h"
 #include "AthenaKernel/EventContextClid.h"
@@ -473,7 +473,7 @@ std::unique_ptr<DataObject> DataProxy::readData (objLock_t&, ErrNo* errNo)
     return nullptr;
   }
 
-  SG::CurrentEventStore::Push push (store);
+  SG::WithEventContext push (store);
 
   DataObject* obj = nullptr;
   StatusCode sc;
