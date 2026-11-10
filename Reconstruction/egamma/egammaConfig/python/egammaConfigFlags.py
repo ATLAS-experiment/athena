@@ -1,7 +1,8 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.AthConfigFlags import AthConfigFlags
 from AthenaConfiguration.Enums import HIMode
+from PyUtils.moduleExists import moduleExists
 
 def createEgammaConfigFlags():
     egcf = AthConfigFlags()
@@ -70,11 +71,11 @@ def createEgammaConfigFlags():
     # The input keys
     egcf.addFlag("Egamma.Keys.Input.CaloCells",
                  lambda prevFlags: prevFlags.HeavyIon.Egamma.SubtractedCells
-                 if prevFlags.HeavyIon.Egamma.doSubtractedClusters
+                 if moduleExists('HIRecConfig') and prevFlags.HeavyIon.Egamma.doSubtractedClusters
                  else 'AllCalo')
     egcf.addFlag("Egamma.Keys.Input.TopoClusters",
                  lambda prevFlags: prevFlags.HeavyIon.Egamma.UncalibCaloTopoCluster
-                 if prevFlags.HeavyIon.Egamma.doSubtractedClusters
+                 if moduleExists('HIRecConfig') and prevFlags.HeavyIon.Egamma.doSubtractedClusters
                  else 'CaloTopoClusters')
     egcf.addFlag("Egamma.Keys.Input.TruthParticles", 'TruthParticles')
     egcf.addFlag("Egamma.Keys.Input.TruthEvents", 'TruthEvents')
