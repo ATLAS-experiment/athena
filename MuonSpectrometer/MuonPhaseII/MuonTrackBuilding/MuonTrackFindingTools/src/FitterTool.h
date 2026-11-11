@@ -32,9 +32,9 @@
 ////
 #include "MuonTrackFindingTools/Chi2Fitter.h"
 
+namespace MuonR4 {
 using namespace Acts::UnitLiterals;
 
-namespace MuonR4 {
     class FitterTool : public extends<AthAlgTool, ActsTrk::IFitterTool> {
         public:
             using base_class::base_class;
