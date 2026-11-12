@@ -45,6 +45,7 @@ int main ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   }
 
   asg::StandaloneToolHandle<ftag::IFTagScaleFactorTool> sf_tool("ftag::FTagScaleFactorTool/SFToolTest");
+  // cppcheck-suppress throwInEntryPoint
   StatusCode sf_code1 = sf_tool.setProperty( "TaggerName", taggerName);
   StatusCode sf_code2 = sf_tool.setProperty( "JsonConfigFile", JsonConfigFile);
   StatusCode sf_code3 = sf_tool.setProperty( "ObjContainer", objContainer);
