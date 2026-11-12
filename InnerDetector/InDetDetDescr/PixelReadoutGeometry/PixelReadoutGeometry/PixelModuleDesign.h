@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -25,6 +25,8 @@
 #include "TrkSurfaces/RectangleBounds.h"
 
 #include <memory>
+#include <functional>
+#include <array>
 
 namespace Trk{
  class SurfaceBounds;
@@ -48,6 +50,10 @@ namespace InDetDD {
       // Public methods:
       ///////////////////////////////////////////////////////////////////
     public:
+      using TransFromCircuit_t = std::function< std::array<InDetDD::PixelDiodeTree::IndexType,2>(const PixelReadoutScheme &,
+                                                                                                 const std::array<std::int16_t,3> &) >;
+      using TransToCircuit_t = std::function< std::array<std::int16_t,3>(const PixelReadoutScheme &,
+                                                                         const std::array<InDetDD::PixelDiodeTree::IndexType,2> &) >;
     
       ///////////////////////////////////////////////////////////////////
       // Constructors/destructor:
@@ -77,7 +83,9 @@ namespace InDetDD {
                         int readoutSide /*= -1*/,
                         bool is3D/*=false*/,
                         InDetDD::DetectorType detectorType/* = InDetDD::Undefined*/,
-                        PixelReadoutTechnology readoutTechnology);
+                        PixelReadoutTechnology,
+                        TransFromCircuit_t &&circuitToDiodeCoordinates,
+                        TransToCircuit_t &&diodeToCircuitCoordinates);
 
 //Allow also setting of symmetry parameters
       PixelModuleDesign(const double thickness,
@@ -95,7 +103,9 @@ namespace InDetDD {
                         int readoutSide,
                         bool is3D,
                         InDetDD::DetectorType detectorType,
-                        PixelReadoutTechnology readoutTechnology);
+                        PixelReadoutTechnology readoutTechnology,
+                        TransFromCircuit_t &&circuitToDiodeCoordinates,
+                        TransToCircuit_t &&diodeToCircuitCoordinates);
 
       // Destructor:
       virtual ~PixelModuleDesign() = default;
@@ -261,7 +271,19 @@ namespace InDetDD {
       static InDetDD::PixelDiodeType getDiodeType(const PixelDiodeTree::DiodeProxy &diode_proxy) {
          return static_cast<InDetDD::PixelDiodeType>(diode_proxy.diodeAttribute());
       }
+      /// compute circuit coordinates from diode coordinates
+      /// @param coordinates the diode coordinates on the full sensor (row, column)
+      /// @return representation of the coordinates as produces by the circuits (chip, row, column)
+      std::array<std::int16_t,3> diodeToCircuitCoordinates(const std::array<PixelDiodeTree::IndexType,2> &coordinates) const {
+         return m_diodeToCircuitCoordinates(m_readoutScheme,coordinates);
+      }
 
+      /// compute diode coordinates from circuit coordinates
+      /// @param coordinates produced be the circuits (chip, row, column)
+      /// @return diode coordinates on the full senosr (row, column)
+      std::array<PixelDiodeTree::IndexType,2> circuitToDiodeCoordinates(const std::array<std::int16_t,3> &coordinates) const {
+         return m_circuitToDiodeCoordinates(m_readoutScheme,coordinates);
+      }
       ///////////////////////////////////////////////////////////////////
       // Private methods:
       ///////////////////////////////////////////////////////////////////
@@ -286,6 +308,8 @@ namespace InDetDD {
       InDetDD::DetectorType m_detectorType;
       PixelReadoutTechnology m_readoutTechnology;
       bool m_is3D;
+      TransFromCircuit_t m_circuitToDiodeCoordinates; // function to convert circuit coordinates chip, row, column to diode coorindates row, column.
+      TransToCircuit_t m_diodeToCircuitCoordinates;   // function to convert diode coorindates row, column to circuit coordinates chip, row, column.
     };
     
     ///////////////////////////////////////////////////////////////////

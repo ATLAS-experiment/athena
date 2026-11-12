@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -41,7 +41,9 @@ PixelModuleDesign::PixelModuleDesign(const double thickness,
                                     int readoutSide,
                                     bool is3D,
                                     InDetDD::DetectorType detectorType,
-                                    PixelReadoutTechnology readoutTechnology
+                                    PixelReadoutTechnology readoutTechnology,
+                                    TransFromCircuit_t &&circuitToDiodeCoordinates,
+                                    TransToCircuit_t &&diodeToCircuitCoordinates
                                     ) :
 
   SiDetectorDesign(thickness, 
@@ -55,7 +57,9 @@ PixelModuleDesign::PixelModuleDesign(const double thickness,
   m_bounds(),
   m_detectorType(detectorType),
   m_readoutTechnology(readoutTechnology),
-  m_is3D(is3D)
+  m_is3D(is3D),
+  m_circuitToDiodeCoordinates(std::move(circuitToDiodeCoordinates)),
+  m_diodeToCircuitCoordinates(std::move(diodeToCircuitCoordinates))
 {
 }
 
@@ -71,13 +75,16 @@ PixelModuleDesign::PixelModuleDesign(const double thickness,
                                     int readoutSide,
                                     bool is3D,
                                     InDetDD::DetectorType detectorType,
-                                    PixelReadoutTechnology readoutTechnology
+                                    PixelReadoutTechnology readoutTechnology,
+                                    TransFromCircuit_t &&circuitToDiodeCoordinates,
+                                    TransToCircuit_t &&diodeToCircuitCoordinates
                                     ) :
     PixelModuleDesign(thickness, 
     true,true,true, //if symmetry not explicitly  set, assume fully symmetric
     circuitsPerColumn,circuitsPerRow,cellColumnsPerCircuit,cellRowsPerCircuit,
     diodeColumnsPerCircuit,diodeRowsPerCircuit,std::move(diode_tree),carrierType,readoutSide,
-    is3D,detectorType, readoutTechnology)
+    is3D,detectorType, readoutTechnology, std::move(circuitToDiodeCoordinates),
+    std::move(diodeToCircuitCoordinates))
 {
 }
 

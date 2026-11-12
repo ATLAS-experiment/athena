@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -16,6 +16,7 @@
 #include "Identifier/Identifier.h"
 #include "InDetIdentifier/PixelID.h"
 #include "PixelReadoutGeometry/PixelDetectorManager.h"
+#include "PixelReadoutGeometry/PixelCircuitCoordinateTransforms.h"
 
 #include "InDetReadoutGeometry/SiDetectorElement.h"
 #include "PixelReadoutGeometry/PixelModuleDesign.h"
@@ -48,16 +49,29 @@ DBM_Module::DBM_Module(InDetDD::PixelDetectorManager* ddmgr,
   constexpr auto readoutTechnology = InDetDD::PixelReadoutTechnology::FEI4;
   constexpr auto kNDirections = InDetDD::detail::kNDirections;
   constexpr auto kNPixelLocations = InDetDD::detail::kNPixelLocations;
+
+  auto moduleLayout = InDetDD::getPixelModuleLayout(readoutTechnology,
+                                                     circuitsPerEta, columnsPerCircuit,
+                                                     m_gmt_mgr->isCside()); // C-side coordinate transforms behave differently
+                                                                            // compared to other pixel modules
+
+  auto diodeToCircuitTransform = createPixelDiodeToCircuitCoordinateTransform(moduleLayout);
+  auto circuitToDiodeTransform = createPixelCircuitToDiodeCoordinateTransform(moduleLayout);
+
+  InDetDD::PixelReadoutScheme readoutScheme(circuitsPerPhi,    circuitsPerEta,
+                                            cellColPerCirc,    cellRowPerCirc,
+                                            columnsPerCircuit, rowsPerCircuit);
+
   PixelDiodeTree diode_tree = InDetDD::detail::makePixelDiodeTree(m_gmt_mgr,
                                                    readoutTechnology,
-                                                   std::array<int,kNDirections>{circuitsPerPhi,circuitsPerEta},     // [0]=phi/row, [1]=eta/column
-                                                   std::array<int,kNDirections>{rowsPerCircuit,columnsPerCircuit}, // [0]=phi/row, [1]=eta/column
-                                                   std::array<std::array<double,kNDirections>,kNPixelLocations>{   // regular/central,longEnd/outer,long/inner
+                                                   readoutScheme,
+                                                   std::array<std::array<double,kNDirections>,kNPixelLocations>{
+                                                      // regular/central,longEnd/outer,long/inner
                                                       std::array<double,kNDirections>{pitchPhi,pitchEta},
                                                       std::array<double,kNDirections>{0.,pitchEtaLongEnd},
                                                       std::array<double,kNDirections>{0.,pitchEtaLong}},
-                                                   InDetDD::detail::FENumbering::kRegular);
- 
+                                                   diodeToCircuitTransform);
+
   std::unique_ptr<PixelModuleDesign> p_dbmdesign = std::make_unique<PixelModuleDesign>(thickness,
 							     circuitsPerPhi,
 							     circuitsPerEta,
@@ -70,8 +84,10 @@ DBM_Module::DBM_Module(InDetDD::PixelDetectorManager* ddmgr,
 							     readoutSide,
 							     false,              /* 3D */
 							     InDetDD::Undefined, /* detector type */
-							     readoutTechnology);
-
+                                                             readoutTechnology,
+                                                             std::move(circuitToDiodeTransform),
+                                                             std::move(diodeToCircuitTransform)
+                                                             );
 
   m_design = m_DDmgr->addDesign(std::move(p_dbmdesign));
 

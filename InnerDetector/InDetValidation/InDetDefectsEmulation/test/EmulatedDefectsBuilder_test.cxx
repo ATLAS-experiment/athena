@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
   */
 // test for the EmulatedDefectsBuilder
 // will test that connected or overlapping defects and defect ranges are correctly merged
@@ -19,6 +19,7 @@ bool gVerbose ATLAS_THREAD_SAFE=false;
 #include "ReadoutGeometryBase/InDetDD_Defs.h"
 #include "ReadoutGeometryBase/DetectorDesign.h"
 #include "PixelReadoutGeometry/PixelModuleDesign.h"
+#include "PixelReadoutGeometry/PixelCircuitCoordinateTransforms.h"
 
 #include <cstdint>
 #include <limits>
@@ -265,6 +266,7 @@ int main(int argc, char **argv) {
          return 0;
       }
    }
+   auto moduleLayout = InDetDD::PixelModuleLayout::kITkQuad;
    // create something does not have to be correct but the number of circuits and cells per column/row matters
    InDetDD::PixelModuleDesign pixel_design(.2,
                                            2 /* circuitsPerColumn*/,
@@ -278,7 +280,10 @@ int main(int argc, char **argv) {
                                            -1 /*readoutSide*/,
                                            false /*is3D*/,
                                            InDetDD::Undefined /* DetectorType */,
-                                           InDetDD::PixelReadoutTechnology{});
+                                           InDetDD::PixelReadoutTechnology{},
+                                           createPixelCircuitToDiodeCoordinateTransform(moduleLayout),
+                                           createPixelDiodeToCircuitCoordinateTransform(moduleLayout)
+                                           );
 
    
    InDet::PixelModuleHelper pixel_key_helper(pixel_design);

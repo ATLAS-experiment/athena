@@ -1,10 +1,11 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
   */
 #ifndef PIXEL_GEO_UTILS_H
 #define PIXEL_GEO_UTILS_H
 
 #include "ReadoutGeometryBase/PixelDiodeTree.h"
+#include "ReadoutGeometryBase/PixelReadoutScheme.h"
 #include "PixelReadoutDefinitions/PixelReadoutDefinitions.h"
 #include <array>
 #include "Identifier/Identifier.h"
@@ -21,10 +22,9 @@ namespace InDetDD {
       enum EPixelLocation {kCentral,kOuterEdge,kInnerEdge, kNPixelLocations};
       enum EDirection {kPhi, kEta,kNDirections};
 
-      enum class FENumbering {
-         kRegular,
-         kMirror
-      };
+      using PixelDiodeToCircuitTrans_t =
+         std::function<std::array<std::int16_t,3>(const InDetDD::PixelReadoutScheme &,
+                                                                        const std::array<InDetDD::PixelDiodeTree::IndexType,2> &)>;
 
       struct MessagingAdapter {
          virtual ~MessagingAdapter() = default;
@@ -35,10 +35,9 @@ namespace InDetDD {
       // helper to allow usage of MSG macros
       struct PixelDiodeTreeMakerBase : public MessagingAdapter {
          PixelDiodeTree make(InDetDD::PixelReadoutTechnology readoutTechnology,
-                             const std::array<int,kNDirections> &circuits,
-                             const std::array<int,kNDirections> &dimPerCircuit,
+                             const InDetDD::PixelReadoutScheme &readout_scheme,
                              const std::array<std::array<double,kNDirections>,kNPixelLocations> &pitch,
-                             FENumbering fe_numbering);
+                             const PixelDiodeToCircuitTrans_t &diodeToCircuitTransform);
       };
 
       template <class T_MsgParent>
@@ -53,13 +52,12 @@ namespace InDetDD {
       template <class T_MsgParent>
       inline PixelDiodeTree makePixelDiodeTree(T_MsgParent* gmt_mgr,
                                                InDetDD::PixelReadoutTechnology readoutTechnology,
-                                               const std::array<int,kNDirections> &circuits,
-                                               const std::array<int,kNDirections> &dimPerCircuit,
+                                               const InDetDD::PixelReadoutScheme &readout_scheme,
                                                const std::array<std::array<double,kNDirections>,kNPixelLocations> &pitch,
-                                               FENumbering fe_numbering) {
+                                               const PixelDiodeToCircuitTrans_t &diodeToCircuitTransform) {
 
          PixelDiodeTreeMaker<T_MsgParent> maker(gmt_mgr);
-         auto ret=maker.make(readoutTechnology, circuits, dimPerCircuit, pitch, fe_numbering);
+         auto ret=maker.make(readoutTechnology, readout_scheme, pitch, diodeToCircuitTransform);
          return ret;
       }
    }
