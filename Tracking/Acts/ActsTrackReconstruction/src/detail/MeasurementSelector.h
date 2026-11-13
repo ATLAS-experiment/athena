@@ -533,15 +533,15 @@ protected:
 
       if (selected_measurements.empty()) {
          auto config_for_surface = m_config.find(surface.geometryId());
-         if (config_for_surface != m_config.end()) {
-            if (config_for_surface->edgeTolerance.has_value()) {
-               // if the  prediction failes the bound test, where the edgeTolerance is expected to be negative
-               // then the "hole" is considered to be an edge hole which is not treated as a hole.
-               auto local_coords  = derived().boundParams(boundState).parameters().template block<2,1>(0,0);
-               if (!surface.insideBounds(local_coords,config_for_surface->edgeTolerance.value())) {
-                  result = result.failure(Acts::CombinatorialKalmanFilterError::NoMeasurementExpected);
-               }
-            }
+         // if the  prediction fails the bound test, where the edgeTolerance is expected to be negative
+         // then the "hole" is considered to be an edge hole which is not treated as a hole,
+         // or if no measurement is expected at the predicted position.
+         auto local_coords  = derived().boundParams(boundState).parameters().template block<2,1>(0,0);
+         if (   (   config_for_surface != m_config.end()
+                 && config_for_surface->edgeTolerance.has_value()
+                 && !surface.insideBounds(local_coords,config_for_surface->edgeTolerance.value()))
+             || !derived().expectMeasurementAtPosition( surface, local_coords)) {
+               result = result.failure(Acts::CombinatorialKalmanFilterError::NoMeasurementExpected);
          }
       }
       else {

@@ -16,6 +16,7 @@
 #include "Acts/Utilities/CalibrationContext.hpp"
 #include "Acts/EventData/BoundTrackParameters.hpp"
 #include "Acts/Surfaces/Surface.hpp"
+#include "Acts/Surfaces/DiscSurface.hpp"
 #include "Acts/Utilities/Logger.hpp"
 #include "Acts/TrackFinding/CombinatorialKalmanFilter.hpp"
 #include "Acts/TrackFinding/TrackStateCreator.hpp"
@@ -315,13 +316,53 @@ struct AtlasMeasurementSelector
    bool expectMeasurements(const Acts::Surface &surface,
                            [[maybe_unused]] const measurement_container_variant_t *container_variant_ptr,
                            [[maybe_unused]] const abstract_measurement_range_t &abstract_range) const {
+      // Assumption: measurements are only created for surfaces which will be "good",
+      // so only need to check the status if there are no measurements.
+      if (abstract_range.empty()) {
+         assert(m_detectorElementStatus && m_volumeIdMap);
+         unsigned int collection_id = m_volumeIdMap->collecionMap().at(surface.geometryId().volume());
+         const InDet::SiDetectorElementStatus *det_el_status = m_detectorElementStatus->at(collection_id);
+         if (det_el_status) {
+            const ActsDetectorElement *acts_detector_element = getActsDetectorElement(surface);
+            if (acts_detector_element) {
+               return det_el_status->isGood(acts_detector_element->identifyHash());
+            }
+         }
+      }
+      return true;
+   }
+
+   bool expectMeasurementAtPosition(const Acts::Surface &surface,
+                                    const Acts::Vector2 &localPos) const {
      assert(m_detectorElementStatus && m_volumeIdMap);
-     unsigned int collection_id = m_volumeIdMap->collecionMap().at(surface.geometryId().volume());
-     const InDet::SiDetectorElementStatus *det_el_status = m_detectorElementStatus->at(collection_id);
-     if (det_el_status) {
-        const ActsDetectorElement *acts_detector_element = getActsDetectorElement(surface);
-        if (acts_detector_element) {
-           return det_el_status->isGood(acts_detector_element->identifyHash());
+     unsigned int collectionId = m_volumeIdMap->collecionMap().at(surface.geometryId().volume());
+     const InDet::SiDetectorElementStatus *detElStatus = m_detectorElementStatus->at(collectionId);
+     if (detElStatus) {
+        const ActsDetectorElement *actsDetectorElement = getActsDetectorElement(surface);
+        if (actsDetectorElement) {
+           // The module level detector element status was only tested if there are no measurements
+           // associated to this surface. This method is only called if there are measurements. In
+           // principle there should only be measurements if the surface is "good". So, this check
+           // is not really necessary, but it is also not very expensive.
+           if (!detElStatus->isGood(actsDetectorElement->identifyHash())) return false;
+
+           const InDetDD::SolidStateDetectorElementBase *siDetEle
+              = dynamic_cast<const InDetDD::SolidStateDetectorElementBase *>(actsDetectorElement
+                                                                             ? actsDetectorElement->upstreamDetectorElement()
+                                                                             : nullptr);
+           if (siDetEle) {
+              // @TODO in principle the Lorentz angle correction should be applied.
+              // @TODO Should the module design know about the parameterization of the local parameters,
+              //       or should surfaces provide the means to resolve such parameterization issues ?
+              if (surface.type() == Acts::Surface::Disc) {
+                 assert( dynamic_cast<const Acts::DiscSurface *>(&surface) == static_cast<const Acts::DiscSurface *>(&surface));
+                 const Acts::DiscSurface *disc_surface = static_cast<const Acts::DiscSurface *>(&surface);
+                 return detElStatus->isCellGood(actsDetectorElement->identifyHash(), siDetEle->design(),disc_surface->localPolarToCartesian(localPos));
+              }
+              else {
+                 return detElStatus->isCellGood(actsDetectorElement->identifyHash(), siDetEle->design(),localPos);
+              }
+           }
         }
      }
      return true;
