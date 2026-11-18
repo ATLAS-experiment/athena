@@ -138,16 +138,15 @@ void SCT_MonitorConditionsTool::getDetectorElementStatus(const EventContext& ctx
         chip_status.resize(m_pHelper->wafer_hash_max(),all_chips_set);
      }
 
-     std::vector<std::vector<unsigned short> >  &bad_strips = element_status.getBadCells();
-     if (bad_strips.empty()) {
-        bad_strips.resize(status.size());
-     }
+     std::vector<InDet::SiDetectorElementStatus::ModuleBadCellContainer_t  > &bad_strips = element_status.createBadCells();
+     assert( bad_strips.size() == m_pHelper->wafer_hash_max() );
 
      std::vector<std::pair<unsigned int, unsigned int> > tmp_bad_strips;
      for (unsigned int module_hash=0; module_hash<status.size(); ++module_hash) {
         IdentifierHash moduleHash(module_hash);
 
-        std::vector<unsigned short> &bad_module_strips_out = bad_strips.at(module_hash);
+        using KeyRanges_t = KeyRanges<InDet::SCT_DetectorElementStatus::BadCellKey_t>;
+        KeyRanges_t &bad_module_strips_out = std::get<KeyRanges_t>(bad_strips.at(module_hash));
         std::array<unsigned int, SCT::N_CHIPS_PER_SIDE> bad_strip_counts{};
 
         const std::array<std::bitset<SCT_ConditionsData::STRIPS_PER_CHIP>,
@@ -178,10 +177,8 @@ void SCT_MonitorConditionsTool::getDetectorElementStatus(const EventContext& ctx
 
         for (const std::pair<unsigned int, unsigned int> &chip_and_strip : tmp_bad_strips) {
            unsigned int strip_i=chip_and_strip.second;
-           std::vector<unsigned short>::const_iterator iter = std::lower_bound(bad_module_strips_out.begin(),bad_module_strips_out.end(),strip_i);
-           if (iter == bad_module_strips_out.end() || *iter != strip_i) {
-              bad_module_strips_out.insert( iter, strip_i);
-           }
+           // @TODO in principle should use makeBadCellKey which is an identity operation for strips, and would need the module design
+           bad_module_strips_out.insertKey(static_cast<InDet::SCT_DetectorElementStatus::BadCellKey_t>(strip_i));
         }
      }
   }

@@ -132,21 +132,18 @@ void SCT_ConfigurationConditionsTool::getDetectorElementStatus(const EventContex
         }
      }
      if (condData->getBadStripIds()) {
-        std::vector<std::vector<unsigned short> > &bad_strips = element_status.getBadCells();
-        if (bad_strips.empty()) {
-           bad_strips.resize(status.size());
-        }
+        std::vector<InDet::SiDetectorElementStatus::ModuleBadCellContainer_t  > &bad_strips = element_status.createBadCells();
+        assert( bad_strips.size() == m_pHelper->wafer_hash_max() );
         for (const Identifier &bad_strip :  *(condData->getBadStripIds()) ) {
            IdentifierHash hash = m_pHelper->wafer_hash(m_pHelper->wafer_id(bad_strip));
            // skip bad modules and chips
            if (!status.at(hash)) continue;
            int strip_i = m_pHelper->strip(bad_strip);
 
-           std::vector<unsigned short> &bad_module_strips_combined = bad_strips.at(hash);
-           std::vector<unsigned short>::const_iterator iter = std::lower_bound(bad_module_strips_combined.begin(),bad_module_strips_combined.end(),strip_i);
-           if (iter == bad_module_strips_combined.end() || *iter != strip_i) {
-              bad_module_strips_combined.insert( iter, strip_i);
-           }
+           using KeyRanges_t = KeyRanges<InDet::SCT_DetectorElementStatus::BadCellKey_t>;
+           auto &bad_module_strips_combined=std::get<KeyRanges_t> (bad_strips.at(hash));
+           // @TODO in principle should use makeBadCellKey which is an identity operation for strips, and would need the module design
+           bad_module_strips_combined.insertKey(static_cast<InDet::SCT_DetectorElementStatus::BadCellKey_t>(strip_i));
         }
      }
   }

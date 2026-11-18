@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "SiDetectorElementStatusCondAlg.h"
@@ -12,10 +12,13 @@
 #include <map>
 
 namespace {
-   unsigned int computeSize(const std::vector<std::vector<unsigned short> > &vec2d) {
+   unsigned int computeSize(const std::vector<InDet::SiDetectorElementStatus::ModuleBadCellContainer_t > &vec2d) {
       unsigned int total_size = sizeof(vec2d);
-      for (const std::vector<unsigned short> &vec : vec2d) {
-         total_size += sizeof(vec) + vec.size()*sizeof(unsigned short);
+      for (const InDet::SiDetectorElementStatus::ModuleBadCellContainer_t &vec : vec2d) {
+         std::visit([&total_size](const auto &this_bad_cells) {
+            using cont_t = std::decay_t<decltype(this_bad_cells)>;
+            total_size += sizeof(this_bad_cells) + this_bad_cells.size()*sizeof(typename cont_t::value_type);
+         },vec);
       }
       return total_size;
    }
