@@ -40,7 +40,6 @@
 #include "src/detail/AtlasMeasurementSelector.h"
 #include "src/detail/OnTrackCalibrator.h"
 #include "src/detail/TrackFindingMeasurements.h"
-#include "src/detail/MeasurementIndex.h"
 #include "ActsGeometry/SurfaceOfMeasurementUtil.h"
 
 // STL
@@ -148,12 +147,6 @@ namespace ActsTrk{
     // potential TODO: filtering only certain layers
     detail::TrackFindingMeasurements measurements(1ul /* number of measurement containers*/);
     measurements.addMeasurements(0, *pixelClustersHandle, *m_trackingGeometrySvc->surfaceIdMap());
-    std::optional<detail::MeasurementIndex> measurementIndex;
-
-    if (m_trackObserverTool.isEnabled()) {
-      measurementIndex.emplace(1ul);
-      measurementIndex->addMeasurements(*pixelClustersHandle);
-    }
 
     using DefaultTrackStateCreator = Acts::TrackStateCreator<ActsTrk::detail::UncalibSourceLinkAccessor::Iterator,detail::RecoTrackContainer>;
 
