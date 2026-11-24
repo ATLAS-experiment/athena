@@ -12,7 +12,6 @@
 
 #include "ModuleIdentifierMatchUtil.h"
 #include "ConnectedModulesUtil.h"
-#include "EmulatedDefectsBuilder.h"
 
 #include "nlohmann/json.hpp"
 
@@ -43,6 +42,15 @@ namespace {
    template <class T_ModuleHelper>
    unsigned int getSensorRow(const T_ModuleHelper &helper, unsigned int cell_idx) {
       return cell_idx / helper.nSensorColumns();
+   }
+
+   // convenience function to insert a defect range in the list of defects per module.
+   template <typename T_ModuleHelper, typename T_KeyRanges>
+   bool insertKeyRange(const T_ModuleHelper &helper,
+                       const std::pair<typename T_ModuleHelper::KEY_TYPE, typename T_ModuleHelper::KEY_TYPE> &key_range,
+                       T_KeyRanges &defects) {
+      assert( helper.makeBaseKey(key_range.first) <= helper.makeBaseKey(key_range.second));
+      return defects.insertKeyRange(key_range.first,key_range.second,helper.prevKey(key_range.first),helper.nextKey(key_range.second));
    }
 
    unsigned int makeCheckerboard(unsigned int cell_idx, unsigned int n_rows, unsigned int n_columns,
@@ -155,6 +163,28 @@ namespace {
    template <typename T>
    inline T sqr(T a) {
       return a*a;
+   }
+
+
+   template <typename T_KeyRanges>
+   void reorder(std::vector<typename T_KeyRanges::value_type> &key_ranges) {
+      if (key_ranges.size()>1 && T_KeyRanges::baseKey(key_ranges[0])>T_KeyRanges::baseKey(key_ranges[1])) {
+         // old order, need to reverse order to have keys in ascending order
+         // also now the range marker is the end_key (larger key) not the start key (smaller key).
+         std::sort(key_ranges.begin(),key_ranges.end(),typename T_KeyRanges::MaskedLess());
+         typename T_KeyRanges::value_type *last_key{};
+         for (auto &key : key_ranges) {
+            if (last_key && T_KeyRanges::isRangeKey(*last_key)) {
+               assert( !T_KeyRanges::isRangeKey(key) );
+               key = T_KeyRanges::makeRangeKey(key);
+               *last_key = T_KeyRanges::removeRangeBit(*last_key);
+               last_key = nullptr;
+            }
+            else {
+               last_key=&key;
+            }
+         }
+      }
    }
 
    bool hasExtensions(const std::string &name, const std::string_view &ext) {
@@ -288,40 +318,25 @@ namespace {
             defects.setModuleDefect(module_i);
          }
          else if (!defects.isModuleDefect(module_i)) {
-            std::vector<typename T_EmulatedDefects::KEY_TYPE> &module_defects = defects.at(module_i);
+            using KeyRanges_t = typename T_EmulatedDefects::value_type;
+            KeyRanges_t &module_defects = defects.at(module_i);
             if (module_defects.empty()) {
-               module_defects = reader.moduleDefects(value); // move ?
+               static_cast<std::vector<typename KeyRanges_t::value_type> &>(module_defects) = std::move(reader.moduleDefects(value));
+               reorder<KeyRanges_t>(module_defects);
             }
             else {
                InDetDD::SiDetectorElementCollection::const_value_type det_ele = det_ele_coll[module_i];
                T_ModuleHelper helper(det_ele->design());
                auto input_defects = reader.moduleDefects(value);
-               for (typename std::vector<typename T_EmulatedDefects::KEY_TYPE>::const_reverse_iterator iter = input_defects.rbegin();
-                    iter != input_defects.rend();
+               reorder<KeyRanges_t>(input_defects);
+               for (typename std::vector<typename T_EmulatedDefects::KEY_TYPE>::const_iterator iter = input_defects.begin();
+                    iter != input_defects.end();
                     ++iter) {
                   auto key = *iter;
-                  if (T_ModuleHelper::isRangeKey(*iter)) {
+                  if (iter+1 != input_defects.end() && KeyRanges_t::isRangeKey(*(iter+1))) {
                      ++iter;
-                     if (iter == input_defects.rend()) {
-                        break;
-                     }
-                     EmulatedDefectsBuilder::insertKeyRange(helper,
-                                                            module_defects,
-                                                            std::make_pair(key, *iter),
-                                                            T_ModuleHelper::getDefectTypeComponent(key));
-                     if (T_ModuleHelper::getDefectTypeComponent(key) != T_ModuleHelper::getDefectTypeComponent(*iter)) {
-                        auto [end_key_iter, end_iter] =  InDet::EmulatedDefects<T_ModuleHelper>::lower_bound(module_defects, *iter);
-                        if (end_key_iter != end_iter && T_ModuleHelper::makeBaseKey(*iter) == T_ModuleHelper::makeBaseKey(*end_key_iter)) {
-                           *end_key_iter |= T_ModuleHelper::getDefectTypeComponent(*iter);
-                        }
-                     }
                   }
-                  else {
-                     EmulatedDefectsBuilder::insertKey(helper,
-                                                       module_defects,
-                                                       key,
-                                                       T_ModuleHelper::getDefectTypeComponent(key));
-                  }
+                  insertKeyRange(helper, std::make_pair(key, *iter) , module_defects);
                }
             }
          }
@@ -339,7 +354,6 @@ namespace {
       ROOT::TReadLockGuard lock (ROOT::gCoreMutex);
       fromFile<T_ModuleHelper, RootAdapter<typename T_ModuleHelper::KEY_TYPE> >(det_ele_coll, defects, name);
    }
-
 }
 
 namespace InDet{
@@ -535,7 +549,7 @@ namespace InDet{
           // throw number of defects of all defect types excluding module defects which are already handled
           // e.g. chip-defects, core-column defects, single pixel or strip defects
           unsigned int cells = helper.nCells();
-          std::vector<typename T_ModuleHelper::KEY_TYPE> &module_defects=(*defects).at(module_i);
+          typename T_EmulatedDefects::KeyRanges_t &module_defects=(*defects).at(module_i);
           module_defects.reserve( throwNumberOfDefects(std::span(&rndmEngine.data()[kMaskDefects], rndmEngine.size()-kMaskDefects),
                                                        module_pattern_idx,
                                                        T_ModuleHelper::nMasks(),
@@ -609,8 +623,10 @@ namespace InDet{
                                                                                                 getSensorColumn(helper, cell_idx)),
                                                                      masks[mask_i]);
                       }
-
-                      if (EmulatedDefectsBuilder::insertKeyRange(helper, module_defects, key_range, T_ModuleHelper::makeDefectTypeKey(mask_i))) {
+                      auto defect_type = T_ModuleHelper::makeDefectTypeKey(mask_i);
+                      key_range.first |= defect_type;
+                      key_range.second |= defect_type;
+                      if (insertKeyRange(helper, key_range, module_defects)) {
                          if (h2) {
                             histogramDefects(helper,key_range,h2);
                          }
@@ -766,7 +782,10 @@ namespace InDet{
                                      : helper.hardwareCoordinates(std::min(row_range[1]-1,helper.nSensorRows()-1u),col_i)
                                   };
 
-                                  if (EmulatedDefectsBuilder::insertKeyRange(helper, module_defects, key_range, T_ModuleHelper::makeDefectTypeKey(masks.size()>1 ? 1 : 0))) {
+                                  auto defect_type = T_ModuleHelper::makeDefectTypeKey(masks.size()>1 ? 1 : 0);
+                                  key_range.first |= defect_type;
+                                  key_range.second |= defect_type;
+                                  if (insertKeyRange(helper,key_range,module_defects)) {
                                      if (h2) {
                                         histogramDefects(helper,key_range,h2);
                                      }
@@ -802,7 +821,7 @@ namespace InDet{
           else {
              std::optional<typename T_EmulatedDefects::KEY_TYPE> last;
              for (auto key : defects->at(module_i)) {
-                if (T_ModuleHelper::isRangeKey(key) && last.has_value()) {
+                if (T_EmulatedDefects::isRangeKey(key) && last.has_value()) {
                    auto base_key = T_ModuleHelper::makeBaseKey(key);
                    auto last_base_key = T_ModuleHelper::makeBaseKey(*last);
                    // may overestimate the number of single defects since it will not respect row and or column

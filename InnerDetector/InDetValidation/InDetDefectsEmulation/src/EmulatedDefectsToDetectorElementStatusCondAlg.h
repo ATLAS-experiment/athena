@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef INDET_EMULATEDDEFECTSTODETECTORELEMENTSTATUSCONDALG_H
@@ -39,21 +39,26 @@ namespace InDet {
             if (!emulated_module_defects.empty()) {
                T_EmulatedDefectsKey last_key = emulated_module_defects.front();
                for (T_EmulatedDefectsKey key : emulated_module_defects) {
-                  if (module_helper.isRangeKey(key)) {
-                     // if the range covers entire circuits, treat this as a circuit defect
-                     if (   module_helper.getRow(key)==0
-                         && module_helper.getColumn(key)==0
-                         && (module_helper.getChip(last_key)-module_helper.getChip(key)>0
-                             || (    module_helper.getColumn(last_key) >=module_helper.columnsPerCircuit()
-                                 &&  module_helper.getRow(last_key) >=module_helper.rowsPerCircuit()))) {
-                        unsigned int end_chip = module_helper.getChip(last_key);
-                        if (    module_helper.getColumn(last_key) >=module_helper.columnsPerCircuit()
-                            &&  module_helper.getRow(last_key) >= module_helper.rowsPerCircuit()) {
-                           ++end_chip;
-                        }
-                        for (unsigned int chip_i=module_helper.getChip(key); chip_i<end_chip; ++chip_i) {
-                           assert( chip_i < 31u && (1u<<chip_i ) < std::numeric_limits<ChipFlags_t>::max());
-                           chip_status &= ~(1<<(chip_i));
+                  if (T_EmulatedDefects::isRangeKey(key)) {
+                     // if a key pair marks a  range and the beginning is at row 0 and column 0 (@TODO robust for FEI4 ??)
+                     // or beyond of the last row of the last column of the previous chip and the end is at the last column
+                     // and last row, then mark the entire chip as defect.
+                     if ((   (   module_helper.getRow(last_key)==0
+                              && module_helper.getColumn(last_key)==0)
+                          || (   module_helper.getRow(last_key)>=module_helper.rowsPerCircuit()
+                              && module_helper.getColumn(last_key) >=module_helper.columnsPerCircuit()-1))
+                         && module_helper.getRow(key) >=module_helper.rowsPerCircuit()-1
+                         && module_helper.getColumn(key) >=module_helper.columnsPerCircuit()-1) {
+                        // @TODO untested
+                        // if the last key is beyond the last row of the preceding row of the preceding chip
+                        // than the start chip needs to be incremented by one.
+                        for (unsigned int chip_i=module_helper.getChip(last_key) +
+                               ((   module_helper.getRow(last_key)>=module_helper.rowsPerCircuit()
+                                 && module_helper.getColumn(last_key) >=module_helper.columnsPerCircuit()-1) ? 1u : 0u);
+                             chip_i<=module_helper.getChip(key);
+                             ++chip_i) {
+                        assert( chip_i < 31u && (1u<<chip_i ) < std::numeric_limits<ChipFlags_t>::max());
+                           chip_status &= ~(1u<<(chip_i));
                         }
                      }
                   }
