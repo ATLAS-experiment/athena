@@ -23,7 +23,7 @@ namespace GlobalSim {
             static const size_t sMAXCODE = (1<<(sBITS-2)) - 1; // max code in a given range
 
             static std::pair<float,float> et_mld(std::bitset<13> et) {
-                auto range = (et.to_ulong() >> (sBITS-2));
+                auto range = std::min (3ul, (et.to_ulong() >> (sBITS-2)));
                 auto code = (et.to_ulong()) & sMAXCODE;
                 int out = 0;
                 auto scale = sLSB;
