@@ -126,6 +126,11 @@ namespace HLT
       masked.reserve(count);
       std::vector<double> means;
       means.reserve(count);
+      // Optionally, exclude the cPU component from the expected pileup as this is already accounted
+      if (m_subtractCPUFromMean)
+        PufitUtils::trimmedMeanAndVariance(
+            gridset[NoDisplacement], m_neutralThresholdMode & ~std::size_t(PUClassification::ChargedPU),
+            m_trimFraction, mean, variance);
       std::vector<double> variances(count, variance);
 
       for (const PUSplitGrid::Tower &tower : grid)
@@ -140,15 +145,10 @@ namespace HLT
         else
         {
           masked.push_back(tower.kinematics(PUClassification::NFcHS));
-          // Add the expected pileup contribution. Optionally, exclude the cPU
-          // component from this as this is already accounted
-          if (m_subtractCPUFromMean)
-            means.push_back(mean - cPUKin.pt());
-          else
-            means.push_back(mean);
+          // Add the expected pileup contribution
+          means.push_back(mean);
         }
-        // cPU elements always count as background
-        // (There's a possible TODO here - maybe this should only be done when subtractCPUFromMean is true?)
+        // cPU elements always count as background: they are needed for the pileup balance
         pileupSum.add(cPUKin, getSigma(cPUKin));
       }
 
