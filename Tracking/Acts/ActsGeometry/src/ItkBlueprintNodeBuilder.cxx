@@ -21,6 +21,7 @@
 #include "Acts/Navigation/SurfaceArrayNavigationPolicy.hpp"
 #include "Acts/Navigation/CylinderNavigationPolicy.hpp"
 #include "Acts/Navigation/TryAllNavigationPolicy.hpp"
+#include "ActsPlugins/Detray/DetraySurfaceGridPolicy.hpp"
 #include "Acts/Surfaces/SurfaceArray.hpp"
 #include "Acts/Utilities/AxisDefinitions.hpp"
 #include "Acts/Utilities/AxisSpec.hpp"
@@ -70,6 +71,24 @@ bool isValidMaterialBins(const std::vector<unsigned int>& bins) {
 }
 
 /// Designate material on a cylinder face, binned {r*phi, z}
+/// Navigation policies of a sensitive layer: the surface array, the cylinder
+/// portals and, if requested, the parameters of the Detray surface grid that
+/// the Detray conversion builds from the surface array (no-op in ACTS
+/// navigation)
+std::unique_ptr<Acts::NavigationPolicyFactory> makeLayerPolicies(
+    const Acts::SurfaceArrayNavigationPolicy::Config& surfaceArrayConfig,
+    const std::optional<ActsPlugins::DetraySurfaceGridConfig>& detrayGrid) {
+  auto factory = Acts::NavigationPolicyFactory{}
+                     .add<Acts::SurfaceArrayNavigationPolicy>(surfaceArrayConfig)
+                     .add<Acts::CylinderNavigationPolicy>();
+  if (detrayGrid.has_value()) {
+    return std::move(factory)
+        .add<ActsPlugins::DetraySurfaceGridPolicy>(*detrayGrid)
+        .asUniquePtr();
+  }
+  return std::move(factory).asUniquePtr();
+}
+
 void configureCylinderMaterial(Acts::MaterialDesignatorBlueprintNode& mat,
                                Acts::CylinderVolumeBounds::Face face,
                                const std::vector<unsigned int>& bins,
@@ -145,6 +164,7 @@ void addStripBarrelLayer(
     Acts::BlueprintNode& parent, std::size_t ilayer,
     const std::vector<std::shared_ptr<Acts::Surface>>& surfaces,
     const Acts::SurfaceArrayNavigationPolicy::Config& surfaceArrayConfig,
+    const std::optional<ActsPlugins::DetraySurfaceGridConfig>& detrayGrid,
     const std::vector<unsigned int>& materialBins) {
   using enum Acts::SurfaceArrayNavigationPolicy::LayerType;
   using enum Acts::CylinderVolumeBounds::Face;
@@ -158,10 +178,7 @@ void addStripBarrelLayer(
 
     lmat.addLayer(std::format("Strip_Brl_{:}", ilayer), [&](auto& layer) {
       layer.setNavigationPolicyFactory(
-          Acts::NavigationPolicyFactory{}
-              .add<Acts::SurfaceArrayNavigationPolicy>(surfaceArrayConfig)
-              .add<Acts::CylinderNavigationPolicy>()
-              .asUniquePtr());
+          makeLayerPolicies(surfaceArrayConfig, detrayGrid));
 
       layer.setSurfaces(surfaces);
       layer.setEnvelope(Acts::ExtentEnvelope{{
@@ -176,6 +193,7 @@ void addStripEndcapLayer(
     Acts::BlueprintNode& parent, const std::string& name,
     const std::vector<std::shared_ptr<Acts::Surface>>& surfaces, int bec,
     const Acts::SurfaceArrayNavigationPolicy::Config& surfaceArrayConfig,
+    const std::optional<ActsPlugins::DetraySurfaceGridConfig>& detrayGrid,
     const std::vector<unsigned int>& materialBins) {
   using enum Acts::SurfaceArrayNavigationPolicy::LayerType;
   using enum Acts::CylinderVolumeBounds::Face;
@@ -188,12 +206,9 @@ void addStripEndcapLayer(
   parent.addMaterial(materialName, [&](auto& mat) {
     configureDiscMaterial(mat, inwardDisc, materialBins, materialName);
 
-    mat.addLayer(name, [&surfaces, &surfaceArrayConfig](auto& layer) {
+    mat.addLayer(name, [&surfaces, &surfaceArrayConfig, &detrayGrid](auto& layer) {
       layer.setNavigationPolicyFactory(
-          Acts::NavigationPolicyFactory{}
-              .add<Acts::SurfaceArrayNavigationPolicy>(surfaceArrayConfig)
-              .add<Acts::CylinderNavigationPolicy>()
-              .asUniquePtr());
+          makeLayerPolicies(surfaceArrayConfig, detrayGrid));
 
       layer.setSurfaces(surfaces);
       layer.setEnvelope(Acts::ExtentEnvelope{{
@@ -219,6 +234,19 @@ StatusCode ItkBlueprintNodeBuilder::initialize() {
                     << static_cast<unsigned int>(std::numeric_limits<std::uint8_t>::max()));
       return StatusCode::FAILURE;
     }
+  }
+  if (m_detraySurfaceGrids) {
+    m_detrayGridConfig = ActsPlugins::DetraySurfaceGridConfig{
+        .vertexZHalfRange = m_detrayGridVertexZHalfRange,
+        .minPt = m_detrayGridMinPt,
+        .bField = m_detrayGridBField,
+        .nVertexZ = m_detrayGridNVertexZ,
+        .nCurvature = m_detrayGridNCurvature,
+        .maxSampleSpacing = m_detrayGridMaxSampleSpacing,
+        .numberOfBinsFactor = m_detrayGridBinFactor > 0.
+                                  ? std::optional<double>{m_detrayGridBinFactor}
+                                  : std::nullopt,
+        .lookupOnLayer = m_detrayGridLookupOnLayer};
   }
   if (m_surfaceArrayOverfill.value() > std::numeric_limits<std::uint8_t>::max()) {
     ATH_MSG_FATAL(m_surfaceArrayOverfill
@@ -333,6 +361,8 @@ ItkBlueprintNodeBuilder::buildBlueprintNode(
 void ItkBlueprintNodeBuilder::buildItkPixelBlueprintNode(
     const Acts::GeometryContext& gctx,
     Acts::BlueprintNode& node) {
+  const std::optional<ActsPlugins::DetraySurfaceGridConfig>& detrayGrid =
+      m_detrayGridConfig;
 
   // Get ITkPixel parameters from detector manager
   if (!m_itkPixelMgr) {
@@ -448,11 +478,8 @@ void ItkBlueprintNodeBuilder::buildItkPixelBlueprintNode(
 
         auto& layer = lmat.addLayer(std::format("InnerPixel_Brl_{}", ilayer));
         layer.setNavigationPolicyFactory(
-            Acts::NavigationPolicyFactory{}
-                .add<Acts::SurfaceArrayNavigationPolicy>(surfaceArrayConfig(
-                    Cylinder, m_itkPixelInnerBarrelNeighborWindow))
-                .add<Acts::CylinderNavigationPolicy>()
-                .asUniquePtr());
+            makeLayerPolicies(surfaceArrayConfig(
+                    Cylinder, m_itkPixelInnerBarrelNeighborWindow), detrayGrid));
         layer.setSurfaces(surfaces);
         layer.setEnvelope(Acts::ExtentEnvelope{{
             .z = {5_mm, 5_mm},
@@ -539,11 +566,8 @@ void ItkBlueprintNodeBuilder::buildItkPixelBlueprintNode(
           auto& layer = parent.addLayer(layerName);
 
           layer.setNavigationPolicyFactory(
-              Acts::NavigationPolicyFactory{}
-                  .add<Acts::SurfaceArrayNavigationPolicy>(surfaceArrayConfig(
-                      Disc, m_itkPixelInnerEndcapNeighborWindow))
-                  .add<Acts::CylinderNavigationPolicy>()
-                  .asUniquePtr());
+              makeLayerPolicies(surfaceArrayConfig(
+                      Disc, m_itkPixelInnerEndcapNeighborWindow), m_detrayGridConfig));
 
           layer.setSurfaces(pl.surfaces);
           layer.setEnvelope(Acts::ExtentEnvelope{{
@@ -639,11 +663,8 @@ void ItkBlueprintNodeBuilder::buildItkPixelBlueprintNode(
 
         auto& layer = lmat.addLayer(std::format("OuterPixel_Brl_{:}", ilayer));
         layer.setNavigationPolicyFactory(
-            Acts::NavigationPolicyFactory{}
-                .add<Acts::SurfaceArrayNavigationPolicy>(surfaceArrayConfig(
-                    Cylinder, m_itkPixelOuterBarrelNeighborWindow))
-                .add<Acts::CylinderNavigationPolicy>()
-                .asUniquePtr());
+            makeLayerPolicies(surfaceArrayConfig(
+                    Cylinder, m_itkPixelOuterBarrelNeighborWindow), detrayGrid));
         layer.setSurfaces(surfaces);
         layer.setEnvelope(Acts::ExtentEnvelope{{
             .z = {5_mm, 5_mm},
@@ -654,15 +675,12 @@ void ItkBlueprintNodeBuilder::buildItkPixelBlueprintNode(
 
     const auto endcapSurfaceArrayConfig =
         surfaceArrayConfig(Disc, m_itkPixelOuterEndcapNeighborWindow);
-    auto addEndcapLayer = [&endcapSurfaceArrayConfig](
+    auto addEndcapLayer = [&endcapSurfaceArrayConfig, &detrayGrid](
                               auto& parent, const auto& name,
                               const auto& surfaces) {
-      parent.addLayer(name, [&surfaces, &endcapSurfaceArrayConfig](auto& layer) {
+      parent.addLayer(name, [&surfaces, &endcapSurfaceArrayConfig, &detrayGrid](auto& layer) {
         layer.setNavigationPolicyFactory(
-            Acts::NavigationPolicyFactory{}
-                .add<Acts::SurfaceArrayNavigationPolicy>(endcapSurfaceArrayConfig)
-                .add<Acts::CylinderNavigationPolicy>()
-                .asUniquePtr());
+            makeLayerPolicies(endcapSurfaceArrayConfig, detrayGrid));
 
         layer.setSurfaces(surfaces);
       });
@@ -769,6 +787,8 @@ void ItkBlueprintNodeBuilder::buildItkPixelBlueprintNode(
 void ItkBlueprintNodeBuilder::buildItkStripBlueprintNode(
     const Acts::GeometryContext& gctx,
     Acts::BlueprintNode& node) {
+  const std::optional<ActsPlugins::DetraySurfaceGridConfig>& detrayGrid =
+      m_detrayGridConfig;
 
   // Get ITkStrip parameters from detector manager
   if (!m_itkStripMgr) {
@@ -857,7 +877,7 @@ void ItkBlueprintNodeBuilder::buildItkStripBlueprintNode(
                                      ilayer < 2 ? m_itkStripInnerBarrelNeighborWindow
                                                 : m_itkStripBarrelNeighborWindow,
                                      m_itkStripBarrelBinFactor),
-                  m_itkStripCylinderMaterialBins.value());
+                  m_detrayGridConfig, m_itkStripCylinderMaterialBins.value());
             }
           });
     });
@@ -897,14 +917,14 @@ void ItkBlueprintNodeBuilder::buildItkStripBlueprintNode(
           surfaceArrayConfig(Disc, m_itkStripEndcapNeighborWindow);
       const auto& endcapMaterialBins = m_itkStripDiscMaterialBins.value();
       stripContainer.withGeometryIdentifier([&sorted_layers, bec, &s,
-                                             &endcapSurfaceArrayConfig,
+                                             &endcapSurfaceArrayConfig, &detrayGrid,
                                              &endcapMaterialBins](auto& geoId) {
         geoId.setAllVolumeIdsTo(s_stripVolumeId + std::floor(bec / 2))
             .incrementLayerIds(1);
 
         geoId.addCylinderContainer(
             std::format("Strip_{:}_EC", s), AxisZ,
-            [&sorted_layers, &s, bec, &endcapSurfaceArrayConfig,
+            [&sorted_layers, &s, bec, &endcapSurfaceArrayConfig, &detrayGrid,
              &endcapMaterialBins](auto& ec) {
               // For the strip barrel and endcap we set the attachment strategy
               // and resize strategies to Gap. This allows to have the sensitive
@@ -916,7 +936,8 @@ void ItkBlueprintNodeBuilder::buildItkStripBlueprintNode(
                 const auto& surfaces = sorted_layers[i];
                 auto layerName = std::format("Strip_{:}EC_{:}", s, i);
                 addStripEndcapLayer(ec, layerName, surfaces, bec,
-                                    endcapSurfaceArrayConfig, endcapMaterialBins);
+                                    endcapSurfaceArrayConfig, detrayGrid,
+                                    endcapMaterialBins);
               }
             });
       });

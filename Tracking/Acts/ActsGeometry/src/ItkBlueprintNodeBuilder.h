@@ -12,6 +12,9 @@
 #include "InDetReadoutGeometry/SiDetectorManager.h"
 
 #include "Acts/Navigation/SurfaceArrayNavigationPolicy.hpp"
+#include "ActsPlugins/Detray/DetraySurfaceGridPolicy.hpp"
+
+#include <optional>
 
 #include <vector>
 
@@ -114,6 +117,44 @@ class ItkBlueprintNodeBuilder
       this, "ITkStripDiscMaterialBins", {50, 50},
       "Material bins {r, phi} of the ITk strip discs: endcap layers and discs "
       "closing the barrel in z"};
+
+  /// @name Detray surface grids
+  /// The Detray conversion builds a surface grid only for the layers that carry
+  /// an ActsPlugins::DetraySurfaceGridPolicy, filled for Detray's lookup with
+  /// these parameters. The policy takes no part in ACTS navigation.
+  /// Defaults: those of ActsPlugins::DetraySurfaceGridConfig.
+  /// @{
+  Gaudi::Property<bool> m_detraySurfaceGrids{this, "DetraySurfaceGrids", false,
+      "Attach the parameters of the Detray surface grid to every ITk layer, "
+      "needed for surface grids in the Detray geometry"};
+  Gaudi::Property<double> m_detrayGridVertexZHalfRange{this, "DetrayGridVertexZHalfRange",
+      ActsPlugins::DetraySurfaceGridConfig{}.vertexZHalfRange,
+      "Half range of the vertex z positions the grid fill covers (Acts units)"};
+  Gaudi::Property<double> m_detrayGridMinPt{this, "DetrayGridMinPt",
+      ActsPlugins::DetraySurfaceGridConfig{}.minPt,
+      "Lowest pT whose bending the grid fill covers (Acts units), <= 0 for straight tracks only"};
+  Gaudi::Property<double> m_detrayGridBField{this, "DetrayGridBField",
+      ActsPlugins::DetraySurfaceGridConfig{}.bField,
+      "Solenoid field used for the bending in the grid fill (Acts units)"};
+  Gaudi::Property<unsigned int> m_detrayGridNVertexZ{this, "DetrayGridNVertexZ",
+      static_cast<unsigned int>(ActsPlugins::DetraySurfaceGridConfig{}.nVertexZ),
+      "Number of vertex z values sampled across the range"};
+  Gaudi::Property<unsigned int> m_detrayGridNCurvature{this, "DetrayGridNCurvature",
+      static_cast<unsigned int>(ActsPlugins::DetraySurfaceGridConfig{}.nCurvature),
+      "Number of curvature values sampled"};
+  Gaudi::Property<double> m_detrayGridMaxSampleSpacing{this, "DetrayGridMaxSampleSpacing",
+      ActsPlugins::DetraySurfaceGridConfig{}.maxSampleSpacing,
+      "Maximum spacing of the outline samples, in bins"};
+  Gaudi::Property<double> m_detrayGridBinFactor{this, "DetrayGridBinFactor",
+      ActsPlugins::DetraySurfaceGridConfig{}.numberOfBinsFactor.value_or(0.),
+      "Bins per module of the Detray grid on the automatically binned axes; "
+      "<= 0 keeps the binning of the surface array"};
+  Gaudi::Property<bool> m_detrayGridLookupOnLayer{this, "DetrayGridLookupOnLayer",
+      ActsPlugins::DetraySurfaceGridConfig{}.lookupOnLayer,
+      "Look cylinder grids up on the mean radius of their surfaces"};
+  /// @}
+  /// Set in initialize() if DetraySurfaceGrids is on
+  std::optional<ActsPlugins::DetraySurfaceGridConfig> m_detrayGridConfig;
 
   /// Surface array bins per module along each axis, outside the strip barrel
   static constexpr double s_binFactor = 5.0;

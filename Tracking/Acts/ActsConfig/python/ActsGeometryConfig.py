@@ -77,7 +77,11 @@ def ActsTrackingGeometrySvcCfg(flags,
     if flags.Detector.GeometryITk:
       if flags.Acts.TrackingGeometry.ITkHgtdMaterialSource != "None":
         refineTools += [acc.popToolsAndMerge(ITkMaterialDecoratorToolCfg(flags))]
-      blueprintTools += [acc.popToolsAndMerge(ItkBlueprintNodeBuilderCfg(flags))]
+      # With ACTS >= 49, the Detray conversion builds a surface grid only for the
+      # layers that carry the grid parameters
+      blueprintTools += [acc.popToolsAndMerge(ItkBlueprintNodeBuilderCfg(flags,
+          DetraySurfaceGrids=(kwargs["BuildDetrayGeometry"]
+                              and kwargs.get("BuildDetraySurfaceGrids", True))))]
     if flags.Detector.GeometryHGTD:
       blueprintTools += [acc.popToolsAndMerge(HgtdBlueprintNodeBuilderCfg(flags))]
     if flags.Detector.GeometryCalo:
