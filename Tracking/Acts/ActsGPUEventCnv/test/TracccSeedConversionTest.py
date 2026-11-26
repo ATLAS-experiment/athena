@@ -120,9 +120,8 @@ if __name__ == "__main__":
     from AthenaConfiguration.TestDefaults import defaultTestFiles
 
     flags = initConfigFlags()
-
+    # the build of detray geometry is required for the GPU chains
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
-    flags.Acts.TrackingGeometry.UseBlueprint = True
 
     flags.Detector.GeometryITkPixel = True
     flags.Detector.GeometryITkStrip = True

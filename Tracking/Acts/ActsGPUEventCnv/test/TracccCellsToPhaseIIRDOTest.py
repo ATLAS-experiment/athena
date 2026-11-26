@@ -27,7 +27,7 @@ if __name__ == "__main__":
 
     flags.Input.Files = defaultTestFiles.RDO_RUN4
 
-    flags.Acts.TrackingGeometry.UseBlueprint = True
+    # the build of detray geometry is required for the GPU chains
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
     OnlyTrackingPreInclude(flags)
 

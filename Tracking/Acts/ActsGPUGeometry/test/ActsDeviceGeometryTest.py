@@ -49,7 +49,6 @@ if __name__ == "__main__":
     flags.IOVDb.GlobalTag = defaultConditionsTags.RUN4_MC
     flags.GeoModel.Align.Dynamic = False
 
-    flags.Acts.TrackingGeometry.UseBlueprint = True
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
 
     # Keep calo/muon out of the tracking geometry: the calo volumes cannot be

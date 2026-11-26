@@ -91,8 +91,7 @@ if __name__ == "__main__":
     flags = flags.cloneAndReplace(
         "Tracking.ActiveConfig",
         "Tracking.ITkActsPass")
-    
-    flags.Acts.TrackingGeometry.UseBlueprint = True
+    # building of detray geometry is required for the GPU chains
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
 
     # Keep calo/muon out of the tracking geometry: the calo volumes cannot be
