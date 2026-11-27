@@ -80,6 +80,9 @@ std::vector<const xAOD::TauJet*> TrigTauMonitorBaseAlgorithm::getOnlineTausAll(c
 
         auto vec = m_trigDecTool->features<xAOD::TauJetContainer>(trigger, TrigDefs::Physics, tau_container_name, TrigDefs::lastFeatureOfType, TrigCompositeUtils::featureString(), leg);
         for(auto& featLinkInfo : vec) {
+
+    	    if(!featLinkInfo.link) continue;
+
             const xAOD::TauJet* feat = *(featLinkInfo.link);
             if(!feat) continue;
 
