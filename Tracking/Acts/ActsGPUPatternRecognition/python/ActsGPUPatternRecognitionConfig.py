@@ -231,7 +231,9 @@ def DeviceLargeRadiusTrackFindingAlgCfg(flags,
     # Cuts following ActsTrackFindingToolCfg for the large radius pass,
     # restricted to what the traccc track finding supports
     from AthenaCommon.SystemOfUnits import MeV
-    kwargs.setdefault("chi2Max", flags.Tracking.ActiveConfig.Xi2max[0])
+    # traccc applies a single chi2 cut independent of the measurement dimension;
+    # use the 1D equivalent of the CPU sigma-based cut (n sigma -> chi2 = n^2)
+    kwargs.setdefault("chi2Max", flags.Tracking.ActiveConfig.Xi2maxSigma[0] ** 2)
     kwargs.setdefault("minTrackCandidatesPerTrack", flags.Tracking.ActiveConfig.minClusters[0])
     kwargs.setdefault("maxNumSkippingPerCand", flags.Tracking.ActiveConfig.maxHoles[0])
     kwargs.setdefault("maxNumConsecutiveSkipped", flags.Tracking.ActiveConfig.maxHoles[0])
