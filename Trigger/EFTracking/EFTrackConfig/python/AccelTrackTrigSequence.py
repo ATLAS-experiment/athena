@@ -266,13 +266,13 @@ class AccelTrackTrigSequence(InnerTrackerTrigSequence):
             InputMeasToPixelSP="ITkTracccMeasToPixelSP",
             InputMeasToStripCl="ITkTracccMeasToStripCl",
             InputTracks="TracccTrackCollection",
-            OutputTracks=self.flags.Tracking.ActiveConfig.trkTracks_FTF,
+            OutputTracks=self.flags.Tracking.ActiveConfig.actsTracks_FTF,
         ))
 
         # Convert ActsTrk::TrackContainer to xAOD::TrackParticleContainer
         from ActsConfig.ActsEventCnvConfig import ActsTrackToTrackParticleCnvAlgCfg
         ca.merge(ActsTrackToTrackParticleCnvAlgCfg(self.flags, name=f"ActsTracccTrackToTrackParticleCnvAlgSeqFTF_{self.signature}",
-                                                ACTSTracksLocation=[self.flags.Tracking.ActiveConfig.trkTracks_FTF],
+                                                ACTSTracksLocation=[self.flags.Tracking.ActiveConfig.actsTracks_FTF],
                                                 TrackParticlesOutKey=self.flags.Tracking.ActiveConfig.tracks_FTF))
 
         
@@ -341,7 +341,7 @@ class AccelTrackTrigSequence(InnerTrackerTrigSequence):
     # Convert Acts tracks to xAOD TrackParticles for ID trigger, since there is no "precision tracking" so far
     from ActsConfig.ActsEventCnvConfig import ActsTrackToTrackParticleCnvAlgCfg
     ca.merge(ActsTrackToTrackParticleCnvAlgCfg(self.flags, name=f"ActsTracccTrackToTrackParticleCnvAlgSeqIDtrig{self.signature}",
-                                                  ACTSTracksLocation=[self.flags.Tracking.ActiveConfig.trkTracks_FTF],
+                                                  ACTSTracksLocation=[self.flags.Tracking.ActiveConfig.actsTracks_FTF],
                                                   TrackParticlesOutKey=self.flags.Tracking.ActiveConfig.tracks_IDTrig) )
 
     return ca
