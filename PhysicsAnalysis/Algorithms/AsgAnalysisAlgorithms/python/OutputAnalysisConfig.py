@@ -85,10 +85,9 @@ class OutputAnalysisConfig (ConfigBlock):
             "The default is True.")
         self.addOption ('outputFormat', 'TTree', type=str,
             info="The output format, `TTree` or `RNTuple`.")
-        self.addOption ('defaultBasketSize', None, type=int,
-            info="default basket size for all branches in the output tree. "
-            "If not set (the default), no basket size is configured and ROOT's "
-            "default will be used.")
+        self.addOption ('defaultBasketSize', 16000, type=int,
+            info="default basket size (in bytes) for all branches in the output tree. "
+            "Set to 0 to use ROOT's default (32000).")
         self.addOption ('RNTupleApproxZippedClusterSize', 0, type=int,
             info="approximate target compressed cluster size in bytes for RNTuple output (0 = ROOT default).")
         self.addOption ('RNTupleMaxUnzippedClusterSize', 32 * 1024 * 1024, type=int,
