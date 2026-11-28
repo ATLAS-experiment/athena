@@ -32,19 +32,6 @@ using ROOT::Math::PxPyPzMVector;
 #include <algorithm>
 
 namespace {
-    // Mirroring TempInterface from TreeBranchHelpers.cxx
-    class TempInterface : public SG::AuxVectorData {
-    public:
-        TempInterface( size_t size, SG::auxid_t auxid, void* ptr ) : m_size(size) {
-            setCache( auxid, ptr );
-        }
-        using AuxVectorData::setStore;
-        size_t size_v() const override { return m_size; }
-        size_t capacity_v() const override { return m_size; }
-    private:
-        size_t m_size;
-    };
-
     // Helper to abstract .data() access, as std::vector<bool> does not support it
     template<typename T>
     void* getVectorData( std::vector<T>& v ) {
@@ -307,11 +294,11 @@ namespace CP {
         return StatusCode::FAILURE;
     }
 
-    StatusCode ElementFieldProcessor::process( const SG::AuxElement& element, MsgStream& /*msg*/ ) {
+    StatusCode ElementFieldProcessor::process( const SG::AuxElement& element, TreeBranchHelpers::TempInterface& dstIface, MsgStream& /*msg*/ ) {
         // Use High-Level copy via TempInterface
         // copy( auxid, dst_container, dst_index, src_container, src_index, n )
-        TempInterface dstiface( 1, m_acc->auxid(), m_dataPtr );
-        m_factory->copy( m_acc->auxid(), dstiface, 0, *element.container(), element.index(), 1 );
+        dstIface.set( 1, m_acc->auxid(), m_dataPtr );
+        m_factory->copy( m_acc->auxid(), dstIface, 0, *element.container(), element.index(), 1 );
         return StatusCode::SUCCESS;
     }
 
@@ -367,7 +354,7 @@ namespace CP {
         return StatusCode::FAILURE;
     }
 
-    StatusCode ContainerFieldProcessor::process( const SG::AuxElement& element, size_t index, MsgStream& msg ) {
+    StatusCode ContainerFieldProcessor::process( const SG::AuxElement& element, size_t index, TreeBranchHelpers::TempInterface& dstIface, MsgStream& msg ) {
         void* rawDataPtr = getData();
         if( !rawDataPtr ) {
             msg << MSG::ERROR << "No data available for " << m_fieldName << endmsg;
@@ -375,8 +362,8 @@ namespace CP {
         }
 
         try {
-            TempInterface dstiface( index + 1, m_acc->auxid(), rawDataPtr );
-            m_factory->copy( m_acc->auxid(), dstiface, index, *element.container(), element.index(), 1 );
+            dstIface.set( index + 1, m_acc->auxid(), rawDataPtr );
+            m_factory->copy( m_acc->auxid(), dstIface, index, *element.container(), element.index(), 1 );
         } catch( ... ) {
             msg << MSG::ERROR << "Failed to copy data for " << m_fieldName << endmsg;
             return StatusCode::FAILURE;
@@ -392,7 +379,7 @@ namespace CP {
     ElementProcessor::ElementProcessor(const std::string& sgName)
         : asg::AsgMessaging( "CP::RNtupleFieldHelpers::ElementProcessor/" + sgName ), m_sgName(sgName) {}
 
-    StatusCode ElementProcessor::retrieveProcess( StoreType& evtStore ) {
+    StatusCode ElementProcessor::retrieveProcess( StoreType& evtStore, TreeBranchHelpers::TempInterface& dstIface ) {
         static const bool ALLOW_MISSING = false;
         const SG::AuxElement* el = getElement( m_sgName,
                                                evtStore,
@@ -403,7 +390,7 @@ namespace CP {
         }
 
         for( auto& p : m_fields ) {
-            ATH_CHECK( p->process( *el, msg() ) );
+            ATH_CHECK( p->process( *el, dstIface, msg() ) );
         }
         return StatusCode::SUCCESS;
     }
@@ -453,7 +440,7 @@ namespace CP {
         return StatusCode::FAILURE;
     }
 
-    StatusCode ContainerProcessor::retrieveProcess( StoreType& evtStore ) {
+    StatusCode ContainerProcessor::retrieveProcess( StoreType& evtStore, TreeBranchHelpers::TempInterface& dstIface ) {
         // Retrieve the container:
         static const bool ALLOW_MISSING = false;
         const TClass* cl = nullptr;
@@ -512,7 +499,7 @@ namespace CP {
                                                         m_auxElementOffset );
 
             for ( auto& p : m_fields ) {
-                ATH_CHECK( p->process( *element, i, msg() ) );
+                ATH_CHECK( p->process( *element, i, dstIface, msg() ) );
             }
         }
         return StatusCode::SUCCESS;
@@ -525,7 +512,7 @@ namespace CP {
                 m_termName(termName) {
         }
     
-    StatusCode ElementProcessorMet::retrieveProcess(StoreType& evtStore) {
+    StatusCode ElementProcessorMet::retrieveProcess(StoreType& evtStore, TreeBranchHelpers::TempInterface& dstIface) {
 
       const xAOD::MissingETContainer* met = nullptr;
       ANA_CHECK(evtStore.retrieve(met, m_sgName));
@@ -537,7 +524,7 @@ namespace CP {
       const SG::AuxElement& element = *term;
       // Process all fields.
       for (auto& p : m_fields) {
-        ATH_CHECK(p->process(element, msg()));
+        ATH_CHECK(p->process(element, dstIface, msg()));
       }
 
       return StatusCode::SUCCESS;
@@ -660,7 +647,7 @@ namespace CP {
 
     StatusCode ProcessorList::process( StoreType& evtStore ) {
         for( auto& [name, processor] : m_processors ) {
-            ATH_CHECK( processor->retrieveProcess( evtStore ) );
+            ATH_CHECK( processor->retrieveProcess( evtStore, m_dstIface ) );
         }
         return StatusCode::SUCCESS;
     }

@@ -28,6 +28,7 @@
 // EDM include(s):
 #include "AthContainersInterfaces/IAuxTypeVector.h"
 #include "AthContainers/AuxElement.h"
+#include "AthContainers/AuxVectorData.h"
 
 // Forward declaration(s):
 class TClass;
@@ -59,6 +60,31 @@ namespace CP
 #else
     using StoreType = StoreGateSvc;
 #endif
+
+    /// @brief Destination of the copies into the output variables
+    ///
+    /// @c SG::IAuxTypeVectorFactory::copy needs an @c SG::AuxVectorData
+    /// pointing at the output payload. Setting up the cache of a new one
+    /// allocates and zeroes an array as long as the auxid, which is
+    /// expensive with many (systematics dependent) variables. So one is
+    /// kept per processor list, shared by all branches, and only
+    /// re-pointed for each copy.
+    class TempInterface : public SG::AuxVectorData
+    {
+    public:
+      /// Point the interface at the payload of one variable
+      void set (std::size_t size, SG::auxid_t auxid, void* ptr)
+      {
+        m_size = size;
+        setCache (auxid, ptr);
+      }
+
+      std::size_t size_v() const override { return m_size; }
+      std::size_t capacity_v() const override { return m_size; }
+
+    private:
+      std::size_t m_size = 0;
+    };
 
 
 
@@ -187,7 +213,9 @@ namespace CP
       /// retrieve the object from the event store, and then to extract
       /// all configured variables from the xAOD object into the output
       /// variables set up via @ref addBranch.
-      virtual StatusCode retrieveProcess (StoreType& evtStore) = 0;
+      ///
+      /// @param dstIface Interface used as the destination of the copies
+      virtual StatusCode retrieveProcess (StoreType& evtStore, TempInterface& dstIface) = 0;
 
       /// Add one branch to the output tree
       ///
@@ -258,11 +286,12 @@ namespace CP
       ///
       /// @param element The standalone object to get the auxiliary
       ///                variable from
+      /// @param dstIface Interface used as the destination of the copy
       /// @param msg Reference to the parent's @c MsgStream object
       /// @return The usual @c StatusCode values
       ///
       StatusCode process( const SG::AuxElement& element,
-                          MsgStream& msg );
+                          TempInterface& dstIface, MsgStream& msg );
 
 
       /// Name of the branch being written
@@ -314,7 +343,7 @@ namespace CP
       StatusCode resize( size_t size, MsgStream& msg );
       /// Function processing the object, filling the variable
       StatusCode process( const SG::AuxElement& element, size_t index,
-                          MsgStream& msg );
+                          TempInterface& dstIface, MsgStream& msg );
       virtual StatusCode setup( ROOT::RNTupleModel& /* model */, const BranchConfig& /* branchConfig */, OutputBranchData& /* outputData */, MsgStream& msg ) override;
 
       /// Name of the branch being written
@@ -354,7 +383,7 @@ namespace CP
       ElementProcessorRegular& operator=( const ElementProcessorRegular& ) = delete;
 
       /// retrieve and process the object
-      virtual StatusCode retrieveProcess (StoreType& evtStore) override;
+      virtual StatusCode retrieveProcess (StoreType& evtStore, TempInterface& dstIface) override;
 
       /// Add one branch to the output tree
       ///
@@ -420,7 +449,7 @@ namespace CP
       ContainerProcessorRegular& operator=( const ContainerProcessorRegular& ) = delete;
 
       /// retrieve and process the object
-      virtual StatusCode retrieveProcess (StoreType& evtStore) override;
+      virtual StatusCode retrieveProcess (StoreType& evtStore, TempInterface& dstIface) override;
 
       /// Add one branch to the output tree
       ///
@@ -485,7 +514,7 @@ namespace CP
       ElementProcessorMet& operator=( const ElementProcessorMet& ) = delete;
 
       /// retrieve and process the object
-      virtual StatusCode retrieveProcess (StoreType& evtStore) override;
+      virtual StatusCode retrieveProcess (StoreType& evtStore, TempInterface& dstIface) override;
 
       /// Add one branch to the output tree
       ///
@@ -554,6 +583,9 @@ namespace CP
 
       /// object processors
       std::unordered_map< std::string, std::unique_ptr<IObjectProcessor>> m_processors;
+
+      /// destination interface shared by all branches
+      TempInterface m_dstIface;
     };
   }
 }
