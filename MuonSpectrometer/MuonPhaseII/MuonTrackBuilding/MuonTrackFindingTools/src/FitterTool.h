@@ -126,7 +126,7 @@ namespace MuonR4 {
             /** @brief Cutoff on the reduced chi2 to accept the fit as converged */
             Gaudi::Property<double> m_redChiSqCutOff{this, "RedChiSqCutOff", 0.1};
             /** @brief Convergence criterion on the relative change in chi2 */
-            Gaudi::Property<double> m_relChiSqConvergence{this, "RelChiSqConvergence" , 1.e-5};
+            Gaudi::Property<double> m_relChiSqConvergence{this, "RelChiSqConvergence" , 1.e-3};
             /** @brief Utility to fetch the geometry, magnetic field and calibration context in the event */
             ActsTrk::ContextUtility m_ctxProvider{this};
             /** @brief Tracking geometry service */
