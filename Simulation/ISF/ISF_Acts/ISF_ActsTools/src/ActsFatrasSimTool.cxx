@@ -2,6 +2,7 @@
   Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 #include <algorithm>
+#include <limits>
 #include <random>
 
 #include "ActsFatrasSimTool.h"
@@ -107,10 +108,10 @@ StatusCode ISF::ActsFatrasSimTool::simulateVector(
     return StatusCode::SUCCESS;
   }
   // Set random seed for current event                            
-  m_randomEngine->setSeed(m_randomEngineName, ctx);
   CLHEP::HepRandomEngine* randomEngine = m_randomEngine->getEngine(ctx);
-  Generator generator(CLHEP::RandFlat::shoot(randomEngine->flat()));
-  ATH_MSG_VERBOSE(name() << " RNG seed " << CLHEP::RandFlat::shoot(randomEngine->flat()));
+  const auto seed = CLHEP::RandFlat::shootInt(randomEngine, std::numeric_limits<long>::max());
+  Generator generator(seed);
+  ATH_MSG_VERBOSE(name() << " RNG seed " << seed);
   ATH_MSG_VERBOSE(name() << " received vector of size "
                << selectedParticles.size() << " particles for simulation.");
 
@@ -134,6 +135,10 @@ StatusCode ISF::ActsFatrasSimTool::simulateVector(
   simulator.charged.loopFraction = m_loopFraction;
   simulator.charged.targetTolerance = m_tolerance;
   simulator.charged.stepSizeCutOff = m_stepSizeCutOff;
+  simulator.neutral.maxStepSize = m_maxStepSize;
+  simulator.neutral.maxStep = m_maxStep;
+  simulator.neutral.pathLimit = m_pathLimit;
+  simulator.neutral.targetTolerance = m_tolerance;
   // Create interaction list
   simulator.charged.interactions = ActsFatras::makeStandardChargedElectroMagneticInteractions(m_interact_minPt * Acts::UnitConstants::MeV);
 
