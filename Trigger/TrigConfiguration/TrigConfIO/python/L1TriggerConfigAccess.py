@@ -45,7 +45,7 @@ class L1MenuAccess(TriggerConfigAccess):
 
     def thresholdTypes(self):
         thrTypes = list(self["thresholds"].keys())
-        if "legacyCalo" in thrTypes:
+        if "legacyCalo" in thrTypes and isinstance(self['thresholds']['legacyCalo'], dict):
             thrTypes.remove("legacyCalo")
             thrTypes += list(self["thresholds"]["legacyCalo"].keys())
         return thrTypes
@@ -62,7 +62,7 @@ class L1MenuAccess(TriggerConfigAccess):
                     return self["thresholds"][thresholdType]
                 else:
                     return self["thresholds"][thresholdType]["thresholds"]
-            if thresholdType in self["thresholds"]["legacyCalo"]:
+            if 'legacyCalo' in self['thresholds'] and isinstance(self['thresholds']['legacyCalo'], dict) and thresholdType in self["thresholds"]["legacyCalo"]:
                 return self["thresholds"]["legacyCalo"][thresholdType]["thresholds"]
             raise RuntimeError("Threshold type %s not known in thresholds section of the menu" % thresholdType)
         else:
@@ -82,7 +82,7 @@ class L1MenuAccess(TriggerConfigAccess):
     def thresholdExtraInfo(self, thresholdType):
         if thresholdType in self["thresholds"]:
             thrDef = self["thresholds"][thresholdType]
-        elif thresholdType in self["thresholds"]["legacyCalo"]:
+        elif 'legacyCalo' in self['thresholds'] and isinstance(self['thresholds']['legacyCalo'], dict) and thresholdType in self["thresholds"]["legacyCalo"]:
             thrDef = self["thresholds"]["legacyCalo"][thresholdType]
         else:
             raise KeyError("Threshold type %s not known in thresholds section of the menu" % thresholdType)
