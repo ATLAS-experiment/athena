@@ -246,6 +246,11 @@ def update_reference_files(actually_update=True, update_local_files=False):
                 digest_old = [line for line in test.diff if line.startswith('<')]
                 digest_new = [line for line in test.diff if line.startswith('>')]
 
+                if len(digest_old) != len(digest_new):
+                    print(f'ERROR: The number of events in {test.tag} changed. You need to update the reference file manually. Diff:')
+                    print('\n'.join(test.diff))
+                    sys.exit(1)
+
                 with open('Tools/PROCTools/data/'+test.existing_ref, 'r') as f:
                     lines = f.readlines()
                     for current_line, line in enumerate(lines):
