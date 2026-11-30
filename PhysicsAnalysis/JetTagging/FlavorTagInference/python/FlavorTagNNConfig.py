@@ -352,12 +352,13 @@ def _defaultsFromPaths(nn_paths):
         }
     ]
 
+    # flavour fractions of jets without tracks in Run 4 ttbar
     GN2HLv01_fold_defaults = [
         {
-            'GN2HLv01_pb':  0.514302135,
-            'GN2HLv01_pc':  0.068148732,
-            'GN2HLv01_pu':  0.012127459,
-            'GN2HLv01_ptau':  0.40542167,
+            'GN2HLv01_pb':  0.0466,
+            'GN2HLv01_pc':  0.0460,
+            'GN2HLv01_pu':  0.8200,
+            'GN2HLv01_ptau':  0.0874,
         }
     ]
 
