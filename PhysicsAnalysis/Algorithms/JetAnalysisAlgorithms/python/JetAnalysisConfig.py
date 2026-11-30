@@ -76,6 +76,64 @@ def _parseJetCollection(jetCollection):
     return radius, jetInput, trim, hasBTag
 
 
+# The flat uncertainties covering the b-jet energy regression itself, per jet
+# radius. These are tool PROPERTIES, so the central CVMFS uncertainty configs are
+# used unmodified -- switching the regression on must not require a private
+# calibration area. Zero means no such nuisance parameter is built.
+#
+# Nothing else about the uncertainty tool is configured. The regression is applied
+# after the tool runs (Jets.BJetRegression), so every lookup inside it happens at
+# the standard calibrated kinematics, the same point an un-regressed analysis uses.
+#
+# A radius whose entries are all zero gets no regression nuisance parameter at all,
+# and the tool is then left exactly as it is without the regression.
+_BJR_UNCERTAINTIES = {
+    4:  {'pt': 0.00, 'mass': 0.00},   # bJR4v01: no non-closure beyond the standard JES
+    10: {'pt': 0.01, 'mass': 0.02},   # bJR10v01 corrects both
+}
+
+
+def _hasBJetRegressionUncertainties (radius):
+    """Whether the regression for this jet radius carries any flat nuisance parameter."""
+    return any (_BJR_UNCERTAINTIES[radius].values())
+
+
+def _configureBJetRegressionUncertainties (tool, radius):
+    """Add the flat regression nuisance parameters to *tool*.
+
+    One function over one table, because the settings are needed at four sites --
+    the main and pseudo-data tools for each radius -- and keeping them separate is
+    how one of the four once came to carry the other radius' numbers.
+    """
+    if not _hasBJetRegressionUncertainties (radius):
+        return
+    cfg = _BJR_UNCERTAINTIES[radius]
+    tool.BJetRegressionApplied = True
+    tool.BJetRegressionPtUncertainty = cfg['pt']
+    tool.BJetRegressionMassUncertainty = cfg['mass']
+
+
+# The calibrated kinematics the b-jet regression is referenced to, stored before
+# the jet uncertainties so that every systematic copy carries them. Read back by
+# Jets.BJetRegression.
+_BJR_REF_PT = 'bjrRefPt'
+_BJR_REF_MASS = 'bjrRefMass'
+
+
+def _scheduleBJetRegressionReference (config, containerName, withMass):
+    """Store the calibrated jet kinematics for the b-jet regression.
+
+    Must be scheduled after the calibration and before JetUncertaintiesAlg, while
+    the container holds only the nominal jets, and whether or not uncertainties
+    are run: the regression needs the reference in either case.
+    """
+    alg = config.createAlgorithm ('CP::BJetRegressionReferenceAlg',
+                                  'BJetRegressionReferenceAlg')
+    alg.jets = config.readName (containerName)
+    alg.refPtDecoration = _BJR_REF_PT
+    alg.refMassDecoration = _BJR_REF_MASS if withMass else ''
+
+
 class PreJetAnalysisConfig (ConfigBlock) :
     """the ConfigBlock for the common preprocessing of jet sequences"""
 
@@ -267,6 +325,13 @@ class SmallRJetAnalysisConfig (ConfigBlock) :
             "'AF3' or 'MC16'). Expert option to override JetETmiss "
             "recommendations. The default is None.",
             expertMode=True)
+        self.addOption ('prepareBJetRegression', False, type=bool,
+            info="prepare the jets for the b-jet energy regression: store the "
+            "calibrated kinematics it is referenced to, before the jet "
+            "uncertainties, and add the flat nuisance parameters covering it "
+            "(currently none for R=0.4). Set this together with scheduling the "
+            "Jets.BJetRegression sub-block, which applies the regression and "
+            "refuses to run without it. The default is False.")
 
     def instanceName (self) :
         """Return the instance name for this block"""
@@ -364,15 +429,19 @@ class SmallRJetAnalysisConfig (ConfigBlock) :
         if self.uncertaintyAnalysisFiles is not None:
           if config.dsid() in self.uncertaintyAnalysisFiles:
             tool.AnalysisFile = PathResolver.FindCalibFile(self.uncertaintyAnalysisFiles[config.dsid()])
+        if self.prepareBJetRegression:
+            _configureBJetRegressionUncertainties (tool, 4)
 
         if config.dataType() is DataType.Data and not (doPseudoData and self.runJERsystematicsOnData):
             # we don't want any systematics on data if we're not using the right JER model!
             jetUncertaintiesAlg.affectingSystematicsFilter = '.*'
         if config.dataType() is not DataType.Data and doPseudoData and not self.runJERsystematicsOnData:
             # The secondary tool for pseudo-data JER smearing
-            _addJetUncertaintiesTool(config, jetUncertaintiesAlg, 'uncertaintiesToolPD',
-                                     jetCollectionName, configFile, calibArea, mcType,
-                                     isData=True, pseudoData=True)
+            toolPD = _addJetUncertaintiesTool(config, jetUncertaintiesAlg, 'uncertaintiesToolPD',
+                                              jetCollectionName, configFile, calibArea, mcType,
+                                              isData=True, pseudoData=True)
+            if self.prepareBJetRegression:
+                _configureBJetRegressionUncertainties (toolPD, 4)
 
 
     def makeAlgs (self, config) :
@@ -454,6 +523,9 @@ class SmallRJetAnalysisConfig (ConfigBlock) :
             alg.calibrationTool = f'{calibTool.getType()}/{calibTool.getName()}'
             alg.jets = config.readName (self.containerName)
             alg.jetsOut = config.copyName (self.containerName)
+
+        if self.prepareBJetRegression:
+            _scheduleBJetRegressionReference (config, self.containerName, withMass=False)
 
         # Jet uncertainties
         if self.runUncertainties:
@@ -694,6 +766,13 @@ class LargeRJetAnalysisConfig (ConfigBlock) :
             "'AF3' or 'MC16'). Expert option to override JetETmiss "
             "recommendations. The default is None.",
             expertMode=True)
+        self.addOption ('prepareBJetRegression', False, type=bool,
+            info="prepare the jets for the b-jet energy regression: store the "
+            "calibrated kinematics it is referenced to, before the jet "
+            "uncertainties, and add the flat nuisance parameters covering it "
+            "(currently none for R=0.4). Set this together with scheduling the "
+            "Jets.BJetRegression sub-block, which applies the regression and "
+            "refuses to run without it. The default is False.")
         self.addOption ('minPt', 200.*GeV, type=float,
             info=r"the minimum $p_\mathrm{T}$ cut (in MeV) to apply to calibrated large-R jets.")
         self.addOption ('maxPt', 3000.*GeV, type=float,
@@ -773,10 +852,12 @@ class LargeRJetAnalysisConfig (ConfigBlock) :
         configFile, calibArea, mcType = self.getUncertaintyToolSettings(config)
 
         # The main tool for all JER combinations
-        _addJetUncertaintiesTool(config, jetUncertaintiesAlg, 'uncertaintiesTool',
-                                 jetCollectionName, configFile, calibArea, mcType,
-                                 isData=(config.dataType() is DataType.Data),
-                                 pseudoData=False)
+        tool = _addJetUncertaintiesTool(config, jetUncertaintiesAlg, 'uncertaintiesTool',
+                                        jetCollectionName, configFile, calibArea, mcType,
+                                        isData=(config.dataType() is DataType.Data),
+                                        pseudoData=False)
+        if self.prepareBJetRegression:
+            _configureBJetRegressionUncertainties (tool, 10)
 
         # JER smearing on data 
         if config.dataType() is DataType.Data and not (doPseudoData and self.runJERsystematicsOnData):
@@ -785,9 +866,11 @@ class LargeRJetAnalysisConfig (ConfigBlock) :
 
         if config.dataType() is not DataType.Data and doPseudoData and not self.runJERsystematicsOnData:
             # The secondary tool for pseudo-data JER smearing
-            _addJetUncertaintiesTool(config, jetUncertaintiesAlg, 'uncertaintiesToolPD',
-                                     jetCollectionName, configFile, calibArea, mcType,
-                                     isData=True, pseudoData=True)
+            toolPD = _addJetUncertaintiesTool(config, jetUncertaintiesAlg, 'uncertaintiesToolPD',
+                                              jetCollectionName, configFile, calibArea, mcType,
+                                              isData=True, pseudoData=True)
+            if self.prepareBJetRegression:
+                _configureBJetRegressionUncertainties (toolPD, 10)
 
     def createFFSmearingTool(self, jetFFSmearingAlg, config):
         # Retrieve appropriate large-R jet mass resolution recommendations for the FFJetSmearingTool.
@@ -881,6 +964,9 @@ class LargeRJetAnalysisConfig (ConfigBlock) :
             alg.jets = config.readName(self.containerName)
             alg.jetsOut = config.copyName(self.containerName)
 
+        if self.prepareBJetRegression:
+            _scheduleBJetRegressionReference (config, self.containerName, withMass=True)
+
         # Jet uncertainties
         if config.dataType() in [DataType.FullSim, DataType.FastSim] and self.runUncertainties:
             alg = config.createAlgorithm( 'CP::JetUncertaintiesAlg', 'JetUncertaintiesAlg' )
@@ -904,6 +990,14 @@ class LargeRJetAnalysisConfig (ConfigBlock) :
             alg.jetsOut = config.copyName (self.containerName)
             alg.preselection = config.getPreselection (self.containerName, '')
 
+        # Note on ordering: these cuts constrain the jet as the calibration
+        # sequence left it. If the b-jet regression is also being applied it runs
+        # later, in its own block, so a jet selected here can end up stored
+        # outside the window. That is deliberate: the mass window in particular is
+        # tied to the JMS and large-R tagger calibrations, which are derived on the
+        # standard mass, so selecting on the standard jet keeps the accepted sample
+        # the one those calibrations apply to. Divide out bjrPtRatio /
+        # bjrMassRatio to recover the quantity that was cut on.
         if self.minPt > 0 or self.maxPt > 0 or self.maxEta > 0 or self.maxRapidity > 0:
             # Set up the the pt-eta selection
             alg = config.createAlgorithm( 'CP::AsgSelectionAlg', 'JetPtEtaCutAlg' )
