@@ -79,7 +79,7 @@ public:
 private:
   InDet::SiWidth m_width{}; // col, row, and width in mm
 
-  CxxUtils::CachedValue<Amg::Vector3D> m_glob_pos;
+  CxxUtils::CachedValue<Amg::Vector3D> m_glob_pos{};
 
   const InDetDD::SolidStateDetectorElementBase* m_det_el{};
 
