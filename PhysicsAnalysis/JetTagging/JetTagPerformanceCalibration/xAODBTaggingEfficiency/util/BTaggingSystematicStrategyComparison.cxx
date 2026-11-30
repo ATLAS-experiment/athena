@@ -49,13 +49,10 @@ ANA_MSG_SOURCE(testBTaggingSystematicStrategyComparison, "BTaggingSystematicStra
 using namespace testBTaggingSystematicStrategyComparison;
 
 int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
-  
-  #ifdef XAOD_STANDALONE
   // Change type returned by the ANA_CHECK function in case of error 
   // NB: this is needed here because the main() function should return an integer
   // In principle you should NOT call this line for your regular code 
   ANA_CHECK_SET_TYPE (int);
-  #endif
 
   const char* TEST_NAME = argv[0];
   if (argc < 5) {
@@ -95,7 +92,7 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
     return 1;
   } else {
     long long int i = 4;
-    if ( event.getEntry(i) < 0) {
+    if (event.getEntry(i) < 0) {
       ANA_MSG_ERROR ( "Reading event " << i << " failed! " );
       return 1;
     }
@@ -110,24 +107,16 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
     // as otherwise in AthAnalysis if a tool with the same name is already existing then 
     // the call of initialize is ignored (while it is not the case for AnalysisBase)
     // Hence here using the "+ strat" to have different tools names for the different strategies  
-    asg::StandaloneToolHandle<IBTaggingEfficiencyTool> tool("BTaggingEfficiencyTool/SysStratTest_" + strat);
-    StatusCode code1 = tool.setProperty("ScaleFactorFileName", CDIPath);
-    StatusCode code2 = tool.setProperty("TaggerName", taggerName);
-    StatusCode code3 = tool.setProperty("OperatingPoint", workingPointName);
-    //StatusCode code4 = tool.setProperty("JetAuthor", jetAuthorName);
-    StatusCode code5 = tool.setProperty("MinPt", 20.);
-    StatusCode code6 = tool.setProperty("SystematicsStrategy", strat);//either "SFEigen" or "SFGlobalEigen"
-    StatusCode code7 = tool.setProperty("EfficiencyCalibrations", sample_dsid);
-    StatusCode code8 = tool.setProperty("useFlexibleConfig", true);
-    StatusCode code_init = tool.initialize();
-    std::vector<StatusCode> codes = {code_init, code1, code2, code3, code5, code6, code7, code8};
-    for (const auto& code : codes) {
-      if (code != StatusCode::SUCCESS) {
-        ANA_MSG_ERROR ("Initialization of tool " << tool->name() << " failed! ");
-        return 1;
-      }
-    }
-
+    asg::StandaloneToolHandle<IBTaggingEfficiencyTool> effTool("BTaggingEfficiencyTool/SysStratTest_" + strat);
+    ANA_CHECK(effTool.setProperty("ScaleFactorFileName", CDIPath));
+    ANA_CHECK(effTool.setProperty("TaggerName", taggerName));
+    ANA_CHECK(effTool.setProperty("OperatingPoint", workingPointName));
+    //ANA_CHECK(effTool.setProperty("JetAuthor", jetAuthorName));
+    ANA_CHECK(effTool.setProperty("MinPt", 20.));
+    ANA_CHECK(effTool.setProperty("SystematicsStrategy", strat));//either "SFEigen" or "SFGlobalEigen"
+    ANA_CHECK(effTool.setProperty("EfficiencyCalibrations", sample_dsid));
+    ANA_CHECK(effTool.setProperty("useFlexibleConfig", true));
+    ANA_CHECK(effTool.initialize());
     std::cout << "-----------------------------------------------------" << std::endl;
     //const std::map<CP::SystematicVariation, std::vector<std::string> > allowed_variations = tool->listSystematics();
     //ANA_MSG_DEBUG("Allowed systematics variations for tool " << tool->name() << ":");
@@ -159,14 +148,14 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
       float eff=0;
       CP::CorrectionCode result;
       ANA_MSG_DEBUG("Testing function calls without systematics...");
-      result = tool->getEfficiency(*jet,eff);
+      result = effTool->getEfficiency(*jet,eff);
       if(result!=CP::CorrectionCode::Ok){
         ANA_MSG_ERROR("Jet get efficiency failed");
         return 1;
       } else {
         ANA_MSG_INFO("Jet get efficiency succeeded: " << eff);
       }
-      result = tool->getScaleFactor(*jet,sf);
+      result = effTool->getScaleFactor(*jet,sf);
       if( result!=CP::CorrectionCode::Ok) {
         ANA_MSG_ERROR("Jet get scale factor failed");
         return 1;
@@ -175,16 +164,16 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
       }
 
       ANA_MSG_DEBUG("Testing function calls with systematics...");
-      const CP::SystematicSet& systs = tool->affectingSystematics();
+      const CP::SystematicSet& systs = effTool->affectingSystematics();
       for(const auto& var : systs){
         CP::SystematicSet set;
         set.insert(var);
-        StatusCode sresult = tool->applySystematicVariation(set);
+        StatusCode sresult = effTool->applySystematicVariation(set);
         if( sresult !=StatusCode::SUCCESS) {
           ANA_MSG_ERROR(var.name() << "apply systematic variation FAILED ");
           return 1;
         }
-        result = tool->getScaleFactor(*jet,sf);
+        result = effTool->getScaleFactor(*jet,sf);
         if( result!=CP::CorrectionCode::Ok) {
           ANA_MSG_ERROR(var.name() << "getScaleFactor FAILED");
           return 1;
@@ -195,7 +184,7 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
       jet_index += 1;
       // don't forget to switch back off the systematics...
       CP::SystematicSet defaultSet;
-      StatusCode dummyResult = tool->applySystematicVariation(defaultSet);
+      StatusCode dummyResult = effTool->applySystematicVariation(defaultSet);
       if (dummyResult != StatusCode::SUCCESS) { 
         ANA_MSG_ERROR("Problem disabling systematics setting!");
         return 1;
