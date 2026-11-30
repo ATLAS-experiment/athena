@@ -134,12 +134,15 @@ class ActsFatrasSimTool : public BaseSimulatorTool {
     /// @param magCtx is the magnetic field context to access field values
     /// @param generator is the random number generator
     /// @param particle is the initial particle state
+    /// @param steps if given, filled with the propagation step log (position and momentum
+    ///        at each step, ACTS units)
     /// @returns Simulated particle state, hits, and generated particles.
     template <typename generator_t>
     Acts::Result<ActsFatras::SingleParticleSimulationResult> simulate(
         const Acts::GeometryContext &geoCtx,
         const Acts::MagneticFieldContext &magCtx, generator_t &generator,
-        const ActsFatras::Particle &particle) const {
+        const ActsFatras::Particle &particle,
+        std::vector<Acts::detail::Step>* steps = nullptr) const {
       assert(localLogger and "Missing local logger");
       ACTS_VERBOSE("Using ActsFatrasSimTool simulate()");
       // propagator-related additional types
@@ -171,6 +174,9 @@ class ActsFatrasSimTool : public BaseSimulatorTool {
       auto result = propagator.propagate(startPoint, options);
       if (not result.ok()) {
         return result.error();
+      }
+      if (steps) {
+        *steps = result.value().template get<SteppingLogger::result_type>().steps;
       }
       return result.value().template get<Result>();
     }
@@ -237,8 +243,10 @@ class ActsFatrasSimTool : public BaseSimulatorTool {
             const ISFParticleVector& particles,
             ISFParticleContainer& secondaries,
             McEventCollection* mcEventCollection, McEventCollection *shadowTruth=nullptr) override;
-  virtual StatusCode setupEvent(const EventContext&) override {
+  virtual StatusCode setupEvent(const EventContext& ctx) override {
     ATH_CHECK(m_truthRecordSvc->initializeTruthCollection());
+    // Set random seed once per event
+    m_randomEngine->setSeed(m_randomEngineName, ctx);
     // one collection per ActsFatrasWriteHandler::HitCollectionIndex
     m_siHits.assign(ActsFatrasWriteHandler::NCollections, SiHitCollection{});
     return StatusCode::SUCCESS; };
