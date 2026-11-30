@@ -114,7 +114,7 @@ The following table lists other properties for further configurations for "2025-
    * - ``useGNTau``
      - ``bool``
      - ``false``
-     - ``set to true to use GNTAU based recommendations - not available for Run2``    
+     - ``set to true to use GNTAU based recommendations``    
 
 ---
 FAQ

@@ -138,7 +138,7 @@ are available for tool steering:
    * - ``useGNTau``
      - ``bool``
      - ``false``
-     - ``set to true to use GNTAU based recommendations - for Run2, only Tau ID scale factors are currently available; not available for TauTrigger for both Run2 and Run3``
+     - ``set to true to use GNTAU based recommendations. Not available for TauTrigger for Run2``
 
 In addition the following properties are available for further configurations:
      
@@ -211,6 +211,15 @@ Jet ID scale factors are provided for a couple of working points:
 
    * - ``JETIDRNNTIGHT``
      - the TauWG jet ID tight working point using a RNN
+
+   * - ``JETIDGNTAULOOSE``
+     - the TauWG jet ID loose working point using GNTau
+
+   * - ``JETIDGNTAUMEDIUM``
+     - the TauWG jet ID medium working point using GNTau
+
+   * - ``JETIDGNTAUTIGHT``
+     - the TauWG jet ID tight working point using GNTau  
 
 These can be accessed, for example via::
 
