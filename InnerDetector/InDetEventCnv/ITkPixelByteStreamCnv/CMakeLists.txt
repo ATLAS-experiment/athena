@@ -29,10 +29,9 @@ set( ITKPIXEL_CUDA_SOURCES )
 set( ITKPIXEL_CUDA_LIBRARIES )
 if( CMAKE_CUDA_COMPILER )
   find_package( CUDAToolkit )
-  find_package( vecmem COMPONENTS CUDA )
   list( APPEND ITKPIXEL_CUDA_SOURCES src/cuda/*.h src/cuda/*.cxx src/cuda/*.cu src/cuda/*.cuh)
-  list( APPEND ITKPIXEL_CUDA_LIBRARIES CUDA::cudart vecmem::cuda
-    AthDeviceInterfacesLib AthCUDAInterfacesLib ActsGPUEventLib)
+  list( APPEND ITKPIXEL_CUDA_LIBRARIES AthDeviceInterfacesLib AthCUDAInterfacesLib
+    ActsGPUEventLib CUDA::cudart_static)
 endif()
 
 # Component(s) in the package:

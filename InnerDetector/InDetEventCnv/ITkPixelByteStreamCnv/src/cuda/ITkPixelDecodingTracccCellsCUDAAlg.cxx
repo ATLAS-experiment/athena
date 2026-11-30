@@ -8,7 +8,7 @@
 #include "RD53CDecodingCUDA.h"
 
 #include <GaudiKernel/StatusCode.h>
-#include <cuda_runtime.h>
+#include <cuda_runtime_api.h>
 #include <cstdint>
 #include <functional>
 #include <memory>

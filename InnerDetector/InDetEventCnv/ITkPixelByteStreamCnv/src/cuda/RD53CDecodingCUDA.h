@@ -14,7 +14,7 @@
 #include "traccc/definitions/qualifiers.hpp"
 #include <vecmem/edm/container.hpp>
 #include "ActsGPUEvent/TracccSiliconCellCollection.h"
-#include <cuda_runtime.h>
+#include <cuda_runtime_api.h>
 #include <stdexcept>
 #include <string>
 #include <cstddef>
