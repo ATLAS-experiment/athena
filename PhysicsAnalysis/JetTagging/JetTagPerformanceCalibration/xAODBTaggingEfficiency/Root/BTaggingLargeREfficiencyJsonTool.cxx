@@ -395,38 +395,26 @@ float BTaggingLargeREfficiencyJsonTool::getJetQuantity(const xAOD::Jet& jet, con
 
 BTaggingLargeREfficiencyJsonTool::LargeRMCMCHandler::LargeRMCMCHandler(
     const json& jsonConfig, JetQuantityGetter* funcGetJetQuantity)
-  // The bounds are loaded by the parent class, the json config should have an entry called content that should contain the MC-MC SF
-  // e.g. jsonConfig = { "binVariables": {"pT": [250, 300 ] , "mass": [50 , 75]}, "content":  {"SF": 0.9, uncerts:{ "SF_uncert_1": 0.1, "SF_uncert_2": 0.03}} }
+  // The bounds are loaded by the parent class, the json config should have other entries that should contain the MC-MC SF
+  // e.g. jsonConfig = { "binVariables": {"pT": [250, 300 ] , "mass": [50 , 75]}, "SF": 0.9, "uncerts": { "SF_uncert_1": 0.1, "SF_uncert_2": 0.03} }
   : BTaggingBoundsHandler(jsonConfig, funcGetJetQuantity)
 { 
 
-  // Check that the jsonConfig contains the entry "content" 
-  if (!jsonConfig.contains("content")){
-    throw std::runtime_error("mc-to-mc jsonConfig does not contains the entry content for jsonConfig=" + jsonConfig.dump());
-  }
-
-  // Get the entry 
-  const auto & mcmcEntry = jsonConfig["content"]; 
-  // The mcmcEntry should be an object that contains the MC-MC SF 
-  if (!mcmcEntry.is_object()) {
-    throw std::runtime_error("mc-to-mc the mcmcEntry=" + mcmcEntry.dump() + " in jsonConfig is not an object for jsonConfig=" + jsonConfig.dump());
-  }
-
-  // Check if mcmcEntry contains the SF and that's a number 
-  if (!mcmcEntry.contains("SF") || !mcmcEntry["SF"].is_number()){
-     throw std::runtime_error("mc-to-mc mcmcEntry is not containing a scale factor for jsonConfig=" + jsonConfig.dump());
+  // Check if jsonConfig contains the SF and that's a number 
+  if (!jsonConfig.contains("SF") || !jsonConfig["SF"].is_number()){
+     throw std::runtime_error("jsonConfig is not containing a scale factor for jsonConfig=" + jsonConfig.dump());
   }
 
   // Retrieve the MC-MC scale factor
-  m_MCMCSF = mcmcEntry["SF"].get<float>();
+  m_MCMCSF = jsonConfig["SF"].get<float>();
 
   // Checks for the monte-carlo efficiency, which is important for the inefficiency scale factors
-  if (!mcmcEntry.contains("mcEff") || !mcmcEntry["mcEff"].is_number()){
-    throw std::runtime_error("mc-to-mc mcmcEntry is not containing an MC efficiency (mcEff) for jsonConfig=" + jsonConfig.dump());
+  if (!jsonConfig.contains("mcEff") || !jsonConfig["mcEff"].is_number()){
+    throw std::runtime_error("jsonConfig is not containing an MC efficiency (mcEff) for jsonConfig=" + jsonConfig.dump());
   }
   
   // Retrieve the tagging efficiency of the alternative MC sample being processed 
-  m_MCEff = mcmcEntry["mcEff"].get<float>();
+  m_MCEff = jsonConfig["mcEff"].get<float>();
 
   if (m_MCEff <= 0.f || m_MCEff >= 1.f) {
     throw std::runtime_error("mc-to-mc mcEff=" + std::to_string(m_MCEff) + " is not in (0, 1) for jsonConfig=" + jsonConfig.dump());

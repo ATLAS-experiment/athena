@@ -25,9 +25,9 @@
 // 
 // More in details: 
 // The json configuration that contains an entry called "binVariables". 
-// The content that is not read by the BTaggingBoundsHandler can be stored in another entry e.g. called "content" 
-// For example: 
-// jsonConfig = { "binVariables": {"pT": [250, 300 ] , "mass": [50 , 75]}, "content":  {"SF": 0.9, uncerts:{ "SF_uncert_1": 0.1, "SF_uncert_2": 0.03}} }
+// The content that is not read by the BTaggingBoundsHandler can be stored in another entries 
+// For example:
+// jsonConfig = { "binVariables": {"pT": [250, 300 ] , "mass": [50 , 75]}, "SF": 0.9, uncerts: { "SF_uncert_1": 0.1, "SF_uncert_2": 0.03} }
 // The binVariables can contain several variables with [low, high) values specified
 // The getJetQuantity function is used to retrieve the jet values to compare to the bounds
 
@@ -131,9 +131,18 @@ class BTaggingBoundsHandler {
         float getUpperBound() const { return m_upperBound; }
         float getVarEpsilon() const { return m_varEps; }
 
+        // To get the bounds as a string e.g. "[250, 500]"
+        std::string to_string() const {
+          std::ostringstream os;
+          os << "[" << m_lowerBound << ", " << m_upperBound << "]";
+          return os.str();
+        }
+        // For printing the bounds, uses the to_string function
+        friend std::ostream& operator<<(std::ostream& os, const varBounds& vBounds) { return (os << vBounds.to_string()); }
+
         // Two half-open intervals [low, high) overlap if each one starts before the other ends.
         // Touching edges (upper = other lower) are not considered overlapping.
-        bool overlaps(const varBounds& o) const;
+        bool overlaps(const varBounds& oBounds) const;
 
         // Define an ordering of varBounds compare first lowerBound then upperBound
         // within tolerance
