@@ -28,31 +28,6 @@
 #include <sstream>
 
 
-DiMuMon::DiMuMon( const std::string & type, const std::string & name, const IInterface* parent )
-  : ManagedMonitorToolBase( type, name, parent )
-  , m_triggerChainName("NoTrig")
-{
-   declareProperty( "resonName", m_resonName = "Zmumu" );
-   declareProperty( "triggerChainName", m_triggerChainName = "NoTrig" );
-   declareProperty( "setDebug", m_setDebug = false );
-   declareProperty( "minInvmass", m_minInvmass = 60.);
-   declareProperty( "maxInvmass", m_maxInvmass = 120.);
-   declareProperty( "regions", m_regions );
-   declareProperty( "nVarBins", m_nVarBins = 10);
-   declareProperty( "nPtBins", m_nPtBins = 100);
-   declareProperty( "nEtaBins", m_nEtaBins = 32);
-   declareProperty( "nPhiBins", m_nPhiBins = 36);
-   declareProperty( "nMassBins", m_nMassBins = 60);
-   declareProperty( "varsVSmean", m_varsVSmean);
-   declareProperty( "varsVSwidth", m_varsVSwidth);
-   declareProperty( "varsDistr", m_varsDistr);
-   declareProperty( "doSaveFits", m_doSaveFits = false );
-   declareProperty( "doFits", m_doFits = false );
-   declareProperty( "ptCut", m_ptCut = 0.);//GeV
-   declareProperty( "etaCut", m_etaCut = 2.5);
-}
-
-
 DiMuMon::~DiMuMon() = default;
 
 StatusCode DiMuMon::initialize(){
@@ -61,7 +36,7 @@ StatusCode DiMuMon::initialize(){
   ATH_CHECK( m_muonCollection.initialize() );
 
   if (m_regions.empty()) {
-    m_regions.emplace_back("All");
+    m_regions.value().emplace_back("All");
   }
   // m_variables[] = {"eta","etaAll","etaPos","etaNeg","phi","phiAll","phiPos","phiNeg","pt","ptAll","ptPos","ptNeg","etaDiff","etaSumm","phiDiff","phiSumm","crtDiff"};
   m_varLabels["eta"] = "Dimuon #eta";
@@ -113,9 +88,9 @@ StatusCode DiMuMon::initialize(){
     ptMax = 100.;
   }
   m_varRanges["pt"] = std::make_pair(0.,ptMax);
-  m_varRanges["ptAll"] = std::make_pair(m_ptCut,ptMax);
-  m_varRanges["ptPos"] = std::make_pair(m_ptCut,ptMax);
-  m_varRanges["ptNeg"] = std::make_pair(m_ptCut,ptMax);
+  m_varRanges["ptAll"] = std::make_pair(m_ptCut.value(),ptMax);
+  m_varRanges["ptPos"] = std::make_pair(m_ptCut.value(),ptMax);
+  m_varRanges["ptNeg"] = std::make_pair(m_ptCut.value(),ptMax);
 
   
   m_coneSize = 0.4;
@@ -129,8 +104,8 @@ StatusCode DiMuMon::bookHistograms()
 {
 
 
-    MonGroup dimuMonObj_shift( this, "DiMuMon/"+m_resonName+"/" + m_triggerChainName,  run );
-    MonGroup dimuMonObj_expert( this, "DiMuMon/"+m_resonName+"/" + m_triggerChainName + "_detail", run );
+    MonGroup dimuMonObj_shift( this, "DiMuMon/"+m_resonName.value()+"/" + m_triggerChainName.value(),  run );
+    MonGroup dimuMonObj_expert( this, "DiMuMon/"+m_resonName.value()+"/" + m_triggerChainName.value() + "_detail", run );
 
     if ( AthenaMonManager::environment() == AthenaMonManager::online ) {
       // book histograms that are only made in the online environment...
@@ -180,19 +155,19 @@ StatusCode DiMuMon::bookHistograms()
        }
 
        //mass plots
-       std::string hname = m_resonName + "_invmass_" + reg;
+       std::string hname = m_resonName.value() + "_invmass_" + reg;
        std::string htitle = hname + "; Invmass[GeV/c^{2}]";
        m_invmass[reg] = new TH1F(hname.c_str(), htitle.c_str(), m_nMassBins, m_minInvmass, m_maxInvmass);
        RegisterHisto(dimuMonObj_shift,m_invmass[reg]);
 
        //for each var vs mass plot
        for (const std::string& varM : m_varsVSmean) {
-	 hname = m_resonName + "_2DinvmassVS" + varM + "_" + reg;
+	 hname = m_resonName.value() + "_2DinvmassVS" + varM + "_" + reg;
 	 htitle = hname + ";" + m_varLabels[varM] + ";Invmass[GeV/c^{2}]";
 	 m_2DinvmassVSx[reg][varM] = new TH2F(hname.c_str(), htitle.c_str() ,m_nVarBins,m_varRanges[varM].first, m_varRanges[varM].second, m_nMassBins, m_minInvmass, m_maxInvmass);
 	 RegisterHisto(dimuMonObj_shift,m_2DinvmassVSx[reg][varM]);
 
-	 hname = m_resonName + "_invmassVS" + varM + "_" + reg;
+	 hname = m_resonName.value() + "_invmassVS" + varM + "_" + reg;
 	 htitle = hname + ";" + m_varLabels[varM] + ";Invmass[GeV/c^{2}]";
 	 m_invmassVSx[reg][varM] = new TH1F(hname.c_str(), htitle.c_str(), m_nVarBins,m_varRanges[varM].first, m_varRanges[varM].second);
 	 RegisterHisto(dimuMonObj_shift,m_invmassVSx[reg][varM]);
@@ -202,13 +177,13 @@ StatusCode DiMuMon::bookHistograms()
        for (const std::string& varW : m_varsVSwidth) {
 	 //book the corresponding 2D histo if it hasn't already been booked
 	 if (m_2DinvmassVSx[reg].find(varW)==m_2DinvmassVSx[reg].end()){
-	   hname = m_resonName + "_2DinvmassVS" + varW + "_" + reg;
+	   hname = m_resonName.value() + "_2DinvmassVS" + varW + "_" + reg;
 	   htitle = hname + ";" + m_varLabels[varW] + ";Invmass[GeV/c^{2}]";
 	   m_2DinvmassVSx[reg][varW] = new TH2F(hname.c_str(), htitle.c_str() ,m_nVarBins, m_varRanges[varW].first, m_varRanges[varW].second, m_nMassBins, m_minInvmass, m_maxInvmass);
 	   RegisterHisto(dimuMonObj_shift,m_2DinvmassVSx[reg][varW]);
 	 }
 
-	 hname = m_resonName + "_widthVS" + varW + "_" + reg;
+	 hname = m_resonName.value() + "_widthVS" + varW + "_" + reg;
 	 htitle = hname + ";" + m_varLabels[varW] + ";Width[GeV/c^{2}]";
 	 m_widthVSx[reg][varW] = new TH1F(hname.c_str(),htitle.c_str() ,m_nVarBins,m_varRanges[varW].first, m_varRanges[varW].second);
 	 RegisterHisto(dimuMonObj_expert,m_widthVSx[reg][varW]);
@@ -217,7 +192,7 @@ StatusCode DiMuMon::bookHistograms()
 
        //for the each variable's distribution
        for (const std::string& varD: m_varsDistr) {
-	 hname = m_resonName + "_" + varD + "_" + reg;
+	 hname = m_resonName.value() + "_" + varD + "_" + reg;
 	 htitle = hname + ";" + m_varLabels[varD];
 	 if (varD == "eta" || varD == "etaAll" || varD == "etaPos" || varD == "etaNeg" ){
 	   m_xDistr[reg][varD] = new TH1F(hname.c_str(), htitle.c_str(), m_nEtaBins, m_varRanges[varD].first, m_varRanges[varD].second);
@@ -475,7 +450,7 @@ StatusCode DiMuMon::procHistograms()
 void DiMuMon::iterativeGausFit (TH2F* hin, const std::vector<TH1F*>& hout, int mode){
   // a canvas may be needed when implmenting this into the post-processing file
   std::string hname =  hin->GetName();
-  std::string psName = hname + m_triggerChainName + ".ps";
+  std::string psName = hname + m_triggerChainName.value() + ".ps";
   TCanvas* ctemp = new TCanvas("ctemp","ctemp",500,500);
   if (m_doSaveFits) ctemp->Print((psName+"[").c_str());
   hin->SetMarkerSize(1.2);

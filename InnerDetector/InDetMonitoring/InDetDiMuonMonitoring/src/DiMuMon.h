@@ -23,8 +23,7 @@ class DiMuMon : public ManagedMonitorToolBase
 {
  public:
 
-  DiMuMon( const std::string & type, const std::string & name,
-	   const IInterface* parent );
+  using ManagedMonitorToolBase::ManagedMonitorToolBase;
 
   virtual ~DiMuMon();
 
@@ -48,32 +47,32 @@ class DiMuMon : public ManagedMonitorToolBase
 
   int m_lumiBlockNum{};
 
-  int m_nMassBins{};
-  int m_nVarBins{};
-  int m_nPtBins{};
-  int m_nEtaBins{};
-  int m_nPhiBins{};
+  IntegerProperty m_nMassBins{this, "nMassBins", 60};
+  IntegerProperty m_nVarBins{this, "nVarBins", 10};
+  IntegerProperty m_nPtBins{this, "nPtBins", 100};
+  IntegerProperty m_nEtaBins{this, "nEtaBins", 32};
+  IntegerProperty m_nPhiBins{this, "nPhiBins", 36};
 
   double m_coneSize{};
   double m_isolationCut{};
-  double m_minInvmass{};
-  double m_maxInvmass{};
-  double m_ptCut{};
-  double m_etaCut{};
+  DoubleProperty m_minInvmass{this, "minInvmass", 60.};
+  DoubleProperty m_maxInvmass{this, "maxInvmass", 120.};
+  DoubleProperty m_ptCut{this, "ptCut", 0.}; //GeV
+  DoubleProperty m_etaCut{this, "etaCut", 2.5};
 
-  std::string m_resonName{};
-  std::string m_triggerChainName{};
+  StringProperty m_resonName{this, "resonName", "Zmumu"};
+  StringProperty m_triggerChainName{this, "triggerChainName", "NoTrig"};
   SG::ReadHandleKey<xAOD::MuonContainer> m_muonCollection{this, "muonCollection", "Muons"};
 
-  bool m_doFits{};
-  bool m_doSaveFits{};
-  bool m_setDebug{};
+  BooleanProperty m_doFits{this, "doFits", false};
+  BooleanProperty m_doSaveFits{this, "doSaveFits", false};
+  BooleanProperty m_setDebug{this, "setDebug", false};
 
 
-  std::vector< std::string > m_regions;
-  std::vector< std::string > m_varsVSmean;
-  std::vector< std::string > m_varsVSwidth;
-  std::vector< std::string > m_varsDistr;
+  StringArrayProperty m_regions{this, "regions", {}};
+  StringArrayProperty m_varsVSmean{this, "varsVSmean", {}};
+  StringArrayProperty m_varsVSwidth{this, "varsVSwidth", {}};
+  StringArrayProperty m_varsDistr{this, "varsDistr", {}};
   std::map< std::string, std::pair <double, double> > m_varRanges;
   std::map< std::string, double > m_varValues;
   std::map< std::string, std::string > m_varLabels;
