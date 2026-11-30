@@ -111,3 +111,32 @@ def SUSY20DTTriggerSkimmingToolCfg(flags, name, **kwargs):
   )     
   
   return acc
+
+
+# added for 1L1T feasibility study
+
+def TrackAssociatedCaloSampleDecoratorLowPtMuCfg(
+        flags,
+        name="TrackAssociatedCaloSampleDecorator_LowPtMu",
+        **kwargs):
+    acc = ComponentAccumulator()
+    tool = CompFactory.DerivationFramework.TrackAssociatedCaloSampleDecorator_LowPtMu(
+        name,
+        **kwargs
+    )
+    acc.addPublicTool(tool, primary=True)
+
+    return acc
+
+def TrackCaloClusterDecoratorLowPtECfg(
+        flags,
+        name="TrackCaloClusterDecorator_LowPtE",
+        **kwargs):
+    acc = ComponentAccumulator()
+    tool = CompFactory.DerivationFramework.TrackCaloClusterDecorator_LowPtE(
+        name,
+        **kwargs
+    )
+    acc.addPublicTool(tool, primary=True)
+
+    return acc

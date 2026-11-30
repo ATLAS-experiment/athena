@@ -145,6 +145,33 @@ def SUSY20KernelCfg(flags, name = "SUSY20Kernel", **kwargs):
 	acc.addPublicTool(SUSY20PhotonDecorator)
 	augmentationTools.append(SUSY20PhotonDecorator)'''
 
+	# for 1L1T feasibility study
+	from DerivationFrameworkSUSY.SUSYToolsConfig import TrackAssociatedCaloSampleDecoratorLowPtMuCfg, TrackCaloClusterDecoratorLowPtECfg
+
+	SUSY20TrackAssociatedCaloSampleDecoratorLowPtMu = acc.getPrimaryAndMerge(
+		TrackAssociatedCaloSampleDecoratorLowPtMuCfg(
+			flags,
+			name = "SUSY20TrackAssociatedCaloSampleDecorator_LowPtMu",
+			ContainerName = "InDetTrackParticles",
+			Prefix        = deco_prefix
+		)
+	)
+
+	augmentationTools.append(SUSY20TrackAssociatedCaloSampleDecoratorLowPtMu)
+
+	SUSY20TrackCaloClusterDecoratorLowPtE = acc.getPrimaryAndMerge(
+		TrackCaloClusterDecoratorLowPtECfg(
+			flags,
+			name = "SUSY20TrackCaloClusterDecorator_LowPtE",
+			ContainerName = "InDetTrackParticles",
+			Prefix        = deco_prefix
+		)
+	)
+
+	augmentationTools.append(
+		SUSY20TrackCaloClusterDecoratorLowPtE
+	)
+
 	# PHYS common augmentations
 	from DerivationFrameworkPhys.PhysCommonConfig import PhysCommonAugmentationsCfg
 	acc.merge(PhysCommonAugmentationsCfg(flags, TriggerListsHelper = kwargs['TriggerListsHelper']))
@@ -361,8 +388,8 @@ def SUSY20Cfg(flags):
 		"InDetTrackParticles.SUSY20_topoetcone20.SUSY20_topoetcone30.SUSY20_topoetcone40.SUSY20_topoetcone20NonCoreCone.SUSY20_topoetcone30NonCoreCone.SUSY20_topoetcone40NonCoreCone",
 		"InDetTrackParticles.TTVA_AMVFVertices.TTVA_AMVFWeights",
 		"InDetTrackParticles.vertexLink.vz",
-		#"InDetTrackParticles.trackCaloClusEta.trackCaloClusPhi.trackCaloSampleE.trackCaloSampleNumber",
-		#"InDetTrackParticles.SUSY20_trackCaloClusEta_ele.SUSY20_trackCaloClusPhi_ele.SUSY20_trackCaloClusE_ele.SUSY20_trackCaloSampleE_ele.SUSY20_trackCaloSampleNumber_ele",
+		"InDetTrackParticles.SUSY20_trackCaloClusEta.SUSY20_trackCaloClusPhi.SUSY20_trackCaloSampleE.SUSY20_trackCaloSampleNumber",
+		"InDetTrackParticles.SUSY20_trackCaloClusEta_ele.SUSY20_trackCaloClusPhi_ele.SUSY20_trackCaloClusE_ele.SUSY20_trackCaloSampleE_ele.SUSY20_trackCaloSampleNumber_ele",
 	]
 
 	# Truth content
