@@ -190,7 +190,8 @@ BTaggingGridBoundsHandler<handlerClass>::BTaggingGridBoundsHandler(const std::st
       if (handlerSet.size()){
         m_varBoundsSetHandlers[vType][vBounds] = std::move(handlerSet);
         // // For debugging 
-        // std::cout << "varName=" << BTaggingToolUtil::getVariableName(vType) << ", vBounds(lowerBounds, upperBound)=("<< vBounds.getLowerBound() << ", " << vBounds.getUpperBound() << "): " ;
+        // Print the lower and upper bounds 
+        // std::cout << "varName=" << BTaggingToolUtil::getVariableName(vType) << ", vBounds="<< vBounds ;
         // // Iterate over the set 
         // bool firstHandler = true;
         // for (const handlerClass *handler : m_varBoundsSetHandlers[vType][vBounds]){

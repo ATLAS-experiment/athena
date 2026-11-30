@@ -39,11 +39,10 @@ BTaggingBoundsHandler::BTaggingBoundsHandler(
   }
 
   // The BTaggingBoundsHandler expects a json configuration that contains an entry called "binVariables". 
-  // The content that is not read by the BTaggingBoundsHandler can be stored in another entry e.g. called "content" 
-  // For example: 
-  // jsonConfig = { "binVariables": {"pT": [250, 300 ]  , "mass": [50 , 75]}, "content":  {"SF": 0.9, uncerts:{ "SF_uncert_1": 0.1, "SF_uncert_2": 0.03}} }
+  // The content that is not read by the BTaggingBoundsHandler can be stored in another entries 
+  // For example:
+  // jsonConfig = { "binVariables": {"pT": [250, 300 ] , "mass": [50 , 75]}, "SF": 0.9, "uncerts": { "SF_uncert_1": 0.1, "SF_uncert_2": 0.03} }
   // The binVariables can contain several variables with [low, high) values specified 
-
   if (!jsonConfig.contains("binVariables")) {
     throw std::runtime_error(
       "jsonConfig does not contain binVariables entry jsonConfig=" + jsonConfig.dump());
@@ -134,7 +133,7 @@ std::string BTaggingBoundsHandler::onlyBounds_to_string() const {
   for (const auto& [vType, vBounds] : m_varBinBounds) {
     if (!first) os << ", ";
     first = false;
-    os << BTaggingToolUtil::getVariableName(vType) << ": [" << vBounds.getLowerBound() << ", " << vBounds.getUpperBound() << "]";
+    os << BTaggingToolUtil::getVariableName(vType) << ": " << vBounds;
   }
   return os.str();
 }
