@@ -319,7 +319,8 @@ StatusCode GepJetAlg::execute(const EventContext& context) const {
     ATH_MSG_DEBUG("JetTaggerLRJ produced " << lrjs.size() << " large-R jets");
 
     if (!lrjs.empty()) {
-      static constexpr std::array attributeNames{ //all names are <15 char long
+      //constexpr string doesn't work in DBG builds
+      static const std::array<std::string, 10> attributeNames{ 
        "RCut"s,        
        "SeedEt"s,      
        "SeedEta"s,     
@@ -390,8 +391,8 @@ StatusCode GepJetAlg::execute(const EventContext& context) const {
   if( gepJets.empty() ){
     return StatusCode::SUCCESS;
   }
-  
-  static constexpr std::array names{ //all names are <15 char long
+  //constexpr string doesn't work in DBG builds
+  static const std::array<std::string,15> names{ 
     "RCut"s,
     "SeedEta"s, // < gep attributes
     "SeedPhi"s, //
