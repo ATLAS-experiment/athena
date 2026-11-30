@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 """
                                                                       
@@ -251,7 +251,7 @@ def getBoostedJetTaggerToolQG(jetdef, modspec):
                                                MLTagger = jssutils,
                                                DecorationName = "QGTransformer",
                                                CalibArea = "QGConstituentTagger/May2025",
-                                               ConfigFile = "QGTagger_AntiKt04PFlow_Transformer.dat"
+                                               ConfigFile = "QGTagger_AntiKt04PFlow_Transformer_v2.dat"
                                                )
 
     return bjtTool
@@ -266,7 +266,7 @@ def getBoostedJetTaggerToolTop(jetdef, modspec):
                                             JetContainer = jetdef.fullname(),
                                             DecorationName = "TopTransformer",
                                             CalibArea = "TopConstituentTagger/July2025",
-                                            ConfigFile = "TopTagger_AntiKt10UFOSoftDrop_Transformer.dat"
+                                            ConfigFile = "TopTagger_AntiKt10UFOSoftDrop_Transformer_v2.dat"
                                             )
 
     return bjtTool
@@ -281,7 +281,7 @@ def getBoostedJetTaggerToolW(jetdef, modspec):
                                             JetContainer = jetdef.fullname(),
                                             DecorationName = "WTransformer",                                            
                                             CalibArea = "WConstituentTagger/July2025",
-                                            ConfigFile = "WTagger_AntiKt10UFOSoftDrop_Transformer.dat"
+                                            ConfigFile = "WTagger_AntiKt10UFOSoftDrop_Transformer_v2.dat"
                                             )
 
 
@@ -297,7 +297,7 @@ def getBoostedJetTaggerToolWMassDec(jetdef, modspec):
                                             JetContainer = jetdef.fullname(),
                                             DecorationName = "WTransformer_massdec",                                            
                                             CalibArea = "WConstituentTaggerMassDec/July2025",
-                                            ConfigFile = "WTagger_AntiKt10UFOSoftDrop_Transformer.dat"
+                                            ConfigFile = "WTagger_AntiKt10UFOSoftDrop_Transformer_v2.dat"
                                             )
 
 
