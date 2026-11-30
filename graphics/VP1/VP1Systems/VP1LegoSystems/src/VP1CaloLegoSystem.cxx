@@ -134,6 +134,7 @@ void VP1CaloLegoSystem::buildPermanentSceneGraph(StoreGateSvc*, SoSeparator *roo
   //We add a fully transparent dummy cube in order to get proper
   //initial view (after first event we remove it again):
   SoSeparator * dummyCubeSep = new SoSeparator;
+  m_clockwork->dummyCubeSep = dummyCubeSep;
   dummyCubeSep->ref();
   SoMaterial * dummyMat = new SoMaterial;
   dummyMat->transparency = 1.0f;
@@ -262,7 +263,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 
 	const FCALModule *fcalMod = *e;
 	SoSeparator *sep1 = new SoSeparator();
-	VP1ExtraSepLayerHelper *sep = new VP1ExtraSepLayerHelper(sep1);
+	VP1ExtraSepLayerHelper sep(sep1);
 
 	FCALModule::ConstIterator   t;
 	for (t=fcalMod->beginTiles();t!=fcalMod->endTiles();++t) {
@@ -285,7 +286,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 	  SoLineSet *ls = new SoLineSet();
 	  ls->numVertices=5;
 	  ls->vertexProperty=vtxProperty;
-	  sep->addNode(ls);
+	  sep.addNode(ls);
 
 	  m_clockwork->TileMap[ls]=&(*t);
 	}
@@ -306,7 +307,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 
 	const HECDetectorRegion *region=*e;
 	SoSeparator *sep1 = new SoSeparator();
-	VP1ExtraSepLayerHelper *sep = new VP1ExtraSepLayerHelper(sep1);
+	VP1ExtraSepLayerHelper sep(sep1);
 
 	for (unsigned int iPhi=region->beginPhiIndex();iPhi<region->endPhiIndex();iPhi++) {
 	  for (unsigned int iEta=region->beginEtaIndex();iEta<region->endEtaIndex();iEta++) {
@@ -336,7 +337,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 	      SoLineSet *ls = new SoLineSet();
 	      ls->numVertices=5;
 	      ls->vertexProperty=vtxProperty;
-	      sep->addNode(ls);
+	      sep.addNode(ls);
 
 	      m_clockwork->HECMap[ls]=cellPtr;
 	    }
@@ -361,7 +362,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 
 
 	SoSeparator *sep1 = new SoSeparator();
-	VP1ExtraSepLayerHelper *sep = new VP1ExtraSepLayerHelper(sep1);
+	VP1ExtraSepLayerHelper sep(sep1);
 
 
 	for (unsigned int iPhi=region->beginPhiIndex();iPhi<region->endPhiIndex();iPhi++) {
@@ -393,7 +394,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 	    SoLineSet *ls = new SoLineSet();
 	    ls->numVertices=5;
 	    ls->vertexProperty=vtxProperty;
-	    sep->addNode(ls);
+	    sep.addNode(ls);
 	    m_clockwork->EMECMap[ls]=cellPtr;
 	  }
 	}
@@ -410,7 +411,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
       for (e=manager->beginDetectorRegion();e!=manager->endDetectorRegion();  ++e) {
 	const EMBDetectorRegion *region = *e;
 	SoSeparator *sep1 = new SoSeparator();
-	VP1ExtraSepLayerHelper *sep = new VP1ExtraSepLayerHelper(sep1);
+	VP1ExtraSepLayerHelper sep(sep1);
 
 	for (unsigned int iPhi=region->beginPhiIndex();iPhi<region->endPhiIndex();iPhi++) {
 	  for (unsigned int iEta=region->beginEtaIndex();iEta<region->endEtaIndex();iEta++) {
@@ -440,7 +441,7 @@ void VP1CaloLegoSystem::createEtaPhi() {
 	    SoLineSet *ls = new SoLineSet();
 	    ls->numVertices=5;
 	    ls->vertexProperty=vtxProperty;
-	    sep->addNode(ls);
+	    sep.addNode(ls);
 	    m_clockwork->EMBMap[ls]=cellPtr;
 	  }
 	}
