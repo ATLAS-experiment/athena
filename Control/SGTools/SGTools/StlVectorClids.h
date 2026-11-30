@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // StlVectorClids.h 
@@ -25,6 +25,7 @@ CLASS_DEF( std::vector<double> ,         219400222 , 1 )
 CLASS_DEF( std::vector<std::string> ,     25884436 , 1 )
 CLASS_DEF( std::vector<char> , 206378829 , 1 )
 
+CLASS_DEF( std::vector<unsigned char> , 1245893362 , 1 )
 CLASS_DEF( std::vector<unsigned short> , 238793770 , 1 )
 CLASS_DEF( std::vector<unsigned int> ,   177480351 , 1 )
 CLASS_DEF( std::vector<unsigned long> ,      18868981 , 1 )

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
-from test_bytestream_utils import CodecsLoopCfg
+from test_utils import CodecsLoopCfg
 
 if __name__ == "__main__":
     import sys

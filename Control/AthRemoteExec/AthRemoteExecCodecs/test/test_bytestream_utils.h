@@ -7,9 +7,12 @@
 
 /**
  * @file test_bytestream_utils.h
- * @brief Everything that's needed to test the bytestream codec end to end
+ * @brief Everything that's needed to test bytestream codec implemented in this package.
  */
 
+#include <AthenaKernel/CLASS_DEF.h>
+#include <AthContainers/DataVector.h>
+#include <AthLinks/ElementLink.h>
 #include <AthRemoteExecCodecs/RawEventCache.h>
 #include <AthRemoteExecCore/PayloadCodecBase.h>
 #include <AthenaBaseComps/AthReentrantAlgorithm.h>

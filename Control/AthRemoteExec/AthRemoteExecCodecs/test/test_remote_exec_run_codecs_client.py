@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
-import test_bytestream_utils
+import test_utils
 
 if __name__ == "__main__":
     import sys
@@ -24,7 +24,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--client-cfg",
         default="ByteStreamClientCfg",
-        help="Name of the client configuration function in test_bytestream_utils",
+        help="Name of the client configuration function in test_utils",
     )
     parser.add_argument(
         "--ready-timeout",
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     args = flags.fillFromArgs(parser=parser)
     flags.lock()
 
-    cfg = getattr(test_bytestream_utils, args.client_cfg)(
+    cfg = getattr(test_utils, args.client_cfg)(
         flags, args.target, ReadyTimeout=args.ready_timeout
     )
     cfg.printConfig(withDetails=True, summariseProps=False)
