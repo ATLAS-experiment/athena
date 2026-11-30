@@ -4,20 +4,42 @@
 atlas_subdir( AthExAlpaka )
 
 # External dependencies.
-option( alpaka_ACC_CPU_B_SEQ_T_THREADS_ENABLE
-   "Enable the threads CPU block thread back-end" ON )
-find_package( alpaka )
+find_package( AthAlpakaUtilities )
+find_package( vecmem )
 
-# Add a component library that has pure Alpaka code in it.
-atlas_add_component( AthExAlpaka
-   src/*.h src/*.cxx src/components/*.cxx
-   LINK_LIBRARIES alpaka::alpaka
-   AthenaBaseComps GaudiKernel )
+# Add a component library that has Alpaka code in it. The kernel is in
+# VectorTransform.cxx, which is compiled for the selected Alpaka backend.
+atlas_add_alpaka_component( AthExAlpaka
+   src/*.cxx src/*.h
+   src/components/AthExAlpaka_entries.cxx
+   DEVICE_SOURCES src/VectorTransform.cxx
+   LINK_LIBRARIES AthAlpakaInterfacesLib AthDeviceInterfacesLib
+                  AthenaBaseComps GaudiKernel vecmem::core )
 
 # Install extra files from the package.
-atlas_install_python_modules( python/*.py )
+atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 
-# Test(s) in the package.
-atlas_add_test( UnitTest
-   SCRIPT athena.py --threads=1 AthExAlpaka/AthExAlpakaConfig.py
-   POST_EXEC_SCRIPT noerror.sh)
+# Test(s) in the package. With a GPU backend they are skipped on nodes that do
+# not have a suitable device.
+set( _deviceCheck )
+set( _skipCode )
+set( _extraArgs )
+if( alpaka_ACC_GPU_CUDA_ENABLE )
+   set( _deviceCheck PRE_EXEC_SCRIPT "nvidia-check.sh || exit 2" )
+   set( _skipCode SKIP_RETURN_CODE 2 )
+   set( _extraArgs "Device.Backend=DeviceBackend.AlpakaNVIDIA" )
+elseif( alpaka_ACC_GPU_HIP_ENABLE )
+   set( _deviceCheck PRE_EXEC_SCRIPT "amd-check.sh || exit 2" )
+   set( _skipCode SKIP_RETURN_CODE 2 )
+   set( _extraArgs "Device.Backend=DeviceBackend.AlpakaAMD" )
+endif()
+
+atlas_add_test( AthExAlpaka_UnitTest ${_deviceCheck}
+   SCRIPT athena.py --threads=1 AthExAlpaka/AthExAlpakaConfig.py ${_extraArgs}
+   POST_EXEC_SCRIPT noerror.sh
+   PROPERTIES ${_skipCode} )
+
+atlas_add_test( AthExAlpaka_MT ${_deviceCheck}
+   SCRIPT athena.py --threads=4 AthExAlpaka/AthExAlpakaConfig.py ${_extraArgs}
+   POST_EXEC_SCRIPT noerror.sh
+   PROPERTIES TIMEOUT 300 ${_skipCode} )

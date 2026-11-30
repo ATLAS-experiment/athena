@@ -40,20 +40,20 @@ def HostMemoryResourceToolCfg(flags, **kwargs):
     result = ComponentAccumulator()
 
     # Make a decision based on the selected backend.
-    if flags.Device.Backend == DeviceBackend.CUDA:
+    if flags.Device.Backend in (DeviceBackend.CUDA, DeviceBackend.AlpakaNVIDIA):
         from AthCUDAServices.AthCUDAServicesConfig \
             import HostMemoryResourceToolCfg as CUDAHostMemoryResourceToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             CUDAHostMemoryResourceToolCfg(flags, **kwargs)))
-    elif flags.Device.Backend == DeviceBackend.HIPAMD or \
-            flags.Device.Backend == DeviceBackend.HIPNVIDIA:
+    elif flags.Device.Backend in (DeviceBackend.HIPAMD,
+                                  DeviceBackend.HIPNVIDIA,
+                                  DeviceBackend.AlpakaAMD):
         from AthHIPComps.AthHIPCompsConfig \
             import HostMemoryResourceToolCfg as HIPHostMemoryResourceToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             HIPHostMemoryResourceToolCfg(flags, **kwargs)))
     else:
-        # For an unknown backend, we just fall back on the generic host memory
-        # resource tool.
+        # For CPU or fallback, use the generic host memory resource tool.
         result.setPrivateTools(
             CompFactory.AthDevice.HostMemoryResourceTool(**kwargs))
         pass
@@ -70,18 +70,22 @@ def DeviceMemoryResourceToolCfg(flags, **kwargs):
     result = ComponentAccumulator()
 
     # Make a decision based on the selected backend.
-    if flags.Device.Backend == DeviceBackend.CUDA:
+    if flags.Device.Backend in (DeviceBackend.CUDA, DeviceBackend.AlpakaNVIDIA):
         from AthCUDAServices.AthCUDAServicesConfig \
             import DeviceMemoryResourceToolCfg as \
             CUDADeviceMemoryResourceToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             CUDADeviceMemoryResourceToolCfg(flags, **kwargs)))
-    elif flags.Device.Backend == DeviceBackend.HIPAMD or \
-            flags.Device.Backend == DeviceBackend.HIPNVIDIA:
+    elif flags.Device.Backend in (DeviceBackend.HIPAMD,
+                                  DeviceBackend.HIPNVIDIA,
+                                  DeviceBackend.AlpakaAMD):
         from AthHIPComps.AthHIPCompsConfig \
             import DeviceMemoryResourceToolCfg as HIPDeviceMemoryResourceToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             HIPDeviceMemoryResourceToolCfg(flags, **kwargs)))
+    elif flags.Device.Backend == DeviceBackend.AlpakaCPU:
+        result.setPrivateTools(
+            CompFactory.AthDevice.HostMemoryResourceTool(**kwargs))
     else:
         raise RuntimeError('No device memory resource tool is available for '
                            'the selected backend: {}'.format(
@@ -99,19 +103,23 @@ def SharedMemoryResourceToolCfg(flags, **kwargs):
     result = ComponentAccumulator()
 
     # Make a decision based on the selected backend.
-    if flags.Device.Backend == DeviceBackend.CUDA:
+    if flags.Device.Backend in (DeviceBackend.CUDA, DeviceBackend.AlpakaNVIDIA):
         from AthCUDAServices.AthCUDAServicesConfig \
             import ManagedMemoryResourceToolCfg as \
             CUDAManagedMemoryResourceToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             CUDAManagedMemoryResourceToolCfg(flags, **kwargs)))
-    elif flags.Device.Backend == DeviceBackend.HIPAMD or \
-            flags.Device.Backend == DeviceBackend.HIPNVIDIA:
+    elif flags.Device.Backend in (DeviceBackend.HIPAMD,
+                                  DeviceBackend.HIPNVIDIA,
+                                  DeviceBackend.AlpakaAMD):
         from AthHIPComps.AthHIPCompsConfig \
             import ManagedMemoryResourceToolCfg as \
             HIPManagedMemoryResourceToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             HIPManagedMemoryResourceToolCfg(flags, **kwargs)))
+    elif flags.Device.Backend == DeviceBackend.AlpakaCPU:
+        result.setPrivateTools(
+            CompFactory.AthDevice.HostMemoryResourceTool(**kwargs))
     else:
         raise RuntimeError('No shared memory resource tool is available for '
                            'the selected backend: {}'.format(
@@ -130,17 +138,23 @@ def MemoryResourcesToolCfg(flags, **kwargs):
     result = ComponentAccumulator()
 
     # Make a decision based on the selected backend.
-    if flags.Device.Backend == DeviceBackend.CUDA:
+    if flags.Device.Backend in (DeviceBackend.CUDA, DeviceBackend.AlpakaNVIDIA):
         from AthCUDAServices.AthCUDAServicesConfig \
             import MemoryResourcesToolCfg as CUDAMemoryResourcesToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             CUDAMemoryResourcesToolCfg(flags, **kwargs)))
-    elif flags.Device.Backend == DeviceBackend.HIPAMD or \
-            flags.Device.Backend == DeviceBackend.HIPNVIDIA:
+    elif flags.Device.Backend in (DeviceBackend.HIPAMD,
+                                  DeviceBackend.HIPNVIDIA,
+                                  DeviceBackend.AlpakaAMD):
         from AthHIPComps.AthHIPCompsConfig \
             import MemoryResourcesToolCfg as HIPMemoryResourcesToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             HIPMemoryResourcesToolCfg(flags, **kwargs)))
+    elif flags.Device.Backend == DeviceBackend.AlpakaCPU:
+        tool = CompFactory.AthDevice.MemoryResourcesAdaptorTool(**kwargs)
+        tool.MainMRTool = result.popToolsAndMerge(HostMemoryResourceToolCfg(flags))
+        tool.HostMRTool = result.popToolsAndMerge(HostMemoryResourceToolCfg(flags))
+        result.setPrivateTools(tool)
     else:
         raise RuntimeError('No memory resources tool is available for the '
                            'selected backend: {}'.format(flags.Device.Backend))
@@ -157,17 +171,21 @@ def CopyToolCfg(flags, **kwargs):
     result = ComponentAccumulator()
 
     # Make a decision based on the selected backend.
-    if flags.Device.Backend == DeviceBackend.CUDA:
+    if flags.Device.Backend in (DeviceBackend.CUDA, DeviceBackend.AlpakaNVIDIA):
         from AthCUDAServices.AthCUDAServicesConfig \
             import CopyToolCfg as CUDACopyToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             CUDACopyToolCfg(flags, **kwargs)))
-    elif flags.Device.Backend == DeviceBackend.HIPAMD or \
-            flags.Device.Backend == DeviceBackend.HIPNVIDIA:
+    elif flags.Device.Backend in (DeviceBackend.HIPAMD,
+                                  DeviceBackend.HIPNVIDIA,
+                                  DeviceBackend.AlpakaAMD):
         from AthHIPComps.AthHIPCompsConfig \
             import CopyToolCfg as HIPCopyToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             HIPCopyToolCfg(flags, **kwargs)))
+    elif flags.Device.Backend == DeviceBackend.AlpakaCPU:
+        result.setPrivateTools(result.popToolsAndMerge(
+            HostCopyToolCfg(flags, **kwargs)))
     else:
         raise RuntimeError('No copy tool is available for the selected '
                            'backend: {}'.format(flags.Device.Backend))
@@ -184,17 +202,25 @@ def CopiesToolCfg(flags, **kwargs):
     result = ComponentAccumulator()
 
     # Make a decision based on the selected backend.
-    if flags.Device.Backend == DeviceBackend.CUDA:
+    if flags.Device.Backend in (DeviceBackend.CUDA, DeviceBackend.AlpakaNVIDIA):
         from AthCUDAServices.AthCUDAServicesConfig \
             import CopiesToolCfg as CUDACopiesToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             CUDACopiesToolCfg(flags, **kwargs)))
-    elif flags.Device.Backend == DeviceBackend.HIPAMD or \
-            flags.Device.Backend == DeviceBackend.HIPNVIDIA:
+    elif flags.Device.Backend in (DeviceBackend.HIPAMD,
+                                  DeviceBackend.HIPNVIDIA,
+                                  DeviceBackend.AlpakaAMD):
         from AthHIPComps.AthHIPCompsConfig \
             import CopiesToolCfg as HIPCopiesToolCfg
         result.setPrivateTools(result.popToolsAndMerge(
             HIPCopiesToolCfg(flags, **kwargs)))
+    elif flags.Device.Backend == DeviceBackend.AlpakaCPU:
+        tool = CompFactory.AthDevice.CopiesAdaptorTool(**kwargs)
+        tool.HostCopyTool = result.popToolsAndMerge(
+            HostCopyToolCfg(flags, **kwargs))
+        tool.DeviceCopyTool = result.popToolsAndMerge(
+            HostCopyToolCfg(flags, **kwargs))
+        result.setPrivateTools(tool)
     else:
         raise RuntimeError('No copies tool is available for the selected '
                            'backend: {}'.format(flags.Device.Backend))
