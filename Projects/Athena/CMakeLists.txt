@@ -160,6 +160,11 @@ set( AtlasGeant4Utilities_DIR
    "${CMAKE_SOURCE_DIR}/../../Simulation/AtlasGeant4/cmake"
    CACHE PATH "Directory holding the AtlasGeant4Utilities module" )
 
+# Set up where to find the AthAlpakaUtilities CMake code.
+set( AthAlpakaUtilities_DIR
+   "${CMAKE_SOURCE_DIR}/../../Control/AthAlpaka/AthAlpakaInterfaces/cmake"
+   CACHE PATH "Directory holding the AthAlpakaUtilities module" )
+
 # Make the local CMake files visible to AtlasCMake.
 list( INSERT CMAKE_MODULE_PATH 0 ${CMAKE_SOURCE_DIR}/cmake )
 

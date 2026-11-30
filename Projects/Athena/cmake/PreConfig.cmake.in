@@ -63,6 +63,21 @@ endif()
 if( CMAKE_HIP_COMPILER )
    find_package( hip ${_quietFlag} )
 endif()
+
+# Set up Alpaka with the release's backend, before any other package can set
+# it up differently. FORCE, so that a WorkDir always uses that backend, also
+# when reconfigured. Without the GPU compiler of that backend, Alpaka is not
+# set up, and only code that uses it fails.
+set( alpaka_ACC_GPU_CUDA_ENABLE "@alpaka_ACC_GPU_CUDA_ENABLE@" CACHE BOOL
+   "Enable the CUDA backend of Alpaka" FORCE )
+set( alpaka_ACC_GPU_HIP_ENABLE "@alpaka_ACC_GPU_HIP_ENABLE@" CACHE BOOL
+   "Enable the HIP backend of Alpaka" FORCE )
+if( ( NOT alpaka_ACC_GPU_CUDA_ENABLE OR CMAKE_CUDA_COMPILER ) AND
+    ( NOT alpaka_ACC_GPU_HIP_ENABLE OR CMAKE_HIP_COMPILER ) )
+   find_package( AthAlpakaUtilities ${_quietFlag}
+      HINTS "${CMAKE_CURRENT_LIST_DIR}" )
+endif()
+
 find_package( Acts ${_quietFlag} )
 if( TARGET Acts::PluginDetray )
    find_package( traccc ${_quietFlag} )

@@ -20,6 +20,8 @@ class DeviceBackend(FlagEnum):
     AlpakaAMD = 'AlpakaAMD'
     # Alpaka code, targeting Intel GPUs.
     AlpakaIntel = 'AlpakaIntel'
+    # Alpaka code, targeting CPU.
+    AlpakaCPU = 'AlpakaCPU'
     # SYCL code
     SYCL = 'SYCL'
 

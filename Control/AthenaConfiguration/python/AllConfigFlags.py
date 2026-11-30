@@ -602,6 +602,12 @@ def initConfigFlags():
         return createHIPConfigFlags()
     _addFlagsCategory(acf, "HIP", __hip, 'AthHIPComps')
 
+    # Alpaka flags.
+    def __alpaka():
+        from AthAlpakaComps.AlpakaConfigFlags import createAlpakaConfigFlags
+        return createAlpakaConfigFlags()
+    _addFlagsCategory(acf, "Alpaka", __alpaka, 'AthAlpakaComps')
+
     #EFTracking fpga data prep (F100)
     def _eftracking_f100():
         from EFTrackingFPGAPipeline.IntegrationConfigFlag import addFPGADataPrepFlags

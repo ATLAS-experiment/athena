@@ -62,6 +62,17 @@ check_language( HIP )
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/VecMemOverride.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ActsOverride.cmake)
 
+# Set up where to find the AthAlpakaUtilities CMake code... (if checked out)
+# This has to happen before the parent project is found, since that already
+# sets up Alpaka with this module. (Forced, so that a later checkout of the
+# package would also take effect.)
+if( IS_DIRECTORY
+   "${CMAKE_SOURCE_DIR}/../../Control/AthAlpaka/AthAlpakaInterfaces/cmake" )
+   set( AthAlpakaUtilities_DIR
+      "${CMAKE_SOURCE_DIR}/../../Control/AthAlpaka/AthAlpakaInterfaces/cmake"
+      CACHE PATH "Directory holding the AthAlpakaUtilities module" FORCE )
+endif()
+
 # Find the project that we depend on:
 find_package( ${ATLAS_PROJECT} REQUIRED )
 
