@@ -263,6 +263,8 @@ namespace MuonR4{
 
         }
 
+	writeCdo->initialise();
+
         ATH_CHECK(writeHandle.record(std::make_unique<IRegSelLUTCondData>(std::move(writeCdo))));
         return StatusCode::SUCCESS;
     }
