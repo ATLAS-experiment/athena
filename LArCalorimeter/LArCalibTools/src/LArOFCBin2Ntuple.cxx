@@ -18,8 +18,7 @@ LArOFCBin2Ntuple::LArOFCBin2Ntuple(const std::string& name, ISvcLocator* pSvcLoc
 StatusCode LArOFCBin2Ntuple::initialize() 
 {
   ATH_CHECK( m_binKey.initialize() );
-  ATH_CHECK( m_cablingKey.initialize(!m_isSC) );
-  ATH_CHECK( m_cablingSCKey.initialize(m_isSC) );
+  ATH_CHECK( m_cablingKey.initialize());
 
   ATH_CHECK( LArCond2NtupleBase::initialize() );
   return StatusCode::SUCCESS;
@@ -46,14 +45,8 @@ StatusCode LArOFCBin2Ntuple::stop() {
  }
 
   const LArOnOffIdMapping *cabling=nullptr;
-  if(m_isSC) {
-    ATH_MSG_DEBUG( "LArOFC2Ntuple: using SC cabling" );
-    SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingSCKey, ctx};
-    cabling=*cablingHdl;
-  }else{
-    SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey, ctx};
-    cabling=*cablingHdl;
-  }
+  SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey, ctx};
+  cabling=*cablingHdl;
 
 
   if(!cabling) {

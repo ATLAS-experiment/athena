@@ -34,8 +34,7 @@ StatusCode LArCaliWaves2Ntuple::initialize() {
   if (! m_addCalib) {
     //This dumper needs the calib-line-map anyway, even if the calib-line id is not dumped to the ntuple
     //init the handle from the base-class here ... if not done by the base-class 
-    ATH_CHECK( m_calibMapSCKey.initialize(m_isSC));
-    ATH_CHECK( m_calibMapKey.initialize(!m_isSC));
+    ATH_CHECK( m_calibMapKey.initialize());
   }
 
 
@@ -128,14 +127,9 @@ StatusCode LArCaliWaves2Ntuple::stop ATLAS_NOT_THREAD_SAFE ()
 
   
   const LArCalibLineMapping *clCont=nullptr;
-  if(m_isSC) {
-    ATH_MSG_DEBUG( "LArCaliWaves2Ntuple: using SC calib map" );
-    SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapSCKey};
-    clCont=*clHdl;
-  } else {
-    SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapKey};
-    clCont=*clHdl;
-  }
+  SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapKey};
+  clCont=*clHdl;
+  
   
   if(!clCont) {
      ATH_MSG_WARNING( "Do not have calib line mapping !!!" );

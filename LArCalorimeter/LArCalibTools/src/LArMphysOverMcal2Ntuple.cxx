@@ -68,15 +68,10 @@ StatusCode LArMphysOverMcal2Ntuple::stop() {
 
 
  const LArOnOffIdMapping *cabling=nullptr;
- if(m_isSC) {
-   ATH_MSG_DEBUG( "LArMphysOverMcal2Ntuple: using SC cabling" );
-   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingSCKey};
-   cabling=*cablingHdl;
- }else{
-   ATH_MSG_DEBUG( "LArMphysOverMcal2Ntuple: using LAr cell cabling" );
-   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
-   cabling=*cablingHdl;
- }
+ ATH_MSG_DEBUG( "LArMphysOverMcal2Ntuple: using LAr cell cabling" );
+ SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
+ cabling=*cablingHdl;
+ 
  if(!cabling) {
      ATH_MSG_WARNING( "Do not have cabling object LArOnOffIdMapping" );
      return StatusCode::FAILURE;
