@@ -19,47 +19,44 @@ _LINK_KEY_SUFFIX = ".m_persKey"
 _LINK_INDEX_SUFFIX = ".m_persIndex"
 
 
-def _inner_most_list_offset_array(array):
-    """Return the inner-most singly-jagged ListOffsetArray of ``array``.
+def _nested_vector_buffers(array, depth, column_name):
+    """Extract the offsets and data of a nested-vector column.
 
-    For a ``var * var * T`` input (e.g. NumTrkPt500), returns a view whose
-    layout is a ``ListOffsetArray`` with ``NumpyArray`` content — i.e. the
-    per-particle list structure collapsed across the full event range.
-    Use ``result.layout.offsets.data`` for cumulative per-particle inner
-    offsets and ``result.layout.content.data`` for the flat numeric buffer.
+    ``array`` is the per-event field of the column, i.e. ``var * T`` with
+    ``depth`` further ``var`` levels for the vectors per object (e.g.
+    ``var * var * T`` for ``NumTrkPt500``, ``var * var * var * T`` for a
+    ``std::vector<std::vector<T>>`` per object). Returns ``(offsets,
+    data)``, with ``offsets`` a list of ``depth`` uint64 offset arrays,
+    outermost first.
 
-    Solution from Peter Fackeldey: traverse the layout with ``ak.transform``
-    and capture the deepest singly-jagged node.
+    Packing makes all offsets start at zero and drops the parts of the
+    buffers they don't reference (ROOT baskets can provide larger buffers
+    than the offsets reference, and so can event selections). For an
+    array that is already packed that doesn't copy the data.
     """
-    layout = array.layout
-    layout_depth = layout.purelist_depth
-
-    is_branched, _ = layout.branch_depth
-    if is_branched:
-        raise ValueError(
-            f"{layout} has branching, cannot extract inner-most ListOffsetArray"
+    # uproot reads std::string as a list of uint8 with the parameter
+    # __array__="string", which awkward treats as a leaf. Dropping the
+    # parameters exposes the character level as a regular list (no-op for
+    # non-string arrays).
+    layout = ak.to_packed(ak.without_parameters(array)).layout
+    offsets = []
+    for level in range(depth + 1):
+        if not isinstance(layout, ak.contents.ListOffsetArray):
+            raise RuntimeError(
+                f"cannot handle layout for nested-vector column '{column_name}': "
+                f"expected {depth + 1} levels of lists, found {level}"
+            )
+        # the outermost level is the container's per-event offsets, which
+        # are extracted with the other columns of the container
+        if level > 0:
+            offsets.append(np.asarray(layout.offsets.data).astype(np.uint64))
+        layout = layout.content
+    if not isinstance(layout, ak.contents.NumpyArray):
+        raise RuntimeError(
+            f"cannot handle layout for nested-vector column '{column_name}': "
+            f"expected numeric data after {depth + 1} levels of lists"
         )
-
-    def _is_singly_jagged(lay):
-        return (
-            isinstance(lay, ak.contents.ListOffsetArray)
-            and isinstance(lay.content, ak.contents.NumpyArray)
-        )
-
-    found = None
-
-    def _capture(lay, depth, **_kwargs):
-        nonlocal found
-        if depth == (layout_depth - 1) and _is_singly_jagged(lay):
-            found = lay.materialize()
-
-    ak.transform(_capture, layout, return_value="none")
-
-    if found is None:
-        raise ValueError(
-            "Did not find a singly-jagged ListOffsetArray at the inner-most depth"
-        )
-    return ak.Array(found)
+    return offsets, np.ascontiguousarray(layout.data)
 
 
 def _branch_name_for_column(name):
@@ -192,8 +189,20 @@ def classify_columns(columns):
         - ``"offset"``: the ColumnInfo for this container's offset column
         - ``"inputs"``: list of input ColumnInfo belonging to this container
         - ``"outputs"``: list of output ColumnInfo belonging to this container
-        - ``"nested_offsets"``: dict of name -> ColumnInfo for offset columns
-          that are children of this container (e.g. "Muons.NumTrkPt500.offset")
+        - ``"nested_offsets"``: dict of name -> dict for the offset columns of
+          the vectors per object of this container (e.g.
+          "Muons.NumTrkPt500.offset"), at all levels of nesting. Each has
+          the same keys as a container (``"offset"``, ``"inputs"``,
+          ``"outputs"``, ``"event_indices"``), plus ``"parent"`` naming
+          the offset it points to: the container, or for the inner levels
+          of a vector of vectors the next level out. The functions here
+          treat a missing ``"parent"`` as the container, for hand-built
+          dicts.
+        - ``"updates"``: list of update ColumnInfo (read and written by the
+          tool) belonging to this container. They are read from the input
+          like the inputs, but passed to the tool as a writable copy and
+          returned with the outputs. The functions here treat a missing
+          ``"updates"`` key as an empty list, for hand-built dicts.
         - ``"event_indices"``: list of event-index ColumnInfo for this
           container's offset map. These are generated rather than read from
           the input, so they are kept separate from ``"inputs"``. Nested
@@ -205,7 +214,7 @@ def classify_columns(columns):
     ``''`` (root, e.g. "EventInfo") or the name of another container offset
     (e.g. "Muons" has ``offset_name="EventInfo"``). Nested-vector offsets also
     have ``is_offset=True`` but their name contains a dot; they are stored under
-    ``"nested_offsets"`` of their parent container rather than as top-level keys.
+    ``"nested_offsets"`` of their container rather than as top-level keys.
     """
     # Separate offset columns from data columns
     offset_cols = {col.name: col for col in columns if col.is_offset}
@@ -218,24 +227,37 @@ def classify_columns(columns):
     # A nested-vector offset (e.g. "Particles.NumTrkPt500.offset") has a dotted
     # name and its offset_name points to a container; it is stored under that
     # container's "nested_offsets" as a dict with offset/inputs/outputs.
+    #
+    # A vector of vectors has one nested offset per level, each pointing
+    # to the next level out (e.g. "Assoc.overlapIndices.innerOffset" points
+    # to "Assoc.overlapIndices.outerOffset", which points to "Assoc"). All
+    # levels are stored under the container, with "parent" naming the
+    # offset they point to.
+    def is_nested(name):
+        col = offset_cols.get(name)
+        return (col is not None and "." in name
+                and (col.offset_name == "" or col.offset_name in offset_cols))
+
+    def container_of(name):
+        while is_nested(name):
+            name = offset_cols[name].offset_name
+        return name
+
     container_offsets = {}
     nested_offsets_by_container = {}
 
     for name, col in offset_cols.items():
-        parent = col.offset_name
-        if parent == "" or parent in offset_cols:
-            if "." in name:
-                # Nested-vector offset — goes under its parent container
-                nested_offsets_by_container.setdefault(parent, {})[name] = {
-                    "offset": col,
-                    "inputs": [],
-                    "outputs": [],
-                    "event_indices": [],
-                }
-            else:
-                container_offsets[name] = col
+        if is_nested(name):
+            nested_offsets_by_container.setdefault(container_of(name), {})[name] = {
+                "offset": col,
+                "parent": col.offset_name,
+                "inputs": [],
+                "outputs": [],
+                "event_indices": [],
+            }
         else:
-            # offset_name not found in any offset column — treat as root
+            # a container: the root (offset_name '', or not found in any
+            # offset column), or a child of another container
             container_offsets[name] = col
 
     # Build the classified dict
@@ -244,6 +266,7 @@ def classify_columns(columns):
             "offset": col,
             "inputs": [],
             "outputs": [],
+            "updates": [],
             "nested_offsets": nested_offsets_by_container.get(name, {}),
             "event_indices": [],
         }
@@ -262,12 +285,18 @@ def classify_columns(columns):
     for col in data_cols:
         target = col.offset_name
         is_output = col.access_mode == ColumnAccessMode.output
+        is_update = col.access_mode == ColumnAccessMode.update
 
         if target in classified:
             bucket = classified[target]
         elif target in nested_to_container:
             container = nested_to_container[target]
             bucket = classified[container]["nested_offsets"][target]
+            if is_update:
+                raise NotImplementedError(
+                    f"Nested-vector update columns are not supported "
+                    f"(column '{col.name}' has nested offset '{target}')"
+                )
         else:
             # Shouldn't happen with well-formed tool output
             continue
@@ -276,6 +305,8 @@ def classify_columns(columns):
             bucket["event_indices"].append(col)
         elif is_output:
             bucket["outputs"].append(col)
+        elif is_update:
+            bucket["updates"].append(col)
         else:
             bucket["inputs"].append(col)
 
@@ -305,7 +336,8 @@ def resolve_optional_columns(classified, events):
     -------
     dict
         Same structure as ``classify_columns`` output, with absent optional
-        columns removed from each container's ``"inputs"`` list.
+        columns removed from each container's ``"inputs"`` and ``"updates"``
+        lists.
     """
     available = set(ak.fields(events))
 
@@ -316,32 +348,71 @@ def resolve_optional_columns(classified, events):
     for container, info in classified.items():
         resolved = dict(info)
         resolved["inputs"] = [col for col in info["inputs"] if keep(col)]
-        resolved["nested_offsets"] = {}
-        for nested_offset_name, nested in info["nested_offsets"].items():
-            inputs = [col for col in nested["inputs"] if keep(col)]
-            if not inputs and nested["inputs"] and nested["offset"].is_optional:
-                continue
-            resolved["nested_offsets"][nested_offset_name] = dict(nested, inputs=inputs)
+        resolved["updates"] = [col for col in info.get("updates", []) if keep(col)]
+        resolved["nested_offsets"] = _resolve_nested_offsets(
+            container, info["nested_offsets"], keep)
         if (info["offset"].is_optional
                 and not resolved["inputs"]
                 and not resolved["nested_offsets"]
                 and not info["outputs"]
+                and not resolved["updates"]
                 and not any(field.startswith(f"{container}.") for field in available)):
             continue
         result[container] = resolved
     return result
 
 
+def _nested_parent(container_name, nested):
+    """The offset a nested offset points to.
+
+    A missing ``"parent"`` (in hand-built dicts) means the container, as
+    for any vector that is not a vector of vectors.
+    """
+    return nested.get("parent", container_name)
+
+
+def _resolve_nested_offsets(container_name, nested_offsets, keep):
+    """Remove the absent optional inputs of the nested offsets of a container.
+
+    An optional nested offset gets dropped if it had inputs or inner levels
+    (for a vector of vectors), and none of them are left. Dropping the
+    innermost level of a vector of vectors thereby drops all of its levels.
+    """
+    children = {}
+    for name, nested in nested_offsets.items():
+        children.setdefault(_nested_parent(container_name, nested), []).append(name)
+
+    result = {}
+
+    def resolve(name):
+        nested = nested_offsets[name]
+        inputs = [col for col in nested["inputs"] if keep(col)]
+        kept_children = [child for child in children.get(name, []) if resolve(child)]
+        if (not inputs and not kept_children
+                and (nested["inputs"] or children.get(name))
+                and nested["offset"].is_optional):
+            return False
+        result[name] = dict(nested, inputs=inputs)
+        return True
+
+    for name, nested in nested_offsets.items():
+        if _nested_parent(container_name, nested) not in nested_offsets:
+            resolve(name)
+    # keep the original order
+    return {name: result[name] for name in nested_offsets if name in result}
+
+
 def _column_is_present(col, available):
     """Whether a column's branch fields are present in the input array.
 
-    Link columns are stored as ``m_persKey``/``m_persIndex`` branch fields
-    rather than under the column name itself.
+    Link columns are stored as ``m_persKey``/``m_persIndex`` branch fields,
+    and nested-vector data columns under the branch without the ``.data``
+    suffix, rather than under the column name itself.
     """
+    base = _branch_name_for_column(col.name)
     if _is_key_index_column(col):
-        base = _branch_name_for_column(col.name)
         return base in available or f"{base}.m_persIndex" in available
-    return col.name in available
+    return base in available
 
 
 def extract_buffers(events, classified):
@@ -364,42 +435,42 @@ def extract_buffers(events, classified):
     for container_name, info in classified.items():
         nested_offsets = info["nested_offsets"]
 
-        # Nested-vector inputs: extract inner offsets and data via the
-        # inner-most ListOffsetArray helper before processing flat inputs.
+        # Nested-vector inputs: extract the offsets of all levels and the
+        # data before processing flat inputs. The data columns point to the
+        # innermost level, the outer levels of a vector of vectors get
+        # extracted together with it.
         for nested_offset_name, nested in nested_offsets.items():
+            # the levels of nested offsets, outermost first
+            levels = [nested_offset_name]
+            while _nested_parent(container_name, nested_offsets[levels[0]]) in nested_offsets:
+                levels.insert(0, _nested_parent(container_name, nested_offsets[levels[0]]))
             for col in nested["inputs"]:
                 if _is_key_index_column(col):
+                    if len(levels) > 1:
+                        raise NotImplementedError(
+                            f"Links in vectors of vectors are not supported "
+                            f"(column '{col.name}')"
+                        )
                     buffers[nested_offset_name], buffers[col.name] = (
                         _key_index_buffers(events, col)
                     )
                     continue
-                base = _branch_name_for_column(col.name)
-                # uproot reads std::string as a list of uint8 with the
-                # parameter __array__="string", which awkward treats as a
-                # leaf. Dropping the parameters exposes the character
-                # level as a regular list (no-op for non-string arrays).
-                inner = _inner_most_list_offset_array(
-                    ak.without_parameters(events[base])
-                )
-                raw_offsets = np.asarray(inner.layout.offsets.data)
-                start = int(raw_offsets[0])
-                end = int(raw_offsets[-1])
-                # ROOT baskets can provide a larger raw buffer than the
-                # offsets reference — normalize to [0, end-start] range.
-                buffers[nested_offset_name] = np.ascontiguousarray(
-                    raw_offsets - start, dtype=np.uint64
-                )
                 # The data is passed as it is: the tool handle accepts
                 # the uint8 that uproot reads strings as for the char
                 # columns of the tools, and rejects genuine mismatches.
-                buffers[col.name] = np.ascontiguousarray(
-                    inner.layout.content.data[start:end]
+                offsets, buffers[col.name] = _nested_vector_buffers(
+                    events[_branch_name_for_column(col.name)], len(levels), col.name
                 )
+                for name, offset in zip(levels, offsets):
+                    buffers[name] = offset
 
         key_index_inputs = [col for col in info["inputs"] if _is_key_index_column(col)]
         for col in key_index_inputs:
             _, buffers[col.name] = _key_index_buffers(events, col)
-        flat_inputs = [col for col in info["inputs"] if not _is_key_index_column(col)]
+        # update columns are read like the inputs, the copy that the tool
+        # can write to is made in ``allocate_outputs``
+        flat_inputs = [col for col in info["inputs"] + info.get("updates", [])
+                       if not _is_key_index_column(col)]
 
         if not flat_inputs:
             any_nested_input = next(
@@ -482,38 +553,39 @@ def _fill_event_index_columns(classified, buffers, num_events):
 
     Each event-index column has one entry per entry of its offset map,
     holding the index of the event that entry belongs to. For a nested
-    offset (per-object vector) that is the event of the parent object.
+    offset (per-object vector) that is the event of the parent object, and
+    for the inner levels of a vector of vectors the event of the enclosing
+    vector.
     """
-    container_event_index = {}
+    # the parent of every offset, other than the root container
+    parents = {}
+    for container_name, info in classified.items():
+        parent = info["offset"].offset_name
+        if parent in classified:
+            parents[container_name] = parent
+        for nested_offset_name, nested in info["nested_offsets"].items():
+            parents[nested_offset_name] = _nested_parent(container_name, nested)
 
-    def event_index_for_container(name):
-        if name not in container_event_index:
-            parent = classified[name]["offset"].offset_name
-            if parent not in classified:
+    event_indices = {}
+
+    def event_index_for(name):
+        if name not in event_indices:
+            if name not in parents:
                 # the root container (EventInfo), one entry per event
                 result = np.arange(num_events, dtype=np.uint64)
             else:
                 result = _repeat_for_offsets(
-                    event_index_for_container(parent), buffers[name], name
+                    event_index_for(parents[name]), buffers[name], name
                 )
-            container_event_index[name] = result
-        return container_event_index[name]
+            event_indices[name] = result
+        return event_indices[name]
 
     for container_name, info in classified.items():
-        if info["event_indices"]:
-            event_index = event_index_for_container(container_name)
-            for col in info["event_indices"]:
-                buffers[col.name] = event_index
+        for col in info["event_indices"]:
+            buffers[col.name] = event_index_for(container_name)
         for nested_offset_name, nested in info["nested_offsets"].items():
-            if not nested["event_indices"]:
-                continue
-            event_index = _repeat_for_offsets(
-                event_index_for_container(container_name),
-                buffers[nested_offset_name],
-                nested_offset_name,
-            )
             for col in nested["event_indices"]:
-                buffers[col.name] = event_index
+                buffers[col.name] = event_index_for(nested_offset_name)
 
 
 def _repeat_for_offsets(parent_values, offsets, offset_name):
@@ -529,6 +601,9 @@ def _repeat_for_offsets(parent_values, offsets, offset_name):
 
 def allocate_outputs(classified, buffer_dict):
     """Allocate zero-filled numpy arrays for each output column.
+
+    Update columns get a writable copy of their input buffer instead, so
+    that the tool doesn't write into the caller's array.
 
     Sizes each output array using ``offsets[-1]`` of the referenced offset
     buffer. Arrays are added into ``buffer_dict`` in-place and also returned.
@@ -573,11 +648,15 @@ def allocate_outputs(classified, buffer_dict):
             arr = np.zeros(size, dtype=col.dtype)
             output_buffers[col.name] = arr
             buffer_dict[col.name] = arr
+        for col in info.get("updates", []):
+            arr = np.array(buffer_dict[col.name], dtype=col.dtype, copy=True)
+            output_buffers[col.name] = arr
+            buffer_dict[col.name] = arr
     return output_buffers
 
 
 def reconstruct_output(classified, buffer_dict, num_events):
-    """Build an awkward array from output column buffers.
+    """Build an awkward array from output (and update) column buffers.
 
     Parameters
     ----------
@@ -604,7 +683,7 @@ def reconstruct_output(classified, buffer_dict, num_events):
     # node0 = RecordArray; each output column needs a pair of nodes
     node_index = 1
     for _container_name, info in classified.items():
-        for col in info["outputs"]:
+        for col in info["outputs"] + info.get("updates", []):
             node_offset = f"node{2 * node_index}"
             node_data = f"node{2 * node_index + 1}"
             node_index += 1
