@@ -13,7 +13,7 @@
 #include <exception>
 #include <memory>
 
-DatabaseHandler::DatabaseHandler( ToolHandle<IStorageTool> storageTool,
+DatabaseHandler::DatabaseHandler( const ToolHandle<IStorageTool> & storageTool,
                                   long technology,
                                   const std::string& fid,
                                   const std::string& pfn,
@@ -26,7 +26,8 @@ DatabaseHandler::DatabaseHandler( ToolHandle<IStorageTool> storageTool,
       throw std::runtime_error( "Could not connect to the database (APR: \" DatabaseHandler::DatabaseHandler \" from \" PersistencySvc \")" );
    }
 }
-
+//An exception of type GaudiException may be thrown
+//coverity[UNCAUGHT_EXCEPT]
 DatabaseHandler::~DatabaseHandler() {
    Io::IoFlag mode = Io::INVALID;
    if( m_storageTool->openMode(m_fileDescriptor, mode).isSuccess() ) {

@@ -2662,9 +2662,10 @@ bool AtlCoolCopy::getTimeFromRun() {
     cool::IObjectIteratorPtr itr=folder->browseObjects(m_runemin,m_runemin,
 			cool::ChannelSelection::all());
     int nobj=0;
+    const std::string sorTimeStr{"SORTime"};
     while (itr->goToNext()) {
       const cool::IRecord& payload=itr->currentRef().payload();
-      m_timemin=payload["SORTime"].data<unsigned long long>();
+      m_timemin=payload[sorTimeStr].data<unsigned long long>();
       ++nobj;
     }
     itr->close();
@@ -2685,9 +2686,10 @@ bool AtlCoolCopy::getTimeFromRun() {
     cool::IObjectIteratorPtr itr=folder->browseObjects(((m_runemax >> 32) << 32),((m_runemax >> 32) << 32),
 			cool::ChannelSelection::all());
     int nobj=0;
+    const std::string eorTimeStr{"EORTime"};
     while (itr->goToNext()) {
       const cool::IRecord& payload=itr->currentRef().payload();
-      m_timemax=payload["EORTime"].data<unsigned long long>();
+      m_timemax=payload[eorTimeStr].data<unsigned long long>();
       ++nobj;
     }
     itr->close();
@@ -3145,19 +3147,21 @@ int AtlCoolCopy::resolvePoolRefs ATLAS_NOT_THREAD_SAFE () {
   }
   // inject additional GUIDs/LFNs if needed
   if (!m_addguid.empty()) {
+    const std::string addGuidStr{"ADDGUID"};
     for (std::vector<std::string>::const_iterator itr=m_addguid.begin();
 	 itr!=m_addguid.end();++itr) {
-      m_poolrefs[*itr]=PoolMapElement(1,"ADDGUID");
+      m_poolrefs[*itr]=PoolMapElement(1,addGuidStr);
       std::cout << "Added POOL file GUID: " << *itr << std::endl;
     }
   }
   if (!m_addlfn.empty()) {
+    const std::string addLfnStr{"ADDLFN"};
     for (std::vector<std::string>::const_iterator itr=m_addlfn.begin();
 	 itr!=m_addlfn.end();++itr) {
       std::string guid = m_catalog->lookupLFN(*itr);
       std::cout << "Add POOL file GUID: " << guid << " from LFN " << *itr
 		<< std::endl;
-      m_poolrefs[guid]=PoolMapElement(1,"ADDLFN");
+      m_poolrefs[guid]=PoolMapElement(1,addLfnStr);
     }
   }
 
@@ -3478,7 +3482,8 @@ void printHelp() {
     std::endl;
   std::cout << "See http://twiki.cern.ch/twiki/bin/view/Atlas/AtlCoolCopy for more details" << std::endl;
 }
-
+//an exception of type GaudiException is thrown and never caught.
+//coverity[UNCAUGHT_EXCEPT]
 int main ATLAS_NOT_THREAD_SAFE (int argc, const char* argv[]) {
   int retcode=0;
   if (argc<3) {
