@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration.
+ * Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration.
  *
  * @file HGTD_EventTPCnv/src/HGTD_ClusterCnv_p1.cxx
  * @author Alexander Leopold <alexander.leopold@cern.ch>
@@ -56,7 +56,8 @@ HGTD_Cluster HGTD_ClusterCnv_p1::createHGTDCluster(
                        pers_obj->m_time,
                        pers_obj->m_time_resolution,
                        std::vector<int>(pers_obj->m_time_over_threshold));
-
+  //cluster.m_glob_pos.m_val is uninitialised and lazily evaluated                  
+  //coverity[UNINIT]
   return cluster;
 }
 
