@@ -48,7 +48,7 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   // it these uncertainties will be exclude from eigen vector recomposition. 
   // The original uncertainty names are separated by semicolon.
   // Here exclude two uncertainties as an example.
-  // StatusCode code0 = btag_eff_tool.setProperty("ExcludeFromEigenVectorBTreatment","FT_EFF_PDF4LHC_np_19;JET_EffectiveNP_Mixed3");
+  // ANA_CHECK(btag_eff_tool.setProperty("ExcludeFromEigenVectorBTreatment","FT_EFF_PDF4LHC_np_19;JET_EffectiveNP_Mixed3"));
   ANA_CHECK(btag_eff_tool.initialize());
   ANA_MSG_INFO("Initialization of tool " << btag_eff_tool->name() << " finished! ");
 

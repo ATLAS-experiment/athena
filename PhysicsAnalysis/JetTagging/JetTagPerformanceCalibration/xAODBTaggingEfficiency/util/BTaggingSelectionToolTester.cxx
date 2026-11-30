@@ -69,10 +69,10 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   const SG::ConstAccessor<float> puAcc(EDMTaggerName + "_pu");
   const SG::ConstAccessor<float> ptauAcc(EDMTaggerName + "_ptau");
 
-  asg::StandaloneToolHandle<IBTaggingSelectionTool> tool("BTaggingSelectionTool/BTagSelecTest");
-  ANA_CHECK(tool.setProperty( "FlvTagCutDefinitionsFileName", CDIPath));
-  ANA_CHECK(tool.setProperty( "OperatingPoint", workingPointName));
-  ANA_CHECK(tool.initialize());
+  asg::StandaloneToolHandle<IBTaggingSelectionTool> selTool("BTaggingSelectionTool/BTagSelecTest");
+  ANA_CHECK(selTool.setProperty( "FlvTagCutDefinitionsFileName", CDIPath));
+  ANA_CHECK(selTool.setProperty( "OperatingPoint", workingPointName));
+  ANA_CHECK(selTool.initialize());
 
   //load some jets to show how to use the tool
   gErrorIgnoreLevel = kError;
@@ -84,7 +84,11 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
     return 1;
   }
 
-  event.getEntry(0);
+
+  if (event.getEntry(0) < 0){
+    ANA_MSG_ERROR ( "Reading event " << 0 << " failed! " );
+    return 1;
+  }
 
   const xAOD::JetContainer* jets = nullptr;
   if (!event.retrieve( jets, JetCollectionName ).isSuccess() ) { 
@@ -96,11 +100,11 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   for (const xAOD::Jet* jet : *jets) {
 
     //getting a tagging decision, is the jet tagged or not
-    bool tagged = static_cast<bool>(tool->accept(*jet));
+    bool tagged = static_cast<bool>(selTool->accept(*jet));
 
     //you can get the tagger weight,
     double tagweight;
-    if( tool->getTaggerWeight( *jet ,tagweight)!=CP::CorrectionCode::Ok) { 
+    if( selTool->getTaggerWeight( *jet ,tagweight)!=CP::CorrectionCode::Ok) { 
       ANA_MSG_ERROR (" error retrieving tagger weight! " );
       return 1;
     }
@@ -118,7 +122,7 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
         jet_ptau = ptauAcc(*btag);
       }
 
-      if( tool->getTaggerWeight(jet_pb,jet_pc,jet_pu, tagweight, jet_ptau) != CP::CorrectionCode::Ok ){
+      if( selTool->getTaggerWeight(jet_pb,jet_pc,jet_pu, tagweight, jet_ptau) != CP::CorrectionCode::Ok ){
         ANA_MSG_ERROR (" error retrieving tagger weight! " );
         return 1;
       }
@@ -130,17 +134,17 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
 
       // you can see if the jet is tagged using its pt/eta and tagweight
 
-      tagged = static_cast<bool>(tool->accept(pT,eta,tagweight));
+      tagged = static_cast<bool>(selTool->accept(pT,eta,tagweight));
       //you can also extract the cut value (which may or may not depend on the jet pt)
       double cutval;
       //provide the pt in MeV
-      if( tool->getCutValue( jet->pt() , cutval)!=CP::CorrectionCode::Ok ) {
+      if( selTool->getCutValue( jet->pt() , cutval)!=CP::CorrectionCode::Ok ) {
         ANA_MSG_ERROR ( " error retrieving cut value " );
         return 1;
       }
       ANA_MSG_INFO ( " tagged " << tagged << " cut value " << cutval );
     } else{
-      int quantile = tool->getQuantile(*jet);
+      int quantile = selTool->getQuantile(*jet);
       ANA_MSG_INFO ("jet " << jet_index << " " <<  taggerName  << "  " << workingPointName << " tag weight " << tagweight <<  " quantile " << quantile );
     }
 

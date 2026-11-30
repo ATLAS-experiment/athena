@@ -121,22 +121,16 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   unsigned int sample_dsid = static_cast<unsigned int>(mcProcID);
   ANA_MSG_INFO("Read sample DSID (mcProcID) = " << sample_dsid);
 
-  asg::StandaloneToolHandle<IBTaggingEfficiencyTool> tool("BTaggingEfficiencyTool/BTagEffTest");
-  StatusCode code1 = tool.setProperty("ScaleFactorFileName", CDIPath);
-  StatusCode code2 = tool.setProperty("TaggerName",    taggerName);
-  StatusCode code3 = tool.setProperty("OperatingPoint", workingPointName);
-  StatusCode code4 = tool.setProperty("JetAuthor", JetCollectionName);
-  StatusCode code5 = tool.setProperty("MinPt", 20. );
-  StatusCode code6 = tool.setProperty("EfficiencyCalibrations", sample_dsid);
-  StatusCode code7 = tool.initialize();
-  std::vector<StatusCode> codes = {code1, code2, code3, code4, code5, code6, code7};
-  for (const auto& code : codes) {
-    if (code != StatusCode::SUCCESS) {
-      ANA_MSG_ERROR ( "Initialization of tool " << tool->name() << " failed! ");
-      return 1;
-    }
-  }
-  ANA_MSG_INFO("Initialization of tool " << tool->name() << " finished.");
+  asg::StandaloneToolHandle<IBTaggingEfficiencyTool> effTool("BTaggingEfficiencyTool/BTagEffTest");
+  ANA_CHECK(effTool.setProperty("ScaleFactorFileName", CDIPath));
+  ANA_CHECK(effTool.setProperty("TaggerName",    taggerName));
+  ANA_CHECK(effTool.setProperty("OperatingPoint", workingPointName));
+  ANA_CHECK(effTool.setProperty("JetAuthor", JetCollectionName));
+  ANA_CHECK(effTool.setProperty("MinPt", 20. ));
+  ANA_CHECK(effTool.setProperty("EfficiencyCalibrations", sample_dsid));
+  ANA_CHECK(effTool.initialize());
+
+  ANA_MSG_INFO("Initialization of tool " << effTool->name() << " finished.");
 
   TEVENT event(TEVENT::kClassAccess);
   gErrorIgnoreLevel = kError;
@@ -148,7 +142,10 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
     for(long long int i = 0; i < imax; i++){
       ANA_MSG_DEBUG("Successfully opened file "<<DAODpath.c_str());
 
-      event.getEntry(i);
+      if (event.getEntry(i) < 0){
+        ANA_MSG_ERROR ( "Reading event " << i << " failed! " );
+        return 1;
+      }
       ANA_MSG_INFO("\n--- Reading Event: "<<i<<" ---");
 
       // retrieve the "real jets" of the jet collection in question
@@ -171,14 +168,14 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
         float eff=0;
         CP::CorrectionCode result;
         ANA_MSG_DEBUG("Testing function calls without systematics...");
-        result = tool->getEfficiency(*jet,eff);
+        result = effTool->getEfficiency(*jet,eff);
         if(result!=CP::CorrectionCode::Ok){
           ANA_MSG_ERROR("Jet get efficiency failed");
           return 1;
         } else {
           ANA_MSG_INFO("Jet Efficiency: " << eff);
         }
-        result = tool->getScaleFactor(*jet,sf);
+        result = effTool->getScaleFactor(*jet,sf);
         if( result!=CP::CorrectionCode::Ok) {
           ANA_MSG_ERROR("Jet get scale factor failed");
           return 1;

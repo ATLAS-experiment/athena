@@ -117,7 +117,7 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   // Just for sanity do not process more than 5000 event or the number of events in the file
   // as this is CI so we don't want to use too much ressources
   // Since we are processing a ttbar sample in CI not many event passing Xbb working point 
-  long long int NMaxEvent = std::min((long long int) 5000, (long long int) event.getEntries()-1);
+  long long int NMaxEvent = std::min((long long int) 5000, (long long int) event.getEntries());
   long long int entry = -1;
 
   // Values required for a jet to be considered as valid 
@@ -125,12 +125,17 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
   float minMassGeV = 50;
   float maxEta = 2.0; 
 
-  while (nValidLargeRJet < NMaxValidLargeRJet && entry < NMaxEvent ){ 
+  // Here adding a +1 as entry starts at -1 (and not 0)
+  // and increasing immediatly entry by +1 as fist line of the while loop
+  while (nValidLargeRJet < NMaxValidLargeRJet && entry+1 < NMaxEvent){ 
     // Increase entry 
     entry+=1;
 
     // Read event 
-    event.getEntry(entry);
+    if (event.getEntry(entry) < 0){
+      ANA_MSG_ERROR ( "Reading event " << entry << " failed! " );
+      return 1;
+    }
 
     const xAOD::JetContainer* jets = nullptr;
     if(!event.retrieve(jets, JetCollection).isSuccess()) {
@@ -165,7 +170,7 @@ int test1 ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
             ANA_MSG_INFO("                   SF: " << sf);
           }
         }
-      } 
+      }
     }
   }
 

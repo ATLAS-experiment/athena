@@ -24,23 +24,23 @@ int test1 ATLAS_NOT_THREAD_SAFE () {
   // In principle you should NOT call this line for your regular code 
   ANA_CHECK_SET_TYPE (int);
 
-  asg::StandaloneToolHandle<IBTaggingTruthTaggingTool> tool("BTaggingTruthTaggingTool/BtagTT_Tool");
+  asg::StandaloneToolHandle<IBTaggingTruthTaggingTool> effTool("BTaggingTruthTaggingTool/BtagTT_Tool");
 
   //choose working point and CDI file
-  ANA_CHECK(tool.setProperty( "TaggerName", "MV2c10" ));
-  ANA_CHECK(tool.setProperty( "OperatingPoint", "FixedCutBEff_77" ));
-  ANA_CHECK(tool.setProperty( "JetAuthor", "AntiKt4EMTopoJets" ));
-  ANA_CHECK(tool.setProperty( "ScaleFactorFileName", "xAODBTaggingEfficiency/13TeV/2017-21-13TeV-MC16-CDI-2018-02-09_v1.root" ));
+  ANA_CHECK(effTool.setProperty( "TaggerName", "MV2c10" ));
+  ANA_CHECK(effTool.setProperty( "OperatingPoint", "FixedCutBEff_77" ));
+  ANA_CHECK(effTool.setProperty( "JetAuthor", "AntiKt4EMTopoJets" ));
+  ANA_CHECK(effTool.setProperty( "ScaleFactorFileName", "xAODBTaggingEfficiency/13TeV/2017-21-13TeV-MC16-CDI-2018-02-09_v1.root" ));
 
   //truth tagging settings
-  ANA_CHECK(tool.setProperty( "IgnoreScaleFactors", false )); //use the data/MC and MC/MC scale factors when computing event weights
-  ANA_CHECK(tool.setProperty( "UseSystematics", true )); // store event weights for all systematic variations in the results object
-  ANA_CHECK(tool.setProperty( "MaxNtagged", 3 ));
-  ANA_CHECK(tool.setProperty( "UsePermutations", true ));
-  ANA_CHECK(tool.setProperty( "UseQuantile", true ));
-  ANA_CHECK(tool.initialize());
+  ANA_CHECK(effTool.setProperty( "IgnoreScaleFactors", false )); //use the data/MC and MC/MC scale factors when computing event weights
+  ANA_CHECK(effTool.setProperty( "UseSystematics", true )); // store event weights for all systematic variations in the results object
+  ANA_CHECK(effTool.setProperty( "MaxNtagged", 3 ));
+  ANA_CHECK(effTool.setProperty( "UsePermutations", true ));
+  ANA_CHECK(effTool.setProperty( "UseQuantile", true ));
+  ANA_CHECK(effTool.initialize());
 
-  std::cout << "Initialization of tool " << tool->name() << " finished." << std::endl;
+  std::cout << "Initialization of tool " << effTool->name() << " finished." << std::endl;
 
   //Set the jets to be used in the tool.
   std::vector<float> pt = {44000., 66000., 77000.};
@@ -50,7 +50,7 @@ int test1 ATLAS_NOT_THREAD_SAFE () {
 
   Analysis::TruthTagResults results;
 
-  if(StatusCode::SUCCESS!=tool->CalculateResults( pt,eta,flav,tagw, results) ){
+  if(effTool->CalculateResults( pt,eta,flav,tagw, results) != StatusCode::SUCCESS){
     std::cout << "failed to compute truth tagging results! " << std::endl;
     return -1;
   };
@@ -86,11 +86,10 @@ int test1 ATLAS_NOT_THREAD_SAFE () {
 
     std::cout << "        exclusive    ||      inclusive" << std::endl;
     std::cout << "      tagged | bin   ||    tagged | bin" << std::endl;
-    for(unsigned int i=0; i< exclusive_permuation.size();i++)
-      {
+    for(unsigned int i=0; i< exclusive_permuation.size();i++){
         std::cout << "jet "<< i << "       " << exclusive_permuation.at(i) << " " << exclusive_tagweightBin.at(i)
          << "      ||          " <<  inclusive_permuation.at(i) << " " << inclusive_tagweightBin.at(i) << std::endl;
-      }
+    }
 
     std::cout << " Nominal event weight exclusive: " << results.getEventWeight(ntags,true,"Nominal") << std::endl;
     std::cout << " Nominal event weight inclusive: " << results.getEventWeight(ntags,false,"Nominal") << std::endl;
