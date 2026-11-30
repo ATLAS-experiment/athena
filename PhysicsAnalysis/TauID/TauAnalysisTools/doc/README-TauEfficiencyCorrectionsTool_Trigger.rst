@@ -15,9 +15,7 @@ Latest information on trigger scale factors  can be found in this  `twiki
 <https://twiki.cern.ch/twiki/bin/view/Atlas/TauTriggerScaleFactors>`_. 
 Other documentation is also in `link <https://gitlab.cern.ch/atlas/athena/-/blob/main/PhysicsAnalysis/TauID/TauAnalysisTools/doc/README-TauEfficiencyCorrectionsTool.rst>`_.
 Scale factors should be only applied to reconstructed taus matched to truth hadronic tau
-decays. 
-
-**IMPORTANT:** Use the tool only for reconstructed taus matched to the trigger!
+decays AND matched to the trigger. 
 
 -----------------
 Quick start guide
@@ -87,7 +85,7 @@ The recommended systematic variations are:
 * ``TAUS_TRUEHADTAU_EFF_TRIGGER_STAT[X]``
 * ``TAUS_TRUEHADTAU_EFF_TRIGGER_SYST[X]``
 
-where [X] indicates the year for which the systematic uncertainty should be applied, e.g. 2023, 2022, etc
+where [X] indicates the year for which the systematic uncertainty should be applied, e.g. 2024, 2023, 2022, etc
 
 ---------------------
 Supported tau trigger
@@ -97,7 +95,7 @@ Supported tau trigger
 
 At the moment the following tau trigger are supported:
 
-2022 and 2023 dataset
+2022, 2023 and 2024 datasets
 ---------------------
 
 * ``HLT_tau25_mediumRNN_tracktwoMVA``
@@ -130,9 +128,17 @@ Supported IDLevel
 
 At the moment the following offline ID working points are supported:
 
+For Run2 and Run3: 
+
 * ``JETIDRNNLOOSE``
 * ``JETIDRNNMEDIUM``
 * ``JETIDRNNTIGHT``
+
+For Run3:
+
+* ``JETIDGNTAULOOSE``
+* ``JETIDGNTAUMEDIUM``
+* ``JETIDGNTAUTIGHT``
 
 ------------------
 Supported binnings

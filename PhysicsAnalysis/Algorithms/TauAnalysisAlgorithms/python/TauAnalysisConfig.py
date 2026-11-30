@@ -656,9 +656,10 @@ class TauTriggerAnalysisSFBlock (ConfigBlock):
 
                 # JetIDLevel from
                 # https://gitlab.cern.ch/atlas/athena/-/blob/main/PhysicsAnalysis/TauID/TauAnalysisTools/TauAnalysisTools/Enums.h#L79
-                if self.tauID not in _RNN_JETID_LEVELS:
+                jetID_levels = _GNTAU_JETID_LEVELS if self.useGNTau else _RNN_JETID_LEVELS  
+                if self.tauID not in jetID_levels:
                     raise ValueError (f"invalid tauID: \"{self.tauID}\". Allowed values are Loose, Medium, Tight")
-                alg.efficiencyCorrectionsTool.JetIDLevel = _RNN_JETID_LEVELS[self.tauID]
+                alg.efficiencyCorrectionsTool.JetIDLevel = jetID_levels[self.tauID]
                 alg.efficiencyCorrectionsTool.TriggerSFMeasurement = "combined"
                 alg.efficiencyCorrectionsTool.useFastSim = config.dataType() is DataType.FastSim
 

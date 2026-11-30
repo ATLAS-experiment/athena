@@ -542,6 +542,12 @@ std::string TauEfficiencyCorrectionsTool::ConvertTriggerIDToString(const int iLe
       return "medium";
     case JETIDRNNTIGHT:
       return "tight";
+    case JETIDGNTAULOOSE:
+      return "loose";
+    case JETIDGNTAUMEDIUM:
+      return "medium";
+    case JETIDGNTAUTIGHT:
+      return "tight";  
     default:
       ATH_MSG_WARNING("No valid TriggerID level passed.");
       return "";
