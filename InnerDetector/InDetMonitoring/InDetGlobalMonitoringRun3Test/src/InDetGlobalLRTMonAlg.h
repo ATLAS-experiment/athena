@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -47,7 +47,7 @@ class InDetGlobalLRTMonAlg : public AthMonitorAlgorithm {
   
  public:
   
-  InDetGlobalLRTMonAlg( const std::string& name, ISvcLocator* pSvcLocator );
+  using AthMonitorAlgorithm::AthMonitorAlgorithm;
   virtual ~InDetGlobalLRTMonAlg();
   virtual StatusCode initialize() override;
   virtual StatusCode fillHistograms( const EventContext& ctx ) const override;
@@ -55,13 +55,13 @@ class InDetGlobalLRTMonAlg : public AthMonitorAlgorithm {
   
  private:
   
-  ToolHandle <InDet::IInDetTrackSelectionTool> m_trackSelTool; // baseline
+  ToolHandle <InDet::IInDetTrackSelectionTool> m_trackSelTool{this, "TrackSelectionTool", "InDet::InDetTrackSelectionTool/TrackSelectionTool"}; // baseline
 
   SG::ReadHandleKey<xAOD::TrackParticleContainer> m_trackParticleName{this, "TrackParticleContainerName", "InDetLargeD0TrackParticles","TrackParticle Collection for Global Monitoring"};
 
-  ServiceHandle <IIBLParameterSvc> m_IBLParameterSvc;
+  ServiceHandle <IIBLParameterSvc> m_IBLParameterSvc{"IBLParameterSvc", name()};
 
-  bool m_doIBL;
+  BooleanProperty m_doIBL{this, "DoIBL", true, "IBL present?"};
   
 };
 #endif
