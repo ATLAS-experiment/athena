@@ -159,10 +159,10 @@ namespace MuonR4{
             Gaudi::Property<double> m_muonPropSpeed{this, "PropagationSpeed", 1./ Gaudi::Units::c_light };
 
             /** How fast does an electron signal travel along an rpc strip  */
-            Gaudi::Property<double> m_rpcSignalVelocity {this, "rpcSignalVelocity", 0.5 * Gaudi::Units::c_light,
+            Gaudi::Property<double> m_rpcSignalVelocity {this, "rpcSignalVelocity", 2.0/3.0 * Gaudi::Units::c_light,
                                                          "Propagation speed of the signal inside the rpc strip"}; 
             /*** Resolution of the rpc time measurement  */
-            Gaudi::Property<double> m_rpcTimeResolution{this, "rpcTimeResolution", 0.6 * Gaudi::Units::nanosecond,
+            Gaudi::Property<double> m_rpcTimeResolution{this, "rpcTimeResolution", 0.29 * Gaudi::Units::nanosecond,
                                                           "Estimated time resolution of the strip readout"};
             
             /** @brief Load the Rpc time on the track states for the track fit */
