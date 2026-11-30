@@ -68,14 +68,9 @@ StatusCode LArShape2Ntuple::stop() {
   }
 
   const LArOnOffIdMapping *cabling=nullptr;
-  if(m_isSC) {
-    ATH_MSG_DEBUG( "LArOFC2Ntuple: using SC cabling" );
-    SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingSCKey, ctx};
-    cabling=*cablingHdl;
-  }else{
-    SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey, ctx};
-    cabling=*cablingHdl;
-  }
+  SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey, ctx};
+  cabling=*cablingHdl;
+  
 
 
   if(!cabling) {

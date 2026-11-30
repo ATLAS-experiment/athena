@@ -88,13 +88,9 @@ StatusCode LAruA2MeV2Ntuple::stop() {
   }
 
   const LArOnOffIdMapping* cabling=nullptr;
-  if(m_isSC) {
-     SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingSCKey};
-     cabling=*cablingHdl;
-  } else {
-     SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
-     cabling=*cablingHdl;
-  }
+  SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
+  cabling=*cablingHdl;
+  
   if(!cabling) {
     ATH_MSG_WARNING( "Do not have cabling object LArOnOffIdMapping" );
     return StatusCode::FAILURE;

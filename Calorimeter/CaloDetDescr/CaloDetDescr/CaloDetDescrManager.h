@@ -463,6 +463,9 @@ private:
 
 };
 
+CLASS_DEF(CaloDetDescrManager_Base,114943882,1) 
+CONDCONT_DEF(CaloDetDescrManager_Base,140371582);
+
 
 class CaloDetDescrManager
   : public CaloDetDescrManager_Base
@@ -479,7 +482,7 @@ public:
 };
 
 CLASS_DEF( CaloDetDescrManager , 4548337 , 1 )
-CONDCONT_DEF( CaloDetDescrManager , 206559529 );
+CONDCONT_DEF( CaloDetDescrManager , 206559529, CaloDetDescrManager_Base );
 
 class CaloSuperCellDetDescrManager
   : public CaloDetDescrManager_Base
@@ -499,7 +502,7 @@ public:
 
 
 CLASS_DEF( CaloSuperCellDetDescrManager , 241807251 , 1 )
-CONDCONT_DEF( CaloSuperCellDetDescrManager , 70344197 );
+CONDCONT_DEF( CaloSuperCellDetDescrManager , 70344197 , CaloDetDescrManager_Base );
 
 inline  const CaloDetDescrElement*			
 CaloDetDescrManager_Base::get_element (IdentifierHash caloCellHash) const

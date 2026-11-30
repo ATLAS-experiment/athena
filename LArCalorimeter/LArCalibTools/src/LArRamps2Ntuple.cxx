@@ -285,14 +285,9 @@ StatusCode LArRamps2Ntuple::stop() {
  }//end-if ramp 
 
  const LArOnOffIdMapping *cabling=nullptr;
- if(m_isSC) {
-   ATH_MSG_DEBUG( "LArRamps2Ntuple: using SC cabling" );
-   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingSCKey};
-   cabling=*cablingHdl;
- }else{
-   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
-   cabling=*cablingHdl;
- }
+ SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
+ cabling=*cablingHdl;
+ 
 
 
  if(!cabling) {

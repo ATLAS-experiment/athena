@@ -11,6 +11,7 @@
 #include "CaloIdentifier/CaloIdManager.h"
 #include "CaloDetDescr/CaloDetDescrManager.h"
 #include "CaloDetDescr/CaloDetDescrElement.h"
+#include "StoreGate/ReadCondHandle.h"
 
 
 LArCond2NtupleBase::~LArCond2NtupleBase() {
@@ -56,31 +57,26 @@ StatusCode LArCond2NtupleBase::initialize() {
   ATH_CHECK(detStore()->retrieve(calo_id_manager,"CaloIdManager"));
 
   StatusCode sc;
-  ATH_CHECK(m_caloSuperCellMgrKey.initialize(m_realgeom && m_isSC));
-  ATH_CHECK(m_caloMgrKey.initialize(m_realgeom && !m_isSC));
-  if ( m_isSC ){
-    const LArOnline_SuperCellID* ll;
-    sc = detStore()->retrieve(ll, "LArOnline_SuperCellID");
-    if (sc.isFailure()) {
-      ATH_MSG_ERROR( "Could not get LArOnlineID helper !" );
-      return StatusCode::FAILURE;
-    } else {
-      m_onlineId = ll;
-      ATH_MSG_DEBUG("Found the LArOnline_SuperCellID helper");
-    }
-    m_caloId = calo_id_manager->getCaloCell_SuperCell_ID();
-  } else { // m_isSC
-    const LArOnlineID* ll;
-    sc = detStore()->retrieve(ll, "LArOnlineID");
-    if (sc.isFailure()) {
-      msg(MSG::ERROR) << "Could not get LArOnlineID helper !" << endmsg;
-      return StatusCode::FAILURE;
-    } else {
-      m_onlineId = ll;
-      ATH_MSG_DEBUG(" Found the LArOnlineID helper. ");
-    }
+  if (m_caloMgrKey.empty()) {
+    m_caloMgrKey= m_isSC.value() ? "CaloSuperCellDetDescrManager" : "CaloDetDescrManager";
+  }
+  ATH_CHECK(m_caloMgrKey.initialize(m_realgeom));
+
+  if (m_cablingKey.empty()) {
+    m_cablingKey = m_isSC.value() ? "LArOnOffIdMapSC" : "LArOnOffIdMap";
+  }
+
+  ATH_CHECK(m_cablingKey.initialize());
+
+
+  ATH_CHECK(detStore()->retrieve(m_onlineId, m_isSC.value() ? "LArOnline_SuperCellID" :"LArOnlineID"));
+
+
+  if (m_isSC) {
+     m_caloId = calo_id_manager->getCaloCell_SuperCell_ID();
+  } else {
     m_caloId = calo_id_manager->getCaloCell_ID();
-  } // end of m_isSC if
+  }
 
   m_emId=m_caloId->em_idHelper();
   m_fcalId=m_caloId->fcal_idHelper();
@@ -114,13 +110,16 @@ StatusCode LArCond2NtupleBase::initialize() {
 
   if (m_BCKey.key().empty()) m_addBC=false;
 
+
+  if (m_calibMapKey.empty()) {
+    m_calibMapKey = m_isSC.value() ? "LArCalibIdMapSC" : "LArCalibLineMap";
+  }
+  ATH_CHECK(m_calibMapKey.initialize(m_addCalib));
+
+
   ATH_CHECK( m_BCKey.initialize(m_addBC) );
   /// do we need both of them at some point when data has both SC and cells?
-  ATH_CHECK( m_cablingSCKey.initialize(m_isSC) );
-  ATH_CHECK( m_calibMapSCKey.initialize(m_addCalib && m_isSC) );
-  ATH_CHECK( m_cablingKey.initialize(!m_isSC) );
-  ATH_CHECK( m_calibMapKey.initialize(m_addCalib && !m_isSC) );
-
+ 
   //Online-identifier variables
   sc=nt->addItem("channelId",m_onlChanId,0x38000000,0x3A000000);
   if (sc!=StatusCode::SUCCESS) {
@@ -290,29 +289,19 @@ bool LArCond2NtupleBase::fillFromIdentifier(const HWIdentifier& hwid) {
 
  const LArCalibLineMapping *clCont=nullptr;
  if(m_addCalib) {
-   if(m_isSC){
-     SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapSCKey};
-     clCont={*clHdl};
-   }
-   else{
-     SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapKey};
-     clCont={*clHdl};
-   }
-   if(!clCont) {
+    SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapKey};
+    clCont={*clHdl};
+  
+    if(!clCont) {
        ATH_MSG_WARNING( "Do not have calib line mapping !!!" );
        return false;
    }
  }
 
  const LArOnOffIdMapping* cabling=nullptr;
- if(m_isSC){
-   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingSCKey};
-   cabling=*cablingHdl;
- }
- else{
-   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
-   cabling=*cablingHdl;
- }
+ SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
+ cabling=*cablingHdl;
+ 
 
  if(!cabling) {
      ATH_MSG_WARNING( "Do not have cabling !" );
@@ -368,14 +357,8 @@ bool LArCond2NtupleBase::fillFromIdentifier(const HWIdentifier& hwid) {
  
  const CaloDetDescrManager_Base* dd_man = nullptr;
  if (m_realgeom) {
-   if(m_isSC) {
-     SG::ReadCondHandle<CaloSuperCellDetDescrManager> caloSuperCellMgrHandle{m_caloSuperCellMgrKey};
-     dd_man = *caloSuperCellMgrHandle;
-   }
-   else {
-     SG::ReadCondHandle<CaloDetDescrManager> caloMgrHandle{m_caloMgrKey};
-     dd_man = *caloMgrHandle;
-   }
+  SG::ReadCondHandle<CaloDetDescrManager_Base> dd_hdl{m_caloMgrKey};
+  dd_man=*dd_hdl;
  }
 
  try {
@@ -445,6 +428,5 @@ bool LArCond2NtupleBase::fillFromIdentifier(const HWIdentifier& hwid) {
 const SG::ReadCondHandleKey<LArOnOffIdMapping>&
 LArCond2NtupleBase::cablingKey() const
 {
-  if(m_isSC) return m_cablingSCKey;
   return m_cablingKey;
 }
