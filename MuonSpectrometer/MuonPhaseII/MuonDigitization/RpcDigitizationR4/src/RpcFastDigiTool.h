@@ -66,10 +66,10 @@ namespace MuonR4{
             mutable std::array<std::atomic<unsigned>, 2> m_allHits ATLAS_THREAD_SAFE{};
             mutable std::array<std::atomic<unsigned>, 2> m_acceptedHits ATLAS_THREAD_SAFE{};
 
-            Gaudi::Property<double> m_propagationVelocity{this, "propSpeed", 0.5 * Gaudi::Units::c_light,
+            Gaudi::Property<double> m_propagationVelocity{this, "propSpeed", 2.0/3.0 * Gaudi::Units::c_light,
                                                          "Propagation speed of the signal inside the strip"}; // in mm/ns
     
-            Gaudi::Property<double> m_stripTimeResolution{this, "timeResolution", 0.6 * Gaudi::Units::nanosecond,
+            Gaudi::Property<double> m_stripTimeResolution{this, "timeResolution", 0.29 * Gaudi::Units::nanosecond,
                                                           "Estimated time resolution of the strip readout"};
 
             Gaudi::Property<double> m_deadTime{this, "deadTime", 100.*Gaudi::Units::nanosecond};
