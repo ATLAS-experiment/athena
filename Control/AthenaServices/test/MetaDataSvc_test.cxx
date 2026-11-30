@@ -12,8 +12,8 @@
  * B never fails on a source ID, which shows whether MetaDataSvc goes on
  * calling the remaining tools after a failure.
  *
- * Every case checks the number of ERROR messages it produced. The ERROR
- * lines themselves are compared with share/MetaDataSvc_test.ref.
+ * The services log at DEBUG level and the whole log, including the expected
+ * ERRORs, is compared with share/MetaDataSvc_test.ref.
  *
  * Reading metadata from a real input file is covered by the
  * AthenaPoolExample tests, not here.
@@ -34,7 +34,6 @@
 #include "Gaudi/Interfaces/IOptionsSvc.h"
 #include "GaudiKernel/Bootstrap.h"
 #include "GaudiKernel/FileIncident.h"
-#include "GaudiKernel/IMessageSvc.h"
 #include "GaudiKernel/ISvcLocator.h"
 #include "GaudiKernel/ISvcManager.h"
 #include "GaudiKernel/IToolSvc.h"
@@ -65,10 +64,8 @@ using Calls = std::vector<std::string>;
 
 struct TestFixture {
   TestFixture() :
-    msgSvc( "MessageSvc", "MetaDataSvc_test" ),
     toolSvc( "ToolSvc", "MetaDataSvc_test" )
   {
-    BOOST_REQUIRE( msgSvc.retrieve().isSuccess() );
     BOOST_REQUIRE( toolSvc.retrieve().isSuccess() );
   }
 
@@ -84,7 +81,7 @@ struct TestFixture {
   }
   ServiceHandle<MetaDataSvc> makeSvc( const std::string& name, const Options& o ) {
     auto& opts = Gaudi::svcLocator()->getOptsSvc();
-    opts.set( name + ".OutputLevel", "1" );
+    opts.set( name + ".OutputLevel", "2" );
     opts.set( name + ".MetaDataTools",
               "['MetaDataToolStub/" + name + "_A', 'MetaDataToolStub/" + name + "_B']" );
     opts.set( "ToolSvc." + name + "_B.FailSourceID", "'never'" );
@@ -99,9 +96,7 @@ struct TestFixture {
   /// Retire the input with a good source ID, so that finalize does not warn
   /// about a missing EndInputFile.
   void closeInput( MetaDataSvc& svc ) {
-    const int nErr = errorCount();
     BOOST_TEST( svc.retireMetadataSource( FileIncident( "test", "EndInputFile", "dummy.txt", "closeGuid" ) ).isSuccess() );
-    BOOST_TEST( errorCount() == nErr );
   }
 
   /// The two stub tools of the service created by makeSvc(name).
@@ -109,12 +104,6 @@ struct TestFixture {
     return { stub( name + "_A" ), stub( name + "_B" ) };
   }
 
-  /// Number of ERROR and FATAL messages reported so far in the job.
-  int errorCount() const {
-    return msgSvc->messageCount( MSG::ERROR ) + msgSvc->messageCount( MSG::FATAL );
-  }
-
-  ServiceHandle<IMessageSvc> msgSvc;
   ServiceHandle<IToolSvc> toolSvc;
 
 private:
@@ -136,7 +125,6 @@ BOOST_FIXTURE_TEST_SUITE(
 
 BOOST_AUTO_TEST_CASE( stream_keys ) {
   auto svc = makeSvc( "MDS_keys" );
-  const int nErr = errorCount();
   // removeStreamFromKey modifies its argument
   std::string key{"SomeTest__STREAM[ some other text]"};
   BOOST_TEST( svc->removeStreamFromKey( key ) == " some other text" );
@@ -146,7 +134,6 @@ BOOST_AUTO_TEST_CASE( stream_keys ) {
   BOOST_TEST( plain == "SomeTest" );
   // keys never recorded per stream map to themselves
   BOOST_TEST( ( svc->getPerStreamKeysFor( "SomeTest" ) == std::set<std::string>{"SomeTest"} ) );
-  BOOST_TEST( errorCount() == nErr );
 }
 
 BOOST_AUTO_TEST_CASE( newMetadataSource_method ) {
@@ -154,20 +141,14 @@ BOOST_AUTO_TEST_CASE( newMetadataSource_method ) {
   auto [a, b] = stubs( "MDS_new" );
 
   // not a FileIncident: "Unable to get FileName"; no tool is called
-  int nErr = errorCount();
   BOOST_TEST( svc->newMetadataSource( Incident( "test", "dummy" ) ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 1 );
   BOOST_TEST( a->calls().empty() );
 
   // without MetaDataContainer, the file itself is not opened
-  nErr = errorCount();
   BOOST_TEST( svc->newMetadataSource( FileIncident( "test", "BeginInputFile", "dummy.txt", "goodGuid" ) ).isSuccess() );
-  BOOST_TEST( errorCount() == nErr );
 
   // tool A fails: "Unable to call beginInputFile"; tool B is still called
-  nErr = errorCount();
   BOOST_TEST( svc->newMetadataSource( FileIncident( "test", "BeginInputFile", "dummy.txt", "badGuid" ) ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 1 );
 
   BOOST_TEST( a->calls() == ( Calls{"begin:goodGuid", "begin:badGuid"} ), tt::per_element() );
   BOOST_TEST( b->calls() == ( Calls{"begin:goodGuid", "begin:badGuid"} ), tt::per_element() );
@@ -178,22 +159,17 @@ BOOST_AUTO_TEST_CASE( newMetadataSource_bytestream ) {
   // with MetaDataContainer set, a BSF: file name skips the POOL lookup
   auto svc = makeSvc( "MDS_bsf", { .container = "MetaDataHdr" } );
   auto [a, b] = stubs( "MDS_bsf" );
-  const int nErr = errorCount();
   BOOST_TEST( svc->newMetadataSource( FileIncident( "test", "BeginInputFile", "BSF:dummy.data", "bsGuid" ) ).isSuccess() );
-  BOOST_TEST( errorCount() == nErr );
   BOOST_TEST( a->calls() == ( Calls{"begin:bsGuid"} ), tt::per_element() );
   closeInput( *svc );
 }
 
 BOOST_AUTO_TEST_CASE( newMetadataSource_missingFile ) {
   // with MetaDataContainer set, the input file has to exist: PoolSvc throws.
-  // ROOT and APR log ERRORs on the way; their number is not under the
-  // control of MetaDataSvc, so only require that there are some.
+  // ROOT and APR log ERRORs on the way (see the reference).
   auto svc = makeSvc( "MDS_nofile", { .container = "MetaDataHdr" } );
   auto [a, b] = stubs( "MDS_nofile" );
-  const int nErr = errorCount();
   BOOST_CHECK_THROW( svc->newMetadataSource( FileIncident( "test", "BeginInputFile", "MetaDataSvc_test_missing.root", "goodGuid" ) ).isFailure() , std::runtime_error);
-  BOOST_TEST( errorCount() > nErr );
   BOOST_TEST( a->calls().empty() );
   closeInput( *svc );
 }
@@ -202,19 +178,13 @@ BOOST_AUTO_TEST_CASE( retireMetadataSource_method ) {
   auto svc = makeSvc( "MDS_retire" );
   auto [a, b] = stubs( "MDS_retire" );
 
-  int nErr = errorCount();
   BOOST_TEST( svc->retireMetadataSource( Incident( "test", "dummy" ) ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 1 );
 
-  nErr = errorCount();
   BOOST_TEST( svc->retireMetadataSource( FileIncident( "test", "EndInputFile", "dummy.txt", "goodGuid" ) ).isSuccess() );
-  BOOST_TEST( errorCount() == nErr );
 
   // tool A fails: ATH_CHECK returns at once, so (unlike newMetadataSource)
   // tool B is not called
-  nErr = errorCount();
   BOOST_TEST( svc->retireMetadataSource( FileIncident( "test", "EndInputFile", "dummy.txt", "badGuid" ) ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 1 );
 
   BOOST_TEST( a->calls() == ( Calls{"end:goodGuid", "end:badGuid"} ), tt::per_element() );
   BOOST_TEST( b->calls() == ( Calls{"end:goodGuid"} ), tt::per_element() );
@@ -226,36 +196,27 @@ BOOST_AUTO_TEST_CASE( handle_method ) {
   auto svc = makeSvc( "MDS_handle" );
   auto [a, b] = stubs( "MDS_handle" );
 
-  int nErr = errorCount();
   svc->handle( FileIncident( "test", "FirstInputFile", "dummy.txt", "firstGuid" ) );
   svc->handle( FileIncident( "test", "BeginInputFile", "dummy.txt", "guid1" ) );
   svc->handle( FileIncident( "test", "EndInputFile", "dummy.txt", "guid1" ) );
   svc->handle( FileIncident( "test", "BeginInputMemFile", "dummy.txt", "guid2" ) );
   svc->handle( FileIncident( "test", "EndInputMemFile", "dummy.txt", "guid2" ) );
   svc->handle( FileIncident( "test", "SomeOtherIncident", "dummy.txt", "guid3" ) );
-  BOOST_TEST( errorCount() == nErr );
   BOOST_TEST( a->calls() == ( Calls{"begin:guid1", "end:guid1", "begin:guid2", "end:guid2"} ), tt::per_element() );
   BOOST_TEST( b->calls() == a->calls(), tt::per_element() );
 
   // failures are reported, not returned: inner ERROR + "Could not process/retire"
-  nErr = errorCount();
   svc->handle( FileIncident( "test", "BeginInputFile", "dummy.txt", "badGuid" ) );
-  BOOST_TEST( errorCount() == nErr + 2 );
-  nErr = errorCount();
   svc->handle( FileIncident( "test", "EndInputFile", "dummy.txt", "badGuid" ) );
-  BOOST_TEST( errorCount() == nErr + 2 );
 
   // not a FileIncident
-  nErr = errorCount();
   svc->handle( Incident( "test", "BeginInputFile" ) );
-  BOOST_TEST( errorCount() == nErr + 1 );
   closeInput( *svc );
 }
 
 BOOST_AUTO_TEST_CASE( prepareOutput_method ) {
   auto svc = makeSvc( "MDS_prep" );
   auto [a, b] = stubs( "MDS_prep" );
-  const int nErr = errorCount();
   // per-stream version calls metaDataStop every time
   BOOST_TEST( svc->prepareOutput( "stream1" ).isSuccess() );
   BOOST_TEST( svc->prepareOutput( "stream2" ).isSuccess() );
@@ -273,25 +234,20 @@ BOOST_AUTO_TEST_CASE( prepareOutput_method ) {
   BOOST_TEST( svc->prepareOutput( "" ).isSuccess() );
   BOOST_TEST( a->calls() == ( Calls{"stop", "stop", "stop", "end:", "stop", "stop"} ), tt::per_element() );
   BOOST_TEST( b->calls() == a->calls(), tt::per_element() );
-  BOOST_TEST( errorCount() == nErr );
 }
 
 BOOST_AUTO_TEST_CASE( prepareOutput_failure ) {
   // tool A fails metaDataStop: "Unable to call metaDataStop"; B is still called
   auto svc = makeSvc( "MDS_prepfail", { .failStopA = true } );
   auto [a, b] = stubs( "MDS_prepfail" );
-  const int nErr = errorCount();
   BOOST_TEST( svc->prepareOutput( "stream1" ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 1 );
   BOOST_TEST( b->calls() == ( Calls{"stop"} ), tt::per_element() );
 }
 
 BOOST_AUTO_TEST_CASE( shmProxy_method ) {
   // only AthenaPoolSharedIOCnvSvc is supported as AddressCreator
   auto svc = makeSvc( "MDS_shm" );
-  const int nErr = errorCount();
   BOOST_TEST( svc->shmProxy( "dummy.txt" ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 1 );
 }
 
 namespace {
@@ -321,14 +277,12 @@ BOOST_AUTO_TEST_CASE( shmProxy_addProxy ) {
   ServiceHandle<StoreGateSvc> inputStore( "StoreGateSvc/InputMetaDataStore", "MetaDataSvc_test" );
   BOOST_REQUIRE( inputStore.retrieve().isSuccess() );
 
-  int nErr = errorCount();
   // persistent class known to ClassIDSvc by its type-info name
   BOOST_TEST( svc->shmProxy( shmToken( "StubKey", "SharedIOStubObject", 7 ) ).isSuccess() );
   // T/P naming convention: <transient>_p<N>
   BOOST_TEST( svc->shmProxy( shmToken( "StubKeyTP", "SharedIOStubObject_p3", 8 ) ).isSuccess() );
   // same key again: the existing proxy is reset and reloaded
   BOOST_TEST( svc->shmProxy( shmToken( "StubKey", "SharedIOStubObject", 9 ) ).isSuccess() );
-  BOOST_TEST( errorCount() == nErr );
 
   BOOST_TEST( cnv->addresses() == ( Calls{"SHM|StubKey|SharedIOStubObject|7",
                                            "SHM|StubKeyTP|SharedIOStubObject_p3|8",
@@ -343,21 +297,17 @@ BOOST_AUTO_TEST_CASE( shmProxy_addProxy ) {
   // FileMetaData objects get stream-unique keys, which AthenaOutputStream uses
   // to put them back into the right stream. The CLID comes from clid.db; the
   // xAOD class itself is not needed.
-  nErr = errorCount();
   BOOST_TEST( svc->shmProxy( shmToken( "FileMetaData", "xAOD::FileMetaData_v1", 1 ) ).isSuccess() );
-  BOOST_TEST( errorCount() == nErr );
   BOOST_TEST( ( svc->getPerStreamKeysFor( "FileMetaData" )
                 == std::set<std::string>{"FileMetaData__STREAM[out.root]"} ) );
   BOOST_TEST( cnv->addresses().back() == "SHM|FileMetaData__STREAM[out.root]|xAOD::FileMetaData_v1|1" );
 
   // no CLID for the persistent class, neither directly nor via _p<N>:
   // inner ERROR + ATH_CHECK in shmProxy for each
-  nErr = errorCount();
   const int nCreated = cnv->created();
   BOOST_TEST( svc->shmProxy( shmToken( "Other", "NoSuchClass", 1 ) ).isFailure() );
   BOOST_TEST( svc->shmProxy( shmToken( "Other", "NoSuchClass_p1", 1 ) ).isFailure() );
   BOOST_TEST( svc->shmProxy( shmToken( "Other", "SharedIOStubObject_pX", 1 ) ).isFailure() );
-  BOOST_TEST( errorCount() == nErr + 6 );
   BOOST_TEST( cnv->created() == nCreated );
 }
 
@@ -367,7 +317,6 @@ BOOST_AUTO_TEST_CASE( metaCont_hooks ) {
   const CLID id = ClassID_traits<TestMeta>::ID();
   const CLID contId = ClassID_traits<MetaCont<TestMeta>>::ID();
   const CLID noContId = ClassID_traits<TestMetaNoCont>::ID();
-  const int nErr = errorCount();
 
   BOOST_TEST( svc->remapMetaContCLID( id ) == id );
   svc->recordHook( typeid( TestMeta ) );
@@ -383,7 +332,6 @@ BOOST_AUTO_TEST_CASE( metaCont_hooks ) {
   struct Unknown {};
   svc->recordHook( typeid( Unknown ) );
   svc->removeHook( typeid( Unknown ) );
-  BOOST_TEST( errorCount() == nErr );
 }
 
 BOOST_AUTO_TEST_SUITE_END()
