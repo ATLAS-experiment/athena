@@ -18,6 +18,7 @@
 #include "TTree.h"
 #include "TCanvas.h"
 #include "TH1.h"
+#include <format>
 
 #include "TH1TrkProp.h"
 
@@ -42,25 +43,17 @@ TH1TrkProp::TH1TrkProp(const char* format, const char* rootFile, const char* dir
 
 
   //get directory
-  TDirectory* directory = (TDirectory*)f->Get(dir);
-
+  TDirectory* directory = dynamic_cast<TDirectory*>(f->Get(dir));
+  if(directory==nullptr) throw std::runtime_error("TDirectory not found in file");
   //get ntuple (TTree)
-  TTree* tree = (TTree*)directory->Get(ntuple);
+  TTree* tree = dynamic_cast<TTree*>(directory->Get(ntuple));
+  if(tree==nullptr) throw std::runtime_error("TTree not found in file");
 
-  //allocate the necessary memory for string concatenation
-  char* strTitle = new char[200];
-  char* strVarXUnit = new char[200];
-  char* strHist = new char[200];
-  char* strOutput = new char[200];
-  char* strHisto = new char[200];
-
-  //concatenate strings
-  strcat(strcat(strcat(strcpy(strTitle,title)," ("),cutName),")");
-  strcat(strcat(strcpy(strVarXUnit,xvariableName)," "),xunit);
-  strcat(strcpy(strHist,xvariable)," >> histo");
-  strcat(strcat(strcat(strcat(strcpy(strOutput,title),"_"),cutName),"."),format);
-  strcat(strcat(strcpy(strHisto,title),"_"),cutName);
-
+  const std::string strTitle    = std::format("{} ({})", title, cutName);
+  const std::string strVarXUnit = std::format("{} {}", xvariableName, xunit);
+  const std::string strHist     = std::format("{} >> histo", xvariable);
+  const std::string strOutput   = std::format("{}_{}.{}", title, cutName, format);
+  const std::string strHisto    = std::format("{}_{}", title, cutName);
   //book 1D histo from ntuple(TTree)
   TH1F* histo = new TH1F("histo",strTitle,nbinsx,xlow,xup);
 
@@ -80,7 +73,8 @@ TH1TrkProp::TH1TrkProp(const char* format, const char* rootFile, const char* dir
   tree->Draw(strHist,cut,"E");
 
   //clone 1D histo 
-  TH1F* hnew = (TH1F*)histo->Clone();
+  TH1F* hnew = dynamic_cast<TH1F*>(histo->Clone());
+  if(hnew==nullptr) throw std::runtime_error("Clone failed - check types");
   //hnew->SetName(strHisto);
   //hnew->Sumw2();
 
@@ -96,10 +90,10 @@ TH1TrkProp::TH1TrkProp(const char* format, const char* rootFile, const char* dir
   histTrkProp->cd();
   hnew->Write(strHisto);
   histTrkProp->Close();
-
   //close rootFile
   f->Close();
-  
+  delete histTrkProp;
+  delete f;
   }
 
 }
