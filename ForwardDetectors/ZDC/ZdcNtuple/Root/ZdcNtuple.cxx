@@ -1782,7 +1782,7 @@ void ZdcNtuple::processMBTS()
       int iside = (side == 0) ? 1 : 0; // code maps side 1 into first 16 bits and side -1 into second set
 
       ANA_MSG_VERBOSE ("imbts=" << imbts << " isInner=" << isInner << " iside=" << iside << " index=" << index << " e=" << energies.at(imbts) << " t=" << times.at(imbts));
-      if (iside < 2 and index < 8){ //indices in range?
+      if (iside < 2 and index < 8){ //indices in range of 'in'
         if (isInner)
         { 
           t_T2mbts_in_e[iside][index] = energies.at(imbts);
@@ -1793,7 +1793,7 @@ void ZdcNtuple::processMBTS()
             if (iside == 1) t_T2mbts_countAin++;
           }
         }
-        else
+        else if (iside < 2 and index < 4) //indices in range of 'out'
         {
           t_T2mbts_out_e[iside][index] = energies.at(imbts);
           t_T2mbts_out_t[iside][index] = times.at(imbts);
