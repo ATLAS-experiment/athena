@@ -28,7 +28,7 @@ flags.IOVDb.GlobalTag = defaultConditionsTags.RUN4_MC
 flags.Detector.GeometryMuon = False
 flags.Detector.GeometryCalo = False
 flags.Detector.EnableHGTD = False
-flags.Acts.TrackingGeometry.UseBlueprint = True
+# detray geometry is required for the GPU chains
 flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
 flags.Tracking.ITkActsPass.useITkStripSeeding=False
 

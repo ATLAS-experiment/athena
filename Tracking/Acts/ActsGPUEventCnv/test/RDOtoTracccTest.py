@@ -82,7 +82,7 @@ if __name__ == "__main__":
     flags = initConfigFlags()
 
     flags.Tracking.doPixelDigitalClustering = True
-    flags.Acts.TrackingGeometry.UseBlueprint = True
+    # the build of detray geometry is required for the GPU chains
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
 
     # Keep calo/muon out of the tracking geometry: the calo volumes cannot be

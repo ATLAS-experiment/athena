@@ -31,7 +31,6 @@ if __name__=="__main__":
    flags.PerfMon.doFullMonMT = True
 
    # The Detray (GPU) detector geometry is required by TracccCellsToPhaseIIRDOConverterAlgCfg
-   flags.Acts.TrackingGeometry.UseBlueprint = True
    flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
    OnlyTrackingPreInclude(flags)
 

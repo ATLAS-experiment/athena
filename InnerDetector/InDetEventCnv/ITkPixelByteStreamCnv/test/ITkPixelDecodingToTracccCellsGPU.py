@@ -36,7 +36,6 @@ if __name__ == "__main__":
     flags.GeoModel.AtlasVersion = defaultGeometryTags.RUN4
     flags.IOVDb.GlobalTag = defaultConditionsTags.RUN4_MC
     # Detector description service configuration: make detray geometry
-    flags.Acts.TrackingGeometry.UseBlueprint = True
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
     # Keep calo/muon out of the tracking geometry: the calo volumes cannot be
     # converted to a consistent Detray geometry
