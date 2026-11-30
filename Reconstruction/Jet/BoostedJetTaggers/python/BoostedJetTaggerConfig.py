@@ -8,7 +8,7 @@ from PathResolver import PathResolver
 def qgTagAlgCfg(configFlags, 
                 WP='50', 
                 calib_path='BoostedJetTaggers/QGConstituentTagger/May2025',
-                config_file='QGTagger_AntiKt04PFlow_Transformer.dat',
+                config_file='QGTagger_AntiKt04PFlow_Transformer_v2.dat',
                 run='run2',
                 addSFs=True,
                 **kwargs):

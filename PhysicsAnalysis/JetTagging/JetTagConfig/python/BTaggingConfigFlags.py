@@ -140,7 +140,7 @@ def getNNs(flags):
     gn3_paths = gn3pflowmuons_paths + gn3v01_paths
 
     bjr4_paths = [
-        "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/bJES_calibFactors_R22_MC20MC23_AntiKt4EMPflow_bJR4v01_20260319.onnx" # bJR4v01
+        "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/bJES_calibFactors_R22_MC20MC23_AntiKt4EMPflow_bJR4v01_20260319_v2.onnx" # bJR4v01
     ] if isRun3Derivation(flags) else []
     
     lrj_paths = [
@@ -148,8 +148,8 @@ def getNNs(flags):
              "BTagging/20261022/GN2XTauV00/antikt10ufo/network.onnx",
              "BTagging/20261022/GN3XPV01/antikt10ufo/network.onnx",
              "BTagging/20261022/tautauJRv00/antikt10ufo/network.onnx",
-             "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/bbJESJMS_calibFactors_R22_MC20_CSSKUFO_bJR10v00Ext_20260513.onnx", # bJR10v00Ext
-             "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/bbJESJMS_calibFactors_R22_MC20MC23_CSSKUFO_bJR10v01_20260513.onnx" # bJR10v01
+             "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/bbJESJMS_calibFactors_R22_MC20_CSSKUFO_bJR10v00Ext_20260513_v2.onnx", # bJR10v00Ext
+             "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/bbJESJMS_calibFactors_R22_MC20MC23_CSSKUFO_bJR10v01_20260513_v2.onnx" # bJR10v01
     ]
     # we can't flip large-R taggers
     noflip = dict(flip=False)
