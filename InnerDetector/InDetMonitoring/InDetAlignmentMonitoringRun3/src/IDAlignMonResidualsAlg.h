@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // **********************************************************************
@@ -49,7 +49,7 @@ class IDAlignMonResidualsAlg :  public AthMonitorAlgorithm {
 
  public:
   
-  IDAlignMonResidualsAlg( const std::string & name, ISvcLocator* pSvcLocator ); 
+  using AthMonitorAlgorithm::AthMonitorAlgorithm;
   virtual ~IDAlignMonResidualsAlg();
   virtual StatusCode initialize() override;
   virtual StatusCode fillHistograms( const EventContext& ctx ) const override;
@@ -76,20 +76,20 @@ class IDAlignMonResidualsAlg :  public AthMonitorAlgorithm {
   SG::ReadHandleKey<TrackCollection> m_tracksKey {this,"TrackName2", "CombinedInDetTracks", "track data key"};
   SG::ReadHandleKey<TrackCollection> m_tracksName {this,"TrackName","CombinedInDetTracks", "track data key"};
 
-  ToolHandle<ITRT_CalDbTool> m_trtcaldbTool;
-  ToolHandle<Trk::IUpdator>             m_iUpdator;
-  ToolHandle<Trk::IPropagator>          m_propagator;
-  ToolHandle<Trk::IResidualPullCalculator>    m_residualPullCalculator;   //!< The residual and pull calculator tool handle
-  ToolHandle<InDet::IInDetTrackSelectionTool> m_trackSelection; // baseline
-  ToolHandle<IInDetAlignHitQualSelTool>  m_hitQualityTool;
+  ToolHandle<ITRT_CalDbTool> m_trtcaldbTool{this, "ITRT_CalDbTool", "TRT_CalDbTool"};
+  PublicToolHandle<Trk::IUpdator>             m_iUpdator{this, "iUpdator", "Trk::KalmanUpdator"};
+  PublicToolHandle<Trk::IPropagator>          m_propagator{this, "propagator", "Trk::RungeKuttaPropagator"};
+  PublicToolHandle<Trk::IResidualPullCalculator>    m_residualPullCalculator{this, "ResidualPullCalculatorTool", "Trk::ResidualPullCalculator/ResidualPullCalculator"};   //!< The residual and pull calculator tool handle
+  ToolHandle<InDet::IInDetTrackSelectionTool> m_trackSelection{this, "TrackSelectionTool", "InDet::InDetTrackSelectionTool/TrackSelectionTool"}; // baseline
+  PublicToolHandle<IInDetAlignHitQualSelTool>  m_hitQualityTool{this, "HitQualityTool", ""};
 
-  std::string m_Pixel_Manager;
-  std::string m_SCT_Manager;
+  StringProperty m_Pixel_Manager{this, "Pixel_Manager", ""};
+  StringProperty m_SCT_Manager{this, "SCT_Manager", ""};
   bool m_extendedPlots{};
   bool m_doHitQuality{false};
-  int  m_checkrate {};
+  IntegerProperty m_checkrate{this, "CheckRate", 1000};
   bool m_doPulls {};
-  bool m_applyTrkSel{};
+  BooleanProperty m_applyTrkSel{this, "ApplyTrackSelection", true};
 
   static const int m_nSiBlayers{4}; //
   static const int m_nPixEClayers{3}; //
