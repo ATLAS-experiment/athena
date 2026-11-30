@@ -11,15 +11,7 @@
 
 PixelAthHitMonAlg::PixelAthHitMonAlg(const std::string& name, ISvcLocator* pSvcLocator) :
   AthMonitorAlgorithm(name, pSvcLocator)
-{
-  //jo flags
-  declareProperty("doOnline", m_doOnline = false);
-  declareProperty("doLumiBlock", m_doLumiBlock = false);
-  declareProperty("doLowOccupancy", m_doLowOccupancy = false);
-  declareProperty("doHighOccupancy", m_doHighOccupancy = false);
-  declareProperty("doHeavyIonMon", m_doHeavyIonMon = false);
-  declareProperty("doFEPlots", m_doFEPlots = false);
-}
+{}
 
 StatusCode PixelAthHitMonAlg::initialize() {
   ATH_CHECK( PixelAthMonitoringBase::initialize());

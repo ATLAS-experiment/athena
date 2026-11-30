@@ -20,21 +20,8 @@
 
 
 PixelAthClusterMonAlg::PixelAthClusterMonAlg(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthMonitorAlgorithm(name, pSvcLocator),
-  m_holeSearchTool("InDet::InDetTrackHoleSearchTool/InDetHoleSearchTool", this),
-  m_trackSelTool("InDet::InDetTrackSelectionTool/TrackSelectionTool", this),
-  m_atlasid(nullptr)
-{
-  declareProperty("HoleSearchTool", m_holeSearchTool);
-  declareProperty("TrackSelectionTool", m_trackSelTool);
-
-  declareProperty("doOnline", m_doOnline = false);
-  declareProperty("doLumiBlock", m_doLumiBlock = false);
-  declareProperty("doLowOccupancy", m_doLowOccupancy = false);
-  declareProperty("doHighOccupancy", m_doHighOccupancy = true);
-  declareProperty("doHeavyIonMon", m_doHeavyIonMon = false);
-  declareProperty("doFEPlots", m_doFEPlots = false);
-}
+  AthMonitorAlgorithm(name, pSvcLocator)
+{}
 
 PixelAthClusterMonAlg::~PixelAthClusterMonAlg() {}
 

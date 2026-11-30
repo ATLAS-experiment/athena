@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 #ifndef PIXELATHERRORMONTOOL_H
@@ -166,11 +166,11 @@ private:
      {this, "UseByteStreamRD53", false, "Switch of the ByteStream error for RD53"};
 
   unsigned int  m_readoutTechnologyMask{};
-  bool m_doOnline{};
-  bool m_doLumiBlock{};
-  bool m_doLowOccupancy{};
-  bool m_doHighOccupancy{};
-  bool m_doHeavyIonMon{};
+  BooleanProperty m_doOnline{this, "doOnline", false};
+  BooleanProperty m_doLumiBlock{this, "doLumiBlock", false};
+  BooleanProperty m_doLowOccupancy{this, "doLowOccupancy", false};
+  BooleanProperty m_doHighOccupancy{this, "doHighOccupancy", false};
+  BooleanProperty m_doHeavyIonMon{this, "doHeavyIonMon", false};
 
 };
 #endif
