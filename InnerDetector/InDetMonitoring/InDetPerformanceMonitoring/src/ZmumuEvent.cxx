@@ -7,12 +7,12 @@
 //==================================================================================
 
 // This files header
-#include "InDetPerformanceMonitoring/ZmumuEvent.h"
+#include "ZmumuEvent.h"
 
 // Standard headers
 
 // Package Headers
-#include "InDetPerformanceMonitoring/PerfMonServices.h"
+#include "PerfMonServices.h"
 
 // ATLAS headers
 #include "StoreGate/StoreGateSvc.h"

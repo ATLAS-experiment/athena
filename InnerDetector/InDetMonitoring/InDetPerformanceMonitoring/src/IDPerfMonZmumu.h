@@ -9,10 +9,10 @@
 // Include files...
 //==============================================================================
 #include "AthenaMonitoring/ManagedMonitorToolBase.h"
-#include "InDetPerformanceMonitoring/ZmumuEvent.h"
-#include "InDetPerformanceMonitoring/FourMuonEvent.h"
-#include "InDetPerformanceMonitoring/EventAnalysis.h"
-#include "InDetPerformanceMonitoring/MuonSelector.h"
+#include "ZmumuEvent.h"
+#include "FourMuonEvent.h"
+#include "EventAnalysis.h"
+#include "MuonSelector.h"
 
 #include "xAODTruth/TruthVertex.h"
 #include "xAODTruth/TruthParticle.h"

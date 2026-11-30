@@ -8,7 +8,7 @@
 //==============================================================================
 // Include files...
 //==============================================================================
-#include "InDetPerformanceMonitoring/EventAnalysis.h"
+#include "EventAnalysis.h"
 
 #include <map>
 #include "TH1.h"
@@ -26,7 +26,7 @@
 #include "CLHEP/Units/SystemOfUnits.h"
 #include "CLHEP/Units/PhysicalConstants.h"
 
-#include "InDetPerformanceMonitoring/PerfMonServices.h"
+#include "PerfMonServices.h"
 //==============================================================================
 // Forward class declarations...
 //==============================================================================

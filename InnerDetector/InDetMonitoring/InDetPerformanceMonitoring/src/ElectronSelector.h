@@ -8,7 +8,7 @@
 //==============================================================================
 // Include files...
 //==============================================================================
-#include "InDetPerformanceMonitoring/EventAnalysis.h"
+#include "EventAnalysis.h"
 
 
 #include "TH1.h"

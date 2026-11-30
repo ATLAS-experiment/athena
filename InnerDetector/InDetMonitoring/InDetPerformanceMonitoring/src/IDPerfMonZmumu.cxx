@@ -6,14 +6,14 @@
 // Include files...
 //==================================================================================
 // This files header
-#include "InDetPerformanceMonitoring/IDPerfMonZmumu.h"
+#include "IDPerfMonZmumu.h"
 // Standard headers
 #include "TTree.h"
 #include "TLorentzVector.h"
 
-#include "InDetPerformanceMonitoring/PerfMonServices.h"
-#include "InDetPerformanceMonitoring/ZmumuEvent.h"
-#include "InDetPerformanceMonitoring/FourMuonEvent.h"
+#include "PerfMonServices.h"
+#include "ZmumuEvent.h"
+#include "FourMuonEvent.h"
 
 #include "egammaInterfaces/IegammaTrkRefitterTool.h"
 #include "EventPrimitives/EventPrimitivesHelpers.h"

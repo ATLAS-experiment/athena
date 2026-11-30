@@ -33,7 +33,7 @@ PURPOSE:  Create  a simple ntuple to perform EoverP studies with
 
 
 //#include "JetUtils/JetCaloQualityUtils.h"
-#include "InDetPerformanceMonitoring/IDPerfMonEoverP.h"
+#include "IDPerfMonEoverP.h"
 
 #include "TTree.h"
 #include "TMath.h"

@@ -10,7 +10,7 @@
 //==================================================================================
 
 // This file's header
-#include "InDetPerformanceMonitoring/IDPerfMuonRefitter.h"
+#include "IDPerfMuonRefitter.h"
 
 
 // Need containers

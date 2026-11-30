@@ -27,7 +27,7 @@
 #include "xAODMissingET/MissingETContainer.h"
 
 #include "AthenaMonitoring/AthenaMonManager.h"
-#include "InDetPerformanceMonitoring/IDPerfMonZee.h"
+#include "IDPerfMonZee.h"
 
 #include <cmath>
 #include <stdexcept>

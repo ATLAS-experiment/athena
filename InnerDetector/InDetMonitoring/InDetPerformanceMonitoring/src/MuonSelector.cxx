@@ -16,7 +16,7 @@
 //==================================================================================
 
 // This files header
-#include "InDetPerformanceMonitoring/MuonSelector.h"
+#include "MuonSelector.h"
 // Package Headers
 #include <sstream>
 // ATLAS headers

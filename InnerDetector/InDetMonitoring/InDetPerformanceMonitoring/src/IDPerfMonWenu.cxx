@@ -29,7 +29,7 @@
 #include "xAODMissingET/MissingETContainer.h"
 
 #include "AthenaMonitoring/AthenaMonManager.h"
-#include "InDetPerformanceMonitoring/IDPerfMonWenu.h"
+#include "IDPerfMonWenu.h"
 
 #include "GaudiKernel/SystemOfUnits.h"
 #include "GaudiKernel/PhysicalConstants.h"

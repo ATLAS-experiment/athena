@@ -36,7 +36,7 @@
 #include "GaudiKernel/IInterface.h"
 #include "TruthUtils/ParticleConstants.h"
 
-#include "InDetPerformanceMonitoring/IDPerfMonKshort.h"
+#include "IDPerfMonKshort.h"
 #include "AthContainers/ConstAccessor.h"
 
 
