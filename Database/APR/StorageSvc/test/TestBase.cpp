@@ -57,7 +57,7 @@ ToolHandle<IStorageTool> TestBase::createStorageTool()
    return storageTool;
 }
 
-void TestBase::startSession( ToolHandle<IStorageTool> storageTool, Io::IoFlag mode, DbType tech )
+void TestBase::startSession( ToolHandle<IStorageTool> & storageTool, Io::IoFlag mode, DbType tech )
 {
    ATH_MSG_INFO("Starting " << tech.storageName() <<  " " << accessMode(mode) << " Session");
    if( !storageTool->startSession( mode, tech.type() ).isSuccess() ) {
@@ -65,7 +65,7 @@ void TestBase::startSession( ToolHandle<IStorageTool> storageTool, Io::IoFlag mo
    }
 }
 
-void TestBase::endSession( ToolHandle<IStorageTool> storageTool, FileDescriptor& fd )
+void TestBase::endSession( ToolHandle<IStorageTool> & storageTool, FileDescriptor& fd )
 {
    ATH_MSG_INFO("Disconnecting StorageTool");
    if( !storageTool->disconnect( fd ).isSuccess() ) {
@@ -74,7 +74,7 @@ void TestBase::endSession( ToolHandle<IStorageTool> storageTool, FileDescriptor&
    endSession(storageTool);
 }
 
-void TestBase::endSession( ToolHandle<IStorageTool> storageTool )
+void TestBase::endSession( ToolHandle<IStorageTool> & storageTool )
 {
    ATH_MSG_INFO("Ending Session");
    if( !storageTool->endSession().isSuccess() ) {

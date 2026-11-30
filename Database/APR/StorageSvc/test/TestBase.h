@@ -28,9 +28,9 @@ public:
   void loadLibraries( const std::vector<std::string>& libraries );
   /// create a standard StorageTool 
   ToolHandle<IStorageTool> createStorageTool();
-  void startSession( ToolHandle<IStorageTool> storageTool, Io::IoFlag mode, DbType technology );
-  void endSession( ToolHandle<IStorageTool> storageTool );
-  void endSession( ToolHandle<IStorageTool> storageTool, FileDescriptor& fd );
+  void startSession( ToolHandle<IStorageTool> & storageTool, Io::IoFlag mode, DbType technology );
+  void endSession( ToolHandle<IStorageTool> & storageTool );
+  void endSession( ToolHandle<IStorageTool> & storageTool, FileDescriptor& fd );
 };
 
 

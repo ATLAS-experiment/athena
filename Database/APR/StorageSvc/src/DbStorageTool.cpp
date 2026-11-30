@@ -28,6 +28,8 @@ DbStorageTool::DbStorageTool(const std::string& type, const std::string& name, c
 { }
 
 /// Standard destructor.
+//An exception of type std::format_error may be thrown 
+//coverity[UNCAUGHT_EXCEPT]
 DbStorageTool::~DbStorageTool() {
   endSession().ignore();
   if( m_techFactory ) {

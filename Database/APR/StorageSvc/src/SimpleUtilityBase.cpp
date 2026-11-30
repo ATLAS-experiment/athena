@@ -36,7 +36,8 @@ SimpleUtilityBase::SimpleUtilityBase( int argc, char* argv[] ):
       m_args.push_back( std::string( argv[i] ) );
 }
 
-
+//An exception of type GaudiException may be thrown
+//coverity[UNCAUGHT_EXCEPT]
 SimpleUtilityBase::~SimpleUtilityBase()
 {
    m_storageTool->endSession().ignore();

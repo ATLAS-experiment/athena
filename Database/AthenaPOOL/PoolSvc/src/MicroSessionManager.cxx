@@ -26,6 +26,8 @@ MicroSessionManager::MicroSessionManager(SessionTool& sessionTool, long technolo
   }
 }
 
+//An exception of type GaudiException may be thrown
+//coverity[UNCAUGHT_EXCEPT]
 MicroSessionManager::~MicroSessionManager() {
   this->disconnectAll();
   m_storageTool->endSession().ignore();

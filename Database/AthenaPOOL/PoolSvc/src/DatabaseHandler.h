@@ -12,6 +12,7 @@
 
 #include <vector>
 #include <set>
+#include <string>
 #include <utility>
 
 class IStorageTool;
@@ -29,7 +30,7 @@ class Container;
 class DatabaseHandler final {
 public:
   /// Constructor. Connects to the database
-  DatabaseHandler( ToolHandle<IStorageTool> storageTool,
+  DatabaseHandler( const ToolHandle<IStorageTool> & storageTool,
                    long technology,
                    const std::string& fid,
                    const std::string& pfn,
