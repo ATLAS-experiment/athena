@@ -5,7 +5,7 @@
 */
 
 
-#include "LArCalibUtils/LArPhysWaveShifter.h"
+#include "LArPhysWaveShifter.h"
 #include "LArElecCalib/ILArPhysCaliTdiff.h"
 #include "LArRawConditions/LArOFCBinComplete.h"
 #include "GaudiKernel/ToolHandle.h"
@@ -17,56 +17,6 @@
 #include <string>
 
 using PhysWaveIt = LArPhysWaveContainer::ConstConditionsMapIterator;
-
-LArPhysWaveShifter::LArPhysWaveShifter (const std::string& name, ISvcLocator* pSvcLocator) 
-: AthAlgorithm(name, pSvcLocator),
-  m_onlineHelper(nullptr),
-  m_larFEBTstart(nullptr),
-  m_groupingType("ExtendedSubDetector") // SubDetector, Single, FeedThrough
-{  
-  // Input contaners' keys
-  m_keylist.clear() ;
-  declareProperty("KeyList", m_keylist);
-
-  // Output container key
-  declareProperty("KeyOutput", m_keyout = "LArPhysWave");
-
-  //
-  // Steering options to compute time shifts per FEB (whatever the gain)
-  //
-  declareProperty("ComputeTimeShiftByFEB",  m_compTimeShiftByFEB = false) ;
-  declareProperty("TimeShiftByFEBMode",     m_modeTimeShiftByFEB = 3) ;
-  declareProperty("TimeShiftByFEBDump",     m_dumpTimeShiftByFEB = false) ;
-  declareProperty("TimeShiftByFEBDumpFile", m_fileTimeShiftByFEB = "TimeShiftFEB.py") ;
-  
-  //
-  // Time shift modes
-  // 
-  declareProperty("TimeShiftByIndex" ,     m_timeShiftByIndex  = 0);
-  declareProperty("TimeShiftByHelper",     m_timeShiftByHelper = false);
-
-  declareProperty("TimeShiftFromPeak" ,    m_timeShiftFromPeak = false) ;
-  declareProperty("NindexFromPeak" ,       m_nIndexFromPeak    = 0,  "Number of data points before the peak") ;
-  declareProperty("Ndelays",               m_nDelays           = 24, "Number of Delay steps between two ADC samples");
-  declareProperty("Nsamplings",            m_nSamplings        = 3,  "Number of ADC samples before the peak");
-
-  declareProperty("TimeShiftByFEB"   ,     m_timeShiftByFEB    = false) ;
-  declareProperty("TimeShiftGuardRegion" , m_timeShiftGuardRegion = 0 ) ;
-  
-  declareProperty("UsePhysCaliTdiff",      m_usePhysCaliTdiff = true);
-
-  declareProperty("TimeShiftOffset",       m_timeShiftOffset = false);
-  declareProperty("TimeShiftOffsetValue",  m_timeShiftOffsetValue = 0.);
-
-  // Grouping type
-  declareProperty("GroupingType",      m_groupingType);  
-
-  declareProperty("OutputShiftsKey",   m_totalShiftsKey);
-  declareProperty("CellByCellShiftsKey",    m_cellByCellShiftsKey);
-  
-  declareProperty("isSC",m_isSC=false);
-  
-}
 
 LArPhysWaveShifter::~LArPhysWaveShifter() 
 = default;
@@ -120,7 +70,7 @@ StatusCode LArPhysWaveShifter::stop() {
   if (m_usePhysCaliTdiff) {
     sc = detStore()->retrieve(larPhysCaliTdiff,m_cellByCellShiftsKey);
     if (sc!=StatusCode::SUCCESS) {
-      ATH_MSG_WARNING( "Cannot retrieve LArPhysCaliTdiff with key " <<  m_cellByCellShiftsKey 
+      ATH_MSG_WARNING( "Cannot retrieve LArPhysCaliTdiff with key " <<  m_cellByCellShiftsKey.value() 
 			<< ". Disabling use of PhysCaliTdiff values in wave shift." ); 
       m_usePhysCaliTdiff = false;
     }else {
@@ -147,7 +97,7 @@ StatusCode LArPhysWaveShifter::stop() {
   }  
 
   if ( m_timeShiftByIndex != 0 ) {
-      ATH_MSG_INFO( "Manually shifting pulses by time index " << m_timeShiftByIndex );
+      ATH_MSG_INFO( "Manually shifting pulses by time index " << m_timeShiftByIndex.value() );
       m_timeShiftFromPeak = false ;
       m_timeShiftByFEB    = false ;
   }
@@ -308,7 +258,7 @@ StatusCode LArPhysWaveShifter::stop() {
   if (!m_totalShiftsKey.empty()) {
     sc=detStore()->record(std::move(totalShifts),m_totalShiftsKey);
     if (sc.isFailure()) {
-      ATH_MSG_ERROR( "Failed to recrod LArPhysCaliTdiffComplete with key " << m_totalShiftsKey );
+      ATH_MSG_ERROR( "Failed to recrod LArPhysCaliTdiffComplete with key " << m_totalShiftsKey.value() );
     }
   }
 
@@ -452,7 +402,7 @@ StatusCode LArPhysWaveShifter::ComputeTimeShiftByFEB(unsigned mode=2)
       }
       outfile << " ]" << std::endl ;
       outfile.close() ;
-      ATH_MSG_INFO( "Minimum Tstart per FEB (all gain) saved in " << m_fileTimeShiftByFEB ) ;
+      ATH_MSG_INFO( "Minimum Tstart per FEB (all gain) saved in " << m_fileTimeShiftByFEB.value() ) ;
     }
   
   } else {

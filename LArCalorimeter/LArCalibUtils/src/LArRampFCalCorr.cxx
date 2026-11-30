@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //***************************************************************************
@@ -19,20 +19,13 @@
 
 #include "CaloIdentifier/CaloGain.h"
 
-#include "LArCalibUtils/LArRampFCalCorr.h"
+#include "LArRampFCalCorr.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArRawConditions/LArRampComplete.h"
 
 #include "StoreGate/StoreGateSvc.h"
 #include <cmath>
 using std::pow;
-
-LArRampFCalCorr::LArRampFCalCorr(const std::string& name,ISvcLocator* pSvcLocator)
-  :AthAlgorithm(name, pSvcLocator),
-   m_onlineHelper(nullptr)
-{
-  declareProperty("Threshold", m_threshold = 1.0);  // Baseplane problem threshold at HIGH gain.
-}
 
 LArRampFCalCorr::~LArRampFCalCorr() = default;
 

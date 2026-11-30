@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -16,7 +16,7 @@
 ********************************************************************/
 
 // Include files
-#include "LArCalibUtils/LArPedestalAutoCorrBuilder.h"
+#include "LArPedestalAutoCorrBuilder.h"
 
 #include "LArRawEvent/LArFebErrorSummary.h"
 #include "LArRawConditions/LArPedestalComplete.h"
@@ -25,23 +25,6 @@
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 
-
-LArPedestalAutoCorrBuilder::LArPedestalAutoCorrBuilder(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_onlineHelper(nullptr),
-    m_event_counter(0),
-    m_fatalFebErrorPattern(0xffff)
-{
-  declareProperty("KeyList",         m_keylist);
-  declareProperty("PedestalKey",     m_pedContName="LArPedestal");
-  declareProperty("normalize",       m_normalize=1); 
-  declareProperty("AutoCorrKey",     m_acContName="LArAutoCorr");
-  declareProperty("GroupingType",    m_groupingType="ExtendedFeedThrough"); 
-  declareProperty("doPedestal",      m_doPedestal=true);
-  declareProperty("doAutoCorr",      m_doAutoCorr=true);
-  declareProperty("sample_min",      m_sample_min=-1);
-  declareProperty("sample_max",      m_sample_max=-1);
-}
 
 LArPedestalAutoCorrBuilder::~LArPedestalAutoCorrBuilder()
 = default;
@@ -69,10 +52,10 @@ StatusCode LArPedestalAutoCorrBuilder::initialize()
   }
 
  if (m_keylist.empty()) // Not key list given
-   {m_keylist.emplace_back("HIGH");
-    m_keylist.emplace_back("MEDIUM");
-    m_keylist.emplace_back("LOW");
-    m_keylist.emplace_back("FREE"); //For H6....
+   {m_keylist.value().emplace_back("HIGH");
+    m_keylist.value().emplace_back("MEDIUM");
+    m_keylist.value().emplace_back("LOW");
+    m_keylist.value().emplace_back("FREE"); //For H6....
    }
 
  //Container for internal accumulation
@@ -120,7 +103,7 @@ StatusCode LArPedestalAutoCorrBuilder::execute(const EventContext& /*ctx*/)
     sc= evtStore()->retrieve(container,key);
     if (sc.isFailure() || !container) {
       ATH_MSG_DEBUG("Cannot read LArAccumulatedDigitContainer from StoreGate! key=" << key);
-      if ( ( (&key == &m_keylist.back()) ) && foundkey==0 ){
+      if ( ( (&key == &m_keylist.value().back()) ) && foundkey==0 ){
 	ATH_MSG_ERROR("None of the provided LArAccumulatedDigitContainer keys could be read");
 	return StatusCode::FAILURE;
       }else{

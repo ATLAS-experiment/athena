@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArCaliWaveBuilderXtalk.h"
+#include "LArCaliWaveBuilderXtalk.h"
 #include "CLHEP/Units/SystemOfUnits.h"
 
 #include "GaudiKernel/ToolHandle.h"
@@ -22,48 +22,6 @@ using CLHEP::ns;
 
 
 //=========================================================================================================
-LArCaliWaveBuilderXtalk::LArCaliWaveBuilderXtalk(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_groupingType("ExtendedFeedThrough"), // SubDetector, Single, FeedThrough
-    m_onlineHelper(nullptr),
-    m_posOrNeg(0),
-    m_barrelEndcap(0),
-    m_isInnerWheel(0),
-    m_event_counter(0),
-    m_dt(0)
-//=========================================================================================================
-{
-  declareProperty("KeyList",		m_keylistproperty);
-  declareProperty("KeyOutput",		m_keyoutput="LArCaliWave");
-  declareProperty("SamplingPeriod",     m_SamplingPeriod=1./(40.08*megahertz));
-  declareProperty("NSteps",		m_NStep=24);				//Number of DelaySteps. FIXME: Try to get this information for somewhere else  
-  declareProperty("ADCsaturation",	m_ADCsatur=0); 
-  declareProperty("GroupingType",       m_groupingType); 
-
-  // Description of the required pulsed channel to have the caliwaves reconstructed
-  // PartitionPulsed = "BarrelA", "EndcapA", "BarrelC", "EndcapC"
-  declareProperty("PartitionPulsed",	m_partition); 
-
-  // For EMEC special crates
-  declareProperty("SpecialCrate",	m_isSpecialCrate=false); 
-  declareProperty("SpecialRegion",	m_emecSpecialRegion="OuterWheel");	// OuterWheel / InnerWheel
-
-  // FeedthroughPul = [1-32] (Barrel) [1-24] (Endcap)
-  // used to detect the right calibration pattern
-  // please ensure that this FT has no bad channels / disconnected FEB
-  declareProperty("FeedthroughPul",	m_feedthroughNumber=1);
-
-  // CalibPattern = "StripSinglexx", "MiddleSinglexx", "BackSinglexx", 
-  // EMB  : xx = [1-4] (Strip) xx = [1-8] (Middle) xx = [1-4] (Back) 
-  // EMEC : xx = [1-4] (Strip) xx = [1-4] (Middle) xx = [1-4] (Back) 
-  //                       and xx = [1-4] (Middle) xx = [1-4] (Back) for inner wheel
-  declareProperty("CalibPattern",	m_calibPattern="StripSingle1");
-  
-  // Allow to cut waves
-  // consider only the N=CutOnSample first samples to reduce needed memory (0 = no cut)
-  declareProperty("CutOnSample",	m_cutOnSample=0);
-}
-
 //=========================================================================================================
 LArCaliWaveBuilderXtalk::~LArCaliWaveBuilderXtalk() 
 //=========================================================================================================
@@ -84,9 +42,9 @@ StatusCode LArCaliWaveBuilderXtalk::initialize()
   else if (m_partition == "EndcapC") {m_barrelEndcap = 1; m_posOrNeg = 0;}
   else if (m_partition == "EndcapA") {m_barrelEndcap = 1; m_posOrNeg = 1;}
   else {
-    ATH_MSG_ERROR ( "Can't find partition " << m_partition << " ! Use BarrelC instead." );
+    ATH_MSG_ERROR ( "Can't find partition " << m_partition.value() << " ! Use BarrelC instead." );
   }
-  ATH_MSG_INFO ( "Partition : " << m_partition << " (barrel_ec=" << m_barrelEndcap << " ; pos_neg=" << m_posOrNeg << ")" );
+  ATH_MSG_INFO ( "Partition : " << m_partition.value() << " (barrel_ec=" << m_barrelEndcap << " ; pos_neg=" << m_posOrNeg << ")" );
     
   // Test m_isSpecialCrate, set m_isInnerWheel, and check FT number for EMEC
   if (m_barrelEndcap==1) {
@@ -94,7 +52,7 @@ StatusCode LArCaliWaveBuilderXtalk::initialize()
     // EMEC special crates
     if (m_isSpecialCrate){
 
-      TString emecSpecialRegion_test = TString(m_emecSpecialRegion.c_str());
+      TString emecSpecialRegion_test = TString(m_emecSpecialRegion.value().c_str());
       emecSpecialRegion_test.ToLower();
       if (emecSpecialRegion_test.Contains("inner"))
 	m_isInnerWheel = true;
@@ -106,19 +64,19 @@ StatusCode LArCaliWaveBuilderXtalk::initialize()
 
       if (!m_isInnerWheel){	// EMEC outer wheel special crates
 	if ( m_feedthroughNumber!=2 && m_feedthroughNumber!=9 && m_feedthroughNumber!=15 && m_feedthroughNumber!=21 ){
-	  ATH_MSG_WARNING ( "FeedthroughPul=" << m_feedthroughNumber << ". For EMEC outer wheel special crates studies one should use FT = 2, 9, 15 or 21." );
+	  ATH_MSG_WARNING ( "FeedthroughPul=" << m_feedthroughNumber.value() << ". For EMEC outer wheel special crates studies one should use FT = 2, 9, 15 or 21." );
 	  ATH_MSG_WARNING ( "Set FeedthroughPul to 2.");
 	  m_feedthroughNumber = 2;
 	}
-	ATH_MSG_INFO ( "Look at EM end-cap outer wheel special crates. Check calibration patterns with FT number " << m_feedthroughNumber );
+	ATH_MSG_INFO ( "Look at EM end-cap outer wheel special crates. Check calibration patterns with FT number " << m_feedthroughNumber.value() );
       }
       else {				// EMEC inner wheel (special crates)
 	if ( m_feedthroughNumber!=3 && m_feedthroughNumber!=10 && m_feedthroughNumber!=16 && m_feedthroughNumber!=22 ){
-	  ATH_MSG_WARNING ( "FeedthroughPul=" << m_feedthroughNumber << ". For EMEC inner wheel studies one should use FT = 3, 10, 16 or 22." );
+	  ATH_MSG_WARNING ( "FeedthroughPul=" << m_feedthroughNumber.value() << ". For EMEC inner wheel studies one should use FT = 3, 10, 16 or 22." );
 	  ATH_MSG_WARNING ( "Set FeedthroughPul to 3.");
 	  m_feedthroughNumber = 3;
 	}
-	ATH_MSG_INFO ( "Look at EM end-cap inner wheel (special crates). Check calibration patterns with FT number " << m_feedthroughNumber );
+	ATH_MSG_INFO ( "Look at EM end-cap inner wheel (special crates). Check calibration patterns with FT number " << m_feedthroughNumber.value() );
       }
 
     }
@@ -129,23 +87,23 @@ StatusCode LArCaliWaveBuilderXtalk::initialize()
 	  || m_feedthroughNumber==2 || m_feedthroughNumber==9  || m_feedthroughNumber==15 || m_feedthroughNumber==21
 	  || m_feedthroughNumber==3 || m_feedthroughNumber==10 || m_feedthroughNumber==16 || m_feedthroughNumber==22
 	  || m_feedthroughNumber>24) {
-	ATH_MSG_WARNING ( "FeedthroughPul=" << m_feedthroughNumber << " : not in EMEC standard crates." );
+	ATH_MSG_WARNING ( "FeedthroughPul=" << m_feedthroughNumber.value() << " : not in EMEC standard crates." );
 	ATH_MSG_WARNING ( "Set FeedthroughPul to 1.");
 	m_feedthroughNumber = 1;
       }
-      ATH_MSG_INFO ( "Look at EM end-cap standard crates. Check calibration patterns with FT number " << m_feedthroughNumber );
+      ATH_MSG_INFO ( "Look at EM end-cap standard crates. Check calibration patterns with FT number " << m_feedthroughNumber.value() );
     }
   } else {
     // EM Barrel
-    ATH_MSG_INFO ( "Look at EM barrel. Check calibration patterns with FT number " << m_feedthroughNumber );
+    ATH_MSG_INFO ( "Look at EM barrel. Check calibration patterns with FT number " << m_feedthroughNumber.value() );
   }
   
 
   if (m_keylistproperty.empty()) // Not key list given
     {
-      m_keylistproperty.emplace_back("HIGH");
-      m_keylistproperty.emplace_back("MEDIUM");
-      m_keylistproperty.emplace_back("LOW");
+      m_keylistproperty.value().emplace_back("HIGH");
+      m_keylistproperty.value().emplace_back("MEDIUM");
+      m_keylistproperty.value().emplace_back("LOW");
     }
   m_keylist= m_keylistproperty;
 
@@ -171,7 +129,7 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
 { 
   // bug in LArTools, on-off map doesn't work at initialization stage
 
-  ATH_MSG_INFO ( "Consider only partition " <<  m_partition );
+  ATH_MSG_INFO ( "Consider only partition " <<  m_partition.value() );
 
   // Temporary solution to create onoff map as long as it is not done in calibSlotLine()
   // WAITING FOR A FIX in LArTools
@@ -190,13 +148,13 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
   if (m_partition == "BarrelA"  || m_partition == "BarrelC") {  
 
     // StripSingle pattern  
-    if( m_calibPattern.find("StripSingle",0) != std::string::npos ){
+    if( m_calibPattern.value().find("StripSingle",0) != std::string::npos ){
       HWIdentifier theConsidChannel;
       int pulsedSlot = 2;
-      if (m_calibPattern.find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,1);
-      if (m_calibPattern.find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
-      if (m_calibPattern.find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
-      if (m_calibPattern.find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,4);
+      if (m_calibPattern.value().find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,1);
+      if (m_calibPattern.value().find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
+      if (m_calibPattern.value().find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
+      if (m_calibPattern.value().find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,4);
       
       const std::vector<HWIdentifier>& calibLine = clCont->calibSlotLine(theConsidChannel);
       
@@ -209,17 +167,17 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
     }
     
     // MiddleSingle pattern
-    if( m_calibPattern.find("MiddleSingle",0) != std::string::npos ){
+    if( m_calibPattern.value().find("MiddleSingle",0) != std::string::npos ){
       HWIdentifier theConsidChannel;
       int pulsedSlot = 11;
-      if (m_calibPattern.find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
-      if (m_calibPattern.find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
-      if (m_calibPattern.find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,7);
-      if (m_calibPattern.find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,6);
-      if (m_calibPattern.find('5',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,67);
-      if (m_calibPattern.find('6',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,66);
-      if (m_calibPattern.find('7',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,71);
-      if (m_calibPattern.find('8',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,70);
+      if (m_calibPattern.value().find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
+      if (m_calibPattern.value().find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
+      if (m_calibPattern.value().find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,7);
+      if (m_calibPattern.value().find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,6);
+      if (m_calibPattern.value().find('5',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,67);
+      if (m_calibPattern.value().find('6',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,66);
+      if (m_calibPattern.value().find('7',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,71);
+      if (m_calibPattern.value().find('8',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,70);
       
       const std::vector<HWIdentifier>& calibLine = clCont->calibSlotLine(theConsidChannel);
       ATH_MSG_INFO ( "Considered Channel " << m_onlineHelper->show_to_string(theConsidChannel) );
@@ -230,13 +188,13 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
     }
     
     // BackSingle pattern
-    if ( m_calibPattern.find("BackSingle",0) != std::string::npos){
+    if ( m_calibPattern.value().find("BackSingle",0) != std::string::npos){
       HWIdentifier theConsidChannel;
       int pulsedSlot = 9;
-      if (m_calibPattern.find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
-      if (m_calibPattern.find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
-      if (m_calibPattern.find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,7);
-      if (m_calibPattern.find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,6);
+      if (m_calibPattern.value().find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
+      if (m_calibPattern.value().find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
+      if (m_calibPattern.value().find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,7);
+      if (m_calibPattern.value().find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,6);
       
       const std::vector<HWIdentifier>& calibLine = clCont->calibSlotLine(theConsidChannel);
       ATH_MSG_INFO ( "Considered Channel " << m_onlineHelper->show_to_string(theConsidChannel) );
@@ -256,18 +214,18 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
   else{
 
     // StripSingle pattern  
-    if (m_isInnerWheel && m_isSpecialCrate && m_calibPattern.find("StripSingle",0) != std::string::npos )
+    if (m_isInnerWheel && m_isSpecialCrate && m_calibPattern.value().find("StripSingle",0) != std::string::npos )
       ATH_MSG_WARNING ( "There is no StripSingle pattern for EMEC inner wheel. You should try another pattern (MiddleSingle[1-4] or BackSingle[1-4])." );
-    else if( m_calibPattern.find("StripSingle",0) != std::string::npos ){
+    else if( m_calibPattern.value().find("StripSingle",0) != std::string::npos ){
       HWIdentifier theConsidChannel;
 
       int pulsedSlot = 2;			// EMEC outer wheel standard crates
       if (m_isSpecialCrate) pulsedSlot = 5;	// EMEC outer wheel special crates
       
-      if (m_calibPattern.find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,1);
-      if (m_calibPattern.find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
-      if (m_calibPattern.find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
-      if (m_calibPattern.find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,4);
+      if (m_calibPattern.value().find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,1);
+      if (m_calibPattern.value().find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,2);
+      if (m_calibPattern.value().find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,3);
+      if (m_calibPattern.value().find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,4);
 
       const std::vector<HWIdentifier>& calibLine = clCont->calibSlotLine(theConsidChannel);
       
@@ -280,7 +238,7 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
     }
 
     // MiddleSingle pattern
-    if( m_calibPattern.find("MiddleSingle",0) != std::string::npos ){
+    if( m_calibPattern.value().find("MiddleSingle",0) != std::string::npos ){
       HWIdentifier theConsidChannel;
 
       int pulsedSlot = 10;			// EMEC outer wheel (standard and special crates)
@@ -296,10 +254,10 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
 	pulsedCell4 = 3;
       }
 
-      if (m_calibPattern.find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell1);
-      if (m_calibPattern.find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell2);
-      if (m_calibPattern.find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell3);
-      if (m_calibPattern.find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell4);
+      if (m_calibPattern.value().find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell1);
+      if (m_calibPattern.value().find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell2);
+      if (m_calibPattern.value().find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell3);
+      if (m_calibPattern.value().find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell4);
       
       const std::vector<HWIdentifier>& calibLine = clCont->calibSlotLine(theConsidChannel);
       
@@ -312,7 +270,7 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
     }// End of MiddleSingle pattern
 
     // BackSingle pattern
-    if ( m_calibPattern.find("BackSingle",0) != std::string::npos){
+    if ( m_calibPattern.value().find("BackSingle",0) != std::string::npos){
       HWIdentifier theConsidChannel;
 
       int pulsedSlot = 8;			// EMEC standard crates
@@ -335,10 +293,10 @@ StatusCode LArCaliWaveBuilderXtalk::initializeCabling(const LArOnOffIdMapping* c
         pulsedCell4 = 18;
       }
 
-      if (m_calibPattern.find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell1);
-      if (m_calibPattern.find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell2);
-      if (m_calibPattern.find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell3);
-      if (m_calibPattern.find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell4);
+      if (m_calibPattern.value().find('1',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell1);
+      if (m_calibPattern.value().find('2',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell2);
+      if (m_calibPattern.value().find('3',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell3);
+      if (m_calibPattern.value().find('4',0) != std::string::npos )theConsidChannel = m_onlineHelper->channel_Id(m_barrelEndcap,m_posOrNeg,m_feedthroughNumber,pulsedSlot,pulsedCell4);
       
       const std::vector<HWIdentifier>& calibLine = clCont->calibSlotLine(theConsidChannel);
       ATH_MSG_INFO ( "Considered Channel " << m_onlineHelper->show_to_string(theConsidChannel) );

@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArMasterWaveBuilder.h"
+#include "LArMasterWaveBuilder.h"
 #include "LArRawConditions/LArWave.h"
 #include "LArRawConditions/LArWaveHelper.h"
 #include "LArRawConditions/LArCaliWave.h"
@@ -30,40 +30,6 @@ inline std::string ChanDacGain(HWIdentifier ch,int DAC,int gain) {
   return std::string(compact) ;
 }
 
-LArMasterWaveBuilder::LArMasterWaveBuilder (const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator),
-  m_waveHelper(nullptr),
-  m_groupingType("FeedThrough") // SubDetector, Single, FeedThrough
-{
-  declareProperty("KeyInput",          m_keyinput  = "LArCaliWave" );
-  declareProperty("KeyOutput",         m_keyoutput = "LArMasterWave" );
-  declareProperty("Normalize",         m_normalize = false);
-  declareProperty("TimeShift",         m_timeShift = false);
-  declareProperty("DiffWaveNormPeak",  m_diffWaveNormPeak = false);
-  declareProperty("BuildMWwithOneDAC", m_buildMWoneDAC   = false);
-  declareProperty("ListAllAnalysedChannels",m_listAllAnalysedChannels = false);  
-  declareProperty("LinearityTolerance",m_linearityTolerance=0);
-  declareProperty("ADCsaturation",     m_ADCsatur=0) ;
-  declareProperty("DACminimum",        m_DACmin=0) ;
-  m_dacMinLayer0.resize(0);
-  m_dacMinLayer1.resize(0);
-  m_dacMinLayer2.resize(0);
-  m_dacMinLayer3.resize(0);
-  declareProperty("DACMinPS",    m_dacMinLayer0);
-  declareProperty("DACMinStrips",m_dacMinLayer1);
-  declareProperty("DACMinMiddle",m_dacMinLayer2);
-  declareProperty("DACMinBack",  m_dacMinLayer3);
-  m_dacMaxLayer0.resize(0);
-  m_dacMaxLayer1.resize(0);
-  m_dacMaxLayer2.resize(0);
-  m_dacMaxLayer3.resize(0);
-  declareProperty("DACMaxPS",	 m_dacMaxLayer0);
-  declareProperty("DACMaxStrips",m_dacMaxLayer1);
-  declareProperty("DACMaxMiddle",m_dacMaxLayer2);
-  declareProperty("DACMaxBack",  m_dacMaxLayer3);
-  declareProperty("GroupingType",m_groupingType);
-}
-
 LArMasterWaveBuilder::~LArMasterWaveBuilder() 
 = default;
 
@@ -71,28 +37,28 @@ StatusCode LArMasterWaveBuilder::initialize() {
   // Check DACMin jobOption consistency, in case setup default values
   if ( m_dacMinLayer0.size()<3 ) {
      ATH_MSG_WARNING ( "DACMinPS     jobOption has wrong size. Will use default." );
-     m_dacMinLayer0.resize(3);
+     m_dacMinLayer0.value().resize(3);
      m_dacMinLayer0[0] = 50; 
      m_dacMinLayer0[1] = 50 ;
      m_dacMinLayer0[2] = 50 ;
   }
   if ( m_dacMinLayer1.size()<3 ) {
      ATH_MSG_WARNING ( "DACMinStrips jobOption has wrong size. Will use default." );
-     m_dacMinLayer1.resize(3);
+     m_dacMinLayer1.value().resize(3);
      m_dacMinLayer1[0] = 50 ; 
      m_dacMinLayer1[1] = 50 ;
      m_dacMinLayer1[2] = 50 ;
   }
   if ( m_dacMinLayer2.size()<3 ) {
      ATH_MSG_WARNING ( "DACMinMiddle jobOption has wrong size. Will use default." );
-     m_dacMinLayer2.resize(3);
+     m_dacMinLayer2.value().resize(3);
      m_dacMinLayer2[0] = 50 ; 
      m_dacMinLayer2[1] = 50 ;
      m_dacMinLayer2[2] = 50 ;
   }
   if ( m_dacMinLayer3.size()<3 ) {
      ATH_MSG_WARNING ( "DACMinBack   jobOption has wrong size. Will use default." );
-     m_dacMinLayer3.resize(3);
+     m_dacMinLayer3.value().resize(3);
      m_dacMinLayer3[0] = 50 ; 
      m_dacMinLayer3[1] = 50 ;
      m_dacMinLayer3[2] = 50 ;
@@ -101,28 +67,28 @@ StatusCode LArMasterWaveBuilder::initialize() {
   // Check DACMax jobOption consistency, in case setup default values
   if ( m_dacMaxLayer0.size()<3 ) {
      ATH_MSG_WARNING ( "DACMaxPS     jobOption has wrong size. Will use default." );
-     m_dacMaxLayer0.resize(3);
+     m_dacMaxLayer0.value().resize(3);
      m_dacMaxLayer0[0] = 15000; 
      m_dacMaxLayer0[1] = 50000 ;
      m_dacMaxLayer0[2] = 65000 ;
   }
   if ( m_dacMaxLayer1.size()<3 ) {
      ATH_MSG_WARNING ( "DACMaxStrips jobOption has wrong size. Will use default." );
-     m_dacMaxLayer1.resize(3);
+     m_dacMaxLayer1.value().resize(3);
      m_dacMaxLayer1[0] = 800 ; 
      m_dacMaxLayer1[1] = 8000 ;
      m_dacMaxLayer1[2] = 65000 ;
   }
   if ( m_dacMaxLayer2.size()<3 ) {
      ATH_MSG_WARNING ( "DACMaxMiddle jobOption has wrong size. Will use default." );
-     m_dacMaxLayer2.resize(3);
+     m_dacMaxLayer2.value().resize(3);
      m_dacMaxLayer2[0] = 1000 ; 
      m_dacMaxLayer2[1] = 10000 ;
      m_dacMaxLayer2[2] = 65000 ;
   }
   if ( m_dacMaxLayer3.size()<3 ) {
      ATH_MSG_WARNING ( "DACMaxBack   jobOption has wrong size. Will use default." );
-     m_dacMaxLayer3.resize(3);
+     m_dacMaxLayer3.value().resize(3);
      m_dacMaxLayer3[0] = 800 ; 
      m_dacMaxLayer3[1] = 8000 ;
      m_dacMaxLayer3[2] = 65000 ;
@@ -163,7 +129,7 @@ StatusCode LArMasterWaveBuilder::stop()
 
   msg() << MSG::INFO << "Check on ADC saturation: " ;
   if ( m_ADCsatur > 0 ) {
-    msg() << "absolute maximum less than " << m_ADCsatur << endmsg ;
+    msg() << "absolute maximum less than " << m_ADCsatur.value() << endmsg ;
   } else if ( m_ADCsatur < 0 ) {
     msg() << "maximum relative to sample 0 less than " << -m_ADCsatur << endmsg ;
   } else {
@@ -171,7 +137,7 @@ StatusCode LArMasterWaveBuilder::stop()
   }
   msg() << MSG::INFO << "Check on mimimum DAC value: " ;
   if ( m_DACmin > 0 ) {
-    msg() << m_DACmin << endmsg ;
+    msg() << m_DACmin.value() << endmsg ;
   } else {
     msg() << "none!" << endmsg ;
   }
@@ -195,18 +161,18 @@ StatusCode LArMasterWaveBuilder::stop()
   } else {
     ATH_MSG_INFO ( "For linearity check, normalize to DAC " );
   }
-  ATH_MSG_INFO ( "Linearity tolerance = " << m_linearityTolerance );
+  ATH_MSG_INFO ( "Linearity tolerance = " << m_linearityTolerance.value() );
 
   // Retrieve container
   const LArCaliWaveContainer* caliWaveContainer = nullptr;
   ATH_CHECK( detStore()->retrieve(caliWaveContainer,m_keyinput) );
   
   if ( caliWaveContainer == nullptr ) {
-    ATH_MSG_DEBUG ( "LArCaliWaveContainer (" << m_keyinput << ") is empty" );
+    ATH_MSG_DEBUG ( "LArCaliWaveContainer (" << m_keyinput.value() << ") is empty" );
     return StatusCode::FAILURE;
   }
   
-  ATH_MSG_INFO ( "Processing LArCaliWaveContainer from StoreGate, key = " << m_keyinput );
+  ATH_MSG_INFO ( "Processing LArCaliWaveContainer from StoreGate, key = " << m_keyinput.value() );
 
   // create new LArCaliWaveContainer for master waveforms and dac0 waveforms
   auto mwContainer = std::make_unique<LArCaliWaveContainer>();
@@ -250,10 +216,10 @@ StatusCode LArMasterWaveBuilder::stop()
     CaliCellIt cell_it_e = caliWaveContainer->end(gain_it);
 
     if ( cell_it == cell_it_e ) {
-      ATH_MSG_DEBUG ( "LArCaliWaveContainer (key = " << m_keyinput << ") has no wave with gain = " << gain_it );
+      ATH_MSG_DEBUG ( "LArCaliWaveContainer (key = " << m_keyinput.value() << ") has no wave with gain = " << gain_it );
       continue;
     } else {
-      ATH_MSG_DEBUG ( "Processing LArCaliWaveContainer (key = " << m_keyinput << ") in gain = " << gain_it );
+      ATH_MSG_DEBUG ( "Processing LArCaliWaveContainer (key = " << m_keyinput.value() << ") in gain = " << gain_it );
     }
 
     for ( ; cell_it!=cell_it_e ; ++cell_it ) { // loop through channels
@@ -467,7 +433,7 @@ StatusCode LArMasterWaveBuilder::stop()
 
   // register MW/DAC0 container into detStore
   ATH_CHECK( detStore()->record(std::move(mwContainer),m_keyoutput) );
-  ATH_MSG_INFO ( "Master waveforms' container recorded into StoreGate, key = " << m_keyoutput );
+  ATH_MSG_INFO ( "Master waveforms' container recorded into StoreGate, key = " << m_keyoutput.value() );
 
   ATH_MSG_INFO ( "List of DACs rejected" );
   

@@ -1,9 +1,9 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Include files
-#include "LArCalibUtils/LArHVCorrMaker.h"
+#include "LArHVCorrMaker.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"

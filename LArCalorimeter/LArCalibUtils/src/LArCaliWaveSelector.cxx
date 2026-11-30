@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArCaliWaveSelector.h"
+#include "LArCaliWaveSelector.h"
 
 #include "GaudiKernel/MsgStream.h"
 
@@ -20,20 +20,6 @@
 using CaliMapIt = LArCaliWaveContainer::ConstConditionsMapIterator;
 using CaliWaveIt = LArCaliWaveContainer::LArCaliWaves::const_iterator;
 
-LArCaliWaveSelector::LArCaliWaveSelector(const std::string& name, ISvcLocator* pSvcLocator) 
- : AthAlgorithm(name, pSvcLocator),
-   m_cellID(nullptr),
-   m_gmask(0),
-   m_groupingType("ExtendedFeedThrough") 
-{
- declareProperty("SelectionList",    m_selectionList); // Vector of strings of det/lay/gain/DAC -> "EMB/0/0/200"
-                                                       // Known detectors EMB, EMEC, HEC, FCAL
-                                                       // Available layers 0-3, gains 0-2, DAC 0-65000
- declareProperty("KeyList",          m_keyList);
- declareProperty("KeyOutput",        m_outputKey); 
- declareProperty("GroupingType",     m_groupingType);
-}
-
 LArCaliWaveSelector::~LArCaliWaveSelector() 
 = default;
 
@@ -42,7 +28,7 @@ StatusCode LArCaliWaveSelector::initialize()
   ATH_MSG_INFO ( " in initialize.." );
 
   // Default list
-  if (m_keyList.empty()) { m_keyList.emplace_back("LArCaliWave"); }
+  if (m_keyList.empty()) { m_keyList.value().emplace_back("LArCaliWave"); }
   parseSelection();
 
   ATH_CHECK( detStore()->retrieve (m_cellID, "CaloCell_ID") );

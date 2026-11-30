@@ -4,7 +4,7 @@
 
 // LArOFC: Algorithm to calculate optimal filtering constants.
 
-#include "LArCalibUtils/LArOFCAlg.h"
+#include "LArOFCAlg.h"
 
 #include "LArRawConditions/LArWaveHelper.h"
 #include "LArRawConditions/LArShapeComplete.h"

@@ -1,28 +1,13 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArDeltaRespTool.h" 
-#include "LArCalibUtils/LArPhysWaveTool.h"
+#include "LArDeltaRespTool.h" 
+#include "LArPhysWaveTool.h"
 
 const int LArDeltaRespTool::DEFAULT=-1;
 
 // constructor
-LArDeltaRespTool::LArDeltaRespTool ( const std::string& type, const std::string& name,const IInterface* parent )
-  : AthAlgTool(type,name,parent),
-    m_Tdrift(0),
-    m_Fstep(0),
-    m_Tcal(0),
-    m_Omega0(0),
-    m_Taur(0),
-    m_Tstart(0)
-{
-  declareProperty("InjPointCorr",m_injPointCorr=true) ;
-  declareProperty("NormalizeCali",m_normalizeCali=true) ;
-  declareProperty("TimeOriginShift",m_timeOriginShift=false) ;
-  declareProperty("SubtractBaseline",m_subtractBaseline=true) ;
-}
-
 // destructor 
 LArDeltaRespTool::~LArDeltaRespTool() = default;
 

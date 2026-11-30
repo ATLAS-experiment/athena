@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArCalibDigitMaker.h"
+#include "LArCalibDigitMaker.h"
 #include "LArRawEvent/LArDigitContainer.h"
 
 #include "GaudiKernel/ToolHandle.h"
@@ -21,23 +21,6 @@
 using CLHEP::ns;
 
 
-LArCalibDigitMaker::LArCalibDigitMaker(const std::string& name, ISvcLocator* pSvcLocator)
-  : AthAlgorithm(name, pSvcLocator),
-    m_nTrigger(0)
-{
- declareProperty("KeyList",m_keylist);
- declareProperty("DAC",m_vDAC);
- declareProperty("Delay",m_vDelay);
- declareProperty("Pattern",m_vPattern);
- declareProperty("nPattern",m_nPatterns);
- declareProperty("NTrigger",m_nTrigger);
- declareProperty("BoardIDs",m_vBoardIDs);
- declareProperty("DelayScale",m_delayScale=(25./240.)*ns);
- declareProperty("DontRun",m_dontRun=false); //Put only Board configuration in DetectorStore
- declareProperty("isSC",m_isSC=false);
- declareProperty("skipDuplicates",m_skipDuplicates=false);
-}
-
 LArCalibDigitMaker::~LArCalibDigitMaker() 
 {//empty
 }
@@ -51,7 +34,7 @@ StatusCode LArCalibDigitMaker::initialize()
   ATH_MSG_DEBUG ( "======== LArCalibDigitMaker Initialize ========" );
   // bool containsKeySC = false;
   for (unsigned int i = 0; i < m_keylist.size(); ++i) {
-    if (m_keylist.at(i).compare("SC") == 0) {
+    if (m_keylist.value().at(i).compare("SC") == 0) {
        m_isSC = true;
        ATH_MSG_DEBUG ( "======== LArCalibDigitMaker isSC is True  ========" );
     }
@@ -103,9 +86,9 @@ StatusCode LArCalibDigitMaker::initialize()
   // End set calib board parameters
 
   if (m_keylist.empty()) {
-    m_keylist.emplace_back("HIGH");
-    m_keylist.emplace_back("MEDIUM");
-    m_keylist.emplace_back("LOW");
+    m_keylist.value().emplace_back("HIGH");
+    m_keylist.value().emplace_back("MEDIUM");
+    m_keylist.value().emplace_back("LOW");
   }
 
   ATH_MSG_DEBUG ( "======== LArCalibDigitMaker initialize successfully ========" );

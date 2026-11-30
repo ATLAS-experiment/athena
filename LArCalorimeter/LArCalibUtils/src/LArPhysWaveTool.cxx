@@ -1,33 +1,13 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArPhysWaveTool.h" 
+#include "LArPhysWaveTool.h" 
 
-LArPhysWaveTool::LArPhysWaveTool ( const std::string& type, 
-				   const std::string& name, 
-				   const IInterface* parent )
+LArPhysWaveTool::LArPhysWaveTool ( const std::string& type, const std::string& name,const IInterface* parent )
   : AthAlgTool(type,name,parent)
 {
-  // Declare additional interface
   declareInterface<LArPhysWaveTool>(this);
-
-  // Prepare defaults property values
-  bool injPcorr[4] = { false , true , true , false } ;
-  m_injPointCorrLayer.clear();
-  for ( unsigned i=0;i<4;i++ ) m_injPointCorrLayer.push_back(injPcorr[i]) ;
-
-  bool injPtaur[4] = { false , false , true , false } ;
-  m_injPointUseTauR.clear();
-  for ( unsigned i=0;i<4;i++ ) m_injPointUseTauR.push_back(injPtaur[i]) ;
-
-  // Declare properties 
-  declareProperty("InjPointCorr",     m_injPointCorr=false);
-  declareProperty("InjPointCorrLayer",m_injPointCorrLayer);
-  declareProperty("InjPointUseTauR",  m_injPointUseTauR);
-  declareProperty("NormalizeCali",    m_normalizeCali=true);
-  declareProperty("TimeOriginShift",  m_timeOriginShift=false);
-  declareProperty("SubtractBaseline", m_subtractBaseline=true);
 }
 
 LArPhysWaveTool::~LArPhysWaveTool() = default;

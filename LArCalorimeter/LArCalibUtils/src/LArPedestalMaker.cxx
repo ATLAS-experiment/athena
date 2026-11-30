@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -21,7 +21,7 @@
 ********************************************************************/
 
 // Include files
-#include "LArCalibUtils/LArPedestalMaker.h"
+#include "LArPedestalMaker.h"
 
 #include "LArIdentifier/LArOnlineID.h"
 
@@ -29,22 +29,6 @@
 #include <unistd.h>
 #include <vector>
 
-
-LArPedestalMaker::LArPedestalMaker(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_groupingType("SubDetector") // SubDetector, Single, FeedThrough
-{
-  m_nref = 50;
-  m_rms_cut = 5.0;
-  declareProperty("KeyList",         m_keylist);
-  declareProperty("KeyOutput",       m_keyoutput="LArPedestal");
-  declareProperty("events_ref",      m_nref);
-  declareProperty("nsigma",          m_rms_cut);
-  declareProperty("which_sample",    m_which_sample=-1);
-  declareProperty("sample_min",      m_sample_min=-1);
-  declareProperty("sample_max",      m_sample_max=-1);
-  declareProperty("GroupingType",    m_groupingType); 
-}
 
 LArPedestalMaker::~LArPedestalMaker()
 = default;
@@ -58,10 +42,10 @@ StatusCode LArPedestalMaker::initialize()
   
  // m_fullFolderName="/lar/"+m_folderName+"/LArPedestal";
  if (m_keylist.empty()) // Not key list given
-   {m_keylist.emplace_back("HIGH");
-    m_keylist.emplace_back("MEDIUM");
-    m_keylist.emplace_back("LOW");
-    m_keylist.emplace_back("FREE"); //For H6....
+   {m_keylist.value().emplace_back("HIGH");
+    m_keylist.value().emplace_back("MEDIUM");
+    m_keylist.value().emplace_back("LOW");
+    m_keylist.value().emplace_back("FREE"); //For H6....
    }
   //m_EventCounters.resize(CaloGain::LARNGAIN,0); //Initialize Event counters, one per container
  m_pedestal.setGroupingType(LArConditionsContainerBase::SingleGroup);

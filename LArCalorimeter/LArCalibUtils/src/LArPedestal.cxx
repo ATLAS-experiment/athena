@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -16,7 +16,7 @@
             
  ********************************************************************/
 #include "CaloIdentifier/CaloGain.h"
-#include "LArCalibUtils/LArPedestal.h"
+#include "LArPedestal.h"
 #include <iostream>
 
 //----------------------------------------------------------------------------

@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArPhysWavePredictor.h"
+#include "LArPhysWavePredictor.h"
 
 #include "GaudiKernel/ToolHandle.h"
 #include "AthenaKernel/ClassID_traits.h"
@@ -33,8 +33,8 @@
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 
-#include "LArCalibUtils/LArPhysWaveTool.h"     // added by FT
-#include "LArCalibUtils/LArPhysWaveHECTool.h"  // added by FT
+#include "LArPhysWaveTool.h"     // added by FT
+#include "LArPhysWaveHECTool.h"  // added by FT
 
 #include <cstdio>
 #include <fstream>
@@ -44,72 +44,6 @@
 
 
 using PhysWaveIt = LArPhysWaveContainer::ConstConditionsMapIterator;
-
-LArPhysWavePredictor::LArPhysWavePredictor (const std::string& name, ISvcLocator* pSvcLocator) 
- : AthAlgorithm(name, pSvcLocator),
-   m_groupingType("FeedThrough") // SubDetector, Single, FeedThrough
-{
-  declareProperty("TestMode",         m_testmode   = false);
-  declareProperty("StoreEmpty",       m_storeEmpty = false);
-  declareProperty("isSC", m_isSC = false);
-
-  m_keyCali.clear() ;
-  declareProperty("KeyCaliList",      m_keyCali);                  // Keys of LArCaliWaveContainers
-  declareProperty("KeyPhys",          m_keyPhys = "LArPhysWave") ; // Key of LArPhysWaveContainer
-  declareProperty("KeyIdealPhys",     m_keyIdealPhys   = "LArPhysWaveHECIdeal") ; // added by FT    
-  declareProperty("KeyFcal",          m_keyFcal   = "FCALFromTB") ; // added by FT    
-  declareProperty("KeyMphysMcali",    m_keyMphysMcali = "LArMphysOverMcal") ; // Key of LArMphysOverMcalComplete
-  declareProperty("DumpMphysMcali",   m_dumpMphysMcali = false ) ; // for debugging
-  declareProperty("NormalizeCali",    m_normalizeCali = false ) ; // for debugging
-  declareProperty("isHEC",            m_isHEC = false ) ; 
-
-  //
-  // jobOptions for calibration pulse paramers (Tcali, Fstep)
-  //
-  declareProperty("UseCaliPulseParamsFromJO", m_useJOCaliPulseParams = false );
-  declareProperty("Tcali", m_Tcali = 450. ); 
-  declareProperty("Fstep", m_Fstep = 0.07 ); 
-  
-  declareProperty("UseDetCellParamsFromJO"  , m_useJODetCellParams   = false );
-  declareProperty("Omega0", m_Omega0 = 0. ); // Omega0 == 0 will skip injection point correction 
-  declareProperty("Taur",   m_Taur   = 0. ); 
-  
-  //
-  // jobOptions for drift time of predicted pulses (Tdrift)
-  //
-  declareProperty("UseTdriftFromJO", m_useJOTdrift = false );
-  m_Tdrift.clear();
-  double default_Tdrift[4] = { 420 , 475 , 475 , 475 } ;
-  for ( unsigned i=0;i<4;i++) m_Tdrift.push_back(default_Tdrift[i]);
-  declareProperty("Tdrift", m_Tdrift) ;
-  m_Tdrift2.clear();
-  double default_Tdrift2[4] = { 1200. , 1200. , 1200. , 1200. } ;
-  for ( unsigned i=0;i<4;i++) m_Tdrift2.push_back(default_Tdrift2[i]);
-  declareProperty("Tdrift2", m_Tdrift2) ;
-  m_wTriangle2.clear();
-  double default_wTriangle2[4] = { 0.01 , 0.01 , 0.01 , 0.01 } ;
-  for ( unsigned i=0;i<4;i++) m_wTriangle2.push_back(default_wTriangle2[i]);
-  declareProperty("WeightTriangle2", m_wTriangle2) ;
-  declareProperty("UseDoubleTriangle", m_doubleTriangle = false );
-  
-  //
-  // jobOptions for time shift of predicted pulses
-  // 
-  declareProperty("UseTimeShiftFromJO",   m_useJOPhysCaliTdiff   = false );
-  declareProperty("TimeShiftByIndex" ,    m_timeShiftByIndex     = 0);
-  declareProperty("TimeShiftByHelper",    m_timeShiftByHelper    = false);
-  declareProperty("TimeShiftByLayer",     m_timeShiftByLayer     = false) ;
-  declareProperty("TimeShiftByFEB",       m_timeShiftByFEB       = false) ;
-  declareProperty("TimeShiftGuardRegion", m_timeShiftGuardRegion = 0 ) ;  
-  m_TshiftLayer.clear();
-  unsigned int default_TshiftLayer[4] = { 0 , 0 , 0 , 0 } ;
-  for ( unsigned i=0;i<4;i++)  m_TshiftLayer.push_back(default_TshiftLayer[i]);
-  declareProperty("Tshift",m_TshiftLayer) ;
-  
-  // Grouping type
-  declareProperty("GroupingType",      m_groupingType);  
-}
-
 
 LArPhysWavePredictor::~LArPhysWavePredictor() 
 = default;
@@ -273,7 +207,7 @@ StatusCode LArPhysWavePredictor::stop()
       m_timeShiftByFEB   = false ;
     }  
     if ( m_timeShiftByIndex != -1 ) {
-      ATH_MSG_INFO( "Manually shifting pulses by time index " << m_timeShiftByIndex );
+      ATH_MSG_INFO( "Manually shifting pulses by time index " << m_timeShiftByIndex.value() );
       m_timeShiftByLayer = false ;
       m_timeShiftByFEB   = false ;
     }
@@ -367,7 +301,7 @@ StatusCode LArPhysWavePredictor::stop()
   const LArPhysWaveContainer* larIdealPhysWaveContainer=nullptr;
   if(m_isHEC || m_isSC){
     ATH_CHECK(detStore()->retrieve(larIdealPhysWaveContainer,m_keyIdealPhys));
-    ATH_MSG_INFO("LArPhysWaveContainer with (key = " << m_keyIdealPhys << ") reading from StoreGate" );
+    ATH_MSG_INFO("LArPhysWaveContainer with (key = " << m_keyIdealPhys.value() << ") reading from StoreGate" );
   }
   /////////////IDEAL PHYSWAVE/////////////////////////////
     
@@ -707,14 +641,14 @@ StatusCode LArPhysWavePredictor::stop()
   // Record LArPhysWaveContainer to DetectorStore
   sc = detStore()->record(std::move(larPhysWaveContainer),m_keyPhys);
   if (sc.isFailure()) {
-    ATH_MSG_FATAL( "Cannot record LArPhysWaveContainer to StoreGate! key=" << m_keyPhys );
+    ATH_MSG_FATAL( "Cannot record LArPhysWaveContainer to StoreGate! key=" << m_keyPhys.value() );
     return StatusCode::FAILURE;
   }
 
   // Record LArMphysOverMcalComplete to DetectorStore
   sc = detStore()->record(std::move(MphysOverMcalComplete),m_keyMphysMcali); 
   if (sc.isFailure()) {
-    ATH_MSG_FATAL( "Cannot record LArMphysOverMcalComplete to StoreGate! key=" << m_keyMphysMcali );
+    ATH_MSG_FATAL( "Cannot record LArMphysOverMcalComplete to StoreGate! key=" << m_keyMphysMcali.value() );
     return StatusCode::FAILURE;
   }
   

@@ -2,22 +2,11 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArShapeCorrector.h"
+#include "LArShapeCorrector.h"
 #include "LArRawConditions/LArShapeComplete.h"
 #include "CaloIdentifier/CaloGain.h"
 #include "AthenaKernel/ClassID_traits.h"
 #include <memory>
-
-LArShapeCorrector::LArShapeCorrector(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_groupingType(LArConditionsContainerBase::Unknown)
-{
-  declareProperty("KeyShape",m_keyShape="LArShape_org");
-  declareProperty("KeyShape_newcorr",m_keyShape_newcorr="LArShape");
-  declareProperty("KeyShapeResidual",m_keyShapeResidual="LArResiduals");
-  declareProperty("GroupingType",m_groupingName="ExtendedSubDetector");
-  declareProperty("ShapePhase",m_phase=0);
-}
 
 LArShapeCorrector::~LArShapeCorrector()
 = default;
@@ -39,7 +28,7 @@ StatusCode LArShapeCorrector::initialize()
   } else if ( m_groupingName == "SuperCells" ) {
     m_groupingType = LArConditionsContainerBase::SuperCells;
   } else {
-     ATH_MSG_ERROR( "Grouping type " << m_groupingName << " is not foreseen!" ) ;
+     ATH_MSG_ERROR( "Grouping type " << m_groupingName.value() << " is not foreseen!" ) ;
      ATH_MSG_ERROR( "Only \"Unknown\", \"SingleGroup\", \"SubDetector\", \"FeedThrough\", \"ExtendedFeedThrough\", \"ExtendedSubDetector\" and \"SuperCells\" are allowed" ) ;
      return StatusCode::FAILURE ;
   }
@@ -61,7 +50,7 @@ StatusCode LArShapeCorrector::stop() {
   const LArShapeComplete* inputShape=nullptr;
   StatusCode sc=detStore()->retrieve(inputShape,m_keyShape);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to get input Shapes with key " << m_keyShape );
+    ATH_MSG_ERROR( "Failed to get input Shapes with key " << m_keyShape.value() );
     return sc;
   }
     
@@ -69,7 +58,7 @@ StatusCode LArShapeCorrector::stop() {
   const LArShapeComplete* inputShapeResidual=nullptr;
   sc=detStore()->retrieve(inputShapeResidual,m_keyShapeResidual);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to get input Shape residuals with key " << m_keyShapeResidual );
+    ATH_MSG_ERROR( "Failed to get input Shape residuals with key " << m_keyShapeResidual.value() );
     return sc;
   }
 
@@ -81,7 +70,7 @@ StatusCode LArShapeCorrector::stop() {
      return sc;
   }
 
-  ATH_MSG_DEBUG("Working on Shape container '"<< m_keyShape << "' new container will be '" << m_keyShape_newcorr << "'");
+  ATH_MSG_DEBUG("Working on Shape container '"<< m_keyShape.value() << "' new container will be '" << m_keyShape_newcorr.value() << "'");
   int count = 0;
   for(unsigned int gain = CaloGain::LARHIGHGAIN; gain < CaloGain::LARNGAIN; ++gain) {
     LArShapeComplete::ConstConditionsMapIterator it=inputShape->begin(gain);
@@ -165,10 +154,10 @@ StatusCode LArShapeCorrector::stop() {
 
   sc = detStore()->record(std::move(larShapeCompleteCorr),  m_keyShape_newcorr);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to record LArShapeComplete object with key " << m_keyShape_newcorr );
+    ATH_MSG_ERROR( "Failed to record LArShapeComplete object with key " << m_keyShape_newcorr.value() );
     return sc;
   }
-  ATH_MSG_INFO( "Successfully registered LArShapeComplete object with key " << m_keyShape_newcorr );
+  ATH_MSG_INFO( "Successfully registered LArShapeComplete object with key " << m_keyShape_newcorr.value() );
 
   return StatusCode::SUCCESS;
   

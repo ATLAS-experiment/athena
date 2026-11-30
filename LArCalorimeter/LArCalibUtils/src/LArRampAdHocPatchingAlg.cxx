@@ -4,32 +4,7 @@
 
 //Dear emacs, this is -*-c++-*-
 
-#include "LArCalibUtils/LArRampAdHocPatchingAlg.h"
-
-LArRampAdHocPatchingAlg::LArRampAdHocPatchingAlg (const std::string& name, ISvcLocator* pSvcLocator) 
- : AthAlgorithm(name,pSvcLocator),
-   m_contIn(nullptr),
-   m_contOut(nullptr)
-{
-  declareProperty("ContainerKey",   m_containerKey="");
-  declareProperty("NewContainerKey",m_newContainerKey="");
-
-  declareProperty("ChannelsToBePatchedHG",m_channelsToBePatchedHG);
-  declareProperty("ChannelsToBePatchedMG",m_channelsToBePatchedMG);
-  declareProperty("ChannelsToBePatchedLG",m_channelsToBePatchedLG);
-
-  declareProperty("PatchesToBeAppliedHG",m_patchesToBeAppliedHG);
-  declareProperty("PatchesToBeAppliedMG",m_patchesToBeAppliedMG);
-  declareProperty("PatchesToBeAppliedLG",m_patchesToBeAppliedLG);
-
-  declareProperty("ValuesToBeAppliedHG",m_valuesToBeAppliedHG);
-  declareProperty("ValuesToBeAppliedMG",m_valuesToBeAppliedMG);
-  declareProperty("ValuesToBeAppliedLG",m_valuesToBeAppliedLG);
-
-  declareProperty("UseCorrChannels",m_useCorrChannel,
-		  "True: Use separate correction COOL channel, False: Correction + data in the same channel");
-}
-
+#include "LArRampAdHocPatchingAlg.h"
 
 LArRampAdHocPatchingAlg::~LArRampAdHocPatchingAlg() 
 = default;
@@ -95,28 +70,28 @@ StatusCode LArRampAdHocPatchingAlg::stop()
     m_contOut->setGroupingType((LArConditionsContainerBase::GroupingType)m_contIn->groupingType());
     ATH_CHECK( m_contOut->initialize() );
     ATH_CHECK( detStore()->record(m_contOut,m_newContainerKey) );
-    ATH_MSG_INFO ( "Loaded input container " << m_containerKey 
-                   << ", write to new container " << m_newContainerKey );
+    ATH_MSG_INFO ( "Loaded input container " << m_containerKey.value() 
+                   << ", write to new container " << m_newContainerKey.value() );
   }
   else { //Same container for reading and writing (must not be locked)
     ATH_CHECK( detStore()->retrieve(m_contOut,m_containerKey) ); //non-const retrieve
     m_contIn=m_contOut;
-    ATH_MSG_INFO ( "Work on container '" <<  m_containerKey  << "'" );
+    ATH_MSG_INFO ( "Work on container '" <<  m_containerKey.value()  << "'" );
   }
 
   if (!m_channelsToBePatchedHG.empty()) {
     ATH_MSG_INFO ( "Going to apply ad-hoc patches to HIGH gain ramps." );
-    ATH_CHECK( ApplyAdHocPatches(m_channelsToBePatchedHG,m_patchesToBeAppliedHG,m_valuesToBeAppliedHG, 0) );
+    ATH_CHECK( ApplyAdHocPatches(m_channelsToBePatchedHG.value(),m_patchesToBeAppliedHG.value(),m_valuesToBeAppliedHG.value(), 0) );
   }
 
   if (!m_channelsToBePatchedMG.empty()) {
     ATH_MSG_INFO ( "Going to apply ad-hoc patches to MEDIUM gain ramps." );
-    ATH_CHECK( ApplyAdHocPatches(m_channelsToBePatchedMG,m_patchesToBeAppliedMG,m_valuesToBeAppliedMG,1) );
+    ATH_CHECK( ApplyAdHocPatches(m_channelsToBePatchedMG.value(),m_patchesToBeAppliedMG.value(),m_valuesToBeAppliedMG.value(),1) );
   }
 
   if (!m_channelsToBePatchedLG.empty()) {
     ATH_MSG_INFO ( "Going to apply ad-hoc patches to LOW gain ramps." );
-    ATH_CHECK( ApplyAdHocPatches(m_channelsToBePatchedLG,m_patchesToBeAppliedLG,m_valuesToBeAppliedLG,2) );
+    ATH_CHECK( ApplyAdHocPatches(m_channelsToBePatchedLG.value(),m_patchesToBeAppliedLG.value(),m_valuesToBeAppliedLG.value(),2) );
   }
 
   ATH_MSG_INFO ( "Done with LArRampAdHocPatchingAlg" );

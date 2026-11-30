@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArDeltaRespPredictor.h"
+#include "LArDeltaRespPredictor.h"
 
 #include "GaudiKernel/ToolHandle.h"
 
@@ -11,17 +11,6 @@
 
 #include <iostream>
 #include <fstream>
-
-LArDeltaRespPredictor::LArDeltaRespPredictor (const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator)
-{
-  // list of gains to be processed
-  m_keylist.clear() ;
-  m_keylist.emplace_back("HIGH");
-  m_keylist.emplace_back("MEDIUM");
-  m_keylist.emplace_back("LOW");
-  declareProperty("KeyList",m_keylist);  
-}
 
 LArDeltaRespPredictor::~LArDeltaRespPredictor() 
 = default;

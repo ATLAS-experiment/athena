@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -18,7 +18,7 @@
 ********************************************************************/
 
 // Include files
-#include "LArCalibUtils/LArAutoCorrExtrapolate.h"
+#include "LArAutoCorrExtrapolate.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArElecCalib/ILArRamp.h"
 
@@ -26,20 +26,6 @@
 #include "LArRawConditions/LArPedestalComplete.h"
 
 #include "CaloIdentifier/CaloGain.h"
-
-
-LArAutoCorrExtrapolate::LArAutoCorrExtrapolate(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_onlineId(nullptr)
-{
-  m_useBad=true;
-  declareProperty("KeyOutput",    m_keyoutput="LArAutoCorr");
-  declareProperty("keyPedestal",  m_keyPedestal="Pedestal");
-  declareProperty("keyAutoInput", m_keyinput="LArAutoCorrElec");
-  declareProperty("keyPedInput",  m_keyPedInput="PedestalElec");
-  declareProperty("keyRamp",      m_keyRamp="LArRamp");
-  declareProperty("nSamples",     m_Nsamples=5);
-}
 
 
 LArAutoCorrExtrapolate::~LArAutoCorrExtrapolate()

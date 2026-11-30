@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // $Id: LArDumpShapes.cxx,v 1.3 2007-12-03 10:02:56 wlampl Exp $
@@ -10,7 +10,7 @@
  * @brief Dump out shape information to a ROOT file.
  */
 
-#include "LArCalibUtils/LArDumpShapes.h"
+#include "LArDumpShapes.h"
 #include "LArElecCalib/ILArShape.h"
 #include "CaloIdentifier/CaloCell_ID.h"
 #include "CaloIdentifier/CaloGain.h"
@@ -27,16 +27,6 @@
  * @brief name The name of the algorithm.
  * @brief svcloc The service locator object.
  */
-LArDumpShapes::LArDumpShapes (const std::string& name, ISvcLocator* svcloc)
-  : AthAlgorithm (name, svcloc),
-    m_first (true)
-{
-  // Set up properties.
-  declareProperty ("filename", m_filename = "shapes.root");
-  declareProperty ("gain", m_gain = CaloGain::LARHIGHGAIN);
-}
-
-
 /**
  * @brief Standard Gaudi initialize method.
  */
@@ -73,7 +63,7 @@ StatusCode LArDumpShapes::execute(const EventContext& ctx)
   const LArEM_ID* em_id = idHelper->em_idHelper();
 
   // Open the ROOT file.
-  TFile f (m_filename.c_str(), "RECREATE");
+  TFile f (m_filename.value().c_str(), "RECREATE");
 
   // Loop over all EM cells.
   typedef std::vector<Identifier>::const_iterator It;
@@ -94,7 +84,7 @@ StatusCode LArDumpShapes::execute(const EventContext& ctx)
     char name[50];
     std::sprintf(name, "shap%.9d_%.1d%.1d%.1d%.1d%.3d%.3d",
                  (int)chid.get_identifier32().get_compact(),
-                 m_gain,
+                 m_gain.value(),
                  em_id->barrel_ec (id)+3,
                  em_id->sampling(id),
                  em_id->region(id),
