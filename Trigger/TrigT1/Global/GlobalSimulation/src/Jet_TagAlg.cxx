@@ -35,10 +35,10 @@ namespace GlobalSim {
         cfg.minEtSeedPosOptimization = false;
         cfg.enableEtWeightedMidpoint = false;
 
-        // Field widths from the v3 tower encoding
-        cfg.et_bit_length  = v3::Tower::ptt.width;
-        cfg.eta_bit_length = v3::Tower::eta.width;
-        cfg.phi_bit_length = v3::Tower::phi.width;
+        // Field widths from the v4 tower encoding
+        cfg.et_bit_length  = v4::Tower::ptt.width;
+        cfg.eta_bit_length = v4::Tower::eta.width;
+        cfg.phi_bit_length = v4::Tower::phi.width;
 
         // v2 computes no jet substructure, so every substructure field is zero-width
         cfg.num_subjets_length       = 0;
@@ -46,13 +46,13 @@ namespace GlobalSim {
         cfg.mass_approx_bit_length   = 0;
         cfg.psi_R_bit_length         = 0;
 
-        // Et LSB from the v3 tower ptt decoder (0.25 GeV), over the full field (2048 GeV).
+        // Et LSB from the v4 tower ptt decoder (0.25 GeV), over the full field (2048 GeV).
         // The eta/phi grid is the JetTaggerLRJConfig default (GEP tower grid).
-        cfg.et_max = v3::Tower::ptt.decode(1u) * (1u << v3::Tower::ptt.width);
+        cfg.et_max = v4::Tower::ptt.decode(1u) * (1u << v4::Tower::ptt.width);
 
         cfg.computeDerived();
         // deltaR LUT from the tower BitSpec's eta/phi codes, replacing the one computeDerived() built
-        cfg.setDeltaRLut(makeDeltaRLut(v3::Tower::eta, v3::Tower::phi, cfg.rCut, cfg.psi_R_bit_length));
+        cfg.setDeltaRLut(makeDeltaRLut(v4::Tower::eta, v4::Tower::phi, cfg.rCut, cfg.psi_R_bit_length));
         m_maker.m_cfg = cfg;
         // Jet inputs: the seed's own E_T is primed into the output sum, and a
         // merged jet above threshold is itself a subjet candidate.

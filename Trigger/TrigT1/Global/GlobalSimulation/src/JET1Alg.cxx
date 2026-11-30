@@ -8,12 +8,105 @@
 #include "GlobalSimulation/JET1Jet.h"
 #include "xAODCore/AuxContainerBase.h"
 
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <type_traits>
+
 namespace GlobalSim {
   
+    namespace {
+        // Code of a value in a field
+        template <typename Field>
+        std::int64_t toCode(const Field& field, float value) {
+            return field.encode(value).code();
+        }
+
+        // Largest code an engine type can hold
+        template <typename T>
+        std::uint64_t engineMax() {
+            return T(~std::uint64_t{0}).raw();
+        }
+
+        // Number of bits of an engine type
+        template <typename T>
+        unsigned engineWidth() {
+            return std::bit_width(engineMax<T>());
+        }
+    }
+
     StatusCode JET1Alg::initialize() {
 
         CHECK( m_inputTowersKey.initialize() );
         CHECK( m_outputKey.initialize() );
+
+        // Thresholds in tower Et codes
+        const auto constEtCode = toCode(v4::Tower::ptt, m_constEtCut.value());
+        const auto seedEtCode = toCode(v4::Tower::ptt, m_seedEtCut.value());
+
+        // dR as a number of bins: the difference to the code of 0 removes any
+        // offset of the encoding. The cone is a disc in tower bins with one
+        // radius for eta and phi, so both must give the same number of bins.
+        const auto dREta = toCode(v4::Tower::eta, m_jetDR.value()) - toCode(v4::Tower::eta, 0);
+        const auto dRPhi = toCode(v4::Tower::phi, m_jetDR.value()) - toCode(v4::Tower::phi, 0);
+        if (dREta != dRPhi || dREta <= 0) {
+            ATH_MSG_ERROR("JetDR = " << m_jetDR.value() << " gives " << dREta << " eta bins but "
+                          << dRPhi << " phi bins");
+            return StatusCode::FAILURE;
+        }
+
+        if (constEtCode < 0 || seedEtCode < 0
+            || static_cast<std::uint64_t>(constEtCode) > engineMax<pt_t>()
+            || static_cast<std::uint64_t>(seedEtCode) > engineMax<pt_t>()
+            || static_cast<std::uint64_t>(dREta) > engineMax<tech_t>()) {
+            ATH_MSG_ERROR("Settings out of range of the WTA engine: ConstEtCut code " << constEtCode
+                          << ", SeedEtCut code " << seedEtCode << ", JetDR code " << dREta);
+            return StatusCode::FAILURE;
+        }
+        m_constEtCode = constEtCode;
+        m_seedEtCode = seedEtCode;
+        m_jetDRCode = dREta;
+
+        // The engine fixes the number of phi bins at compile time (PHI_LEN in
+        // WTASimTypes.h); it must match the phi binning of the input towers.
+        using PhiBits = std::remove_cvref_t<decltype(v4::Tower::phi)>::bits_type;
+        const double phiWidth = v4::Tower::phi.decode(PhiBits{1}) - v4::Tower::phi.decode(PhiBits{0});
+        const long phiBins = std::lround(2 * M_PI / phiWidth);
+        if (phiBins != static_cast<long>(PHI_LEN.raw())) {
+            ATH_MSG_ERROR("Input towers have " << phiBins << " phi bins, the WTA engine is built for "
+                          << PHI_LEN.raw());
+            return StatusCode::FAILURE;
+        }
+
+        if (m_blockN.value() == 0 || PHI_LEN.raw() % m_blockN.value() != 0) {
+            ATH_MSG_ERROR("BlockN must divide the " << PHI_LEN.raw() << " phi bins, got " << m_blockN.value());
+            return StatusCode::FAILURE;
+        }
+
+        // The output fields must hold what the engine produces
+        const bool outputFits =
+            JET1Jet::ptt.width >= engineWidth<pt_t>() &&
+            JET1Jet::eta.width >= engineWidth<eta_t>() &&
+            JET1Jet::phi.width >= engineWidth<phi_t>() &&
+            JET1Jet::ring_zero_ptt.width >= engineWidth<pt_t>() &&
+            JET1Jet::ring_one_ptt.width >= engineWidth<pt_t>() &&
+            JET1Jet::ring_two_ptt.width >= engineWidth<pt_t>() &&
+            JET1Jet::ring_three_ptt.width >= engineWidth<pt_t>() &&
+            JET1Jet::ring_four_ptt.width >= engineWidth<pt_t>() &&
+            JET1Jet::total_tobs.width >= engineWidth<tobn_t>() &&
+            JET1Jet::ring_one_tobs.width >= engineWidth<ring1_tobn_t>() &&
+            JET1Jet::ring_two_tobs.width >= engineWidth<ring2_tobn_t>() &&
+            JET1Jet::ring_three_tobs.width >= engineWidth<ring3_tobn_t>() &&
+            JET1Jet::ring_four_tobs.width >= engineWidth<ring4_tobn_t>();
+        if (!outputFits) {
+            ATH_MSG_ERROR("JET1Jet fields are narrower than the WTA engine output");
+            return StatusCode::FAILURE;
+        }
+
+        ATH_MSG_INFO("Tower codes: ConstEtCut " << m_constEtCode << ", SeedEtCut " << m_seedEtCode
+                     << ", JetDR " << m_jetDRCode << "; phi bins " << phiBins
+                     << "; engine widths pt/eta/phi " << engineWidth<pt_t>() << "/"
+                     << engineWidth<eta_t>() << "/" << engineWidth<phi_t>());
 
         return StatusCode::SUCCESS;
     }
@@ -28,23 +121,38 @@ namespace GlobalSim {
         ATH_MSG_DEBUG("Reading " << nTowers << " cell towers from xAOD::BaseContainer");
 
         std::vector<WTATrigObj> input_towers;
+        unsigned int nOutOfRange = 0;
         for(size_t i = 0; i < nTowers; i++){
-            Object<v3::Tower> tower( *towers->at(i) );
-            WTATrigObj this_tower(tower.ptt.bits().to_ulong(), tower.eta.bits().to_ulong(), tower.phi.bits().to_ulong(), 0, i);
+            Object<v4::Tower> tower( *towers->at(i) );
+            const auto ptt = tower.ptt.bits().to_ulong();
+            const auto eta = tower.eta.bits().to_ulong();
+            const auto phi = tower.phi.bits().to_ulong();
+            // The engine keeps the low bits only; count towers where that loses information
+            if (ptt > engineMax<pt_t>() || eta > engineMax<eta_t>() || phi >= PHI_LEN.raw()) ++nOutOfRange;
+            WTATrigObj this_tower(ptt, eta, phi, 0, i);
             input_towers.push_back(this_tower);
+        }
+        if (nOutOfRange > 0) {
+            ATH_MSG_WARNING(nOutOfRange << " of " << nTowers << " towers exceed the WTA engine ranges and are truncated");
         }
 
         // Do the usual
         std::unique_ptr<WTAConeMaker> MyWTAConeMaker = std::make_unique<WTACone2PassMaker>();
         WTAParameters MyWTAParameters = WTAParameters(
-                                  8, // const_et_cut = 2 GeV
-                                  20, // seed_et_cut = 5 GeV
-                                  4 // jet_dR = 4
+                                  m_constEtCode,
+                                  m_seedEtCode,
+                                  m_jetDRCode,
+                                  m_maxConstN.value(),
+                                  m_maxSeedSortingN.value(),
+                                  m_maxSeedN.value(),
+                                  m_maxConstPerJetN.value()
                                   );
 
         MyWTAConeMaker->m_WTAConeMakerParameter = MyWTAParameters; // Pass the WTAConeParameters
         WTAConeParallelHelper wta_parallel_helper;
-        wta_parallel_helper.SetBlockN(4);
+        wta_parallel_helper.SetBlockN(m_blockN.value());
+        wta_parallel_helper.SetJetN(m_jetN.value());
+        wta_parallel_helper.SetStoreAmbiguousJets(m_storeAmbiguousJets.value());
         wta_parallel_helper.CreateBlocks(input_towers);
         wta_parallel_helper.RunParallelWTA(MyWTAConeMaker);
         wta_parallel_helper.CheckJetInCore();
