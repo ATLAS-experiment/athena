@@ -6,7 +6,7 @@
 #include <vecmem/containers/data/vector_buffer.hpp>
 #include <vecmem/containers/device_vector.hpp>
 #include <vecmem/utils/copy.hpp>
-#include <cuda_runtime.h>
+#include <cuda_runtime_api.h>
 #include <thrust/execution_policy.h>
 #include <thrust/scan.h>
 #include <mutex>
