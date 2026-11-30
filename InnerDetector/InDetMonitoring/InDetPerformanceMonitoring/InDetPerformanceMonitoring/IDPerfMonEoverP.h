@@ -25,6 +25,8 @@ CREATED:  July 2011
 // INCLUDE HEADER FILES:
 
 #include "AthenaBaseComps/AthAlgorithm.h"
+#include "egammaInterfaces/IegammaTrkRefitterTool.h"
+#include "TrigDecisionTool/TrigDecisionTool.h"
 
 #include "xAODEgamma/Electron.h"
 #include "xAODEgamma/ElectronContainer.h"
@@ -59,11 +61,6 @@ class TTree;
 class TH1F;
 class TH2F;
 
-class IegammaTrkRefitterTool;
-
-namespace Trig{
-  class TrigDecisionTool;
-}
 
 namespace Trk{
   class VxTrackAtVertex;
@@ -81,7 +78,7 @@ class IDPerfMonEoverP : public AthAlgorithm
  public:
 
   /** @brief Default constructor*/
-  IDPerfMonEoverP(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
 
   /** @brief Destructor*/
   ~IDPerfMonEoverP();
@@ -130,75 +127,75 @@ class IDPerfMonEoverP : public AthAlgorithm
  private:
 
   /** @brief Electron collection input name*/
-  std::string                 m_InputElectronContainerName;
+  StringProperty m_InputElectronContainerName{this, "InputElectronContainerName", "Electrons"};
 
-  std::string m_metRefFinalName;
+  StringProperty m_metRefFinalName{this, "METFinalName", "FinalClus"};
 
   /** @brief JEt collection input name*/
-  std::string m_jetContainerName;
+  StringProperty m_jetContainerName{this, "InputJetContainerName", "AntiKt4LCTopoJets"};
   /** @brief MET input name*/
-  std::string m_missingEtObjectName;
+  StringProperty m_missingEtObjectName{this, "MissingEtObjectName", "MET_Reference_AntiKt4LCTopo"};
   /** @brief Primary vertex input name*/
-  std::string m_primaryVertexCollection;
+  StringProperty m_primaryVertexCollection{this, "primaryVertexCollection", "PrimaryVertices"};
 
   /** @brief Name of output of Refitted Inner Detector Tracks*/
-  std::string                 m_OutputTrackCollectionName_no1;
-  std::string                 m_OutputTrackCollectionName_no2;
+  StringProperty m_OutputTrackCollectionName_no1{this, "RefittedElectronTrackContainer1", "GSFTracks"};
+  StringProperty m_OutputTrackCollectionName_no2{this, "RefittedElectronTrackContainer2", "DNATracks"};
 
   /** @brief Refitted track collection*/
-  TrackCollection            *m_refittedTracks_no1;
-  TrackCollection            *m_refittedTracks_no2;
+  TrackCollection            *m_refittedTracks_no1{};
+  TrackCollection            *m_refittedTracks_no2{};
 
   /** @brief ReadHandle to the Event Info */
   SG::ReadHandleKey<xAOD::EventInfo>    m_evt  {this, "EvtInfo", "EventInfo", "EventInfo name"};
 
   /** @brief The track refitter */
-  ToolHandle<IegammaTrkRefitterTool>  m_TrackRefitter;
+  PublicToolHandle<IegammaTrkRefitterTool>  m_TrackRefitter{this, "ReFitterTool", "", "ToolHandle for track fitter implementation"};
 
   /** @brief The track refitter */
-  ToolHandle<IegammaTrkRefitterTool>  m_TrackRefitter_no2;
+  PublicToolHandle<IegammaTrkRefitterTool>  m_TrackRefitter_no2{this, "ReFitterTool2", "", "ToolHandle for track fitter implementation"};
 
   /** @brief The trigger decision tool */
-  ToolHandle<Trig::TrigDecisionTool> m_trigDec;
+  PublicToolHandle<Trig::TrigDecisionTool> m_trigDec{this, "TrigDecisionTool", "Trig::TrigDecisionTool/TrigDecisionTool", "The TrigDecisionTool instance."};
 
   /** @brief jet selector tool */
   ToolHandle< IJetSelector > m_jetCleaningTool
      {this,"JetCleaningTool","JetCleaningTool/JetCleaningTool",""};
 
   /* Flag for refitting*/
-  bool                            m_refitEverything;
+  BooleanProperty m_refitEverything{this, "RefitTracks", true};
 
   /* Flag for data*/
-  bool                            m_isDATA;
+  BooleanProperty m_isDATA{this, "isDATA", true};
 
   /* Flag to activate the filling of the vertex information */
-  bool                            m_fillVertexInfo;
+  BooleanProperty m_fillVertexInfo{this, "FillVertexInfo", false, "job option to activate the filling of the vertex info"};
   
   //Validation Ntuple Stuff
   //!< boolean to switch to validation mode
-  bool                            m_validationMode;
+  BooleanProperty m_validationMode{this, "ValidationMode", true};
 
   //!< boolean to switch to on Detailed Tree Filling -- large increase in the ntuple size
-  bool                            m_fillDetailedTree;
+  BooleanProperty m_fillDetailedTree{this, "FillDetailedTree", false};
 
 
   //!< validation tree name - to be acessed by this from root
-  std::string                     m_validationTreeName;
+  std::string                     m_validationTreeName{"EGrefitter"};
   //!< validation tree description - second argument in TTree
-  std::string                     m_validationTreeDescription;
+  std::string                     m_validationTreeDescription{"egamma track refitter caches"};
  //!< stream/folder to for the TTree to be written out
-  std::string                     m_validationTreeFolder;
+  StringProperty m_validationTreeFolder{this, "ValidationTreeFolder", "/ZmumuValidationUserSel/EGrefitter"}; // use same root file name as Zmumu
   //!< Root Validation Tree
-  TTree*                          m_validationTree;
+  TTree*                          m_validationTree{nullptr};
 
 
-  unsigned int            m_runNumber;
-  unsigned int            m_evtNumber;
-  unsigned int            m_lumi_block;
+  unsigned int            m_runNumber{};
+  unsigned int            m_evtNumber{};
+  unsigned int            m_lumi_block{};
 
 
-  int                     m_nelectrons;
-  int                     m_electronCounter;           //!< counter for electrons
+  int                     m_nelectrons{};
+  int                     m_electronCounter{0};           //!< counter for electrons
 
   float                   m_electronTheta[3][NOS_ELECTRONS]{};     //!< Track theta at perigee
   float                   m_electronEta[3][NOS_ELECTRONS]{};     //!< Track Eta at perigee
@@ -246,7 +243,7 @@ class IDPerfMonEoverP : public AthAlgorithm
   VxPos m_vxpos[NOS_ELECTRONS];
 
   //Vertex information
-  int   m_nbpv;
+  int   m_nbpv{};
   int   m_pvtype[NO_PV]{};
   int   m_pvnbtk[NO_PV]{};
   float m_pvsumpt[NO_PV]{};
@@ -261,11 +258,11 @@ class IDPerfMonEoverP : public AthAlgorithm
   float m_covpvzpvx[NO_PV]{};
 
   //MET
-  bool  m_METgoodness;
-  float m_sumet;
-  float m_missingEt;
-  float m_missingEtx;
-  float m_missingEty;
+  bool  m_METgoodness{};
+  float m_sumet{};
+  float m_missingEt{};
+  float m_missingEtx{};
+  float m_missingEty{};
 
 
   float m_ePID_ShowerType[50][NOS_ELECTRONS]{};
@@ -284,42 +281,42 @@ class IDPerfMonEoverP : public AthAlgorithm
   std::vector<std::string> m_triggerNames;
 
 
-  TH1F *  m_ZeeLooseMassOS_Cluster;
-  TH1F *  m_ZeeLooseMassSS_Cluster;
-  TH1F *  m_ZeeMediumMassOS_Cluster;
-  TH1F *  m_ZeeMediumMassSS_Cluster;
-  TH2F *  m_ZeeMediumOS_ClusterPtEta;
+  TH1F *  m_ZeeLooseMassOS_Cluster{nullptr};
+  TH1F *  m_ZeeLooseMassSS_Cluster{nullptr};
+  TH1F *  m_ZeeMediumMassOS_Cluster{nullptr};
+  TH1F *  m_ZeeMediumMassSS_Cluster{nullptr};
+  TH2F *  m_ZeeMediumOS_ClusterPtEta{nullptr};
 
-  TH1F *  m_WenuLooseElectronET;
-  TH1F *  m_WenuTight_Met;
-  TH1F *  m_WenuTight_MT;
-  TH1F *  m_WenuTightMet_MT;
-  TH1F *  m_WenuTightElectronET;
-  TH1F *  m_WenuTightW_PT;
-  TH2F *  m_WenuTightElectron_PTEtaPos;
-  TH2F *  m_WenuTightElectron_PTEtaNeg;
+  TH1F *  m_WenuLooseElectronET{nullptr};
+  TH1F *  m_WenuTight_Met{nullptr};
+  TH1F *  m_WenuTight_MT{nullptr};
+  TH1F *  m_WenuTightMet_MT{nullptr};
+  TH1F *  m_WenuTightElectronET{nullptr};
+  TH1F *  m_WenuTightW_PT{nullptr};
+  TH2F *  m_WenuTightElectron_PTEtaPos{nullptr};
+  TH2F *  m_WenuTightElectron_PTEtaNeg{nullptr};
 
 
   //!< validation tree name - to be acessed by this from root
-  std::string                     m_smallValidationTreeName;
+  std::string                     m_smallValidationTreeName{"EGrefitterSmall"};
   //!< validation tree description - second argument in TTree
-  std::string                     m_smallValidationTreeDescription;
+  std::string                     m_smallValidationTreeDescription{"Small Tree for E/p fits"};
   //!< stream/folder to for the TTree to be written out
-  std::string                     m_smallValidationTreeFolder;
+  std::string                     m_smallValidationTreeFolder{"/eoverpValidation2/efitterValidation2"};
   //!< Root Validation Tree
-  TTree*                          m_smallValidationTree;
+  TTree*                          m_smallValidationTree{nullptr};
 
 
-  double m_small_QoverP;
-  double m_small1_QoverP;
-  double m_small2_QoverP;
-  double m_smallClusterEnergy;
-  double m_smallClusterPhi;
-  double m_smallClusterEta;
-  double m_smallTrackTheta;
-  double m_smallCharge;
-  double m_smalld0;
-  double m_smallz0;
+  double m_small_QoverP{};
+  double m_small1_QoverP{};
+  double m_small2_QoverP{};
+  double m_smallClusterEnergy{};
+  double m_smallClusterPhi{};
+  double m_smallClusterEta{};
+  double m_smallTrackTheta{};
+  double m_smallCharge{};
+  double m_smalld0{};
+  double m_smallz0{};
 
   std::vector<int> FillSimpleTree();
   bool passWenuSelection(std::vector<int>& electrons);
@@ -327,10 +324,10 @@ class IDPerfMonEoverP : public AthAlgorithm
   double getMassCluster(int el1, int el2);
 
   //Likelihood tool:
-  std::string m_lhTune;
-  AsgElectronLikelihoodTool* m_LHToolLoose2015; //!
-  AsgElectronLikelihoodTool* m_LHToolMedium2015; //!
-  AsgElectronLikelihoodTool* m_LHToolTight2015; //!
+  StringProperty m_lhTune{this, "ElectronLikelihoodTune", "mc15_20150712"};
+  AsgElectronLikelihoodTool* m_LHToolLoose2015{}; //!
+  AsgElectronLikelihoodTool* m_LHToolMedium2015{}; //!
+  AsgElectronLikelihoodTool* m_LHToolTight2015{}; //!
 };
 
 #endif

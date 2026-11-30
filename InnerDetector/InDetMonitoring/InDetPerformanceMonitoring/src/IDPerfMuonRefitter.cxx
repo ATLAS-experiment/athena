@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -28,23 +28,6 @@
 //==================================================================================
 // Public Methods
 //==================================================================================
-IDPerfMuonRefitter::IDPerfMuonRefitter(const std::string& name,
-  ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_TrackRefitter1(""),
-  m_TrackRefitter2(""),
-  m_N_Muons(0),
-  m_N_MuonsRefit(0),
-  m_N_MuonRefitFailures(0)
-{
-  // Properties that are set from the python scripts.
-  declareProperty("OutputTracksName", m_outputTracksName = "IDMuonTracks");
-  declareProperty("ReFitterTool1",    m_TrackRefitter1, "ToolHandle for track fitter implementation");
-  declareProperty("ReFitterTool2",    m_TrackRefitter2, "ToolHandle for track fitter implementation");
-
-}
-
-
 IDPerfMuonRefitter::~IDPerfMuonRefitter()
 {}
 
@@ -125,23 +108,23 @@ StatusCode IDPerfMuonRefitter::execute(const EventContext& ctx)
     }
   }// End loop over muons
   //Store information into storegate
-  StatusCode sc = evtStore()->record(muonTrks, m_outputTracksName, false);
+  StatusCode sc = evtStore()->record(muonTrks, m_outputTracksName.value(), false);
   if (sc.isFailure()) {
-    ATH_MSG_WARNING( "Failed storing " << m_outputTracksName);
+    ATH_MSG_WARNING( "Failed storing " << m_outputTracksName.value());
   } else{
-    ATH_MSG_DEBUG( "Stored "<< muonTrks->size() << " " << m_outputTracksName <<" into StoreGate" );
+    ATH_MSG_DEBUG( "Stored "<< muonTrks->size() << " " << m_outputTracksName.value() <<" into StoreGate" );
   }
-  sc = evtStore()->record(muonTrksRefit1, m_outputTracksName + "Refit1", false);
+  sc = evtStore()->record(muonTrksRefit1, m_outputTracksName.value() + "Refit1", false);
   if (sc.isFailure()) {
-    ATH_MSG_WARNING( "Failed storing " << m_outputTracksName + "Refit1" );
+    ATH_MSG_WARNING( "Failed storing " << m_outputTracksName.value() + "Refit1" );
   } else {
-		ATH_MSG_DEBUG( "Stored "<< muonTrksRefit1->size() << " " << m_outputTracksName  + "Refit1" <<" into StoreGate");
+		ATH_MSG_DEBUG( "Stored "<< muonTrksRefit1->size() << " " << m_outputTracksName.value()  + "Refit1" <<" into StoreGate");
 	}
-  sc = evtStore()->record(muonTrksRefit2, m_outputTracksName + "Refit2", false);
+  sc = evtStore()->record(muonTrksRefit2, m_outputTracksName.value() + "Refit2", false);
   if (sc.isFailure()) {
-    ATH_MSG_WARNING( "Failed storing " << m_outputTracksName +"Refit2" );
+    ATH_MSG_WARNING( "Failed storing " << m_outputTracksName.value() +"Refit2" );
   } else {
-    ATH_MSG_DEBUG( "Stored "<< muonTrksRefit2->size() << " " << m_outputTracksName + "Refit2" <<" into StoreGate" );
+    ATH_MSG_DEBUG( "Stored "<< muonTrksRefit2->size() << " " << m_outputTracksName.value() + "Refit2" <<" into StoreGate" );
   }
   return StatusCode::SUCCESS;
 }

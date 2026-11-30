@@ -44,123 +44,6 @@
 //==================================================================================
 // Public Methods
 //==================================================================================
-IDPerfMonZmumu::IDPerfMonZmumu(const std::string& name,
-  ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_isMC(false),
-  m_doRefit(false),
-  m_TrackRefitter1(""),
-  m_TrackRefitter2(""),
-  m_trackToVertexTool("Reco::TrackToVertex"),
-  m_triggerDecision("Trig::TrigDecisionTool/TrigDecisionTool"),
-  m_triggerMatching("Trig::MatchingTool/MatchingTool"),
-  m_selTool( "InDet::InDetTrackSelectionTool/TrackSelectionTool"),
-  m_trackToVertexIPEstimator("Trk::TrackToVertexIPEstimator"),
-  m_extrapolator("Trk::Extrapolator/AtlasExtrapolator"),
-  m_muonSelector("CP::MuonSelectionTool/MuonSelectionTool"),
-  m_validationMode(true),
-
-  m_commonTreeName ("commonTree"),
-  m_defaultTreeName("Default_Particle"),
-  m_IDTreeName     ("ID_InDetTrackParticle"),
-  m_refit1TreeName ("Refit1_SiAndTRT"),
-  m_refit2TreeName ("Refit2_SiOnly"),
-  m_truthTreeName  ("TruthParams"),
-  m_combTreeName   ("CombinedTrackParticle"),
-  m_MSTreeName     ("MS_TrackParticle"),
-  m_FourMuTreeName ("FourMu"),
-
-  m_ValidationTreeDescription("Small Tree for Zmumu fits"),
-
-  m_commonTreeFolder ("/ZmumuValidation/common"),
-  m_defaultTreeFolder("/ZmumuValidation/default"),
-  m_IDTreeFolder     ("/ZmumuValidation/ID"),
-  m_refit1TreeFolder ("/ZmumuValidation/refit1"),
-  m_refit2TreeFolder ("/ZmumuValidation/refit2"),
-  m_truthTreeFolder  ("/ZmumuValidation/truth"),
-  m_combTreeFolder   ("/ZmumuValidation/comb"),
-  m_MSTreeFolder     ("/ZmumuValidation/ms"),
-  m_FourMuTreeFolder ("/ZmumuValidation/fourmu"),
-
-  m_commonTree (nullptr),
-  m_defaultTree(nullptr),
-  m_IDTree(nullptr),
-  m_refit1Tree(nullptr),
-  m_refit2Tree(nullptr),
-  m_truthTree(nullptr),
-  m_combTree(nullptr),
-  m_MSTree(nullptr),
-  m_FourMuTree(nullptr),
-  m_doRemoval(true),
-  m_doDebug(false),
-  m_Trk2VtxAssociationTool("CP::TrackVertexAssociationTool", this)
-{
-  // Properties that are set from the python scripts.
-
-  declareProperty("UseTrigger"    ,    m_UseTrigger     = true);
-  declareProperty("doIsoSelection",    m_doIsoSelection = true );
-  declareProperty("doIPSelection",     m_doIPSelection = true );
-  declareProperty("doMCPSelection",    m_doMCPSelection = true );
-  declareProperty("isMC",              m_isMC = false);
-  declareProperty("doRefit",           m_doRefit = false);
-  declareProperty("doIPextrToPV",      m_doIP = false);
-  declareProperty("Extrapolator",      m_extrapolator );
-  declareProperty("MassWindowLow",     m_MassWindowLow = 60.0, "Lower cut in mu+mu- invariant mass" );
-  declareProperty("MassWindowHigh",    m_MassWindowHigh = 120.0, "Upper cut in mu+mu- invariant mass" );
-  declareProperty("OpeningAngle",      m_OpeningAngleCut = 0.2, "Opening angle between the two muons (in radians)");
-  declareProperty("OutputTracksName",  m_outputTracksName = "ZmumuTracks");
-  declareProperty("PtLeadingMuon",     m_LeadingMuonPtCut = 20., "Pt cut on the leading muon");
-  declareProperty("PtSecondMuon",      m_SecondMuonPtCut = 15., "Pt cut on the second muon");
-  declareProperty("ReFitterTool1",     m_TrackRefitter1, "ToolHandle for track fitter implementation");
-  declareProperty("ReFitterTool2",     m_TrackRefitter2, "ToolHandle for track fitter implementation");
-  declareProperty("TrackToVertexTool", m_trackToVertexTool);
-  declareProperty("TrackTruthName",    m_truthName="TrackTruthCollection");
-  declareProperty("TrackParticleName", m_trackParticleName="CombinedTrackParticle");
-  declareProperty("triggerChainName",  m_sTriggerChainName);
-  declareProperty("ValidationMode",    m_validationMode);
-  declareProperty("xAODTruthLinkVector",      m_truthLinkVecName="xAODTruthLinks");
-  declareProperty("Z0Gap",                    m_Z0GapCut = 5.0, "maximum gap between the z0 of both muons (in mm)");
-  declareProperty("TrackSelectionTool",       m_selTool );
-  declareProperty("UseTrackSelectionTool",    m_useTrackSelectionTool = false);
-  declareProperty("TrackToVertexIPEstimator", m_trackToVertexIPEstimator);
-
-
-  declareProperty("commonTreeFolder",  m_commonTreeFolder, "/ZmumuValidationUserSel/common" );
-  declareProperty("defaultTreeFolder", m_defaultTreeFolder );
-  declareProperty("IDTreeFolder",      m_IDTreeFolder );
-  declareProperty("refit1TreeFolder",  m_refit1TreeFolder );
-  declareProperty("refit2TreeFolder",  m_refit2TreeFolder );
-  declareProperty("truthTreeFolder",   m_truthTreeFolder );
-  declareProperty("combTreeFolder",    m_combTreeFolder );
-  declareProperty("MSTreeFolder",      m_MSTreeFolder, "/ZmumuValidationUserSel/ms" );
-
-  declareProperty("UnbiasVertex",      m_doRemoval);
-  
-  declareProperty("commonTree",  m_commonTreeName, "CommonTree" );
-  declareProperty("DefaultTree", m_defaultTreeName );
-  declareProperty("IDTree",      m_IDTreeName );
-  declareProperty("CBTree",      m_combTreeName );
-  declareProperty("Refit1Tree",  m_refit1TreeName );
-  declareProperty("Refit2Tree",  m_refit2TreeName );
-  declareProperty("MSTree",      m_MSTreeName );
-  
-  declareProperty("doFourMuAnalysis", m_doFourMuAnalysis = false);
-  declareProperty("FourMuTreeFolder", m_FourMuTreeFolder);
-
-  declareProperty("StoreZmumuNtuple", m_storeZmumuNtuple = true);
-  declareProperty("doZmumuEventDebug", m_doDebug);
-  declareProperty("MuonQuality", m_MuonQualityName = "Medium");
-  declareProperty("skipMS", m_skipMS = false);
-  declareProperty("useCustomMuonSelector", m_useCustomMuonSelector = false );
-  declareProperty("MuonSelector", m_muonSelector );
-
-  declareProperty( "MinLumiBlock", m_minGoodLumiBlock = 0, "minimum lumiblock number to be accepted");
-  declareProperty( "MaxLumiBlock", m_maxGoodLumiBlock = 0, "maximum lumiblock number to be accepted");
-
-  return;
-}
-
-
 //==================================================================================
 IDPerfMonZmumu::~IDPerfMonZmumu()
 {}
@@ -245,7 +128,7 @@ StatusCode IDPerfMonZmumu::initialize()
   m_xZmm.SetOpeningAngleCut (m_OpeningAngleCut);
   m_xZmm.SetZ0GapCut        (m_Z0GapCut);
   m_xZmm.setDebugMode       (m_doDebug);
-  m_xZmm.SetMuonQuality     (m_MuonQualityName);
+  m_xZmm.SetMuonQuality     (m_MuonQualityName.value());
   m_xZmm.SetSkipMSCheck     (m_skipMS);
   m_xZmm.SetMinLumiBlock    (m_minGoodLumiBlock);
   m_xZmm.SetMaxLumiBlock    (m_maxGoodLumiBlock);
@@ -302,13 +185,13 @@ StatusCode IDPerfMonZmumu::bookTrees()
 {
   m_h_cutflow = new TH1F("h_cutflow","cut flow histogram",11, -0.5, 9.5);
 
-  ATH_MSG_DEBUG("initialize() ** bookTrees() ** m_commonTree name: " << m_commonTreeName.c_str());    
-  ATH_MSG_DEBUG("                              m_defaultTree name: " << m_defaultTreeName.c_str());    
-  ATH_MSG_DEBUG("                                   m_IDTree name: " << m_IDTreeName.c_str());    
+  ATH_MSG_DEBUG("initialize() ** bookTrees() ** m_commonTree name: " << m_commonTreeName.value().c_str());    
+  ATH_MSG_DEBUG("                              m_defaultTree name: " << m_defaultTreeName.value().c_str());    
+  ATH_MSG_DEBUG("                                   m_IDTree name: " << m_IDTreeName.value().c_str());    
 
   if (!m_commonTree) {
-    ATH_MSG_INFO("initialize() ** defining m_commonTree with name: " << m_commonTreeName.c_str());    
-    m_commonTree = new TTree((m_commonTreeName).c_str(), m_ValidationTreeDescription.c_str());
+    ATH_MSG_INFO("initialize() ** defining m_commonTree with name: " << m_commonTreeName.value().c_str());    
+    m_commonTree = new TTree(m_commonTreeName.value().c_str(), m_ValidationTreeDescription.c_str());
 
     m_commonTree->Branch("runNumber"           , &m_runNumber,  "runNumber/I");
     m_commonTree->Branch("eventNumber"         , &m_evtNumber,  "eventNumber/I");
@@ -372,8 +255,8 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
 
   if ( !m_defaultTree){
-    ATH_MSG_INFO("initialize() ** defining m_defaultTree with name: " << m_defaultTreeName.c_str());    
-    m_defaultTree = new TTree((m_defaultTreeName).c_str(), m_ValidationTreeDescription.c_str());
+    ATH_MSG_INFO("initialize() ** defining m_defaultTree with name: " << m_defaultTreeName.value().c_str());    
+    m_defaultTree = new TTree(m_defaultTreeName.value().c_str(), m_ValidationTreeDescription.c_str());
 
     m_defaultTree->Branch("runNumber"      ,  &m_runNumber,  "runNumber/I");
     m_defaultTree->Branch("eventNumber"    ,  &m_evtNumber,  "eventNumber/I");
@@ -423,10 +306,10 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   
   bool isTreeNone = false;
-  if (m_IDTreeName.find("none") != std::string::npos) isTreeNone = true;
+  if (m_IDTreeName.value().find("none") != std::string::npos) isTreeNone = true;
   if ( !m_IDTree and !isTreeNone ){
-    ATH_MSG_INFO("initialize() ** defining IDPerfMonZmumu m_IDTree with name: " << m_IDTreeName.c_str());    
-    m_IDTree = new TTree((m_IDTreeName).c_str(), m_ValidationTreeDescription.c_str());
+    ATH_MSG_INFO("initialize() ** defining IDPerfMonZmumu m_IDTree with name: " << m_IDTreeName.value().c_str());    
+    m_IDTree = new TTree(m_IDTreeName.value().c_str(), m_ValidationTreeDescription.c_str());
     
     m_IDTree->Branch("runNumber"      ,  &m_runNumber,  "runNumber/I");
     m_IDTree->Branch("eventNumber"    ,  &m_evtNumber,  "eventNumber/I");
@@ -477,10 +360,10 @@ StatusCode IDPerfMonZmumu::bookTrees()
 
   // dealing with tree for Refit1 tracks
   isTreeNone = false;
-  if (m_refit1TreeName.find("none") != std::string::npos) isTreeNone = true;
+  if (m_refit1TreeName.value().find("none") != std::string::npos) isTreeNone = true;
   if ( m_doRefit && !m_refit1Tree && !isTreeNone ){
-    ATH_MSG_INFO("initialize() ** defining IDPerfMonZmumu m_refit1Tree with name: " << m_refit1TreeName.c_str());    
-    m_refit1Tree = new TTree((m_refit1TreeName).c_str(), m_ValidationTreeDescription.c_str()); 
+    ATH_MSG_INFO("initialize() ** defining IDPerfMonZmumu m_refit1Tree with name: " << m_refit1TreeName.value().c_str());    
+    m_refit1Tree = new TTree(m_refit1TreeName.value().c_str(), m_ValidationTreeDescription.c_str()); 
     
     m_refit1Tree->Branch("runNumber"      ,  &m_runNumber,  "runNumber/I");
     m_refit1Tree->Branch("eventNumber"    ,  &m_evtNumber,  "eventNumber/I");
@@ -532,10 +415,10 @@ StatusCode IDPerfMonZmumu::bookTrees()
 
   // dealing with tree for Refit2 tracks
   isTreeNone = false;
-  if (m_refit2TreeName.find("none") != std::string::npos) isTreeNone = true;
+  if (m_refit2TreeName.value().find("none") != std::string::npos) isTreeNone = true;
   if ( m_doRefit && !m_refit2Tree && !isTreeNone){
-    ATH_MSG_INFO("initialize() ** defining m_refit2Tree with name: " << m_refit2TreeName.c_str());
-    m_refit2Tree = new TTree((m_refit2TreeName).c_str(), m_ValidationTreeDescription.c_str());
+    ATH_MSG_INFO("initialize() ** defining m_refit2Tree with name: " << m_refit2TreeName.value().c_str());
+    m_refit2Tree = new TTree(m_refit2TreeName.value().c_str(), m_ValidationTreeDescription.c_str());
 
     m_refit2Tree->Branch("runNumber"      ,  &m_runNumber,  "runNumber/I");
     m_refit2Tree->Branch("eventNumber"    ,  &m_evtNumber,  "eventNumber/I");
@@ -589,10 +472,10 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   
   isTreeNone = false;
-  if (m_combTreeName.find("none") != std::string::npos) isTreeNone = true;
+  if (m_combTreeName.value().find("none") != std::string::npos) isTreeNone = true;
   if( !m_combTree && !m_skipMS && !isTreeNone){
-    ATH_MSG_INFO("initialize() ** defining IDPerfMonZmumu m_combTree with name: " << m_combTreeName.c_str());
-    m_combTree = new TTree((m_combTreeName).c_str(), m_ValidationTreeDescription.c_str());
+    ATH_MSG_INFO("initialize() ** defining IDPerfMonZmumu m_combTree with name: " << m_combTreeName.value().c_str());
+    m_combTree = new TTree(m_combTreeName.value().c_str(), m_ValidationTreeDescription.c_str());
 
     m_combTree->Branch("runNumber",   &m_runNumber,       "runNumber/I");
     m_combTree->Branch("eventNumber", &m_evtNumber,       "eventNumber/I");
@@ -645,11 +528,11 @@ StatusCode IDPerfMonZmumu::bookTrees()
 
   
   isTreeNone = false;
-  if (m_MSTreeName.find("none") != std::string::npos) isTreeNone = true;
+  if (m_MSTreeName.value().find("none") != std::string::npos) isTreeNone = true;
   if( !m_MSTree && !m_skipMS && !isTreeNone){
     ATH_MSG_INFO("initialize() ** defining IDPerfMon MSTree ");
 
-    m_MSTree = new TTree(m_MSTreeName.c_str(), m_ValidationTreeDescription.c_str());
+    m_MSTree = new TTree(m_MSTreeName.value().c_str(), m_ValidationTreeDescription.c_str());
 
     m_MSTree->Branch("runNumber"      ,  &m_runNumber,  "runNumber/I");
     m_MSTree->Branch("eventNumber"      ,  &m_evtNumber,  "eventNumber/I");
@@ -818,7 +701,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   
   //m_commonTree cannot be null here
-  if ((tHistSvc->regTree(m_commonTreeFolder, m_commonTree)).isSuccess() ) {
+  if ((tHistSvc->regTree(m_commonTreeFolder.value(), m_commonTree)).isSuccess() ) {
     ATH_MSG_INFO("initialize() commonTree succesfully registered!");
   }
   else {
@@ -829,7 +712,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
 
 
   if (m_IDTree) {
-    if ((tHistSvc->regTree(m_IDTreeFolder, m_IDTree)).isSuccess() ) {
+    if ((tHistSvc->regTree(m_IDTreeFolder.value(), m_IDTree)).isSuccess() ) {
       ATH_MSG_INFO("initialize() IDTree succesfully registered!");
     }
     else {
@@ -845,7 +728,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   else {
     if (m_combTree) {
-      if ((tHistSvc->regTree(m_combTreeFolder, m_combTree)).isSuccess() ) {
+      if ((tHistSvc->regTree(m_combTreeFolder.value(), m_combTree)).isSuccess() ) {
 	ATH_MSG_INFO("initialize() CBTree succesfully registered!");
       }
       else {
@@ -862,7 +745,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   else {
     if (m_MSTree) {
-      if ( (tHistSvc->regTree(m_MSTreeFolder, m_MSTree)).isSuccess()  ){
+      if ( (tHistSvc->regTree(m_MSTreeFolder.value(), m_MSTree)).isSuccess()  ){
 	ATH_MSG_INFO("initialize() MSTree succesfully registered!");
       }
       else {
@@ -875,7 +758,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
 
   if( m_doRefit ){
     if (m_refit1Tree) {
-      if ((tHistSvc->regTree(m_refit1TreeFolder, m_refit1Tree)).isSuccess() ) {
+      if ((tHistSvc->regTree(m_refit1TreeFolder.value(), m_refit1Tree)).isSuccess() ) {
 	ATH_MSG_INFO("initialize() Refit1 Tree succesfully registered!");
       }
       else{
@@ -886,7 +769,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
     }
 
     if (m_refit2Tree) {
-      if ((tHistSvc->regTree(m_refit2TreeFolder, m_refit2Tree)).isSuccess() ) {
+      if ((tHistSvc->regTree(m_refit2TreeFolder.value(), m_refit2Tree)).isSuccess() ) {
 	ATH_MSG_INFO("initialize() Refit2 Tree succesfully registered!");
       }
       else {
@@ -898,7 +781,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   
   if (m_isMC) {
-    if ((tHistSvc->regTree(m_truthTreeFolder, m_truthTree)).isSuccess() ) {
+    if ((tHistSvc->regTree(m_truthTreeFolder.value(), m_truthTree)).isSuccess() ) {
       ATH_MSG_INFO("initialize() truthTree Tree succesfully registered!");
     }
     else {
@@ -909,7 +792,7 @@ StatusCode IDPerfMonZmumu::bookTrees()
   }
   
   if (m_doFourMuAnalysis) {
-    if ((tHistSvc->regTree(m_FourMuTreeFolder, m_FourMuTree)).isSuccess() ) {
+    if ((tHistSvc->regTree(m_FourMuTreeFolder.value(), m_FourMuTree)).isSuccess() ) {
       ATH_MSG_INFO("initialize() FourMu Tree succesfully registered!");
     }
     else {
@@ -1029,9 +912,9 @@ StatusCode IDPerfMonZmumu::execute(const EventContext& ctx)
   StatusCode success_neg = StatusCode::FAILURE;
 
   if (muon_pos && muon_neg) { // if both combined muons exist and were sucessfully retrieved        
-    ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** combined muons exist ** retrieving their m_trackparticleName: " << m_trackParticleName.c_str());
+    ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** combined muons exist ** retrieving their m_trackparticleName: " << m_trackParticleName.value().c_str());
     using enum xAOD::Muon::TrackParticleType;
-    if (m_trackParticleName.find("InnerDetectorTrackParticles") != std::string::npos) {
+    if (m_trackParticleName.value().find("InnerDetectorTrackParticles") != std::string::npos) {
       ATH_MSG_INFO("** IDPerfMonZmumu::execute ** Retrieving InnerDetectorTrackParticles of the accepted muons");
       ppos_comb = muon_pos->trackParticle(InnerDetectorTrackParticle);
       pneg_comb = muon_neg->trackParticle(InnerDetectorTrackParticle);
@@ -1041,7 +924,7 @@ StatusCode IDPerfMonZmumu::execute(const EventContext& ctx)
 	return StatusCode::SUCCESS;
       }
     } // InnerDetectorTrackParticles
-    if (m_trackParticleName.find("CombinedTrackParticle") != std::string::npos) {
+    if (m_trackParticleName.value().find("CombinedTrackParticle") != std::string::npos) {
       // 
       ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** Retrieving CombinedTrackParticles of the accepted muons");
       ppos_comb = muon_pos->trackParticle(CombinedTrackParticle);
@@ -1056,10 +939,10 @@ StatusCode IDPerfMonZmumu::execute(const EventContext& ctx)
 
     // double check
     if (ppos_comb && pneg_comb) {
-      ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** successfull retrieval of muons as " << m_trackParticleName << ". ppos_comb & pneg_comb both exist");
+      ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** successfull retrieval of muons as " << m_trackParticleName.value() << ". ppos_comb & pneg_comb both exist");
     }
     else {
-      ATH_MSG_WARNING("** IDPerfMonZmumu::execute ** problems retrieving muons as " << m_trackParticleName <<". ppos_comb or pneg_comb are not available");
+      ATH_MSG_WARNING("** IDPerfMonZmumu::execute ** problems retrieving muons as " << m_trackParticleName.value() <<". ppos_comb or pneg_comb are not available");
     }
 
 
@@ -1114,7 +997,7 @@ StatusCode IDPerfMonZmumu::execute(const EventContext& ctx)
       ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** Track selection is not in use ");
     }
     
-    ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** >> before fill rec with default: " << m_trackParticleName << " tracks << ");
+    ATH_MSG_DEBUG("** IDPerfMonZmumu::execute ** >> before fill rec with default: " << m_trackParticleName.value() << " tracks << ");
     
     if (m_storeZmumuNtuple) {
       // reset vectors
@@ -1378,28 +1261,28 @@ StatusCode IDPerfMonZmumu::execute(const EventContext& ctx)
       muonTrks->push_back(defaultMuonTrk1.release());
       muonTrks->push_back(defaultMuonTrk2.release());
       auto nMuonTracks = muonTrks->size();
-      StatusCode sc = evtStore()->record(std::move(muonTrks), m_outputTracksName);
+      StatusCode sc = evtStore()->record(std::move(muonTrks), m_outputTracksName.value());
       if (sc.isSuccess()) {
-        ATH_MSG_DEBUG ("Stored "<< nMuonTracks << " " << m_outputTracksName <<" into StoreGate");
+        ATH_MSG_DEBUG ("Stored "<< nMuonTracks << " " << m_outputTracksName.value() <<" into StoreGate");
       } else{
-       ATH_MSG_WARNING ("Failed storing " << m_outputTracksName);
+       ATH_MSG_WARNING ("Failed storing " << m_outputTracksName.value());
       }
       auto nMuonTracks1 = muonTrksRefit1->size();
       if (nMuonTracks1 > 1) { // keep track collection if at least 2 muons were found
-        sc = evtStore()->record(std::move(muonTrksRefit1), m_outputTracksName + "Refit1");
+        sc = evtStore()->record(std::move(muonTrksRefit1), m_outputTracksName.value() + "Refit1");
         if (sc.isSuccess()) {
-          ATH_MSG_DEBUG ("Stored "<< nMuonTracks1 << " " << m_outputTracksName + "Refit1" << " into StoreGate");
+          ATH_MSG_DEBUG ("Stored "<< nMuonTracks1 << " " << m_outputTracksName.value() + "Refit1" << " into StoreGate");
         } else {
-          ATH_MSG_WARNING ("Failed storing " << m_outputTracksName + "Refit1");
+          ATH_MSG_WARNING ("Failed storing " << m_outputTracksName.value() + "Refit1");
         }
       }
       auto nMuonTracks2 = muonTrksRefit2->size();
       if (nMuonTracks2 > 1) { // keep track collection if at least 2 muons were found
-        sc = evtStore()->record(std::move(muonTrksRefit2), m_outputTracksName + "Refit2");
+        sc = evtStore()->record(std::move(muonTrksRefit2), m_outputTracksName.value() + "Refit2");
         if (sc.isSuccess()) {
-          ATH_MSG_DEBUG ("Stored "<< nMuonTracks2 << " " << m_outputTracksName + "Refit2" << " into StoreGate");
+          ATH_MSG_DEBUG ("Stored "<< nMuonTracks2 << " " << m_outputTracksName.value() + "Refit2" << " into StoreGate");
         } else {
-          ATH_MSG_WARNING ("Failed storing " << m_outputTracksName + "Refit2");
+          ATH_MSG_WARNING ("Failed storing " << m_outputTracksName.value() + "Refit2");
         }
       }
       

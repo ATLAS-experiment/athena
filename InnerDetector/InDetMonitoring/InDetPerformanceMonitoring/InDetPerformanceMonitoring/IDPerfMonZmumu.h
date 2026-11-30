@@ -43,11 +43,13 @@
 
 #include "TrigDecisionTool/TrigDecisionTool.h"
 #include "TriggerMatchingTool/IMatchingTool.h" 
+#include "egammaInterfaces/IegammaTrkRefitterTool.h"
+#include "TrkVertexFitterInterfaces/ITrackToVertexIPEstimator.h"
+#include "InDetTrackSelectionTool/IInDetTrackSelectionTool.h"
+#include "MuonAnalysisInterfaces/IMuonSelectionTool.h"
 
 
 
-
-class IegammaTrkRefitterTool;
 
 namespace Trig{
   class TrigDecisionTool;
@@ -58,16 +60,6 @@ namespace TrigConf {
   class xAODConfigTool;
 }
 
-namespace Trk{
-  class ITrackToVertexIPEstimator;
-  class IExtrapolator;
-}
-
-
-namespace InDet {
-  class IInDetTrackSelectionTool;
-}
-
 namespace CP { class ITrackVertexAssociationTool;}
 
 class IDPerfMonZmumu : public AthAlgorithm
@@ -75,7 +67,7 @@ class IDPerfMonZmumu : public AthAlgorithm
  public:
   // Constructors & destructors
 
-  IDPerfMonZmumu(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
 
   ~IDPerfMonZmumu();
 
@@ -106,107 +98,107 @@ class IDPerfMonZmumu : public AthAlgorithm
   // The Z0 tagger.
   ZmumuEvent     m_xZmm;
   FourMuonEvent  m_4mu;
-  bool m_UseTrigger{true};
-  bool m_doIsoSelection{true};
-  bool m_doIPSelection{true};
-  bool m_doMCPSelection{true};
-  double m_MassWindowLow{60.};
-  double m_MassWindowHigh{120.};
-  double m_LeadingMuonPtCut{20.};
-  double m_SecondMuonPtCut{15.};
-  double m_OpeningAngleCut{0.2};
-  double m_Z0GapCut{5.};
-  bool m_isMC{};
-  bool m_doRefit{};
-  bool m_useTrackSelectionTool{};
-  bool m_doIP{};
-  bool m_doFourMuAnalysis{};
-  bool m_storeZmumuNtuple{true};
-  bool m_skipMS{};
-  bool m_useCustomMuonSelector{};
-  int  m_minGoodLumiBlock{};
-  int  m_maxGoodLumiBlock{};
+  BooleanProperty m_UseTrigger{this, "UseTrigger", true};
+  BooleanProperty m_doIsoSelection{this, "doIsoSelection", true};
+  BooleanProperty m_doIPSelection{this, "doIPSelection", true};
+  BooleanProperty m_doMCPSelection{this, "doMCPSelection", true};
+  DoubleProperty m_MassWindowLow{this, "MassWindowLow", 60.0, "Lower cut in mu+mu- invariant mass"};
+  DoubleProperty m_MassWindowHigh{this, "MassWindowHigh", 120.0, "Upper cut in mu+mu- invariant mass"};
+  DoubleProperty m_LeadingMuonPtCut{this, "PtLeadingMuon", 20., "Pt cut on the leading muon"};
+  DoubleProperty m_SecondMuonPtCut{this, "PtSecondMuon", 15., "Pt cut on the second muon"};
+  DoubleProperty m_OpeningAngleCut{this, "OpeningAngle", 0.2, "Opening angle between the two muons (in radians)"};
+  DoubleProperty m_Z0GapCut{this, "Z0Gap", 5.0, "maximum gap between the z0 of both muons (in mm)"};
+  BooleanProperty m_isMC{this, "isMC", false};
+  BooleanProperty m_doRefit{this, "doRefit", false};
+  BooleanProperty m_useTrackSelectionTool{this, "UseTrackSelectionTool", false};
+  BooleanProperty m_doIP{this, "doIPextrToPV", false};
+  BooleanProperty m_doFourMuAnalysis{this, "doFourMuAnalysis", false};
+  BooleanProperty m_storeZmumuNtuple{this, "StoreZmumuNtuple", true};
+  BooleanProperty m_skipMS{this, "skipMS", false};
+  BooleanProperty m_useCustomMuonSelector{this, "useCustomMuonSelector", false};
+  IntegerProperty m_minGoodLumiBlock{this, "MinLumiBlock", 0, "minimum lumiblock number to be accepted"};
+  IntegerProperty m_maxGoodLumiBlock{this, "MaxLumiBlock", 0, "maximum lumiblock number to be accepted"};
 
 
   /** @brief The track refitter */
-  ToolHandle<IegammaTrkRefitterTool>  m_TrackRefitter1;
+  PublicToolHandle<IegammaTrkRefitterTool> m_TrackRefitter1{this, "ReFitterTool1", "", "ToolHandle for track fitter implementation"};
 
   /** @brief The track refitter */
-  ToolHandle<IegammaTrkRefitterTool>  m_TrackRefitter2;
+  PublicToolHandle<IegammaTrkRefitterTool> m_TrackRefitter2{this, "ReFitterTool2", "", "ToolHandle for track fitter implementation"};
 
   /** @brief tool to extrapolate tracks to BL*/
-  ToolHandle<Reco::ITrackToVertex> m_trackToVertexTool;
+  PublicToolHandle<Reco::ITrackToVertex> m_trackToVertexTool{this, "TrackToVertexTool", "Reco::TrackToVertex"};
 
   /* /\** @brief The trigger decision tool *\/ */
-  ToolHandle<Trig::TrigDecisionTool> m_triggerDecision; 
+  PublicToolHandle<Trig::TrigDecisionTool> m_triggerDecision{"Trig::TrigDecisionTool/TrigDecisionTool"}; 
 
 
   /* /\** @brief The trigger decision tool *\/ */
-  ToolHandle<Trig::IMatchingTool> m_triggerMatching; 
+  PublicToolHandle<Trig::IMatchingTool> m_triggerMatching{"Trig::MatchingTool/MatchingTool"}; 
 
   /** @brief The track selection Tool */
-  ToolHandle< InDet::IInDetTrackSelectionTool > m_selTool;
+  PublicToolHandle<InDet::IInDetTrackSelectionTool> m_selTool{this, "TrackSelectionTool", "InDet::InDetTrackSelectionTool/TrackSelectionTool"};
 
 
   /** Needed for IP resolution studies **/
-  ToolHandle< Trk::ITrackToVertexIPEstimator > m_trackToVertexIPEstimator;
+  PublicToolHandle<Trk::ITrackToVertexIPEstimator> m_trackToVertexIPEstimator{this, "TrackToVertexIPEstimator", "Trk::TrackToVertexIPEstimator"};
 
   /** used for truth parameters**/
   SG::ReadCondHandleKey<InDet::BeamSpotData> m_beamSpotKey { this, "BeamSpotKey", "BeamSpotData", "SG key for beam spot" };
-  ToolHandle<Trk::IExtrapolator> m_extrapolator;
+  PublicToolHandle<Trk::IExtrapolator> m_extrapolator{this, "Extrapolator", "Trk::Extrapolator/AtlasExtrapolator"};
 
   /** used to pass a custom muon selector **/
-  ToolHandle<CP::IMuonSelectionTool> m_muonSelector; 
+  PublicToolHandle<CP::IMuonSelectionTool> m_muonSelector{this, "MuonSelector", "CP::MuonSelectionTool/MuonSelectionTool"}; 
 
   //Validation Ntuple variables
   //!< boolean to switch to validation mode
-  bool                            m_validationMode;
+  BooleanProperty m_validationMode{this, "ValidationMode", true};
 
   //!< validation tree name - to be acessed by this from root
-  std::string                     m_commonTreeName;        //Tree containing all track collections
-  std::string                     m_defaultTreeName;       //Default Tracks
-  std::string                     m_IDTreeName;            //Default ID Tracks
-  std::string                     m_refit1TreeName;        //Refit ID Tracks
-  std::string                     m_refit2TreeName;        //Refit ID Tracks
-  std::string                     m_truthTreeName;         //Truth Tracks
-  std::string                     m_combTreeName;          //Combined Staco
-  std::string                     m_MSTreeName;            //MS tracks
-  std::string                     m_FourMuTreeName;        //Four lepton tree
+  StringProperty m_commonTreeName{this, "commonTree", "commonTree"};        //Tree containing all track collections
+  StringProperty m_defaultTreeName{this, "DefaultTree", "Default_Particle"};       //Default Tracks
+  StringProperty m_IDTreeName{this, "IDTree", "ID_InDetTrackParticle"};            //Default ID Tracks
+  StringProperty m_refit1TreeName{this, "Refit1Tree", "Refit1_SiAndTRT"};        //Refit ID Tracks
+  StringProperty m_refit2TreeName{this, "Refit2Tree", "Refit2_SiOnly"};        //Refit ID Tracks
+  std::string                     m_truthTreeName{"TruthParams"};         //Truth Tracks
+  StringProperty m_combTreeName{this, "CBTree", "CombinedTrackParticle"};          //Combined Staco
+  StringProperty m_MSTreeName{this, "MSTree", "MS_TrackParticle"};            //MS tracks
+  std::string                     m_FourMuTreeName{"FourMu"};        //Four lepton tree
 
 
 
   //!< validation tree description - second argument in TTree
-  std::string                     m_ValidationTreeDescription;
+  std::string                     m_ValidationTreeDescription{"Small Tree for Zmumu fits"};
 
   //!< stream/folder to for the TTree to be written out
-  std::string                     m_commonTreeFolder;
-  std::string                     m_defaultTreeFolder;
-  std::string                     m_IDTreeFolder;
-  std::string                     m_refit1TreeFolder;
-  std::string                     m_refit2TreeFolder;
-  std::string                     m_truthTreeFolder;
-  std::string                     m_combTreeFolder;
-  std::string                     m_MSTreeFolder;
-  std::string                     m_FourMuTreeFolder;
+  StringProperty m_commonTreeFolder{this, "commonTreeFolder", "/ZmumuValidation/common"};
+  StringProperty m_defaultTreeFolder{this, "defaultTreeFolder", "/ZmumuValidation/default"};
+  StringProperty m_IDTreeFolder{this, "IDTreeFolder", "/ZmumuValidation/ID"};
+  StringProperty m_refit1TreeFolder{this, "refit1TreeFolder", "/ZmumuValidation/refit1"};
+  StringProperty m_refit2TreeFolder{this, "refit2TreeFolder", "/ZmumuValidation/refit2"};
+  StringProperty m_truthTreeFolder{this, "truthTreeFolder", "/ZmumuValidation/truth"};
+  StringProperty m_combTreeFolder{this, "combTreeFolder", "/ZmumuValidation/comb"};
+  StringProperty m_MSTreeFolder{this, "MSTreeFolder", "/ZmumuValidation/ms"};
+  StringProperty m_FourMuTreeFolder{this, "FourMuTreeFolder", "/ZmumuValidation/fourmu"};
 
   //!< Root Validation Tree
-  TTree*                          m_commonTree;
-  TTree*                          m_defaultTree;
-  TTree*                          m_IDTree;
-  TTree*                          m_refit1Tree;
-  TTree*                          m_refit2Tree;
-  TTree*                          m_truthTree;
-  TTree*                          m_combTree;
-  TTree*                          m_MSTree;
-  TTree*                          m_FourMuTree;
+  TTree*                          m_commonTree{nullptr};
+  TTree*                          m_defaultTree{nullptr};
+  TTree*                          m_IDTree{nullptr};
+  TTree*                          m_refit1Tree{nullptr};
+  TTree*                          m_refit2Tree{nullptr};
+  TTree*                          m_truthTree{nullptr};
+  TTree*                          m_combTree{nullptr};
+  TTree*                          m_MSTree{nullptr};
+  TTree*                          m_FourMuTree{nullptr};
 
 
 
 
-  bool m_doRemoval{};
-  bool m_doDebug{};
+  BooleanProperty m_doRemoval{this, "UnbiasVertex", true};
+  BooleanProperty m_doDebug{this, "doZmumuEventDebug", false};
 
-  ToolHandle< CP::ITrackVertexAssociationTool > m_Trk2VtxAssociationTool;
+  ToolHandle< CP::ITrackVertexAssociationTool > m_Trk2VtxAssociationTool{"CP::TrackVertexAssociationTool", this};
 
   /* vertex */
   SG::ReadHandleKey<xAOD::VertexContainer> m_vertexKey { this, "VertexContainer", "PrimaryVertices", "primary vertex container" };
@@ -215,9 +207,9 @@ class IDPerfMonZmumu : public AthAlgorithm
   SG::ReadHandleKey<xAOD::TrackParticleContainer> m_trackContainerName{this, "trackContainerName", "InDetTrackParticles"};
 
 
-  std::string m_truthName;          /// Track(Particle)TruthCollection input name
-  std::string m_trackParticleName;  /// TrackParticle input name
-  std::string m_truthLinkVecName;   /// link vector to map HepMC onto xAOD truth
+  StringProperty m_truthName{this, "TrackTruthName", "TrackTruthCollection"};          /// Track(Particle)TruthCollection input name
+  StringProperty m_trackParticleName{this, "TrackParticleName", "CombinedTrackParticle"};  /// TrackParticle input name
+  StringProperty m_truthLinkVecName{this, "xAODTruthLinkVector", "xAODTruthLinks"};   /// link vector to map HepMC onto xAOD truth
 
   // cut flow histogram
   TH1F*                           m_h_cutflow{};
@@ -428,9 +420,9 @@ class IDPerfMonZmumu : public AthAlgorithm
   std::vector<int> m_nTRThits;
 
   //
-  std::string m_sTriggerChainName;
-  std::string m_outputTracksName;
-  std::string m_MuonQualityName;
+  StringProperty m_sTriggerChainName{this, "triggerChainName", ""};
+  StringProperty m_outputTracksName{this, "OutputTracksName", "ZmumuTracks"};
+  StringProperty m_MuonQualityName{this, "MuonQuality", "Medium"};
 
   // needed to handle EventInfo now.. 2/8/21 (prob. rel.22)
   SG::ReadHandleKey<xAOD::EventInfo> m_EventInfoKey{this, "EventInfoKey", "EventInfo"};

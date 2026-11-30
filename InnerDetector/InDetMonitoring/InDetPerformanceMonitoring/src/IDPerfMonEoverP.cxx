@@ -49,87 +49,6 @@ using namespace Trk;
 
 //  CONSTRUCTOR:
 
-IDPerfMonEoverP::IDPerfMonEoverP(const std::string& name,
-  ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_refittedTracks_no1{},
-  m_refittedTracks_no2{},
-  m_TrackRefitter(""),
-  m_TrackRefitter_no2(""),
-  m_trigDec("Trig::TrigDecisionTool/TrigDecisionTool"),
-  m_refitEverything(true),
-  m_isDATA(true),
-  m_validationMode(true),
-  m_fillDetailedTree(false),
-  m_validationTreeName( "EGrefitter" ),
-  m_validationTreeDescription( "egamma track refitter caches" ),
-  m_validationTreeFolder( "/ZmumuValidationUserSel/EGrefitter"), // use same root file name as Zmumu
-  m_validationTree(0),
-  m_runNumber{},
-  m_evtNumber{},
-  m_lumi_block{},
-  m_nelectrons{},
-  m_electronCounter(0),
-  m_nbpv{},
-  m_METgoodness{},
-  m_sumet{},
-  m_missingEt{},
-  m_missingEtx{},
-  m_missingEty{},
-  m_ZeeLooseMassOS_Cluster(nullptr),
-  m_ZeeLooseMassSS_Cluster(nullptr),
-  m_ZeeMediumMassOS_Cluster(nullptr),
-  m_ZeeMediumMassSS_Cluster(nullptr),
-  m_ZeeMediumOS_ClusterPtEta(nullptr),
-  m_WenuLooseElectronET(nullptr),
-  m_WenuTight_Met(nullptr),
-  m_WenuTight_MT(nullptr),
-  m_WenuTightMet_MT(nullptr),
-  m_WenuTightElectronET(nullptr),
-  m_WenuTightW_PT(nullptr),
-  m_WenuTightElectron_PTEtaPos(nullptr),
-  m_WenuTightElectron_PTEtaNeg(nullptr),
-  m_smallValidationTreeName("EGrefitterSmall"),
-  m_smallValidationTreeDescription("Small Tree for E/p fits"),
-  m_smallValidationTreeFolder("/eoverpValidation2/efitterValidation2"),
-  m_smallValidationTree(nullptr),
-  m_small_QoverP{},
-  m_small1_QoverP{},
-  m_small2_QoverP{},
-  m_smallClusterEnergy{},
-  m_smallClusterPhi{},
-  m_smallClusterEta{},
-  m_smallTrackTheta{},
-  m_smallCharge{},
-  m_smalld0{},
-  m_smallz0{},
-  m_LHToolLoose2015{},
-  m_LHToolMedium2015{},
-  m_LHToolTight2015{}
-{
-
-// The following properties are specified at run-time
-// (declared in jobOptions file)
-  declareProperty("RefitTracks",                      m_refitEverything);
-  declareProperty("isDATA",                           m_isDATA);
-  declareProperty("FillVertexInfo",                   m_fillVertexInfo = false, "job option to activate the filling of the vertex info");
-  declareProperty("ReFitterTool",                     m_TrackRefitter, "ToolHandle for track fitter implementation");
-  declareProperty("ReFitterTool2",                    m_TrackRefitter_no2, "ToolHandle for track fitter implementation");
-  declareProperty("TrigDecisionTool",                 m_trigDec, "The TrigDecisionTool instance.");
-  declareProperty("InputElectronContainerName",       m_InputElectronContainerName  = "Electrons");
-  declareProperty("InputJetContainerName",            m_jetContainerName  = "AntiKt4LCTopoJets");
-  //  declareProperty("MissingEtObjectName",              m_missingEtObjectName  = "MET_RefFinal");
-  declareProperty("METFinalName",                     m_metRefFinalName= "FinalClus");
-  declareProperty("MissingEtObjectName",              m_missingEtObjectName  = "MET_Reference_AntiKt4LCTopo");
-  declareProperty("primaryVertexCollection",          m_primaryVertexCollection = "PrimaryVertices");
-  declareProperty("RefittedElectronTrackContainer1",  m_OutputTrackCollectionName_no1="GSFTracks");
-  declareProperty("RefittedElectronTrackContainer2",  m_OutputTrackCollectionName_no2="DNATracks");
-  declareProperty("ValidationMode",                   m_validationMode);
-  declareProperty("FillDetailedTree",                 m_fillDetailedTree);
-  declareProperty("ElectronLikelihoodTune",           m_lhTune="mc15_20150712");
-  declareProperty("ValidationTreeFolder",             m_validationTreeFolder, "/ZmumuValidationUserSel/EGrefitter"); // use same root file name as Zmumu
-}
-
 // DESTRUCTOR:
 
 IDPerfMonEoverP::~IDPerfMonEoverP()
@@ -367,8 +286,8 @@ StatusCode IDPerfMonEoverP::initialize()
     
     // now register the Tree
     if (m_validationTree != nullptr ) {
-      if ( (tHistSvc->regTree(m_validationTreeFolder, m_validationTree)).isSuccess() ) {
-	ATH_MSG_DEBUG( "initialize() validation tree (" << m_validationTree->GetName() <<") successfully registered in folder " << m_validationTreeFolder );
+      if ( (tHistSvc->regTree(m_validationTreeFolder.value(), m_validationTree)).isSuccess() ) {
+	ATH_MSG_DEBUG( "initialize() validation tree (" << m_validationTree->GetName() <<") successfully registered in folder " << m_validationTreeFolder.value() );
       }
       else {
 	ATH_MSG_ERROR( "initialize() Could not register the validation Tree -> Switching ValidationMode Off !");
@@ -429,15 +348,15 @@ StatusCode IDPerfMonEoverP::initialize()
   m_LHToolMedium2015 = new AsgElectronLikelihoodTool ("m_LHToolMedium2015");
   m_LHToolTight2015  = new AsgElectronLikelihoodTool ("m_LHToolTight2015");
 
-  if((m_LHToolLoose2015->setProperty("primaryVertexContainer",m_primaryVertexCollection)).isFailure())
-    ATH_MSG_WARNING("Failure setting primary vertex container " << m_primaryVertexCollection << "in loose electron likelihood tool");
-  if((m_LHToolMedium2015->setProperty("primaryVertexContainer",m_primaryVertexCollection)).isFailure())
-    ATH_MSG_WARNING("Failure setting primary vertex container " << m_primaryVertexCollection << "in medium electron likelihood tool");
-  if((m_LHToolTight2015->setProperty("primaryVertexContainer",m_primaryVertexCollection)).isFailure())
-    ATH_MSG_WARNING("Failure setting primary vertex container " << m_primaryVertexCollection << "in tight electron likelihood tool");
+  if((m_LHToolLoose2015->setProperty("primaryVertexContainer",m_primaryVertexCollection.value())).isFailure())
+    ATH_MSG_WARNING("Failure setting primary vertex container " << m_primaryVertexCollection.value() << "in loose electron likelihood tool");
+  if((m_LHToolMedium2015->setProperty("primaryVertexContainer",m_primaryVertexCollection.value())).isFailure())
+    ATH_MSG_WARNING("Failure setting primary vertex container " << m_primaryVertexCollection.value() << "in medium electron likelihood tool");
+  if((m_LHToolTight2015->setProperty("primaryVertexContainer",m_primaryVertexCollection.value())).isFailure())
+    ATH_MSG_WARNING("Failure setting primary vertex container " << m_primaryVertexCollection.value() << "in tight electron likelihood tool");
 
   //Set up electron LH level
-  std::string confDir = "ElectronPhotonSelectorTools/offline/"+m_lhTune+"/";
+  std::string confDir = "ElectronPhotonSelectorTools/offline/"+m_lhTune.value()+"/";
   std::string configFileL = confDir+"ElectronLikelihoodLooseOfflineConfig2015.conf";
   std::string configFileM = confDir+"ElectronLikelihoodMediumOfflineConfig2015.conf";
   std::string configFileT = confDir+"ElectronLikelihoodTightOfflineConfig2015.conf";
@@ -515,8 +434,8 @@ StatusCode IDPerfMonEoverP::execute(const EventContext& ctx)
   
   // Get the electron AOD container
   const xAOD::ElectronContainer* ElectronInput_container;
-  ATH_MSG_DEBUG("Retrieving ElectronInput_container: " << m_InputElectronContainerName);
-  sc =  evtStore()->retrieve(ElectronInput_container, m_InputElectronContainerName);
+  ATH_MSG_DEBUG("Retrieving ElectronInput_container: " << m_InputElectronContainerName.value());
+  sc =  evtStore()->retrieve(ElectronInput_container, m_InputElectronContainerName.value());
   if (sc != StatusCode::SUCCESS){
     ATH_MSG_WARNING("No electron container --> return");
     deleteAction();
@@ -667,26 +586,26 @@ StatusCode IDPerfMonEoverP::execute(const EventContext& ctx)
   //* Add the newly created TrackCollection to StoreGate *//
   //******************************************************//
 
-  sc = evtStore()->record( m_refittedTracks_no1, m_OutputTrackCollectionName_no1, false );
+  sc = evtStore()->record( m_refittedTracks_no1, m_OutputTrackCollectionName_no1.value(), false );
   if (sc.isFailure())
   {
-    ATH_MSG_ERROR("Could not record "<< m_OutputTrackCollectionName_no1 <<" object.");
+    ATH_MSG_ERROR("Could not record "<< m_OutputTrackCollectionName_no1.value() <<" object.");
     delete selectedElectrons;
     return (StatusCode::FAILURE);
   }
   //
-  sc = evtStore()->record( m_refittedTracks_no2, m_OutputTrackCollectionName_no2, false );
+  sc = evtStore()->record( m_refittedTracks_no2, m_OutputTrackCollectionName_no2.value(), false );
   if (sc.isFailure())
   {
-    ATH_MSG_ERROR("Could not record "<< m_OutputTrackCollectionName_no2 <<" object.");
+    ATH_MSG_ERROR("Could not record "<< m_OutputTrackCollectionName_no2.value() <<" object.");
     delete selectedElectrons;
     return (StatusCode::FAILURE);
   }
   //
-  sc = evtStore()->record( selectedElectrons, m_OutputTrackCollectionName_no1 + "Selected", false );
+  sc = evtStore()->record( selectedElectrons, m_OutputTrackCollectionName_no1.value() + "Selected", false );
 	if (sc.isFailure())
   {
-    ATH_MSG_ERROR("Could not record "<< m_OutputTrackCollectionName_no1+"Selected" <<" object.");
+    ATH_MSG_ERROR("Could not record "<< m_OutputTrackCollectionName_no1.value()+"Selected" <<" object.");
     delete selectedElectrons;
     return (StatusCode::FAILURE);
   }
@@ -862,18 +781,18 @@ bool IDPerfMonEoverP::storeMETinformation()
   ATH_MSG_VERBOSE("In storeMETinformation()");
   const xAOD::MissingETContainer *pMissingCont(0);
   const xAOD::MissingET *MET;
-  if (!evtStore()->contains<xAOD::MissingETContainer>(m_missingEtObjectName)){
-    ATH_MSG_WARNING("No collection with name " << m_missingEtObjectName << " found in StoreGate");
+  if (!evtStore()->contains<xAOD::MissingETContainer>(m_missingEtObjectName.value())){
+    ATH_MSG_WARNING("No collection with name " << m_missingEtObjectName.value() << " found in StoreGate");
     return false;
   }
 
   StatusCode sc;
-  sc = evtStore()->retrieve(pMissingCont,m_missingEtObjectName);
+  sc = evtStore()->retrieve(pMissingCont,m_missingEtObjectName.value());
   if (sc.isFailure()) {
     ATH_MSG_ERROR( "Could not retrieve MissingETContainer" );
     return false;
   }
-  MET = (*pMissingCont)[m_metRefFinalName];
+  MET = (*pMissingCont)[m_metRefFinalName.value()];
   m_METgoodness = passMETCleaningCuts();
   m_sumet       = MET->sumet();
   m_missingEt   = MET->met();
@@ -886,9 +805,9 @@ bool IDPerfMonEoverP::storeMETinformation()
 bool IDPerfMonEoverP::passMETCleaningCuts() const
 {
   const xAOD::JetContainer* jetTDS = nullptr;
-  StatusCode sc= evtStore()->retrieve( jetTDS, m_jetContainerName);
+  StatusCode sc= evtStore()->retrieve( jetTDS, m_jetContainerName.value());
   if( sc.isFailure()  ||  !jetTDS ) {
-    ATH_MSG_WARNING("No " << m_jetContainerName << " jet container found in TDS");
+    ATH_MSG_WARNING("No " << m_jetContainerName.value() << " jet container found in TDS");
     return false;
   }
   if (jetTDS->empty()) return true;
@@ -907,13 +826,13 @@ bool IDPerfMonEoverP::fillVertexInformation(std::map<const xAOD::TrackParticle*,
   ATH_MSG_DEBUG( "fillVertexInformation() -- START --" );
   const xAOD::VertexContainer* vxContainer(0);
   int npv = 0;
-  StatusCode sc = evtStore()->retrieve(vxContainer, m_primaryVertexCollection);
+  StatusCode sc = evtStore()->retrieve(vxContainer, m_primaryVertexCollection.value());
   if (sc.isFailure()) {
-    ATH_MSG_WARNING( "Could not retrieve primary vertex info: " << m_primaryVertexCollection );
+    ATH_MSG_WARNING( "Could not retrieve primary vertex info: " << m_primaryVertexCollection.value() );
     return false;
   }
   else {
-    ATH_MSG_DEBUG( "Found primary vertex info: " << m_primaryVertexCollection );
+    ATH_MSG_DEBUG( "Found primary vertex info: " << m_primaryVertexCollection.value() );
     if(vxContainer) {
       ATH_MSG_DEBUG("Nb of reco primary vertex for coll "
 		    << " = " << vxContainer->size() );
@@ -971,7 +890,7 @@ bool IDPerfMonEoverP::fillVertexInformation(std::map<const xAOD::TrackParticle*,
 	}
       }
     } else {
-      ATH_MSG_DEBUG( "No container in collection?? " << m_primaryVertexCollection );
+      ATH_MSG_DEBUG( "No container in collection?? " << m_primaryVertexCollection.value() );
     }
   }
   m_nbpv = npv;

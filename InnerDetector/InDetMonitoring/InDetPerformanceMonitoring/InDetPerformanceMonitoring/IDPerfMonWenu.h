@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef IDPerfMonWenu_H
@@ -38,7 +38,7 @@ class IDPerfMonWenu : public ManagedMonitorToolBase
 
 public:
 
-  IDPerfMonWenu(const std::string & type, const std::string & name, const IInterface* parent);
+  using ManagedMonitorToolBase::ManagedMonitorToolBase;
 
   virtual ~IDPerfMonWenu();
 
@@ -80,7 +80,7 @@ public:
   int m_histosBooked{};
 
   enum m_eta_region { incl, barrel, eca, ecc, Nregions };
-  std::vector<std::string> m_region_strings;
+  std::vector<std::string> m_region_strings{"incl", "barrel", "eca", "ecc"};
 
   // event histos
 
@@ -161,21 +161,21 @@ public:
  private:
 
   std::string m_stream;
-  std::string m_tracksName;
-  std::string m_electronsName;
-  std::string m_photonsName;
-  std::string m_VxPrimContainerName;
-  std::string m_emclustersName;
-  std::string m_metName;
-  std::string m_triggerChainName;
-  std::string m_metRefFinalName;
-  double m_eoverp_tight_min{};
-  double m_eoverp_tight_max{};
-  double m_eoverp_standard_min{};
-  double m_eoverp_standard_max{};
-  int m_checkrate{};
-  bool m_rejectSecondCluster{};
-  std::string m_electronIDLevel;
+  StringProperty m_tracksName{this, "tracksName", ""};
+  StringProperty m_electronsName{this, "electronsName", "Electrons"};
+  StringProperty m_photonsName{this, "photonsName", "Photons"};
+  StringProperty m_VxPrimContainerName{this, "VxPrimContainerName", "PrimaryVertices"};
+  StringProperty m_emclustersName{this, "emclustersName", "LArClusterEM"};
+  StringProperty m_metName{this, "metName", "MET_Reference_AntiKt4LCTopo"};
+  StringProperty m_triggerChainName{this, "triggerChainName", "NoTriggerSelection"};
+  StringProperty m_metRefFinalName{this, "METFinalName", "FinalClus"};
+  DoubleProperty m_eoverp_tight_min{this, "eoverp_tight_min", 0.7};
+  DoubleProperty m_eoverp_tight_max{this, "eoverp_tight_max", 1.3};
+  DoubleProperty m_eoverp_standard_min{this, "eoverp_standard_min", 0.5};
+  DoubleProperty m_eoverp_standard_max{this, "eoverp_standard_max", 4.0};
+  IntegerProperty m_checkrate{this, "CheckRate", 1000};
+  BooleanProperty m_rejectSecondCluster{this, "rejectSecondCluster", true};
+  StringProperty m_electronIDLevel{this, "electronIDLevel", "Tight"};
   bool m_doIDCuts{};
   //Likelihood tool:
   std::unique_ptr<AsgElectronLikelihoodTool> m_LHTool2015; //!
