@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration.
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration.
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -10,8 +10,7 @@ def egammaMonitoringCfg(flags, particleType = 'electron',
     acc = ComponentAccumulator()
 
     # Preparing selection tools (ID and iso)
-    from ROOT import LikeEnum
-    from ROOT.LikeEnum import Menu  # noqa: F401
+    from ElectronPhotonSelectorTools.LikelihoodEnums import LikeEnum
     from ElectronPhotonSelectorTools.EgammaPIDdefs import egammaPID
 
     eidWP = { 'Loose' : LikeEnum.Loose, 'Medium' : LikeEnum.Medium, 'Tight' : LikeEnum.Tight }
