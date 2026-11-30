@@ -9,6 +9,7 @@ from AthenaCommon.Logging import logging
 from AthenaConfiguration.AthConfigFlags import isGaudiEnv
 from PyUtils.PoolFile import isRNTuple
 from ROOT import gSystem
+import ROOT
 from AthenaConfiguration.Enums import Project
 
 
@@ -1235,7 +1236,11 @@ def _extract_fields_bsmd(value):
              'beamEnergy': int(md.m_beamEnergy)} for md in value]
 
 
+_string_class = ROOT.std.string
 def _convert_value(value, aux = None):
+    if isinstance(value, _string_class):
+        return str(value)
+
     cl=value.__class__
     if hasattr(cl, '__cpp_name__'):
         result = regex_cppname.match(cl.__cpp_name__)
@@ -1251,10 +1256,10 @@ def _convert_value(value, aux = None):
             # elif cpp_type == 'long':
             #   return int(value)
             
-            elif cpp_type == 'string' or cpp_type == 'std::string':
+            elif cpp_type == 'string' or cpp_type == 'std::string' or cpp_type == 'std::basic_string':
                 return str(value)
             
-            elif cl.__cpp_name__ == "_Bit_reference":
+            elif cl.__cpp_name__ == '_Bit_reference' or cl.__cpp_name__ == 'std::_Bit_reference':
                 return bool(value)
 
             # special case which extracts data in a better format from IOVPayloadContainer_p1 class

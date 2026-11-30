@@ -36,18 +36,20 @@ def _is_exit_early(args):
     return args.error_mode == 'bailout'
 
 
-_vectypes = {'std::vector<float>',
-             'std::vector<double>',
-             'std::vector<int>',
-             'std::vector<unsigned int>',
-             'std::vector<long>',
-             'std::vector<unsigned long>',
-             'std::vector<short>',
-             'std::vector<unsigned short>',
-             'std::vector<char>',
-             'std::vector<unsigned char>',
-             'std::vector<long long>',
-             'std::vector<unsigned long long>'}
+import ROOT
+_vectypes = set([getattr(ROOT, cl) for cl in
+                 ['std::vector<float>',
+                  'std::vector<double>',
+                  'std::vector<int>',
+                  'std::vector<unsigned int>',
+                  'std::vector<long>',
+                  'std::vector<unsigned long>',
+                  'std::vector<short>',
+                  'std::vector<unsigned short>',
+                  'std::vector<char>',
+                  'std::vector<unsigned char>',
+                  'std::vector<long long>',
+                  'std::vector<unsigned long long>']])
 
 # Compare two values with optional tolerance. If nan_equal, then consider NaNs to be equal.
 def _cmp (r1, r2, nan_equal, rel_tol=None, abs_tol=None):
@@ -63,7 +65,7 @@ def _cmp (r1, r2, nan_equal, rel_tol=None, abs_tol=None):
 # If we have two vectors that differ at some element, return that index.
 # Otherwise return -1 (inputs not vectors, etc).
 def _vecdiff (v1, v2, nan_equal, rel_tol=None, abs_tol=None):
-    if getattr(type(type(v1)), '__cpp_name__', None) not in _vectypes:
+    if type(v1) not in _vectypes:
         return -1
     if type(v1) is not type(v2): return -1
     sz = v1.size()
