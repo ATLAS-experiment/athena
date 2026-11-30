@@ -39,17 +39,17 @@ namespace GlobalSim {
         cfg.doTowerMET   = false;
         cfg.doGEPJwoJMET = false;
 
-        // Field widths from the v3 tower encoding, Ex/Ey width from met_output_type. The tower
+        // Field widths from the v4 tower encoding, Ex/Ey width from met_output_type. The tower
         // grid (98 x 64) is the TotalMETConfig default, not the field widths.
-        static_assert(met_output_type::et_miss.width == v3::Tower::ptt.width,
+        static_assert(met_output_type::et_miss.width == v4::Tower::ptt.width,
                       "MET E_T width must equal the tower E_T width");
-        cfg.et_bit_length        = v3::Tower::ptt.width;
+        cfg.et_bit_length        = v4::Tower::ptt.width;
         cfg.signed_et_bit_length = met_output_type::ex_miss.width;
-        cfg.eta_bit_length       = v3::Tower::eta.width;
-        cfg.phi_bit_length       = v3::Tower::phi.width;
+        cfg.eta_bit_length       = v4::Tower::eta.width;
+        cfg.phi_bit_length       = v4::Tower::phi.width;
 
-        // Et LSB from the v3 tower ptt decoder (0.25 GeV), over the full field (2048 GeV)
-        cfg.et_max = v3::Tower::ptt.decode(1u) * (1u << v3::Tower::ptt.width);
+        // Et LSB from the v4 tower ptt decoder (0.25 GeV), over the full field (2048 GeV)
+        cfg.et_max = v4::Tower::ptt.decode(1u) * (1u << v4::Tower::ptt.width);
 
         // The sqrt LUT's radicand is Ex^2 + Ey^2, twice the MET E_T width
         cfg.sqrt_radicand_bit_length = 2 * met_output_type::et_miss.width;
@@ -58,9 +58,9 @@ namespace GlobalSim {
 
         cfg.computeDerived();
         // sin LUTs from the tower BitSpec's phi codes, replacing the ones computeDerived() built
-        auto [sinLUT, sinLUTHalf] = makeSinLUTs(v3::Tower::phi, cfg.sin_bit_length);
+        auto [sinLUT, sinLUTHalf] = makeSinLUTs(v4::Tower::phi, cfg.sin_bit_length);
         if (not cfg.setSinLUTs(std::move(sinLUT), std::move(sinLUTHalf))) {
-            ATH_MSG_ERROR("Tower phi BitSpec gives " << nGridCodes(v3::Tower::phi)
+            ATH_MSG_ERROR("Tower phi BitSpec gives " << nGridCodes(v4::Tower::phi)
                           << " phi codes, the MET tower grid has " << cfg.phi_range);
             return StatusCode::FAILURE;
         }
@@ -99,7 +99,7 @@ namespace GlobalSim {
         std::vector<Gep::TotalMETMaker::DigiObj> towers;
         towers.reserve(nTowers);
         for (size_t i = 0; i < nTowers; i++) {
-            Object<v3::Tower> inTower( *inTowers->at(i) );
+            Object<v4::Tower> inTower( *inTowers->at(i) );
             Gep::TotalMETMaker::DigiObj obj;
             obj.et  = inTower.ptt.bits().to_ulong();
             obj.eta = inTower.eta.bits().to_ulong();

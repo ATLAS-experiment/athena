@@ -47,7 +47,7 @@ namespace GlobalSim {
     private:
 
         /** @brief Key for the input cell towers. Name of property is taken from TeamGate */
-        SG::ReadHandleKey<xAOD::BaseContainer> m_inputTowersKey{this, "towers", "GlobalSim_CellTowers", "type=TowerV3; Key for the tower input (v3 encoding)"};
+        SG::ReadHandleKey<xAOD::BaseContainer> m_inputTowersKey{this, "towers", "GlobalSim_CellTowers", "type=TowerV4; Key for the tower input (v4 encoding)"};
 
         /** @brief Key for the input JET1 jets. Name of property is taken from TeamGate */
         SG::ReadHandleKey<xAOD::BaseContainer> m_inputJetsKey{this, "jet1_jets", "GlobalSim_JET1Jets", "type=JET1Jet; Key for the JET1 jets input"};

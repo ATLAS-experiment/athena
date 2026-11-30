@@ -11,11 +11,11 @@
 namespace GlobalSim {
 
 
-    // TEMPORARY: JET1Jet inherits the v3 tower encoding (0.25 GeV E_T, unsigned tower-grid eta/phi
+    // TEMPORARY: JET1Jet inherits the v4 tower encoding (0.25 GeV E_T, unsigned tower-grid eta/phi
     // indices) because the JET1 firmware still outputs tower-grid coordinates. Need to move to 
     // GenericTOB format once the JET1 firmware is updated to that encoding.
-    class JET1Jet : public BitSpec<JET1Jet, 128, v3::Tower> {
-        /** BitSpec for the output jets of the JET1 algorithm. ptt, eta, phi and the flags come from v3::Tower */
+    class JET1Jet : public BitSpec<JET1Jet, 128, v4::Tower> {
+        /** BitSpec for the output jets of the JET1 algorithm. ptt, eta, phi and the flags come from v4::Tower */
 
 
     public:
