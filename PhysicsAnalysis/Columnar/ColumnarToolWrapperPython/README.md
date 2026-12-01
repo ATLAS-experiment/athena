@@ -604,6 +604,8 @@ These functions are useful for custom integrations or when building your own wra
 
 Tools that read `std::vector<std::vector<T>>` columns (e.g. `VectorExampleTool` reading `NumTrkPt500`) are fully supported by the high-level `Tool` API. The wrapper auto-detects nested-vector inputs from `ColumnInfo` metadata and extracts the inner offsets and data buffers automatically.
 
+Deeper nesting (e.g. a `std::vector<std::vector<std::size_t>>` per object, as the overlap indices of the MET association maps) is supported as well, at any depth. The offset columns follow the naming of the C++ accessors: `.outerOffset` and `.innerOffset` for two levels of vectors per object, `.offset0`, `.offset1`, ... for more.
+
 Use `Tool.required_input_branch_names` to get the deduplicated list of uproot branch names to load. For nested-vector inputs the trailing `.data` suffix is stripped so the names match the actual ROOT branches:
 
 ```python
@@ -630,6 +632,23 @@ handle["Met.name.data"]   = np.array([ord(c) for c in "InvisibleFinal"], dtype=n
 ```
 
 **Note:** Nested-vector *outputs* (`std::vector<std::vector<T>>` written by the tool) are not yet supported by `Tool.__call__` — `allocate_outputs` raises `NotImplementedError` if it encounters one.
+
+---
+
+## Update Columns
+
+Some tools read and write the same column (access mode `update`), e.g. the MET tools, which add to the MET terms filled by the tools before them and mark the objects they used. Unlike an output column, an update column has an input value, and the tool doesn't need to write every entry.
+
+`Tool.__call__` reads an update column from the input like any other input, passes a writable copy of it to the tool, and returns it with the outputs. The input array is not modified, so to run a chain of tools on shared columns, put each result back into the input of the next tool:
+
+```python
+for tool in chain:
+    result = tool(events)
+    for field in ak.fields(result):
+        events = ak.with_field(events, result[field], field)
+```
+
+Update columns are listed in both `Tool.input_columns` and `Tool.output_columns`. Passing the same column to several tools without copying it in between is allowed by the tools, but not done by `Tool` at the moment.
 
 ---
 
@@ -710,8 +729,10 @@ The CLID is the class ID from the `CLASS_DEF` macro in the corresponding xAOD co
 
 ## Running the Tests
 
-The python tests are in `test/test_*.py`. They need `numpy` and `awkward`, and `awkward` is not part of the release externals, so they are currently not registered with ctest (only the C++ test `gt_PythonToolHandle` is). In an environment that has `awkward` installed they can be run directly after setting up the release and the build area, e.g.:
+The python tests in `test/test_*.py` are registered with ctest as `ColumnarToolWrapperPython_<name>` (with the package name as label), so they run as part of the package tests:
 
 ```sh
-python PhysicsAnalysis/Columnar/ColumnarToolWrapperPython/test/test_wrapper.py
+ctest -L ColumnarToolWrapperPython
 ```
+
+They need `numpy` and `awkward`, and are only registered if both can be imported when the project is configured. `awkward` is not part of the release externals, so in a plain AnalysisBase release the python tests are skipped (cmake prints `awkward not available, skipping the ColumnarToolWrapperPython python tests`) and only the C++ test `gt_PythonToolHandle` runs. To run them, configure the project in an environment that has `awkward` installed (e.g. the ColumnarMain image).

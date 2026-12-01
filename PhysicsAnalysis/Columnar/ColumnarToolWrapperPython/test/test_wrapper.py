@@ -16,7 +16,6 @@ import awkward as ak
 import ColumnarToolWrapperPython
 from ColumnarToolWrapperPython import Tool
 from ColumnarToolWrapperPython.buffers import (
-    _inner_most_list_offset_array,
     classify_columns,
     resolve_optional_columns,
     extract_buffers,
@@ -508,22 +507,218 @@ def test_required_input_branch_names_muon_eff_sf_unchanged():
     assert branches >= expected
 
 
-def test_inner_most_list_offset_array_var_var_int():
-    """_inner_most_list_offset_array returns a singly-jagged view of a var*var*int."""
-    arr = ak.values_astype(ak.Array([[[3, 1, 0], [1]], [[2, 4]]]), np.int32)
-    inner = _inner_most_list_offset_array(arr)
-    # Inner offsets cumulative across all particles in the event range:
-    # particle 0: 3 entries, particle 1: 1 entry, particle 2: 2 entries → [0, 3, 4, 6]
-    np.testing.assert_array_equal(np.asarray(inner.layout.offsets.data), [0, 3, 4, 6])
-    np.testing.assert_array_equal(np.asarray(inner.layout.content.data), [3, 1, 0, 1, 2, 4])
+def test_tool_call_string_column():
+    """Per-object strings as read by uproot (var * string) are passed to the tool."""
+    tool = Tool(f"columnar_array::StringExampleTool/{unique_name()}")
+    events = ak.Array({"Met.name": [["Invisible", "Final"], ["Final"]]})
+    result = tool(events)
+    assert result["Met.selection"].to_list() == [[0, 1], [1]]
 
 
-def test_inner_most_list_offset_array_var_int_passthrough():
-    """A singly-jagged var*int input is returned unchanged in shape."""
-    arr = ak.values_astype(ak.Array([[3, 1, 0], [2, 4]]), np.int32)
-    inner = _inner_most_list_offset_array(arr)
-    np.testing.assert_array_equal(np.asarray(inner.layout.offsets.data), [0, 3, 5])
-    np.testing.assert_array_equal(np.asarray(inner.layout.content.data), [3, 1, 0, 2, 4])
+def test_reconstruct_output_per_event():
+    """Outputs of the root container (e.g. EventInfo decorations) have one value per event."""
+    from types import SimpleNamespace
+    event_info = SimpleNamespace(name="EventInfo", offset_name="")
+    output = SimpleNamespace(name="EventInfo.passed", offset_name="EventInfo", dtype="int8")
+    classified = {
+        "EventInfo": {
+            "offset": event_info,
+            "inputs": [],
+            "outputs": [output],
+            "nested_offsets": {},
+            "event_indices": [],
+        },
+    }
+    buffer_dict = {
+        "EventInfo": np.array([0, 3], dtype=np.uint64),
+        "EventInfo.passed": np.array([1, 0, 1], dtype=np.int8),
+    }
+    result = reconstruct_output(classified, buffer_dict, 3)
+    assert result["EventInfo.passed"].to_list() == [1, 0, 1]
+
+
+def _stub_column(name, offset_name, is_offset=False, access_mode=None,
+                 dtype=np.uint64, is_optional=False, is_event_index=False):
+    """A stub column info, with the attributes the buffers functions use."""
+    from types import SimpleNamespace
+    from ColumnarToolWrapperPython import ColumnAccessMode
+    if access_mode is None:
+        access_mode = ColumnAccessMode.input
+    return SimpleNamespace(name=name, offset_name=offset_name, is_offset=is_offset,
+                           is_optional=is_optional, is_event_index=is_event_index,
+                           access_mode=access_mode, dtype=dtype)
+
+
+def _stub_columns_update(flag_optional=False):
+    """Stub column infos of a container with an input and an update column.
+
+    Mimics the MET tools, which read and add to the MET terms filled
+    before them (``Objs.flag`` here).
+    """
+    from ColumnarToolWrapperPython import ColumnAccessMode
+    return [
+        _stub_column("EventInfo", "", is_offset=True),
+        _stub_column("Objs", "EventInfo", is_offset=True),
+        _stub_column("Objs.pt", "Objs", dtype=np.float32),
+        _stub_column("Objs.flag", "Objs", access_mode=ColumnAccessMode.update,
+                     is_optional=flag_optional),
+    ]
+
+
+def test_update_columns():
+    """Update columns are read like inputs, passed as a writable copy, and returned."""
+    classified = classify_columns(_stub_columns_update())
+    assert [col.name for col in classified["Objs"]["updates"]] == ["Objs.flag"]
+    assert [col.name for col in classified["Objs"]["inputs"]] == ["Objs.pt"]
+    assert classified["Objs"]["outputs"] == []
+
+    events = ak.Array({
+        "Objs.pt": ak.values_astype(ak.Array([[1.0, 2.0], [3.0]]), np.float32),
+        "Objs.flag": ak.values_astype(ak.Array([[1, 2], [3]]), np.uint64),
+    })
+    classified = resolve_optional_columns(classified, events)
+    buffers = extract_buffers(events, classified)
+    np.testing.assert_array_equal(buffers["Objs"], [0, 2, 3])
+    np.testing.assert_array_equal(buffers["Objs.flag"], [1, 2, 3])
+
+    allocate_outputs(classified, buffers)
+    assert buffers["Objs.flag"].flags.writeable
+    assert buffers["Objs.flag"].dtype == np.uint64
+    # what the tool would do: update the column in place
+    buffers["Objs.flag"][1] += 5
+    result = reconstruct_output(classified, buffers, len(events))
+    assert ak.fields(result) == ["Objs.flag"]
+    assert result["Objs.flag"].to_list() == [[1, 7], [3]]
+    # the input itself is unchanged
+    assert events["Objs.flag"].to_list() == [[1, 2], [3]]
+
+
+def test_update_columns_optional_absent():
+    """An optional update column that is not in the input gets dropped."""
+    events = ak.Array({
+        "Objs.pt": ak.values_astype(ak.Array([[1.0, 2.0], [3.0]]), np.float32),
+    })
+    classified = resolve_optional_columns(
+        classify_columns(_stub_columns_update(flag_optional=True)), events)
+    assert classified["Objs"]["updates"] == []
+    buffers = extract_buffers(events, classified)
+    allocate_outputs(classified, buffers)
+    assert "Objs.flag" not in buffers
+    assert ak.fields(reconstruct_output(classified, buffers, len(events))) == []
+
+
+def _stub_columns_vector_of_vectors(optional=False, event_indices=False):
+    """Stub column infos of a ``std::vector<std::vector<T>>`` per object.
+
+    Named like the columns of the C++ accessors (two levels of offsets,
+    ``outerOffset`` and ``innerOffset``), as in the overlap indices of the
+    MET association maps.
+    """
+    columns = [
+        _stub_column("EventInfo", "", is_offset=True),
+        _stub_column("Assoc", "EventInfo", is_offset=True),
+        _stub_column("Assoc.pt", "Assoc", dtype=np.float32),
+        _stub_column("Assoc.ov.outerOffset", "Assoc", is_offset=True, is_optional=optional),
+        _stub_column("Assoc.ov.innerOffset", "Assoc.ov.outerOffset", is_offset=True,
+                     is_optional=optional),
+        _stub_column("Assoc.ov.data", "Assoc.ov.innerOffset", is_optional=optional),
+    ]
+    if event_indices:
+        columns += [
+            _stub_column("Assoc.ov.outerEventIndex", "Assoc.ov.outerOffset",
+                         is_event_index=True),
+            _stub_column("Assoc.ov.innerEventIndex", "Assoc.ov.innerOffset",
+                         is_event_index=True),
+        ]
+    return columns
+
+
+def _events_vector_of_vectors():
+    """Two events, with two and one objects, and their vectors of vectors."""
+    return ak.Array({
+        "Assoc.pt": ak.values_astype(ak.Array([[1.0, 2.0], [3.0]]), np.float32),
+        "Assoc.ov": ak.values_astype(
+            ak.Array([[[[1, 2], [3]], [[]]], [[[4, 5], [6]]]]), np.uint64),
+    })
+
+
+def test_classify_columns_vector_of_vectors():
+    """All levels of offsets go under the container, the data under the innermost."""
+    classified = classify_columns(_stub_columns_vector_of_vectors())
+    assert set(classified) == {"EventInfo", "Assoc"}
+    nested = classified["Assoc"]["nested_offsets"]
+    assert set(nested) == {"Assoc.ov.outerOffset", "Assoc.ov.innerOffset"}
+    assert nested["Assoc.ov.outerOffset"]["parent"] == "Assoc"
+    assert nested["Assoc.ov.innerOffset"]["parent"] == "Assoc.ov.outerOffset"
+    assert nested["Assoc.ov.outerOffset"]["inputs"] == []
+    assert [col.name for col in nested["Assoc.ov.innerOffset"]["inputs"]] == ["Assoc.ov.data"]
+
+
+def test_extract_buffers_vector_of_vectors():
+    """The offsets of both levels and the data are extracted, with event indices."""
+    events = _events_vector_of_vectors()
+    classified = resolve_optional_columns(
+        classify_columns(_stub_columns_vector_of_vectors(event_indices=True)), events)
+    buffers = extract_buffers(events, classified)
+    np.testing.assert_array_equal(buffers["Assoc"], [0, 2, 3])
+    np.testing.assert_array_equal(buffers["Assoc.ov.outerOffset"], [0, 2, 3, 5])
+    np.testing.assert_array_equal(buffers["Assoc.ov.innerOffset"], [0, 2, 3, 3, 5, 6])
+    np.testing.assert_array_equal(buffers["Assoc.ov.data"], [1, 2, 3, 4, 5, 6])
+    assert buffers["Assoc.ov.outerOffset"].dtype == np.uint64
+    assert buffers["Assoc.ov.innerOffset"].dtype == np.uint64
+    # one event index per inner vector, and one per data entry
+    np.testing.assert_array_equal(buffers["Assoc.ov.outerEventIndex"], [0, 0, 0, 1, 1])
+    np.testing.assert_array_equal(buffers["Assoc.ov.innerEventIndex"], [0, 0, 0, 1, 1, 1])
+
+
+def test_extract_buffers_vector_of_vectors_selected():
+    """After an event selection the offsets start at zero again."""
+    events = _events_vector_of_vectors()[[1]]
+    classified = resolve_optional_columns(
+        classify_columns(_stub_columns_vector_of_vectors()), events)
+    buffers = extract_buffers(events, classified)
+    np.testing.assert_array_equal(buffers["Assoc"], [0, 1])
+    np.testing.assert_array_equal(buffers["Assoc.ov.outerOffset"], [0, 2])
+    np.testing.assert_array_equal(buffers["Assoc.ov.innerOffset"], [0, 2, 3])
+    np.testing.assert_array_equal(buffers["Assoc.ov.data"], [4, 5, 6])
+
+
+def test_resolve_optional_columns_vector_of_vectors_absent():
+    """An absent optional vector of vectors is removed with all its levels."""
+    events = ak.Array({"Assoc.pt": ak.values_astype(ak.Array([[1.0, 2.0], [3.0]]), np.float32)})
+    classified = classify_columns(_stub_columns_vector_of_vectors(optional=True))
+    effective = resolve_optional_columns(classified, events)
+    assert effective["Assoc"]["nested_offsets"] == {}
+    assert [col.name for col in effective["Assoc"]["inputs"]] == ["Assoc.pt"]
+    # present, both levels are kept
+    effective = resolve_optional_columns(classified, _events_vector_of_vectors())
+    assert set(effective["Assoc"]["nested_offsets"]) == {
+        "Assoc.ov.outerOffset", "Assoc.ov.innerOffset"}
+
+
+def test_vector_of_vectors_of_vectors():
+    """Three levels of vectors per object, named offset0/1/2 as in the C++ accessors."""
+    columns = [
+        _stub_column("EventInfo", "", is_offset=True),
+        _stub_column("Objs", "EventInfo", is_offset=True),
+        _stub_column("Objs.v.offset0", "Objs", is_offset=True),
+        _stub_column("Objs.v.offset1", "Objs.v.offset0", is_offset=True),
+        _stub_column("Objs.v.offset2", "Objs.v.offset1", is_offset=True),
+        _stub_column("Objs.v.data", "Objs.v.offset2", dtype=np.int32),
+    ]
+    classified = classify_columns(columns)
+    assert set(classified) == {"EventInfo", "Objs"}
+    assert set(classified["Objs"]["nested_offsets"]) == {
+        "Objs.v.offset0", "Objs.v.offset1", "Objs.v.offset2"}
+
+    events = ak.Array({"Objs.v": ak.values_astype(
+        ak.Array([[[[[1], [2, 3]], [[]]]], [[]]]), np.int32)})
+    buffers = extract_buffers(events, resolve_optional_columns(classified, events))
+    np.testing.assert_array_equal(buffers["Objs"], [0, 1, 2])
+    np.testing.assert_array_equal(buffers["Objs.v.offset0"], [0, 2, 2])
+    np.testing.assert_array_equal(buffers["Objs.v.offset1"], [0, 2, 3])
+    np.testing.assert_array_equal(buffers["Objs.v.offset2"], [0, 1, 3, 3])
+    np.testing.assert_array_equal(buffers["Objs.v.data"], [1, 2, 3])
 
 
 

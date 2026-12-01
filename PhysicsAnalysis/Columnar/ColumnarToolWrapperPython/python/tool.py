@@ -79,20 +79,30 @@ class Tool:
 
     @property
     def input_columns(self):
-        """Input (non-offset) ColumnInfo objects, including nested-vector data columns."""
+        """Input (non-offset) ColumnInfo objects, including nested-vector data columns.
+
+        This includes the update columns, which are read from the input as
+        well (and also returned by the tool, see ``output_columns``).
+        """
         cols = []
         for info in self._classified.values():
             cols.extend(info["inputs"])
+            cols.extend(info["updates"])
             for nested in info["nested_offsets"].values():
                 cols.extend(nested["inputs"])
         return cols
 
     @property
     def output_columns(self):
-        """Output ColumnInfo objects, including nested-vector outputs (currently unsupported)."""
+        """Output ColumnInfo objects, including nested-vector outputs (currently unsupported).
+
+        This includes the update columns, which the tool returns with the
+        values after the call.
+        """
         cols = []
         for info in self._classified.values():
             cols.extend(info["outputs"])
+            cols.extend(info["updates"])
             for nested in info["nested_offsets"].values():
                 cols.extend(nested["outputs"])
         return cols
@@ -157,7 +167,10 @@ class Tool:
         -------
         ak.Array
             Record array with one field per output column, each a
-            variable-length list over the per-particle values.
+            variable-length list over the per-particle values. Update
+            columns (read and written by the tool) are included, with the
+            values after the call. The input array itself is not modified,
+            so to pass them on to another tool put them into its input.
         """
         if systematic is not None:
             self.apply_systematic_variation(systematic)
@@ -193,8 +206,9 @@ class Tool:
                 for col in info["inputs"] + info["event_indices"]:
                     self._handle[col.name] = np.asarray(buffer_dict[col.name])
 
-                # Flat output data columns (mutable)
-                for col in info["outputs"]:
+                # Flat output and update data columns (mutable), the
+                # update columns as a copy of their input
+                for col in info["outputs"] + info["updates"]:
                     self._handle.set_column_void(col.name, buffer_dict[col.name], False)
 
             self._handle.call()
