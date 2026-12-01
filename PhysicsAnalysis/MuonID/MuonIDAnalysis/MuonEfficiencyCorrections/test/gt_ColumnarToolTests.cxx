@@ -246,4 +246,22 @@ TEST_F (ColumnarPhysLiteTest, MuonEfficiencyScaleFactors_systematics)
   doCall ({.tool = &*myToolHandle, .name = "MuonEfficiencyScaleFactors", .xAODToolCaller = &callXAOD, .containerRenames = {{"Muons", "AnalysisMuons"}}, .sysName = "MUON_EFF_RECO_STAT__1down"});
 }
 
+
+// the isolation scale factors have a dRJet axis, whose (optional) input
+// columns are not in PHYSLITE
+TEST_F (ColumnarPhysLiteTest, MuonEfficiencyScaleFactors_isolation)
+{
+  asg::AsgToolConfig toolConfig;
+  toolConfig.setTypeAndName (columnar::add_cmode("CP")+"::MuonEfficiencyScaleFactors/" + makeUniqueName());
+  ASSERT_SUCCESS (toolConfig.setProperty ("WorkingPoint", "Loose_VarRadIso"));
+  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "230213_Preliminary_r22run2_loosefix"));
+  ToolHandle<MuonEfficiencyScaleFactors> myToolHandle;
+  std::shared_ptr<void> cleanup;
+  ASSERT_SUCCESS (toolConfig.makeTool (myToolHandle, cleanup));
+
+  XAODToolCaller callXAOD (*myToolHandle, "AnalysisMuons");
+
+  doCall ({.tool = &*myToolHandle, .name = "MuonEfficiencyScaleFactors_isolation", .xAODToolCaller = &callXAOD, .containerRenames = {{"Muons", "AnalysisMuons"}}});
+}
+
 ATLAS_GOOGLE_TEST_MAIN

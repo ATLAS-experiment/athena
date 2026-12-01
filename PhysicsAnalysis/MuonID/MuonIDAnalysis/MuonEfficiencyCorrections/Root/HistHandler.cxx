@@ -80,7 +80,7 @@ namespace ADD_CMODE(CP) {
     dRJetAxisHandler::dRJetAxisHandler(columnar::ColumnarTool<> * parent):
             AxisHandler(parent),
             m_use_2D_sf(s_use_2D_sf),
-            m_acc(*this,s_close_jet_decor){}
+            m_acc(*this,s_close_jet_decor,{.isOptional = true}){}
     
     CP::CorrectionCode dRJetAxisHandler::GetBinningParameter(columnar::MuonId mu, float & value) const {
         

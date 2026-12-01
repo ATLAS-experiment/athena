@@ -250,8 +250,10 @@ namespace ADD_CMODE(CP) {
             bool m_use_2D_sf;
 
         public:
+            // both are optional: they are only read (if available) for
+            // the 2D isolation scale factors, and neither is in PHYSLITE
             columnar::MuonAccessor<float> m_acc;
-            columnar::MuonAccessor<float> acc_dR_deriv {*this, "DFCommonJetDr"};
+            columnar::MuonAccessor<float> acc_dR_deriv {*this, "DFCommonJetDr", {.isOptional = true}};
     };
     class UndefinedAxisHandler: public AxisHandler {
         public:
