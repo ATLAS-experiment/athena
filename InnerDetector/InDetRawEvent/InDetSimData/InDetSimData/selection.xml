@@ -4,6 +4,9 @@
      <class pattern="*pair*<HepMcParticleLink*float>" /> 
      <class name="std::vector<std::pair< HepMcParticleLink , float> >" />
      <class name="std::map<Identifier,InDetSimData>" />
+     <class name="std::map<Identifier,InDetSimData, std::less<Identifier>,
+                      SG::ArenaPoolSTLAllocator<
+                          std::pair<const Identifier, InDetSimData>>>" />
      <function name="InDetSimData::identifiers" />
      <function name="InDetSimData::getData" />
 </lcgdict>
