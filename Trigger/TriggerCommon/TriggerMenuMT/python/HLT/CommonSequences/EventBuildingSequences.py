@@ -331,9 +331,7 @@ def pebMenuSequenceGenCfg(flags, chain, eventBuildType, chainDict):
 
     isRoIBasedPEB = EventBuildingInfo.isRoIBasedPEB(eventBuildType)
     #exclude detector PEB chains
-    from TriggerMenuMT.HLT.CommonSequences import EventBuildingSequences
-    pebBuildSuffix = EventBuildingSequences.getPEBBuildSuffix(chain,eventBuildType)
-    if isRoIBasedPEB and pebBuildSuffix=='':
+    if isRoIBasedPEB and 'PEBTLA' in eventBuildType:
         superRoIKey = 'HLT_Roi_Selected_'+eventBuildType
     else:
         superRoIKey=""
