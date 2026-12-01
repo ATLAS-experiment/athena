@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 def _local_apply_core(func, args, q):
     import os
@@ -10,12 +10,16 @@ def _local_apply_core(func, args, q):
 
 def apply(func, args):
     from queue import Empty
-    from multiprocessing import Process
+    from multiprocessing import get_context
     from multiprocessing.managers import SyncManager
+
+    # Default start method changed from fork to spawn in python 3.14.
+    # Need to force it back.
+    mpctx = get_context('fork')
 
     with SyncManager() as m:
         q = m.Queue()
-        p = Process(target=_local_apply_core, args=(func, args, q))
+        p = mpctx.Process(target=_local_apply_core, args=(func, args, q))
         p.start()
         p.join()
         print('Manager socket is', m.address)
