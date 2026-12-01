@@ -16,26 +16,6 @@ from AthenaCommon.Logging import logging
 logger = logging.getLogger("PhysValMonitoringConfig")
 
 
-def PhysValExampleCfg(flags, **kwargs):
-    acc = ComponentAccumulator()
-
-    from AthenaCommon.Constants import WARNING
-    kwargs.setdefault("EnableLumi", False)
-    kwargs.setdefault("OutputLevel", WARNING)
-    kwargs.setdefault("DetailLevel", 10)
-    kwargs.setdefault("TauContainerName", "TauJets")
-    kwargs.setdefault("PhotonContainerName", "Photons")
-    kwargs.setdefault("ElectronContainerName", "Electrons")
-
-    # Keep this disabled for now
-    kwargs.setdefault("DoExMET", False)
-    kwargs.setdefault("DoExJet", flags.PhysVal.doJet)
-    kwargs.setdefault("METContainerName", "")
-
-    acc.setPrivateTools(CompFactory.PhysVal.PhysValExample(**kwargs))
-    return acc
-
-
 def GoodRunsListSelectionToolCfg(flags, grls, **kwargs):
     from GoodRunsLists.GoodRunsListsDictionary import getGoodRunsLists
     all_grls = getGoodRunsLists()  # this is a Dict[str, List[str]]
@@ -78,69 +58,97 @@ def GoodRunListSelectionAlgCfg(flags, **kwargs):
 
 
 def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
+    acc = ComponentAccumulator()
+
     if tools is None:
         tools = []
 
-    acc = ComponentAccumulator()
-
-    kwargs.setdefault("FileKey", "PhysVal")
-    kwargs.setdefault("Environment", "altprod")
-    kwargs.setdefault("ManualDataTypeSetup", True)
-    kwargs.setdefault("DataType", "monteCarlo")
-    kwargs.setdefault("ManualRunLBSetup", True)
-    kwargs.setdefault("Run", 1)
-    kwargs.setdefault("LumiBlock", 1)
-
-    if flags.PhysVal.doExample:
+    if (flags.PhysVal.doExample and
+        flags.PhysVal.Example.useLegacy):
+        from PhysValMonitoring.PhysValExampleConfig import PhysValExampleCfg
         tools.append(acc.popToolsAndMerge(PhysValExampleCfg(flags)))
-    if flags.PhysVal.doInDet:
-        from InDetPhysValMonitoring.InDetPhysValMonitoringConfig import InDetPhysValMonitoringToolCfg
+
+    if (flags.PhysVal.doInDet and
+        flags.PhysVal.InDet.useLegacy):
+        from InDetPhysValMonitoring.InDetPhysValMonitoringConfig import (
+            InDetPhysValMonitoringToolCfg)
         tools.append(acc.popToolsAndMerge(InDetPhysValMonitoringToolCfg(flags)))
-    if flags.PhysVal.doInDetLargeD0:
-        from InDetPhysValMonitoring.InDetPhysValMonitoringConfig import InDetLargeD0PhysValMonitoringToolCfg
-        tools.append(acc.popToolsAndMerge(InDetLargeD0PhysValMonitoringToolCfg(flags)))
-    if flags.PhysVal.doBtag:
+
+    if (flags.PhysVal.doInDetLargeD0 and
+        flags.PhysVal.InDetLargeD0.useLegacy):
+        from InDetPhysValMonitoring.InDetPhysValMonitoringConfig import (
+            InDetLargeD0PhysValMonitoringToolCfg)
+        tools.append(acc.popToolsAndMerge(
+            InDetLargeD0PhysValMonitoringToolCfg(flags)))
+
+    if (flags.PhysVal.doBtag and
+        flags.PhysVal.Btag.useLegacy):
         from JetTagDQA.JetTagDQAConfig import PhysValBTagCfg
         tools.append(acc.popToolsAndMerge(PhysValBTagCfg(flags)))
-    if flags.PhysVal.doMET:
+
+    if (flags.PhysVal.doMET and
+        flags.PhysVal.MET.useLegacy):
         from MissingEtDQA.MissingEtDQAConfig import PhysValMETCfg
         tools.append(acc.popToolsAndMerge(PhysValMETCfg(flags)))
-    if flags.PhysVal.doEgamma:
-        from EgammaPhysValMonitoring.EgammaPhysValMonitoringConfig import EgammaPhysValMonitoringToolCfg
-        tools.append(acc.popToolsAndMerge(EgammaPhysValMonitoringToolCfg(flags, useOQQuality=flags.PhysVal.applyAllDataCleaning)))
-    if flags.PhysVal.doTau:
-        from TauDQA.TauDQAConfig import PhysValTauCfg
-        tools.append(acc.popToolsAndMerge(PhysValTauCfg(flags, tauContainer="TauJets")))
+
+    if (flags.PhysVal.doEgamma and
+        flags.PhysVal.Egamma.useLegacy):
+        from EgammaPhysValMonitoring.EgammaPhysValMonitoringConfig import (
+            EgammaPhysValMonitoringToolCfg)
+        tools.append(acc.popToolsAndMerge(
+            EgammaPhysValMonitoringToolCfg(flags, useOQQuality=flags.PhysVal.applyAllDataCleaning)))
+
+    if (flags.PhysVal.doTau and
+        flags.PhysVal.Tau.useLegacy):
+        tauContainers = ["TauJets"]
         if flags.Tau.TauMuonRM_isAvailable:
-            tools.append(acc.popToolsAndMerge(PhysValTauCfg(flags, tauContainer="TauJets_MuonRM")))
+            tauContainers += ["TauJets_MuonRM"]
         if flags.Tau.TauEleRM_isAvailable:
-            tools.append(acc.popToolsAndMerge(PhysValTauCfg(flags, tauContainer="TauJets_EleRM")))
-    if flags.PhysVal.doDiTau:
+            tauContainers += ["TauJets_EleRM"]
+        from TauDQA.TauDQAConfig import PhysValTauCfg
+        for container in tauContainers:
+            tools.append(acc.popToolsAndMerge(PhysValTauCfg(flags, tauContainer=container)))
+
+    if (flags.PhysVal.doDiTau and
+        flags.PhysVal.DiTau.useLegacy):
         from DiTauDQA.DiTauDQAConfig import PhysValDiTauCfg
         tools.append(acc.popToolsAndMerge(PhysValDiTauCfg(flags)))
-    if flags.PhysVal.doJet:
+
+    if (flags.PhysVal.doJet and
+        flags.PhysVal.Jet.useLegacy):
         from JetValidation.JetValidationConfig import PhysValJetCfg
         tools.append(acc.popToolsAndMerge(PhysValJetCfg(flags)))
-    if flags.PhysVal.doTopoCluster:
+
+    if (flags.PhysVal.doTopoCluster and
+        flags.PhysVal.TopoCluster.useLegacy):
         from PFODQA.ClusterDQAConfig import PhysValClusterCfg
         tools += acc.popToolsAndMerge(PhysValClusterCfg(flags))
-    if flags.PhysVal.doZee:
+
+    if (flags.PhysVal.doZee and
+        flags.PhysVal.Zee.useLegacy):
         from ZeeValidation.ZeeValidationMonToolConfig import PhysValZeeCfg
         tools.append(acc.popToolsAndMerge(PhysValZeeCfg(flags)))
-    if flags.PhysVal.doPFlow:
+
+    if (flags.PhysVal.doPFlow and
+        flags.PhysVal.PFlow.useLegacy):
         from PFODQA.PFPhysValConfig import PhysValPFOCfg
         tools += acc.popToolsAndMerge(PhysValPFOCfg(flags))
-    if flags.PhysVal.doMuon:
+
+    if (flags.PhysVal.doMuon and
+        flags.PhysVal.Muon.useLegacy):
         from MuonPhysValMonitoring.MuonPhysValConfig import PhysValMuonCfg
         tools.append(acc.popToolsAndMerge(PhysValMuonCfg(flags)))
-    if flags.PhysVal.doLRTMuon:
+
+    if (flags.PhysVal.doLRTMuon and
+        flags.PhysVal.LRTMuon.useLegacy):
         from MuonPhysValMonitoring.MuonPhysValConfig import PhysValLRTMuonCfg
         tools.append(acc.popToolsAndMerge(PhysValLRTMuonCfg(flags)))
-    if flags.PhysVal.doLLPSecVtx:
-        from InDetSecVertexValidation.InDetSecVertexValidationConfig import PhysValSecVtxCfg
-        tools.append(acc.popToolsAndMerge(PhysValSecVtxCfg(flags)))
 
-    kwargs.setdefault("AthenaMonTools", tools)
+    if (flags.PhysVal.doLLPSecVtx and
+        flags.PhysVal.LLPSecVtx.useLegacy):
+        from InDetSecVertexValidation.InDetSecVertexValidationConfig import (
+            PhysValSecVtxCfg)
+        tools.append(acc.popToolsAndMerge(PhysValSecVtxCfg(flags)))
 
     # create the sequence, so that the main algorithm is not executed if the GRL or event cleaning fails
     acc.addSequence(seqAND("PhysValSequence"))
@@ -148,7 +156,7 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
     if flags.PhysVal.applyAllDataCleaning or flags.PhysVal.applyGRL:
         if (flags.Input.isMC):
             raise ValueError("applyGRL (or applyAllDataCleaning) is not supported for MC data, please disable it.")
-        acc.merge(GoodRunListSelectionAlgCfg(flags, **kwargs),
+        acc.merge(GoodRunListSelectionAlgCfg(flags),
                 sequenceName="PhysValSequence")
     if flags.PhysVal.applyAllDataCleaning or flags.PhysVal.applyEventStatusSelection:
         if (flags.Input.isMC):
@@ -156,10 +164,99 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
         acc.addEventAlgo(CompFactory.CP.EventStatusSelectionAlg("EventStatusSelectionAlg", FilterKey="EventErrorState",
                         FilterDescription="selecting events without any error state set"), sequenceName="PhysValSequence")
 
-    # add the main algorithm
-    acc.addEventAlgo(CompFactory.AthenaMonManager(
-        name, **kwargs), sequenceName="PhysValSequence")
+    # Legacy PhysVal
+    if tools:
+        kwargs.setdefault("FileKey", "PhysVal")
+        kwargs.setdefault("Environment", "altprod")
+        kwargs.setdefault("ManualDataTypeSetup", True)
+        kwargs.setdefault("DataType", "monteCarlo")
+        kwargs.setdefault("ManualRunLBSetup", True)
+        kwargs.setdefault("Run", 1)
+        kwargs.setdefault("LumiBlock", 1)
+        kwargs.setdefault("AthenaMonTools", tools)
+        
+        acc.addEventAlgo(CompFactory.AthenaMonManager(
+            name, **kwargs), sequenceName="PhysValSequence")
+
+        acc.addService(CompFactory.THistSvc(
+            Output=[f"PhysVal DATAFILE='{flags.PhysVal.OutputFileName}' OPT='RECREATE'"]))
+
+    if (flags.PhysVal.doExample and
+        not flags.PhysVal.Example.useLegacy):
+        from PhysValMonitoring.PhysValExampleConfig import PhysValExampleGMCfg
+        acc.merge(PhysValExampleGMCfg(flags), sequenceName="PhysValSequence")
+
+    if (flags.PhysVal.doInDet and
+        not flags.PhysVal.InDet.useLegacy):
+        logger.warning("InDet PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doInDetLargeD0 and
+        not flags.PhysVal.InDetLargeD0.useLegacy):
+        logger.warning("InDetLargeD0 PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doBtag and
+        not flags.PhysVal.Btag.useLegacy):
+        logger.warning("Btag PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doMET and
+        not flags.PhysVal.MET.useLegacy):
+        logger.warning("MET PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doEgamma and
+        not flags.PhysVal.Egamma.useLegacy):
+        logger.warning("Egamma PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doTau and
+        not flags.PhysVal.Tau.useLegacy):
+        logger.warning("Tau PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doDiTau and
+        not flags.PhysVal.DiTau.useLegacy):
+        logger.warning("DiTau PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doJet and
+        not flags.PhysVal.Jet.useLegacy):
+        logger.warning("Jet PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doTopoCluster and
+        not flags.PhysVal.TopoCluster.useLegacy):
+        logger.warning("TopoCluster PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doZee and
+        not flags.PhysVal.Zee.useLegacy):
+        logger.warning("Zee PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doPFlow and
+        not flags.PhysVal.PFlow.useLegacy):
+        logger.warning("PFlow PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doMuon and
+        not flags.PhysVal.Muon.useLegacy):
+        logger.warning("Muon PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doLRTMuon and
+        not flags.PhysVal.LRTMuon.useLegacy):
+        logger.warning("LRTMuon PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
+    if (flags.PhysVal.doLLPSecVtx and
+        not flags.PhysVal.LLPSecVtx.useLegacy):
+        logger.warning("LLPSecVtx PhysVal doesn't yet have new "
+                       "GenericMonitoringTool-based implementation")
+
     acc.addService(CompFactory.THistSvc(
-        Output=[f"PhysVal DATAFILE='{flags.PhysVal.OutputFileName}' OPT='RECREATE'"]))
+        Output=[f"EXPERT DATAFILE='{flags.PhysVal.OutputFileName}' OPT='RECREATE'"]))
 
     return acc

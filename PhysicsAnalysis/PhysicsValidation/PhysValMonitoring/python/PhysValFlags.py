@@ -21,7 +21,22 @@ def createPhysValConfigFlags():
     icf.addFlag("PhysVal.doMuon", False)
     icf.addFlag("PhysVal.doLRTMuon", False)
     icf.addFlag("PhysVal.doLLPSecVtx", False)
-    icf.addFlag("PhysVal.doLLPSecVtxLeptons", False)
+
+    icf.addFlag("PhysVal.Example.useLegacy", True)
+    icf.addFlag("PhysVal.InDet.useLegacy", True)
+    icf.addFlag("PhysVal.InDetLargeD0.useLegacy", True)
+    icf.addFlag("PhysVal.Btag.useLegacy", True)
+    icf.addFlag("PhysVal.MET.useLegacy", True)
+    icf.addFlag("PhysVal.Egamma.useLegacy", True)
+    icf.addFlag("PhysVal.Tau.useLegacy", True)
+    icf.addFlag("PhysVal.DiTau.useLegacy", True)
+    icf.addFlag("PhysVal.Jet.useLegacy", True)
+    icf.addFlag("PhysVal.TopoCluster.useLegacy", True)
+    icf.addFlag("PhysVal.Zee.useLegacy", True)
+    icf.addFlag("PhysVal.PFlow.useLegacy", True)
+    icf.addFlag("PhysVal.Muon.useLegacy", True)
+    icf.addFlag("PhysVal.LRTMuon.useLegacy", True)
+    icf.addFlag("PhysVal.LLPSecVtx.useLegacy", True)
 
     icf.addFlag("PhysVal.GRLs", [
         'GRL2015', 'GRL2016', 'GRL2017_Triggerno17e33prim', 'GRL2018_Triggerno17e33prim',
