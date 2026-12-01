@@ -196,16 +196,14 @@ namespace MuonR4{
                     m_segmentLocPhi += pars[Acts::toUnderlying(ParamDefs::phi)];
 
                     /** For the moment this only works on MC */
-                    unsigned truthLink = -1;
                     if (const xAOD::TruthParticle* truthPart = getTruthMatchedParticle(*segment)) {
-                         truthLink = truthPart->index();
+                         unsigned truthLink = truthPart->index();
+                         m_segmentTruthIdx += truthLink;
                     }
                     /** Truth segment parameters */
                     if (const xAOD::MuonSegment* truthSeg = getMatchedTruthSegment(*segment)) {
                         truthSegments.insert(truthSeg);
                     }
-                    assert(truthLink >= 0);
-                    m_segmentTruthIdx+=truthLink;
                     m_segmentPos.push_back(segment->position());
                     m_segmentDir.push_back(segment->direction());
                     m_segment_chiSquared.push_back(segment->chiSquared());
