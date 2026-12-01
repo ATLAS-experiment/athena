@@ -2,11 +2,36 @@
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator, ConfigurationError
 from AthenaConfiguration.ComponentFactory import CompFactory
-from AthenaConfiguration.Enums import ProductionStep
+from AthenaConfiguration.Enums import Format, ProductionStep
 from AthenaCommon.Logging import logging
 
 def outputStreamName(streamName):
    return f"Stream{streamName}"
+
+
+def _rntupleUnsplitFieldsFromFile(fileName, msg):
+   """Return the top-level RNTuple fields of the event data in fileName whose numeric
+   columns are stored without byte splitting (empty list if not RNTuple or unreadable)."""
+   try:
+      import ROOT
+      T = ROOT.ENTupleColumnType
+      unsplitTypes = {int(t) for t in (T.kReal64, T.kReal32, T.kInt64, T.kUInt64, T.kInt32, T.kUInt32, T.kInt16, T.kUInt16)}
+      from PyUtils.PoolFile import PoolOpts, isRNTuple
+      with ROOT.TFile.Open(fileName) as tfile:
+         anchor = tfile.Get(PoolOpts.RNTupleNames.EventData)
+         if not isRNTuple(anchor):
+            return []
+         reader = ROOT.RNTupleReader.Open(anchor)
+         desc = reader.GetDescriptor()
+         fields = set()
+         for columnId in range(desc.GetNPhysicalColumns()):
+            column = desc.GetColumnDescriptor(columnId)
+            if int(column.GetType()) in unsplitTypes:
+               fields.add(desc.GetQualifiedFieldName(column.GetFieldId()).split(".")[0])
+         return sorted(fields)
+   except Exception as e:
+      msg.warning("Could not read the RNTuple column encoding of %s: %s", fileName, e)
+      return []
 
 
 def OutputStreamCfg(
@@ -23,6 +48,7 @@ def OutputStreamCfg(
     HelperTools=None,
     CompressionListHigh=None,
     CompressionListLow=None,
+    RNTupleUnsplitFields=None,
 ):
    """Configure an output stream for writing data to POOL files.
 
@@ -45,6 +71,13 @@ def OutputStreamCfg(
                            mantissa, keeping CompressionBitsHigh bits (7 by default).
        CompressionListLow: Aux container entries whose floats are stored with a truncated
                            mantissa, keeping CompressionBitsLow bits (15 by default).
+       RNTupleUnsplitFields: RNTuple fields written without byte splitting (lossless; values are
+                           unchanged, only the column encoding differs). Entries are matched as
+                           substrings of the RNTuple field name, e.g. 'xTrigDecisionAux:'.
+                           Only used for RNTuple output, set by the stream that owns the file.
+                           If not given and takeItemsFromInput is set (e.g. merging), the fields
+                           stored unsplit in the first input file are used. An entry for the stream
+                           in flags.Output.RNTupleUnsplitFields overrides both.
 
 
    Returns:
@@ -63,6 +96,8 @@ def OutputStreamCfg(
       CompressionListHigh = []
    if CompressionListLow is None:
       CompressionListLow = []
+   if RNTupleUnsplitFields is None:
+      RNTupleUnsplitFields = []
 
    eventInfoKey = "EventInfo"
    if flags.Common.ProductionStep in [ProductionStep.PileUpPresampling, ProductionStep.PileUpPretracking, ProductionStep.MinbiasPreprocessing]:
@@ -106,6 +141,26 @@ def OutputStreamCfg(
       writingTool.MetaDataOutputCollection = f"MetaDataHdr_{streamName}"
       writingTool.MetaDataPoolContainerPrefix = f"MetaData_{streamName}"
       msg.info("Stream %s running in augmentation mode with %s as parent", streamName, flags[parentStream])
+
+   # RNTuple fields to be written without byte splitting: a file-level attribute,
+   # so only the stream owning the file sets it. When copying items from the input
+   # (e.g. merging), keep the encoding of the input file unless given explicitly.
+   unsplitOverride = flags.Output.RNTupleUnsplitFields
+   if isinstance(unsplitOverride, dict) and streamName in unsplitOverride:
+      RNTupleUnsplitFields = list(unsplitOverride[streamName] or [])
+      msg.info("Stream %s uses the unsplit RNTuple fields from flags.Output.RNTupleUnsplitFields: %s", streamName, RNTupleUnsplitFields)
+   elif (takeItemsFromInput and not RNTupleUnsplitFields and "RNTUPLE" in flags.Output.DefaultContainerType
+         and not flags.hasFlag(parentStream) and flags.Input.Format is Format.POOL and flags.Input.Files):
+      RNTupleUnsplitFields = _rntupleUnsplitFieldsFromFile(flags.Input.Files[0], msg)
+      if RNTupleUnsplitFields:
+         msg.info("Stream %s keeps the unsplit RNTuple fields of the input: %s", streamName, RNTupleUnsplitFields)
+   if RNTupleUnsplitFields and "RNTUPLE" in flags.Output.DefaultContainerType:
+      if flags.hasFlag(parentStream):
+         msg.warning("Stream %s is an augmentation, RNTupleUnsplitFields is ignored", streamName)
+      else:
+         from AthenaPoolCnvSvc import PoolAttributeHelper as pah
+         cnvSvc = CompFactory.AthenaPoolSharedIOCnvSvc if flags.MP.UseSharedReader or flags.MP.UseSharedWriter else CompFactory.AthenaPoolCnvSvc
+         result.addService(cnvSvc(PoolAttributes=[pah.setUnsplitFieldList(fileName, ",".join(RNTupleUnsplitFields))]))
 
    # In DAOD production the EventInfo is prepared specially by the SlimmingHelper to ensure it is written in AuxDyn form
    # So for derivations the ItemList from the SlimmingHelper alone is used without the extra EventInfo items

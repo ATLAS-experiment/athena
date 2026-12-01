@@ -26,3 +26,8 @@ atlas_add_test( SortedEventTagWriter_RNTuple_test
                 SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/testSortedEventTagWriter.py --container-type ROOTRNTUPLE
                 POST_EXEC_SCRIPT noerror.sh
                 PROPERTIES TIMEOUT 300 )
+
+atlas_add_test( RNTupleUnsplitFields_test
+                SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/testRNTupleUnsplitFields.py
+                POST_EXEC_SCRIPT noerror.sh
+                PROPERTIES TIMEOUT 300 )
