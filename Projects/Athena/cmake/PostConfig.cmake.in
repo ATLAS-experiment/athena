@@ -10,3 +10,9 @@ if( Athena_FIND_QUIETLY )
 else()
    find_package( Gaudi REQUIRED )
 endif()
+
+# define the columnar libraries to build for this project
+SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD" CACHE STRING
+   "List of columnar modes to build. This is a list matching COLUMNAR_MODE_SUFFIX_LIST" )
+SET (COLUMNAR_MODE_SUFFIX_LIST "" CACHE STRING
+   "List of columnar mode suffixes corresponding to COLUMNAR_MODE_NAME_LIST" )

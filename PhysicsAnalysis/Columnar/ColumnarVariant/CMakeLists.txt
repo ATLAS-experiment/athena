@@ -11,15 +11,6 @@ ColumnarVariant/*.h
   PUBLIC_HEADERS ColumnarVariant
   LINK_LIBRARIES ColumnarCoreLib )
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 find_package( GTest )
 
 # This test is specific to ColumnarModeArray. Instead of hard-coding a

@@ -4,15 +4,6 @@
 
 atlas_subdir( ColumnarCore )
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 set (extra_libs xAODBase AsgDataHandlesLib)
 
 set (extra_libs ${extra_libs} AsgTools)

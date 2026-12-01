@@ -17,6 +17,12 @@ set( XAOD_STANDALONE TRUE CACHE BOOL
 set( XAOD_ANALYSIS TRUE CACHE BOOL
    "Flag specifying that this is an analysis release" )
 
+# define the columnar libraries to build for this project
+SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray" CACHE STRING
+   "List of columnar modes to build. This is a list matching COLUMNAR_MODE_SUFFIX_LIST" )
+SET (COLUMNAR_MODE_SUFFIX_LIST ";_array" CACHE STRING
+   "List of columnar mode suffixes corresponding to COLUMNAR_MODE_NAME_LIST" )
+
 # Vatriable that should be picked up by the environment creation code:
 set( AnalysisBaseReleaseEnvironment_ENVIRONMENT
    SET ROOTCOREDIR \${AnalysisBase_DIR}

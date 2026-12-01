@@ -3,15 +3,6 @@
 # The name of the package:
 atlas_subdir( AssociationUtils )
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 # External(s):
 find_package( ROOT COMPONENTS Core )
 find_package( Boost COMPONENTS program_options )

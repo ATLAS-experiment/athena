@@ -5,15 +5,6 @@
 atlas_subdir( ColumnarToolWrapper )
 find_package( GTest )
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 # Add the shared library. This only depends on the columnar interfaces,
 # not on the columnar mode, so there is only a single version of it for
 # all columnar modes. Do **not** add a dependency on ColumnarModeLib or
