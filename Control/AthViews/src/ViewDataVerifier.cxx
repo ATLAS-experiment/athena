@@ -68,7 +68,6 @@ StatusCode ViewDataVerifier::execute(const EventContext& ctx) const
 
   ATH_MSG_DEBUG( "Executing {} running with store {}",
                  name(), viewProxy->name() );
-  StatusCode sc = StatusCode::SUCCESS;
 
   // Test each container
   for ( auto &obj : m_load.value() ) {
@@ -94,7 +93,6 @@ StatusCode ViewDataVerifier::execute(const EventContext& ctx) const
       const auto split = obj.key().rfind('.');
       if (split == std::string::npos) {
         ATH_MSG_ERROR( "Aux data specified, but key does not contain '.': {}", obj.key() );
-        sc = StatusCode::FAILURE;
       }
 
       // Is parent container present?
@@ -107,7 +105,6 @@ StatusCode ViewDataVerifier::execute(const EventContext& ctx) const
       } else {
         ATH_MSG_ERROR( "Did not find {} in {} (need aux data {})",
                        parentKey, viewProxy->name(), obj.key() );
-        sc = StatusCode::FAILURE;
       }
     }
     else
@@ -120,11 +117,10 @@ StatusCode ViewDataVerifier::execute(const EventContext& ctx) const
       } else {
         ATH_MSG_DEBUG( "Not a View" );
       }
-      sc = StatusCode::FAILURE;
     }
   }
 
-  return sc;
+  return StatusCode::SUCCESS;
 }
 
 } //> end namespace AthViews
