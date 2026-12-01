@@ -42,7 +42,7 @@ else()
        bin/gprof2dot bin/issues bin/magnifyPoolFile.py
        bin/apydep.py bin/pool_extractFileIdentifier.py
        bin/pool_insertFileToCatalog.py bin/print_auditor_callgraph.py bin/pyroot.py
-       bin/vmem-sz.py bin/meta-reader.py bin/meta-diff.py bin/dump-event-from-file.py
+       bin/vmem-sz.py bin/meta-reader.py bin/meta-diff.py
        bin/getTritonModelName.py
        POST_BUILD_CMD ${ATLAS_FLAKE8} )
 
@@ -70,6 +70,11 @@ else()
        SCRIPT test/test_RootUtils.py
        PROPERTIES TIMEOUT 450
        LOG_IGNORE_PATTERN "Ran 1 test in |CheckABICompatibility|standard library|import imp|imp module" )
+
+    atlas_add_test( diff_root_formats
+       SCRIPT test/test_diff_root_formats.py
+       POST_EXEC_SCRIPT noerror.sh
+       PROPERTIES TIMEOUT 450 )
 
     atlas_add_test( Decorators
        SCRIPT test/test_Decorators.py
