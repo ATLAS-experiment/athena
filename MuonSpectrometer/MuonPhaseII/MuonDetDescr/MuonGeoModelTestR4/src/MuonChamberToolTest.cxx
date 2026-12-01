@@ -158,7 +158,7 @@ namespace MuonGMR4 {
                                                   2.*halfY,0.}.unit();
         const Amg::Vector3D pos{Acts::copySign(shortX, locPos.x()), -halfY, 0.};
 
-        const Amg::Vector3D sameY = Acts::PlanarHelper::intersectPlane(pos, dir, Amg::Vector3D::UnitY(), 
+        const Amg::Vector3D sameY = Acts::detail::PlanarHelper::intersectPlane(pos, dir, Amg::Vector3D::UnitY(),
                                                                         locPos.y()).position();
         ATH_MSG_ALWAYS(__func__<<"() "<<__LINE__<<" - Inclination angle "<<Amg::toString(dir)<<", "<<dir.phi()<<", reference edge: "
                     <<Amg::toString(pos) <<", edge point: "<<Amg::toString(sameY));

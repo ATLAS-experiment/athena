@@ -17,6 +17,7 @@
 #include "Acts/Propagator/EigenStepper.hpp"
 #include "Acts/Propagator/Propagator.hpp"
 #include "Acts/Propagator/ActorList.hpp"
+#include "Acts/Propagator/DefaultActor.hpp"
 #include <Acts/Propagator/StraightLineStepper.hpp>
 #include "Acts/Propagator/EigenStepperDefaultExtension.hpp"
 
@@ -29,7 +30,6 @@
 
 namespace {
     using SteppingLogger = Acts::detail::SteppingLogger;
-    using EndOfWorld = Acts::EndOfWorldReached;
 
     using CurvedStepper_t = Acts::EigenStepper<Acts::EigenStepperDefaultExtension>;
     using CurvedPropagator_t = Acts::Propagator<CurvedStepper_t, Acts::Navigator>;
@@ -234,19 +234,19 @@ ExtrapolationTool::propagationSteps(const EventContext& ctx,
 
       // Action list and abort list
       using ActorList =
-      Acts::ActorList<SteppingLogger, Acts::MaterialInteractor, EndOfWorld>;
+      Acts::ActorList<Acts::DefaultActor, SteppingLogger, Acts::MaterialInteractor>;
       using Options = typename Propagator::template Options<ActorList>;
 
       Options options = prepareOptions<Options>(tgContext, mfContext, startParameters, navDir, pathLimit);
 
-      auto result = propagator.propagate(startParameters, options);
+      auto state = propagator.makeState(options);
+      auto result = propagator.propagate(state, startParameters);
       if (!result.ok()) {
         return result.error();
       }
-      auto& propRes = *result;
 
-      auto steppingResults = propRes.template get<SteppingLogger::result_type>();
-      auto materialResult = propRes.template get<Acts::MaterialInteractor::result_type>();
+      auto& steppingResults = state.actor.template get<SteppingLogger::State>();
+      auto& materialResult = state.actor.template get<Acts::MaterialInteractor::State>();
       output.first = std::move(steppingResults.steps);
       output.second = std::move(materialResult);
       // try to force return value optimization, not sure this is necessary
@@ -289,7 +289,7 @@ Acts::Result<Acts::BoundTrackParameters>
 
       // Action list and abort list
       using ActorList =
-      Acts::ActorList<Acts::MaterialInteractor, EndOfWorld>;
+      Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor>;
       using Options = typename Propagator::template Options<ActorList>;
 
       Options options = prepareOptions<Options>(tgContext, mfContext, startParameters, navDir, pathLimit);
@@ -328,22 +328,19 @@ Acts::Result<ExtrapolationTool::PropagationOutput>
 
       // Action list and abort list
       using ActorList =
-      Acts::ActorList<SteppingLogger, Acts::MaterialInteractor>;
+      Acts::ActorList<Acts::DefaultActor, SteppingLogger, Acts::MaterialInteractor>;
       using Options = typename Propagator::template Options<ActorList>;
 
       Options options = prepareOptions<Options>(tgContext, mfContext, startParameters, navDir, pathLimit);
-      auto result = target.type() == Acts::Surface::Perigee  ?
-        propagator.template propagate<Options, Acts::ForcedSurfaceReached, Acts::PathLimitReached>(startParameters, target, options) :
-        propagator.template propagate<Options, Acts::SurfaceReached, Acts::PathLimitReached>(startParameters, target, options);
+      auto state = propagator.makeState(options);
+      auto result = propagator.propagate(state, startParameters, &target);
 
-      
       if (!result.ok()) {
         return result.error();
       }
-      auto& propRes = *result;
 
-      auto steppingResults = propRes.template get<SteppingLogger::result_type>();
-      auto materialResult = propRes.template get<Acts::MaterialInteractor::result_type>();
+      auto& steppingResults = state.actor.template get<SteppingLogger::State>();
+      auto& materialResult = state.actor.template get<Acts::MaterialInteractor::State>();
       output.first = std::move(steppingResults.steps);
       output.second = std::move(materialResult);
       return std::move(output);
@@ -379,13 +376,11 @@ Acts::Result<Acts::BoundTrackParameters>
 
       // Action list and abort list
       using ActorList =
-      Acts::ActorList<Acts::MaterialInteractor>;
+      Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor>;
       using Options = typename Propagator::template Options<ActorList>;
 
       Options options = prepareOptions<Options>(tgContext, mfContext, startParameters, navDir, pathLimit);
-      auto result = target.type() == Acts::Surface::Perigee  ?
-        propagator.template propagate<Options, Acts::ForcedSurfaceReached, Acts::PathLimitReached>(startParameters, target, options) :
-        propagator.template propagate<Options, Acts::SurfaceReached, Acts::PathLimitReached>(startParameters, target, options);
+      auto result = propagator.propagate(startParameters, target, options);
       if (!result.ok()) {
         ATH_MSG_DEBUG("Got error during propagation: " << result.error());
         return result.error();
@@ -418,7 +413,7 @@ OptionsType ExtrapolationTool::prepareOptions(const Acts::GeometryContext& gctx,
   options.stepping.maxStepSize = m_maxStepSize * 1_m;
   options.maxTargetSkipping = m_maxSurfSkip;
   options.surfaceTolerance = m_surfTolerance;
-  auto& mInteractor = options.actorList.template get<Acts::MaterialInteractor>();
+  auto& mInteractor = options.actor.template get<Acts::MaterialInteractor>();
   mInteractor.multipleScattering = m_interactionMultiScatering;
   mInteractor.energyLoss = m_interactionEloss;
   mInteractor.recordInteractions = m_interactionRecord;
@@ -444,20 +439,20 @@ Acts::Result<ExtrapolationTool::BoundParamVec_t>
             using TargetAborter_t = std::conditional_t<std::is_same_v<Target_t, const Acts::Surface*>,
                                                        PassedSurfaceAborter, PassedVolumeAborter>;
    
-            using ActorList = Acts::ActorList<ParamRecorder_t, Acts::MaterialInteractor,  
-                                              TargetAborter_t, EndOfWorld>;
+            using ActorList = Acts::ActorList<Acts::DefaultActor, ParamRecorder_t,
+                                              Acts::MaterialInteractor, TargetAborter_t>;
    
             using Options = typename Propagator::template Options<ActorList>;
 
             auto propOptions = prepareOptions<Options>(tgContext, mfContext, startParameters, 
                                                         recordOpts.navDir, recordOpts.pathLimit);
 
-            auto& surfaceRecorder = propOptions.actorList.template get<ParamRecorder_t>();
+            auto& surfaceRecorder = propOptions.actor.template get<ParamRecorder_t>();
             surfaceRecorder.selector.selectSensitive = recordOpts.recordSensitive;
             surfaceRecorder.selector.selectMaterial = recordOpts.recordMaterial;
             surfaceRecorder.selector.selectPassive = recordOpts.recordPassive;
 
-            auto& aborter = propOptions.actorList.template get<TargetAborter_t>();
+            auto& aborter = propOptions.actor.template get<TargetAborter_t>();
             if constexpr(std::is_same_v<Target_t, const Acts::Surface*>) {
               aborter.targetSurface = target;
               aborter.surpassedDistance = recordOpts.extraPathLength;
@@ -468,13 +463,13 @@ Acts::Result<ExtrapolationTool::BoundParamVec_t>
               aborter.stopVolumeFlag = recordOpts.stopVolumeFlag;
             }
             /** Execute the propagation */
-            auto propResult = propagator.propagate(startParameters, propOptions);
+            auto state = propagator.makeState(propOptions);
+            auto propResult = propagator.propagate(state, startParameters);
             if (!propResult.ok()) {
                 ATH_MSG_WARNING(__func__<<"() "<<__LINE__<<" - Propagation failed.");
                 return Acts::Result<BoundParamVec_t>::failure(std::make_error_code(std::errc::invalid_argument));
             }
-            auto& result = *propResult;
-            return Acts::Result<BoundParamVec_t>::success(std::move(result.template get<BoundParamVec_t>()));
+            return Acts::Result<BoundParamVec_t>::success(std::move(state.actor.template get<BoundParamVec_t>()));
         }, recordOpts.target);
     }, *m_varProp);
   }
@@ -490,14 +485,14 @@ Acts::Result<ExtrapolationTool::BoundParamVec_t>
 
     return std::visit([&](const auto& propagator) -> Acts::Result<Acts::BoundTrackParameters> {
       using Propagator = std::decay_t<decltype(propagator)>;
-      using ActorList = Acts::ActorList<Acts::MaterialInteractor, PassedVolumeAborter, EndOfWorld>;
+      using ActorList = Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor, PassedVolumeAborter>;
 
       using Options = typename Propagator::template Options<ActorList>;
 
       auto propOptions = prepareOptions<Options>(tgContext, mfContext, startParameters, 
                                                  navDir, pathLimit);
 
-      auto& aborter = propOptions.actorList.template get<PassedVolumeAborter>();
+      auto& aborter = propOptions.actor.template get<PassedVolumeAborter>();
       aborter.targetVolumeId = target.geometryId();
       aborter.stopVolumeFlag = stopVolumeFlag;
         

@@ -24,8 +24,8 @@ if(IS_DIRECTORY ${ATLAS_ACTS_SOURCE_DIR})
   set(ACTS_BUILD_FATRAS ON CACHE BOOL "Build ACTS FATRAS")
   set(ACTS_BUILD_PLUGIN_TRACCC ON CACHE BOOL "Build TRACCC plugin")
   set(ACTS_USE_SYSTEM_VECMEM ON CACHE BOOL "Use system vecmem")
-  set(DETRAY_SET_LOGGING NONE CACHE STRING "Disable logging in Detray")
-  set(TRACCC_SUPPORTED_DETECTORS "itk_detector" CACHE STRING "Supported detectors for TRACCC")
+  set(ACTS_TRACCC_DEVICE_LOG_LEVEL NONE CACHE STRING "Disable logging in Detray/Traccc device code")
+  set(ACTS_TRACCC_SUPPORTED_DETECTORS "itk_detector" CACHE STRING "Supported detectors for TRACCC")
   if(CMAKE_CUDA_COMPILER)
     # Overall options.
     set(ACTS_ENABLE_CUDA ON CACHE BOOL "Enable CUDA support in Acts in general")
@@ -44,9 +44,7 @@ if(IS_DIRECTORY ${ATLAS_ACTS_SOURCE_DIR})
   if(CMAKE_HIP_COMPILER)
     # Detray/Traccc option(s).
     set(DETRAY_BUILD_HIP ON CACHE BOOL "Turn on HIP support in Detray")
-    set(TRACCC_BUILD_HIP ON CACHE BOOL "Turn on HIP support in Traccc")
-    set(TRACCC_SETUP_ROCTHRUST ON CACHE BOOL "Set up rocThrust for Traccc")
-    set(TRACCC_USE_SYSTEM_ROCTHRUST ON CACHE BOOL "Use system rocThrust for Traccc")
+    set(ACTS_TRACCC_BUILD_HIP ON CACHE BOOL "Turn on HIP support in Traccc")
   endif()
 
   # Make sure that find_package(traccc) and find_package(detray) calls would

@@ -240,7 +240,7 @@ namespace MuonR4{
             auto propagateToBoundary = [&](const Acts::Surface& volBoundary) -> Acts::Result<Amg::Vector3D> {
 
                 const Acts::Transform3& trf{volBoundary.localToGlobalTransform(tgContext)};
-                using namespace Acts::PlanarHelper;
+                using namespace Acts::detail::PlanarHelper;
                 auto pIsect = intersectPlane(seedPos, seedDir, trf.linear().col(Amg::z), trf.translation());
                 /// The extrapolation needs to go backwards and stay within the surface boundaries
                 if (pIsect.pathLength() > Acts::s_epsilon || !pIsect.isValid()) {
@@ -318,7 +318,7 @@ namespace MuonR4{
                                                        const Location loc,
                                                        const ExpandedSector sector) const {
         /// extrapolated position
-        const Amg::Vector3D pos{Acts::PlanarHelper::intersectPlane(segment.position(), 
+        const Amg::Vector3D pos{Acts::detail::PlanarHelper::intersectPlane(segment.position(), 
                                                                      wireDirection(tgContext, segment), 
                                                                      sector.normalDir(), 0).position()};
         const Amg::Vector3D dir{segment.direction()};

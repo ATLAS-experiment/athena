@@ -322,12 +322,10 @@ def ActsPixelGbtsSeedingToolCfg(flags,
     ## set tau ratio selection
     kwargs.setdefault("tauRatioCut", 0.007)
 
-    ## set the correct Z0 range
+    ## one z0 window for the whole GBTS seeding
     kwargs.setdefault("minZ0", -flags.Tracking.ActiveConfig.maxZImpactSeed *
                       ActsUnits.mm / GaudiUnits.mm)
     kwargs.setdefault("maxZ0", flags.Tracking.ActiveConfig.maxZImpactSeed *
-                      ActsUnits.mm / GaudiUnits.mm)
-    kwargs.setdefault("filterMaxZ0", flags.Tracking.ActiveConfig.maxZImpactSeed *
                       ActsUnits.mm / GaudiUnits.mm)
 
     acc.setPrivateTools(CompFactory.ActsTrk.GbtsSeedingTool(name, **kwargs))
@@ -348,7 +346,6 @@ def ActsStripGbtsSeedingToolCfg(flags,
     kwargs.setdefault("useStripLayers", True)
     kwargs.setdefault("usePixelConnections", False)
     kwargs.setdefault("useStripConnections", True)
-    ## the z0 range comes from the RoI
     kwargs.setdefault("LRTmode", False)
     ## the cluster width cuts are pixel-only
     kwargs.setdefault("useML", False)
@@ -372,12 +369,10 @@ def ActsStripGbtsSeedingToolCfg(flags,
     kwargs.setdefault("tauRatioCut", 0.014)
     kwargs.setdefault("precutTauRatioMax", 0.018)
 
-    ## set the correct Z0 range
+    ## one z0 window for the whole GBTS seeding
     kwargs.setdefault("minZ0", -flags.Tracking.ActiveConfig.maxZImpactSeed *
                       ActsUnits.mm / GaudiUnits.mm)
     kwargs.setdefault("maxZ0", flags.Tracking.ActiveConfig.maxZImpactSeed *
-                      ActsUnits.mm / GaudiUnits.mm)
-    kwargs.setdefault("filterMaxZ0", flags.Tracking.ActiveConfig.maxZImpactSeed *
                       ActsUnits.mm / GaudiUnits.mm)
 
 
@@ -391,10 +386,10 @@ def ActsLargeRadiusStripGbtsSeedingToolCfg(flags,
     ## For ITkStrip LRT, enable LRT mode and use the LRT connector file
     kwargs.setdefault("LRTmode", True)
     kwargs.setdefault("connectorInputFile", find_datafile(flags.Acts.Gbts.connectionTableLrt))
-    kwargs.setdefault("filterMaxZ0", 500. * ActsUnits.mm)
     kwargs.setdefault("cutDPhiMax", 0.07)
     kwargs.setdefault("cutDCurvMax", 0.015)
     kwargs.setdefault("tauRatioCut", 0.015)
+    ## one z0 window for the whole GBTS seeding
     kwargs.setdefault("minZ0", -flags.Tracking.ActiveConfig.maxZImpactSeed *
                       ActsUnits.mm / GaudiUnits.mm)
     kwargs.setdefault("maxZ0", flags.Tracking.ActiveConfig.maxZImpactSeed *

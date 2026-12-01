@@ -29,7 +29,7 @@
 #include <system_error>
 
 using namespace Acts::UnitLiterals;
-using namespace Acts::PlanarHelper;
+using namespace Acts::detail::PlanarHelper;
 using namespace Muon::MuonStationIndex;
 
 namespace MuonR4{

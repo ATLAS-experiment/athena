@@ -270,7 +270,7 @@ namespace MuonCombinedR4 {
 
                 const Amg::Vector3D locExitPos = toLocal * exitPos;
                 const Amg::Vector3D locExitDir = toLocal.linear()* exitDir;
-                using namespace Acts::PlanarHelper;
+                using namespace Acts::detail::PlanarHelper;
                 const auto iSect = intersectPlane(locExitPos, locExitDir, Amg::Vector3D::UnitZ(), 0.);
                 extPosOnSector = iSect.position();
                 ATH_MSG_VERBOSE(__func__<<"() "<<__LINE__<<" - Extrapolate "<<Amg::toString(locExitPos)<<" + "

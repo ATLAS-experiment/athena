@@ -50,7 +50,7 @@ std::unique_ptr<Trk::TrackParameters> rotateParams(const Trk::TrackParameters& i
                                                    const Trk::Surface&  target) {
     const Amg::Vector3D& pos = inPars.position();
     const Amg::Vector3D& mom = inPars.momentum();
-    using namespace Acts::PlanarHelper;
+    using namespace Acts::detail::PlanarHelper;
     
     const auto isect = intersectPlane(pos, mom.normalized(), target.normal(), target.center());
     std::optional<AmgSymMatrix(5)> cov{};

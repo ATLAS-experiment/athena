@@ -22,7 +22,8 @@
 #include "Acts/Propagator/DirectNavigator.hpp"
 #include "Acts/Propagator/PropagatorOptions.hpp"
 #include "Acts/Propagator/PropagatorState.hpp"
-#include "Acts/Propagator/StandardAborters.hpp"
+#include "Acts/Propagator/ActorList.hpp"
+#include "Acts/Propagator/DefaultActor.hpp"
 #include "Acts/Propagator/detail/PointwiseMaterialInteraction.hpp"
 #include "Chi2FitterError.h"
 #include "Acts/TrackFitting/detail/VoidFitterComponents.hpp"
@@ -785,8 +786,8 @@ class Gx2Fitter {
   /// track.
   class GX2FActor {
    public:
-    /// Broadcast the result_type
-    using result_type = Gx2FitterResult<TrackStateContainerBackend>;
+    /// Type alias for the actor state
+    using State = Gx2FitterResult<TrackStateContainerBackend>;
 
 
     /// Allows retrieving measurements for a surface
@@ -814,7 +815,7 @@ class Gx2Fitter {
     template <typename propagator_state_t, typename stepper_t,
               typename navigator_t>
     Result<void> act(propagator_state_t& state, const stepper_t& stepper,
-                     const navigator_t& navigator, result_type& result,
+                     const navigator_t& navigator, State& result,
                      const Logger& logger) const {
       assert(result.fittedStates && "No MultiTrajectory set");
       assert(options && "No options are set");
@@ -925,7 +926,7 @@ class Gx2Fitter {
     Result<void> makeTrackState(propagator_state_t& state,
                                 const stepper_t& stepper,
                                 const navigator_t& navigator,
-                                result_type& result,
+                                State& result,
                                 const Logger& logger) const {
       const Surface* surface = navigator.currentSurface(state.navigation);
 
@@ -1042,7 +1043,7 @@ class Gx2Fitter {
     Result<void> fillMaterialMap(propagator_state_t& state,
                                  const stepper_t& stepper,
                                  const navigator_t& navigator,
-                                 result_type& result,
+                                 State& result,
                                  const Logger& logger) const {
       if ((!options->doMultipleScattering && !options->doEnergyLoss) || !doMaterial) {
         ACTS_DEBUG(
@@ -1227,8 +1228,8 @@ class Gx2Fitter {
                                     *it);
     }
 
-    using GX2FResult = typename GX2FActor::result_type;
-    using Actors = Acts::ActorList<GX2FActor>;
+    using GX2FResult = typename GX2FActor::State;
+    using Actors = Acts::ActorList<DefaultActor, GX2FActor>;
 
     using PropagatorOptions = typename propagator_t::template Options<Actors>;
     /// The fittedtrack parameters
@@ -1292,7 +1293,7 @@ class Gx2Fitter {
         propagatorOptions.navigation.registerMeasurementSurface(*surface);
       }
 
-      auto& gx2fActor = propagatorOptions.actorList.template get<GX2FActor>();
+      auto& gx2fActor = propagatorOptions.actor.template get<GX2FActor>();
       gx2fActor.inputMeasurements = &inputMeasurements;
       gx2fActor.options= &gx2fOptions;
       gx2fActor.doMaterial = gx2fOptions.includeMaterialInIter;
@@ -1308,7 +1309,7 @@ class Gx2Fitter {
         return propagatorInitResult.error();
       }
 
-      auto& r = propagatorState.template get<GX2FResult>();
+      auto& r = propagatorState.actor.template get<GX2FResult>();
       r.fittedStates = &trackContainerTemp.trackStateContainer();
       r.materialMap = std::move(materialMap);
 
@@ -1319,19 +1320,14 @@ class Gx2Fitter {
       // Run the fitter
       auto propagationResult = m_propagator.propagate(propagatorState);
 
-      auto result =
-          m_propagator.makeResult(std::move(propagatorState), propagationResult,
-                                  propagatorOptions, false);
-
-      if (!result.ok()) {
-        ACTS_DEBUG("Propagation failed: " << result.error());
-        return result.error();
+      if (!propagationResult.ok()) {
+        ACTS_DEBUG("Propagation failed: " << propagationResult.error());
+        return propagationResult.error();
       }
 
       // TODO Improve Propagator + Actor [allocate before loop], rewrite
       // makeMeasurements
-      auto& propRes = *result;
-      GX2FResult gx2fResult = std::move(propRes.template get<GX2FResult>());
+      GX2FResult gx2fResult = std::move(r);
       /// Move back the material map
       materialMap = std::move(gx2fResult.materialMap);
 
@@ -1474,7 +1470,7 @@ class Gx2Fitter {
         propagatorOptions.navigation.registerMeasurementSurface(*surface);
       }
 
-      auto& gx2fActor = propagatorOptions.actorList.template get<GX2FActor>();
+      auto& gx2fActor = propagatorOptions.actor.template get<GX2FActor>();
       gx2fActor.inputMeasurements = &inputMeasurements;
       gx2fActor.doMaterial = true;
       gx2fActor.options = &gx2fOptions;
@@ -1491,7 +1487,7 @@ class Gx2Fitter {
         return propagatorInitResult.error();
       }
 
-      auto& r = propagatorState.template get<GX2FResult>();
+      auto& r = propagatorState.actor.template get<GX2FResult>();
       r.fittedStates = &trackContainerTemp.trackStateContainer();
       r.materialMap = std::move(materialMap);
 
@@ -1502,19 +1498,14 @@ class Gx2Fitter {
       // Run the fitter
       auto propagationResult = m_propagator.propagate(propagatorState);
 
-      auto result =
-          m_propagator.makeResult(std::move(propagatorState), propagationResult,
-                                  propagatorOptions, false);
-
-      if (!result.ok()) {
-        ACTS_DEBUG("Propagation failed: " << result.error());
-        return result.error();
+      if (!propagationResult.ok()) {
+        ACTS_DEBUG("Propagation failed: " << propagationResult.error());
+        return propagationResult.error();
       }
 
       // TODO Improve Propagator + Actor [allocate before loop], rewrite
       // makeMeasurements
-      auto& propRes = *result;
-      GX2FResult gx2fResult = std::move(propRes.template get<GX2FResult>());
+      GX2FResult gx2fResult = std::move(r);
       materialMap = std::move(gx2fResult.materialMap);
       auto track = trackContainerTemp.makeTrack();
       tipIndex = gx2fResult.lastMeasurementIndex;

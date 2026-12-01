@@ -1429,6 +1429,9 @@ StatusCode TrackingGeometrySvc::buildDetrayGeometry() {
 
   ActsPlugins::DetrayPayloadConverter::Config payloadConfig{};
   payloadConfig.beampipeVolume = beamPipeVolume;
+  payloadConfig.detectorName = name();
+  payloadConfig.convertSurfaceGrids = m_buildDetraySurfaceGrids;
+  payloadConfig.convertMaterial = m_buildDetrayMaterial;
   const auto& subdetectors = m_buildSubdetectors.value();
   const bool buildHgtd = std::ranges::find(subdetectors, "HGTD") != subdetectors.end();
   const auto replacementEnvelope = buildHgtd ? SystemEnvelope::HgtdExit : SystemEnvelope::ITkExit;
@@ -1451,8 +1454,6 @@ StatusCode TrackingGeometrySvc::buildDetrayGeometry() {
 
   ActsPlugins::DetrayGeometryConverter::Config converterConfig{};
   converterConfig.payloadConverter = std::move(payloadConverter);
-  converterConfig.convertSurfaceGrids = m_buildDetraySurfaceGrids;
-  converterConfig.convertMaterial = m_buildDetrayMaterial;
 
   ActsPlugins::DetrayGeometryConverter converter(
       std::move(converterConfig),
@@ -1461,7 +1462,7 @@ StatusCode TrackingGeometrySvc::buildDetrayGeometry() {
   ActsPlugins::DetrayGeometryConverter::DetrayGeometry<DetrayMetadata> detrayGeometry{};
   try {
     detrayGeometry = converter.convert<DetrayMetadata>(
-        m_hostMR->mr(), getNominalContext().context(), m_trackingGeometry, name());
+        m_hostMR->mr(), getNominalContext().context(), m_trackingGeometry);
   } catch (const std::exception& e) {
     ATH_MSG_ERROR("Failed to convert the Acts::TrackingGeometry into a Detray geometry: " << e.what());
     return StatusCode::FAILURE;

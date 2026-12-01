@@ -237,7 +237,7 @@ namespace MuonR4{
                 <<entrancePortal->geometryId()<<"/"<<m_idHelperSvc->toString(xAOD::identify(entrance))
                 <<", exit portal: "<<exitPortal->geometryId()<<"/"<<m_idHelperSvc->toString(xAOD::identify(hitsToFit.back())));
 
-            using namespace Acts::PlanarHelper;
+            using namespace Acts::detail::PlanarHelper;
 
             const Acts::Intersection3D isectEntrance = intersectPlane(seedPos, seedDir, planeNormal,
                                                 entrancePortal->center(tgContext));

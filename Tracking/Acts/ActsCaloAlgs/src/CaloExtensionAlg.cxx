@@ -16,7 +16,7 @@
 #include "Acts/Definitions/Tolerance.hpp"
 
 #include "Acts/Propagator/ActorList.hpp"
-#include "Acts/Propagator/StandardAborters.hpp"
+#include "Acts/Propagator/DefaultActor.hpp"
 #include "Acts/Propagator/SurfaceCollector.hpp"
 #include "Acts/Propagator/MaterialInteractor.hpp"
 

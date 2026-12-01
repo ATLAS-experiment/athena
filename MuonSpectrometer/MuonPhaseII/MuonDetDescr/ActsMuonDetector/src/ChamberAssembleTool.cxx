@@ -29,7 +29,7 @@
 
 
 using namespace Acts::UnitLiterals;
-using namespace Acts::PlanarHelper;
+using namespace Acts::detail::PlanarHelper;
 
 namespace MuonGMR4{
 

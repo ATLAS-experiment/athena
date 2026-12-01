@@ -37,6 +37,7 @@
 #include "Acts/Propagator/StraightLineStepper.hpp"
 #include "Acts/Propagator/detail/SteppingLogger.hpp"
 #include "Acts/Propagator/ActorList.hpp"
+#include "Acts/Propagator/DefaultActor.hpp"
 #include "Acts/Propagator/Propagator.hpp"
 #include "Acts/Definitions/ParticleData.hpp"
 #include "ActsFatras/EventData/GenerationProcess.hpp"
@@ -148,14 +149,14 @@ class ActsFatrasSimTool : public BaseSimulatorTool {
       // propagator-related additional types
       using SteppingLogger = Acts::detail::SteppingLogger;
       using SimulationActor = ActsFatras::detail::SimulationActor<generator_t, decay_t, interactions_t, hit_surface_selector_t>;
-      using Result = typename SimulationActor::result_type;
-      using Actions = Acts::ActorList<SteppingLogger, SimulationActor, Acts::EndOfWorldReached>;
+      using Result = typename SimulationActor::State;
+      using Actions = Acts::ActorList<Acts::DefaultActor, SteppingLogger, SimulationActor>;
       using PropagatorOptions = typename propagator_t::template Options<Actions>;
 
       // Construct per-call options.
       PropagatorOptions options(geoCtx, magCtx);
       // setup the interactor as part of the propagator options
-      auto &actor = options.actorList.template get<SimulationActor>();
+      auto &actor = options.actor.template get<SimulationActor>();
       actor.generator = &generator;
       actor.decay = decay;
       actor.interactions = interactions;
@@ -171,14 +172,16 @@ class ActsFatrasSimTool : public BaseSimulatorTool {
       options.stepping.maxStepSize = maxStepSize * Acts::UnitConstants::m;
       options.direction = Acts::Direction::Forward();
 
-      auto result = propagator.propagate(startPoint, options);
+      auto state = propagator.makeState(options);
+      auto result = propagator.propagate(state, startPoint);
       if (not result.ok()) {
         return result.error();
       }
       if (steps) {
-        *steps = result.value().template get<SteppingLogger::result_type>().steps;
+        *steps = state.actor.template get<SteppingLogger::State>().steps;
       }
-      return result.value().template get<Result>();
+      Result simResult = std::move(state.actor.template get<Result>());
+      return simResult;
     }
   };// end of SingleParticleSimulation
 

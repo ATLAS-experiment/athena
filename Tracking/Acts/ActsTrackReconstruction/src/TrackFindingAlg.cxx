@@ -34,7 +34,7 @@
 #include "src/detail/SharedHitCounter.h"
 
 // STL
-#include <Acts/Propagator/StandardAborters.hpp>
+#include <Acts/Propagator/DefaultActor.hpp>
 #include <optional>
 #include <sstream>
 #include <functional>
@@ -615,7 +615,7 @@ namespace ActsTrk
     }
 
     Acts::PropagatorOptions<detail::Stepper::Options, detail::Navigator::Options,
-                            Acts::ActorList<Acts::MaterialInteractor>>
+                            Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor>>
       extrapolationOptions(detContext.geometry, detContext.magField);
 
     Acts::TrackExtrapolationStrategy extrapolationStrategy =
@@ -818,12 +818,12 @@ namespace ActsTrk
 
 namespace {
 struct Collector {
-  using result_type = TrackFindingAlg::ExpectedLayerPattern*;
+  using State = TrackFindingAlg::ExpectedLayerPattern*;
 
   template <typename propagator_state_t, typename stepper_t,
   typename navigator_t>
   Acts::Result<void> act(propagator_state_t& state, const stepper_t& /*stepper*/,
-           const navigator_t& navigator, result_type& result,
+           const navigator_t& navigator, State& result,
            const Acts::Logger& /*logger*/) const {
     const Acts::Surface* currentSurface = navigator.currentSurface(state.navigation);
     if (currentSurface == nullptr) {
@@ -851,7 +851,7 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
   ExpectedLayerPattern& expectedLayerPattern) const {
 
     Acts::PropagatorOptions<detail::Stepper::Options, detail::Navigator::Options,
-                            Acts::ActorList<Acts::MaterialInteractor, Collector>>
+                            Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor, Collector>>
     options(detContext.geometry, detContext.magField);
 
     auto findResult = findTrackStateForExtrapolation(
@@ -871,11 +871,10 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
                 << distance << " with direction " << options.direction
                 << " with starting parameters " << parameters);
 
-    auto state = propagator.makeState<decltype(options), Acts::ForcedSurfaceReached>(options);
-    ExpectedLayerPattern*& collectorResult = state.get<TrackFindingAlg::ExpectedLayerPattern*>();
-    collectorResult = &expectedLayerPattern;
+    auto state = propagator.makeState(options);
+    state.actor.get<TrackFindingAlg::ExpectedLayerPattern*>() = &expectedLayerPattern;
 
-    auto initRes = propagator.initialize<decltype(state), Acts::ForcedSurfaceReached>(
+    auto initRes = propagator.initialize(
         state, parameters, &referenceSurface);
     if(!initRes.ok()) {
       ATH_MSG_WARNING("Failed to initialize propagation state: " << initRes.error().message());
@@ -892,7 +891,7 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
     }
 
     auto propagateResult = propagator.makeResult(
-        std::move(state), propagateOnlyResult, options, true, &referenceSurface);
+        state, propagateOnlyResult, true, &referenceSurface);
 
     if (!propagateResult.ok()) {
       ATH_MSG_WARNING("Failed to extrapolate track: " << propagateResult.error().message());

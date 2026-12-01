@@ -38,6 +38,8 @@
 
 // STL
 #include "ActsCalibrators/xAODUncalibMeasSurfAcc.h"
+#include "Acts/Propagator/ActorList.hpp"
+#include "Acts/Propagator/DefaultActor.hpp"
 #include "Acts/TrackFinding/TrackStateCreator.hpp"
 #include "Acts/Surfaces/PlaneSurface.hpp"
 #include "Acts/Surfaces/RectangleBounds.hpp"
@@ -64,12 +66,12 @@ namespace {
 //  by the propagator 
 
 struct Collector {
-  using result_type = HGTDTrackExtensionAlg::ExpectedLayerPattern*;
+  using State = HGTDTrackExtensionAlg::ExpectedLayerPattern*;
 
   template <typename propagator_state_t, typename stepper_t,
   typename navigator_t>
   Acts::Result<void> act(propagator_state_t& state, const stepper_t& /*stepper*/,
-            const navigator_t& navigator, result_type& result,
+            const navigator_t& navigator, State& result,
             const Acts::Logger& /*logger*/) const {
     const Acts::Surface* currentSurface = navigator.currentSurface(state.navigation);
     if (currentSurface == nullptr) {
@@ -416,7 +418,7 @@ bool HGTDTrackExtensionAlg::findExtension(
   options.extensions.branchStopper.connect(stopBranchProxy); 
 
   Acts::PropagatorOptions<detail::Stepper::Options, detail::Navigator::Options,
-                          Acts::ActorList<Acts::MaterialInteractor>>
+                          Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor>>
     extrapolationOptions(detContext.geometry, detContext.magField);
 
   Acts::TrackExtrapolationStrategy extrapolationStrategy =
@@ -876,7 +878,7 @@ Acts::Result<void> HGTDTrackExtensionAlg::extrapolateTrackToReferenceSurface(
   ExpectedLayerPattern& expectedLayerPattern) const {
 
   Acts::PropagatorOptions<detail::Stepper::Options, detail::Navigator::Options,
-                          Acts::ActorList<Acts::MaterialInteractor, Collector>>
+                          Acts::ActorList<Acts::DefaultActor, Acts::MaterialInteractor, Collector>>
   options(detContext.geometry, detContext.magField);
 
   auto findResult = findTrackStateForExtrapolation(
@@ -896,11 +898,10 @@ Acts::Result<void> HGTDTrackExtensionAlg::extrapolateTrackToReferenceSurface(
               << distance << " with direction " << options.direction
               << " with starting parameters " << parameters);
 
-  auto state = propagator.makeState<decltype(options), Acts::ForcedSurfaceReached>(options);
-  ExpectedLayerPattern*& collectorResult = state.get<HGTDTrackExtensionAlg::ExpectedLayerPattern*>();
-  collectorResult = &expectedLayerPattern;
+  auto state = propagator.makeState(options);
+  state.actor.get<HGTDTrackExtensionAlg::ExpectedLayerPattern*>() = &expectedLayerPattern;
 
-  auto initRes = propagator.initialize<decltype(state), Acts::ForcedSurfaceReached>(
+  auto initRes = propagator.initialize(
       state, parameters, &referenceSurface);
   if(!initRes.ok()) {
     ATH_MSG_WARNING("Failed to initialize propagation state: " << initRes.error().message());
@@ -916,7 +917,7 @@ Acts::Result<void> HGTDTrackExtensionAlg::extrapolateTrackToReferenceSurface(
   }
 
   auto propagateResult = propagator.makeResult(
-      std::move(state), propagateOnlyResult, options, true, &referenceSurface);
+      state, propagateOnlyResult, true, &referenceSurface);
 
   if (!propagateResult.ok()) {
     ATH_MSG_WARNING("Failed to extrapolate track: " << propagateResult.error().message());

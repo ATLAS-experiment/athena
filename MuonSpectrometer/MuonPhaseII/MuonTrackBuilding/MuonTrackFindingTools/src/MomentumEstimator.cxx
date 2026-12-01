@@ -21,7 +21,7 @@ namespace {
     /** @brief Project a point along a direction onto a plane. */
     Acts::Vector3 projectAlongWire(const Acts::Vector3& x, const Acts::Vector3& wireDir,
                                    const Acts::Vector3& planeNormal, const double offset = 0.) {
-        return Acts::PlanarHelper::intersectPlane(x, wireDir, planeNormal, offset).position();
+        return Acts::detail::PlanarHelper::intersectPlane(x, wireDir, planeNormal, offset).position();
     }
     /** @brief Convert rad to deg. */
     constexpr double inDeg(double angle) {
