@@ -163,7 +163,7 @@ def muonDecodeCfg(flags, RoIs, inView=True):
       acc.merge( mmAcc )
 
     # SpacePoint formation
-    if flags.Muon.usePhaseIIGeoSetup and flags.Muon.scheduleActsReco:
+    if flags.Muon.usePhaseIIGeoSetup and (flags.Muon.scheduleActsReco or flags.Trigger.useActsTracking):
       from MuonSpacePointFormation.SpacePointFormationConfig import MuonSpacePointFormationCfg
       acc.merge( MuonSpacePointFormationCfg( flags, suffix =f'_{RoIs}' ) )
       
@@ -485,7 +485,10 @@ def VDVEFMuCBCfg(flags, RoIs, name, suffix):
     dataObjects += [( 'Muon::MMPrepDataContainer' , 'StoreGateSvc+MM_Measurements'),
                     ( 'Muon::sTgcPrepDataContainer' , 'StoreGateSvc+STGC_Measurements') ]
   if flags.Muon.usePhaseIIGeoSetup:
-      dataObjects += [( 'MuonR4::SpacePointContainer' , 'StoreGateSvc+MuonSpacePoints' )]
+      nameGroups = muNamesFS if 'FS' in suffix else muNames
+      dataObjects += [( 'MuonR4::SpacePointContainer' , 'StoreGateSvc+MuonSpacePoints' ),
+                      ( 'xAOD::MuonSegmentContainer' , 'StoreGateSvc+MsSegments' ),
+                      ( 'xAOD::TrackParticleContainer' , 'StoreGateSvc+'+nameGroups.EFSATrackParticlesPhII )]
       if flags.Detector.GeometrysTGC or flags.Detector.GeometryMM:
         dataObjects += [( 'MuonR4::SpacePointContainer' , 'StoreGateSvc+NswSpacePoints' )]
 
@@ -589,16 +592,11 @@ def muEFCBRecoSequenceCfg( flags, RoIs, name, suffix ):
                                          MuonL2CBContainerLocation=MuonL2CBInputContainer, 
                                          IDtrackOutputLocation="HLT_IDTrack_MuonComb_FTF"+suffix))
 
-  #Make InDetCandidates
-  acc.merge(MuonCombinedInDetCandidateAlgCfg(flags, name="TrigMuonCombinedInDetCandidateAlg_"+name+suffix,TrackParticleLocation = [trackParticles], InDetCandidateLocation="InDetCandidates_"+name+suffix))
-
 
   #MS ID combination
   candidatesName = "MuonCandidates"
   if 'FS' in name:
     candidatesName = "MuonCandidates_FS"
-
-  acc.merge(MuonCombinedAlgCfg(flags,name="TrigMuonCombinedAlg_"+name+suffix, MuonCandidateLocation=candidatesName, InDetCandidateLocation="InDetCandidates_"+name+suffix))
 
   if 'FS' in name:
     cbMuonName = muNamesFS.EFCBOutInMuons
@@ -607,11 +605,22 @@ def muEFCBRecoSequenceCfg( flags, RoIs, name, suffix ):
   else:
     cbMuonName = muNames.EFCBOutInMuons
 
-
-  acc.merge(MuonCreatorAlgCfg(flags, name="TrigMuonCreatorAlgCB_"+name+suffix, MuonCandidateLocation=[candidatesName], TagMaps=["muidcoTagMap"], InDetCandidateLocation="InDetCandidates_"+name+suffix,
-                                       MuonContainerLocation = cbMuonName+suffix, ExtrapolatedLocation = "CBExtrapolatedMuons"+suffix,
-                                       MSOnlyExtrapolatedLocation = "CBMSonlyExtrapolatedMuons"+suffix, CombinedLocation = "HLT_CBCombinedMuon_"+name+suffix,
-                                       MonTool = MuonCreatorAlgMonitoring(flags, "MuonCreatorAlgCB_"+name+suffix)))
+  if flags.Muon.usePhaseIIGeoSetup and flags.Muon.scheduleActsReco and flags.Trigger.useActsTracking:
+    nameGroups = muNamesFS if 'FS' in suffix else muNames
+    from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import MuonInDetTrackSelectionAlgCfg, MuonCombinedFitAlgCfg, MuonCombinedStacoAlgCfg
+    from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import MuonCreatorAlgCfg as MuonCreatorAlgR4Cfg
+    acc.merge(MuonInDetTrackSelectionAlgCfg(flags, name="TrigMuonInDetTrackSelectorAlg_"+name+suffix, IdTrackKey=trackParticles, CaloExtensionDecorKey="", writeKey="InDetCandidates_"+name+suffix, MsTrackKey=nameGroups.EFSATrackParticlesPhII))
+    acc.merge(MuonCombinedStacoAlgCfg(flags, name="TrigMuonStacoAlg_"+name+suffix, IdTrkKey="InDetCandidates_"+name+suffix, useMeasELoss=False, MsTracks=nameGroups.EFSATrackParticlesPhII))
+    acc.merge(MuonCombinedFitAlgCfg(flags, name="TrigMuonCombinedAlg_"+name+suffix, CombinedParticleKey="HLT_CBCombinedMuon_"+name+suffix+"TrackParticles"))
+    acc.merge(MuonCreatorAlgR4Cfg(flags, name = "TrigMuonCreatorAlg_"+name+suffix, TagKeys=["MuonTagsMuidCo"], MuonKey=cbMuonName))
+  else:
+    #Make InDetCandidates
+    acc.merge(MuonCombinedInDetCandidateAlgCfg(flags, name="TrigMuonCombinedInDetCandidateAlg_"+name+suffix,TrackParticleLocation = [trackParticles], InDetCandidateLocation="InDetCandidates_"+name+suffix))
+    acc.merge(MuonCombinedAlgCfg(flags,name="TrigMuonCombinedAlg_"+name+suffix, MuonCandidateLocation=candidatesName, InDetCandidateLocation="InDetCandidates_"+name+suffix))
+    acc.merge(MuonCreatorAlgCfg(flags, name="TrigMuonCreatorAlgCB_"+name+suffix, MuonCandidateLocation=[candidatesName], TagMaps=["muidcoTagMap"], InDetCandidateLocation="InDetCandidates_"+name+suffix,
+                                MuonContainerLocation = cbMuonName+suffix, ExtrapolatedLocation = "CBExtrapolatedMuons"+suffix,
+                                MSOnlyExtrapolatedLocation = "CBMSonlyExtrapolatedMuons"+suffix, CombinedLocation = "HLT_CBCombinedMuon_"+name+suffix,
+                                MonTool = MuonCreatorAlgMonitoring(flags, "MuonCreatorAlgCB_"+name+suffix)))
 
 
 
@@ -645,6 +654,8 @@ def muEFInsideOutRecoSequenceCfg(flags, RoIs, name, suffix ):
   from MuonCombinedConfig.MuonCombinedRecToolsConfig import MuonInsideOutRecoToolCfg
 
   acc = ComponentAccumulator()
+  if flags.Muon.usePhaseIIGeoSetup and flags.Muon.scheduleActsReco and flags.Trigger.useActsTracking:
+    return acc
   
   candidatesName = "MuonCandidates"
   if 'FS' in name:
