@@ -22,6 +22,7 @@
 
 // PACKAGE
 #include "src/detail/MeasurementIndex.h"
+#include "src/detail/Definitions.h"
 #include "ActsEvent/SeedContainer.h"
 #include "ActsEvent/TrackContainer.h"
 #include "ActsEvent/ContextUtility.h"
@@ -29,10 +30,13 @@
 #include "ActsGeometryInterfaces/ITrackingGeometrySvc.h"
 #include "xAODInDetMeasurement/SpacePointContainer.h"
 #include "ActsCalibrators/xAODUncalibMeasSurfAcc.h"
+
+#include "ActsToolInterfaces/ITrackObserverTool.h"
 // Other
 #include <vector>
 #include <memory>
 #include <tuple>
+#include <cstddef>
 #include <boost/container/small_vector.hpp>
 
 namespace Acts
@@ -42,16 +46,57 @@ namespace Acts
 
 namespace ActsTrk
 {
-  class TrackStatePrinterTool : virtual public AthAlgTool
+  class TrackStatePrinterTool : public extends<AthAlgTool, ITrackObserverTool>
   {
   public:
-   
-    using AthAlgTool::AthAlgTool;
+    using base_class::base_class;
+
     virtual ~TrackStatePrinterTool() = default;
 
     // standard Athena methods
     virtual StatusCode initialize() override;
 
+     virtual void newEvent(const EventContext &, const Acts::GeometryContext &) const override {}
+
+    virtual void measurements(const EventContext &ctx,
+                              const std::vector<const xAOD::UncalibratedMeasurementContainer *> &clusterContainers,
+                              const std::vector<size_t> &offsets) const override {
+       printMeasurements(ctx, clusterContainers, offsets);
+    }
+
+    virtual void
+    newSeedCollection(const Acts::GeometryContext &tgContext,
+                      const ActsTrk::SeedContainer &seeds,
+                      std::string_view seedType) const override;
+
+    virtual void
+    newSeed(const Acts::GeometryContext &tgContext,
+            const ActsTrk::Seed &seed,
+            const Acts::BoundTrackParameters &initialParameters,
+            unsigned int iseed,
+            bool isKF) const override {
+       printSeed(tgContext, seed, initialParameters, iseed,isKF);
+    }
+
+    virtual void
+    newTrack(const Acts::GeometryContext &tgContext,
+             const detail::RecoTrackContainer &tracks,
+             const typename detail::RecoTrackContainer::TrackProxy &track,
+             [[maybe_unused]] unsigned int status) const override {
+       printTrack(tgContext, tracks,track,status);
+    }
+
+    virtual bool
+    newTrackState(const Acts::GeometryContext &tgContext,
+                  [[maybe_unused]] const detail::RecoTrackContainer &track_container,
+                  [[maybe_unused]] const typename detail::RecoTrackContainer::TrackProxy &track,
+                  const detail::RecoTrackContainer::TrackStateProxy &state,
+                  [[maybe_unused]] unsigned int status,
+                  EParameterSuggestion parametersToUse = ITrackObserverTool::kUseBestParameters) const override {
+       return printTrackState(tgContext, state, (parametersToUse==kUseFilteredParameters), true);
+    }
+
+    virtual void finalizeEvent([[maybe_unused]] const EventContext &ctx) const override {}
 
     void printMeasurements(const EventContext &ctx,
                            const std::vector<const xAOD::UncalibratedMeasurementContainer *> &clusterContainers,
@@ -61,7 +106,6 @@ namespace ActsTrk
     printSeed(const Acts::GeometryContext &tgContext,
               const ActsTrk::Seed &seed,
               const Acts::BoundTrackParameters &initialParameters,
-              const detail::MeasurementIndex &measurementIndexer,
               unsigned int iseed,
               bool isKF) const;
 
@@ -70,14 +114,12 @@ namespace ActsTrk
     printTrack(const Acts::GeometryContext &tgContext,
                const track_container_t &tracks,
                const typename track_container_t::TrackProxy &track,
-               const detail::MeasurementIndex &measurementIndexer,
-               bool rejected = false) const;
+               unsigned int status) const;
 
     template <typename track_state_proxy_t>
     bool
     printTrackState(const Acts::GeometryContext &tgContext,
                     const track_state_proxy_t &state,
-                    const detail::MeasurementIndex &measurementIndexer,
                     bool useFiltered = false,
                     bool newLine = true) const;
 
@@ -120,6 +162,15 @@ namespace ActsTrk
     static void printParameters(const Acts::Surface &surface, const Acts::GeometryContext &tgContext, const Acts::BoundVector &bound);
     static std::string actsSurfaceName(const Acts::Surface &surface);
     static std::string trackStateName(Acts::ConstTrackStateTypeMap trackStateType);
+    static std::string formatMeasurementIndex(const xAOD::UncalibratedMeasurement *measurement) {
+       if (measurement) {
+          return formatMeasurementIndex(measurement->type(),measurement->index());
+       }
+       else {
+          return "-";
+       }
+    }
+    static std::string formatMeasurementIndex(xAOD::UncalibMeasType meas_type, std::ptrdiff_t index);
 
   };
 

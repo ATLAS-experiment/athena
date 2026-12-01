@@ -342,8 +342,8 @@ namespace ActsTrk
 
     ATH_MSG_DEBUG("measurement index size = " << measurementIndex.size());
 
-    if (m_trackStatePrinter.isSet()) {
-      m_trackStatePrinter->printMeasurements(ctx, uncalibratedMeasurementContainers, measurements.measurementOffsets());
+    if (m_trackObserverTool.isEnabled()) {
+      m_trackObserverTool->measurements(ctx, uncalibratedMeasurementContainers, measurements.measurementOffsets());
     }
 
     // A seed is a duplicate if one accepted track holds all but
@@ -402,6 +402,10 @@ namespace ActsTrk
     std::optional<std::vector<unsigned int>> trackCategories;
     if (m_ambi) trackCategories.emplace();  // only needed if m_ambiStrategy == END_OF_TF
 
+    if ( m_trackObserverTool.isEnabled() ) {
+       m_trackObserverTool->newEvent(ctx, detContext.geometry);
+    }
+
     // Perform the track finding for all initial parameters.
     for (std::size_t icontainer = 0; icontainer < seedSources.size(); ++icontainer)
       {
@@ -423,6 +427,10 @@ namespace ActsTrk
                              trackCategories,
                              caloClusterROIs));
       }
+
+    if ( m_trackObserverTool.isEnabled() ) {
+       m_trackObserverTool->finalizeEvent(ctx);
+    }
 
     ATH_MSG_DEBUG("    \\__ Created " << actsTracksContainer.size() << " tracks");
 
@@ -551,7 +559,7 @@ namespace ActsTrk
                               const detail::ICkfSeedSource &seeds,
                               detail::RecoTrackContainer &actsTracksContainer,
                               std::size_t typeIndex,
-                              const char *seedType,
+                              std::string_view seedType,
                               EventStats &event_stat,
                               std::vector<int>* destiny,
                               const Acts::PerigeeSurface& pSurface,
@@ -580,7 +588,7 @@ namespace ActsTrk
 
     auto stopBranchProxy = [&](const detail::RecoTrackContainer::TrackProxy &track,
                                const detail::RecoTrackContainer::TrackStateProxy &trackState) -> BranchStopperResult {
-      return stopBranch(track, trackState, trackSelectorCfg, detContext.geometry, measurementIndex, typeIndex, event_stat[category_i]);
+      return stopBranch(track, trackState, trackSelectorCfg, detContext.geometry, typeIndex, event_stat[category_i]);
     };
     options.extensions.branchStopper.connect(stopBranchProxy);
 
@@ -592,7 +600,7 @@ namespace ActsTrk
     auto stopSecondBranchProxy = [&](const detail::RecoTrackContainer::TrackProxy &track,
                                      const detail::RecoTrackContainer::TrackStateProxy &trackState) -> BranchStopperResult {
       const BranchStopperResult result =
-        stopBranch(track, trackState, trackSelectorCfg, detContext.geometry, measurementIndex, typeIndex, event_stat[category_i]);
+        stopBranch(track, trackState, trackSelectorCfg, detContext.geometry, typeIndex, event_stat[category_i]);
       return result == BranchStopperResult::StopAndDrop ? BranchStopperResult::StopAndKeep : result;
     };
     if (m_doSecondPassBranchStopper) {
@@ -616,9 +624,13 @@ namespace ActsTrk
     // Perform the track finding for all initial parameters
     ATH_MSG_DEBUG("Invoke track finding with " << seeds.size() << ' ' << seedType << " seeds.");
 
-
-    std::size_t nPrinted = 0;
     detail::SeedMeasurements seedMeasurements;
+    if (m_trackObserverTool.isEnabled()) {
+       const ActsTrk::SeedContainer *seedContainer = seeds.seedContainer();
+       if (seedContainer) {
+           m_trackObserverTool->newSeedCollection(detContext.geometry, (*seedContainer), seedType);
+       }
+    }
 
     // The seed keys of the duplicate check: the seed duplicate measurements
     std::vector<Acts::SeedDeduplicator::MeasurementKey> seedKeys;
@@ -639,7 +651,7 @@ namespace ActsTrk
           ++event_stat[category_i][kNTotalSeeds];
           ++event_stat[category_i][kNDuplicateSeeds];
           if (m_storeDestinies) destiny->at(iseed) = DestinyType::DUPLICATE;
-          if (!m_trackStatePrinter.isSet()) continue;  // delay continue to estimate track parms for TrackStatePrinter?
+          if (!m_trackObserverTool.isEnabled()) continue;  // delay continue to estimate track parms for TrackStatePrinter?
         }
 
         // Get first estimate of parameters from the seed
@@ -657,7 +669,12 @@ namespace ActsTrk
           continue;
         }
 
-        printSeed(iseed, detContext, seeds, *optTrackParams, measurementIndex, nPrinted, seedType);
+        if (m_trackObserverTool.isEnabled()) {
+           const ActsTrk::SeedContainer *seedContainer = seeds.seedContainer();
+	   if (seedContainer) {
+              m_trackObserverTool->newSeed(detContext.geometry, (*seedContainer)[iseed], *optTrackParams, iseed, false);
+	   }
+        }
         if (isDupSeed) continue;  // skip now if not done before
 
         double etaInitial = -std::log(std::tan(0.5 * optTrackParams->theta()));
@@ -767,8 +784,6 @@ namespace ActsTrk
           ++event_stat[category_i][kMultipleBranches];
         }
 
-        if (m_trackStatePrinter.isSet())
-          std::cout << std::flush;
       } // loop on seeds
 
     ATH_MSG_DEBUG("Completed " << seedType << " track finding with " << computeStatSum(typeIndex, kNOutputTracks, event_stat) << " track candidates.");
@@ -799,28 +814,6 @@ namespace ActsTrk
                                                            }
                                                          }); // end visitBackwards
     seedDeduplicator.addTrack(trackKeys);
-  }
-
-  void TrackFindingAlg::printSeed(unsigned int iseed,
-                                  const DetectorContextHolder& detContext,
-                                  const detail::ICkfSeedSource& seeds,
-                                  const Acts::BoundTrackParameters &seedParameters,
-                                  const detail::MeasurementIndex &measurementIndex,
-                                  std::size_t& nPrinted,
-                                  const char *seedType,
-                                  bool isKF) const
-  {
-    if (not m_trackStatePrinter.isSet()) return;
-
-    // the printer needs the space points, which are not available for all seed sources
-    const ActsTrk::SeedContainer *seedContainer = seeds.seedContainer();
-    if (seedContainer == nullptr) return;
-
-    if (nPrinted == 0) {
-      ATH_MSG_INFO("CKF results for " << seeds.size() << ' ' << seedType << " seeds:");
-    }
-    ++nPrinted;
-    m_trackStatePrinter->printSeed(detContext.geometry, (*seedContainer)[iseed], seedParameters, measurementIndex, iseed, isKF);
   }
 
 namespace {
@@ -928,7 +921,7 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
                                        std::size_t& ntracks,
                                        std::size_t iseed,
                                        std::size_t category_i,
-                                       const char *seedType,
+                                       std::string_view seedType,
                                        std::optional<std::vector<unsigned int>>& trackCategories) const
   {
 
@@ -951,6 +944,10 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
                         << " failed with error " << extrapolationResult.error()
                         << " dropping track candidate.");
         if (m_storeDestinies) destiny->at(iseed) = DestinyType::FAILURE;
+        if ( m_trackObserverTool.isEnabled() ) {
+           m_trackObserverTool->newTrack(detContext.geometry, tracksContainerTemp, track,
+                                         ITrackObserverTool::kTrackFailedExtrapolationToPerigee);
+        }
         return StatusCode::SUCCESS;
       }
     }
@@ -985,13 +982,13 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
     if (bremTrack) ++event_stat[category_i][kNBremTracks];
 
     bool validTrack = (bremTrack) ? bremTrackFinder().trackSelector.isValidTrack(track) : trackFinder().trackSelector.isValidTrack(track);
-
     if ( not validTrack or not selectCountsFinal(track)) {
-    ATH_MSG_DEBUG("Track " << ntracks << " from " << seedType << " seed " << iseed << " failed track selection");
-    if ( m_trackStatePrinter.isSet() ) {
-        m_trackStatePrinter->printTrack(detContext.geometry, tracksContainerTemp, track, measurementIndex, true);
-    }
-    return StatusCode::SUCCESS;
+      ATH_MSG_DEBUG("Track " << ntracks << " from " << seedType << " seed " << iseed << " failed track selection");
+      if ( m_trackObserverTool.isEnabled() ) {
+         m_trackObserverTool->newTrack(detContext.geometry, tracksContainerTemp, track,
+                                       ITrackObserverTool::kTrackFailedInvalidTrack);
+      }
+      return StatusCode::SUCCESS;
     }
 
     ++event_stat[category_i][kNSelectedTracks];
@@ -1014,6 +1011,9 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
     };
 
     if (not m_countSharedHits) {
+      if ( m_trackObserverTool.isEnabled() ) {
+        m_trackObserverTool->newTrack(detContext.geometry, tracksContainerTemp, track);
+      }
       return StatusCode::SUCCESS;
     }
 
@@ -1026,6 +1026,13 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
     ATH_MSG_DEBUG("found " << actsDestProxy.nSharedHits() << " shared hits in " << seedType << " seed " << iseed << " track");
 
     event_stat[category_i][kNTotalSharedHits] += nShared;
+    if ( m_trackObserverTool.isEnabled() ) {
+       bool failed_shared_hits_cut = (m_ambiStrategy==2u && actsDestProxy.nSharedHits() > m_maximumSharedHits);
+       m_trackObserverTool->newTrack(detContext.geometry, tracksContainerTemp, track,
+                                     (failed_shared_hits_cut
+                                      ? ITrackObserverTool::kTrackFailedSharedHitCut
+                                      : ITrackObserverTool::kTrackIsFinal));
+    }
 
     if (m_ambiStrategy == 2u) { // run the ambiguity during track selection
 
@@ -1062,9 +1069,6 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
     else {
       // run ambi later
       setTrackCategory();
-      if (m_trackStatePrinter.isSet()) {
-        m_trackStatePrinter->printTrack(detContext.geometry, actsTracksContainer, actsDestProxy, measurementIndex);
-      }
     }
 
     return StatusCode::SUCCESS;
@@ -1084,7 +1088,7 @@ Acts::Result<void> TrackFindingAlg::extrapolateTrackToReferenceSurface(
                                       std::size_t& ntracks,
                                       std::size_t iseed,
                                       std::size_t category_i,
-                                      const char *seedType,
+                                      std::string_view seedType,
                                       std::optional<std::vector<unsigned int>>& trackCategories,
                                       const TrackFinderOptionsType& options,
                                       const TrackFinderOptionsType& secondOptions,

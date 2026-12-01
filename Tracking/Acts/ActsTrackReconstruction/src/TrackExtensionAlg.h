@@ -36,7 +36,7 @@
 #include "StoreGate/WriteHandleKey.h"
 #include "src/detail/Definitions.h"
 #include "src/detail/TrackFindingMeasurements.h"
-#include "src/TrackStatePrinterTool.h"
+#include "ActsToolInterfaces/ITrackObserverTool.h"
 
 /**
  * @class TrackExtensionAlg
@@ -81,8 +81,8 @@ class TrackExtensionAlg : public AthReentrantAlgorithm {
   ToolHandle<ActsTrk::IHGTDOnTrackCalibratorTool<detail::RecoTrackStateContainer>>
       m_hgtdCalibTool{this, "HGTDCalibrator", "",
                        "Opt. HGTD measurement calibrator"};                       
-  ToolHandle<ActsTrk::TrackStatePrinterTool> m_trackStatePrinter{
-      this, "TrackStatePrinter", "", "optional track state printer"};
+  ToolHandle<ActsTrk::ITrackObserverTool> m_trackObserverTool{
+       this, "TrackObserverTool", "", "optional tool to observe track finding e.g. the TrackStatePrinterTool."};
   ToolHandle<ActsTrk::IFitterTool> m_actsFitter{
       this, "ActsFitter", "", "Choice of Acts Fitter (Kalman by default)"};
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "src/TrackStatePrinterTool.h"
@@ -36,6 +36,29 @@
 
 using Acts::detail::OstreamStateGuard;
 
+namespace {
+   std::string_view measurementTypeLabel(xAOD::UncalibMeasType meas_type) {
+      static constexpr std::array<const char *,std::to_underlying(xAOD::UncalibMeasType::nTypes)+1u> measurementTypeNames=[](){
+         std::array<const char *,std::to_underlying(xAOD::UncalibMeasType::nTypes)+1u> measurementTypeNames{};
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::Other)]="?";
+         // ID
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::PixelClusterType)]="P";
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::StripClusterType)]="S";
+         // Muon
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::MdtDriftCircleType)]="M";
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::RpcStripType)]="R";
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::TgcStripType)]="T";
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::MMClusterType)]="m";
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::sTgcStripType)]="s";
+         //
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::HGTDClusterType)]="H";
+         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::nTypes)]="?";
+         return measurementTypeNames;
+      }();
+      return measurementTypeNames[std::min(std::to_underlying(meas_type),
+                                           std::to_underlying(xAOD::UncalibMeasType::nTypes))];
+   }
+}
 namespace ActsTrk
 {
   /// =========================================================================
@@ -440,13 +463,27 @@ namespace ActsTrk
   }
 
   void
+  TrackStatePrinterTool::newSeedCollection(const Acts::GeometryContext &,
+                                           const ActsTrk::SeedContainer &seeds,
+                                           std::string_view seedType) const {
+     if (!seeds.empty()) {
+        ATH_MSG_INFO("CKF results for " << seeds.size() << ' ' << seedType << " seeds:");
+     }
+  }
+
+   std::string TrackStatePrinterTool::formatMeasurementIndex(xAOD::UncalibMeasType meas_type, std::ptrdiff_t index) {
+      return std::format("{}{}",measurementTypeLabel(meas_type),index);
+   }
+
+  void
   TrackStatePrinterTool::printSeed(const Acts::GeometryContext &tgContext,
 				   const ActsTrk::Seed &seed,
 				   const Acts::BoundTrackParameters &initialParameters,
-				   const detail::MeasurementIndex &measurementIndexer,
 				   unsigned int iseed,
 				   bool isKF) const
   {
+    std::cout << std::flush;
+
     if (!isKF)
       printHeader(1);
 
@@ -463,7 +500,7 @@ namespace ActsTrk
           os << ',';
         ++nos;
         ++nom;
-        os << measurementIndexer.index(*el);
+        os << formatMeasurementIndex(el); // detector type
       }
     }
 

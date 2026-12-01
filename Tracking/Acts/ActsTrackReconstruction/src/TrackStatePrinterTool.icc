@@ -31,8 +31,7 @@ namespace ActsTrk
   TrackStatePrinterTool::printTrack(const Acts::GeometryContext &tgContext,
 				    const track_container_t &tracks,
 				    const typename track_container_t::TrackProxy &track,
-				    const detail::MeasurementIndex &measurementIndexer,
-				    bool rejected) const
+				    unsigned int status) const
   {
     const auto lastMeasurementIndex = track.tipIndex();
     // to print track states from inside outward, we need to reverse the order of visitBackwards().
@@ -77,12 +76,12 @@ namespace ActsTrk
               << std::left
               << "#out=" << track.nOutliers()
               << ", #sh=" << track.nSharedHits()
-              << (rejected ? " - REJECTED" : "")
+              << (ActsTrk::ITrackObserverTool::isRejected(status) ? " - REJECTED" : "")
               << std::right <<  '\n';
 
     for (auto i = states.size(); i > 0;)
     {
-      printTrackState(tgContext, states[--i], measurementIndexer);
+      printTrackState(tgContext, states[--i]);
     }
   }
 
@@ -90,7 +89,6 @@ namespace ActsTrk
   bool
   TrackStatePrinterTool::printTrackState(const Acts::GeometryContext &tgContext,
                                          const track_state_proxy_t &state,
-                                         const detail::MeasurementIndex &measurementIndexer,
                                          bool useFiltered,
                                          bool newLine) const
   {
@@ -98,12 +96,16 @@ namespace ActsTrk
     if (!m_printFilteredStates && useFiltered)
       return false;
 
+    xAOD::UncalibMeasType meas_type = xAOD::UncalibMeasType::nTypes;
     ptrdiff_t index = -1;
 
     if (state.hasUncalibratedSourceLink())
     {
-      const xAOD::UncalibratedMeasurement* umeas = detail::xAODUncalibMeasCalibrator::unpack(state.getUncalibratedSourceLink());;
-      index = measurementIndexer.index(*umeas);
+       const xAOD::UncalibratedMeasurement* umeas = detail::xAODUncalibMeasCalibrator::unpack(state.getUncalibratedSourceLink());;
+       if (umeas) {
+          index = umeas->index();
+          meas_type = umeas->type();
+       }
     }
 
     std::cout << std::setw(5) << state.index() << ' ';
@@ -125,9 +127,9 @@ namespace ActsTrk
     std::cout << ' '
               << std::left
               << std::setw(21) << actsSurfaceName(state.referenceSurface()) << ' ';
-    if (index >= 0)
+    if (index >= 0 && meas_type!=xAOD::UncalibMeasType::nTypes)
     {
-      std::cout << std::setw(22) << index << ' ';
+       std::cout << std::setw(22)  << formatMeasurementIndex(meas_type,index);
     }
     else
     {

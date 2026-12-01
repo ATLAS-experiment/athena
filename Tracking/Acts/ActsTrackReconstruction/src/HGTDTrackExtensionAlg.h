@@ -44,7 +44,7 @@
 #include "ActsEvent/TrackContainerHandlesHelper.h"
 #include "src/detail/Definitions.h"
 #include "src/detail/TrackFindingMeasurements.h"
-#include "src/TrackStatePrinterTool.h"
+#include "ActsToolInterfaces/ITrackObserverTool.h"
 
 // Acts
 #include "Acts/TrackFinding/TrackStateCreator.hpp"
