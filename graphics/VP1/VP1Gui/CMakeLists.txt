@@ -23,7 +23,8 @@ atlas_add_library( VP1Gui VP1Gui/*.h src/*.h src/*.cxx src/*.qrc
    LINK_LIBRARIES VP1Base Qt5::Core Qt5::OpenGL Qt5::Gui
    Qt5::PrintSupport xAODBase
    PRIVATE_LINK_LIBRARIES ${COIN3D_LIBRARIES} ${SOQT_LIBRARIES} xAODCore
-   xAODRootAccess xAODEventInfo xAODRootAccessInterfaces Qt5::Network VP1UtilsBase )
+   xAODRootAccess xAODEventInfo xAODRootAccessInterfaces Qt5::Network
+   VP1UtilsBase VP1WebSocket )
 
 # Enable Qt support for cppcheck:
 if( CMAKE_CXX_CPPCHECK )

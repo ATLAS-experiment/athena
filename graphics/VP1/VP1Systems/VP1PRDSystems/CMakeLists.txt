@@ -7,6 +7,7 @@ atlas_subdir( VP1PRDSystems )
 find_package( Coin3D )
 find_package( Qt5 COMPONENTS Core Gui Widgets)
 find_package( GeoModelCore )
+find_package( GeoModelTools )
 
 # Generate UI files automatically:
 set( CMAKE_AUTOUIC TRUE )
@@ -19,8 +20,8 @@ atlas_add_library( VP1PRDSystems VP1PRDSystems/*.h src/*.cxx
    PRIVATE_INCLUDE_DIRS ${COIN3D_INCLUDE_DIRS}
    ${CMAKE_CURRENT_BINARY_DIR}
    LINK_LIBRARIES GeoModelCore::GeoModelKernel GeoPrimitives InDetPrepRawData InDetReadoutGeometry MuonPrepRawData
-                  TrkPrepRawData TrkSpacePoint VP1Base VP1Utils Qt5::Core Qt5::Gui
-   PRIVATE_LINK_LIBRARIES ${COIN3D_LIBRARIES} AthContainers EventPrimitives GeoModelUtilities InDetIdentifier MuonIdHelpersLib MuonReadoutGeometry TRT_ReadoutGeometry TrkCompetingRIOsOnTrack TrkMeasurementBase TrkRIO_OnTrack TrkSegment TrkSurfaces TrkTrack VP1GuideLineSystems VP1HEPVis )
+                  TrkPrepRawData TrkSpacePoint VP1Base VP1Utils xAODEventInfo Qt5::Core Qt5::Gui
+   PRIVATE_LINK_LIBRARIES ${COIN3D_LIBRARIES} AthContainers EventPrimitives GeoModelUtilities InDetIdentifier MuonIdHelpersLib MuonReadoutGeometry StoreGateLib TRT_ReadoutGeometry TrkCompetingRIOsOnTrack TrkMeasurementBase TrkRIO_OnTrack TrkSegment TrkSurfaces TrkTrack VP1GuideLineSystems VP1HEPVis VP1SerializationJSON VP1WebSocket )
 
 # Enable Qt support for cppcheck:
 if( CMAKE_CXX_CPPCHECK )

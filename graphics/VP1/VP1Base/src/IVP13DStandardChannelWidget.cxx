@@ -59,6 +59,7 @@ public:
   QList<IVP1System*> systemsAllowedControllers;
   QList<IVP13DSystem*> systemsAllowedExtraDisplayWidgets;
   QList<QPair<IVP1System*,bool> > system2switchable;
+  QMap<IVP1System*,bool> systemSwitchability;
   QMap<IVP1System*,bool> system2startdisabled;
   QList<IVP13DSystem*> systemsAllowedCameraList;
   void updateSystemState(QCheckBox*);
@@ -237,6 +238,7 @@ void IVP13DStandardChannelWidget::addSystem( IVP13DSystem*system, const SystemOp
   m_d->system2rootNodes.insert(system,sysroot);
   m_d->root->addChild(sysroot);
 
+  m_d->systemSwitchability.insert(system, switchable);
   if (allowController) {
     m_d->systemsAllowedControllers << system;
     connect(system,SIGNAL(itemFromSystemSelected()),this,SLOT(showControlsForSystem()));
@@ -513,6 +515,76 @@ void IVP13DStandardChannelWidget::toggleSystemActive()
 {
   QCheckBox * cb = static_cast<QCheckBox*>(sender()); assert(cb);
   m_d->updateSystemState(cb);
+  emit systemEnablementChanged();
+}
+
+//___________________________________________________________________________
+bool IVP13DStandardChannelWidget::setSystemEnabled(IVP13DSystem* system,
+                                                    bool enabled)
+{
+  QCheckBox* checkbox = m_d->checkbox2system.key(system, nullptr);
+  if (!checkbox || !m_d->systemSwitchability.value(system, false))
+    return false;
+  checkbox->setChecked(enabled);
+  return true;
+}
+
+//___________________________________________________________________________
+bool IVP13DStandardChannelWidget::setSystemEnabled(const QString& systemName,
+                                                    bool enabled)
+{
+  IVP1System* system = systemByName(systemName);
+  return system &&
+         setSystemEnabled(static_cast<IVP13DSystem*>(system), enabled);
+}
+
+//___________________________________________________________________________
+QStringList IVP13DStandardChannelWidget::systemNames() const
+{
+  QStringList names;
+  for (IVP1System* system : m_d->checkbox2system) {
+    if (system)
+      names << system->name();
+  }
+  names.sort(Qt::CaseInsensitive);
+  return names;
+}
+
+//___________________________________________________________________________
+bool IVP13DStandardChannelWidget::systemEnabled(
+    const QString& systemName) const
+{
+  IVP1System* system = systemByName(systemName);
+  QCheckBox* checkbox =
+      m_d->checkbox2system.key(static_cast<IVP13DSystem*>(system), nullptr);
+  return checkbox && checkbox->isChecked();
+}
+
+//___________________________________________________________________________
+bool IVP13DStandardChannelWidget::systemSwitchable(
+    const QString& systemName) const
+{
+  IVP1System* system = systemByName(systemName);
+  return system && m_d->systemSwitchability.value(system, false);
+}
+
+//___________________________________________________________________________
+bool IVP13DStandardChannelWidget::systemSupportsJSON(
+    const QString& systemName) const
+{
+  IVP1System* system = systemByName(systemName);
+  return system && system->supportsJSON();
+}
+
+//___________________________________________________________________________
+IVP1System* IVP13DStandardChannelWidget::systemByName(
+    const QString& systemName) const
+{
+  for (IVP1System* system : m_d->checkbox2system) {
+    if (system && system->name() == systemName)
+      return system;
+  }
+  return nullptr;
 }
 
 

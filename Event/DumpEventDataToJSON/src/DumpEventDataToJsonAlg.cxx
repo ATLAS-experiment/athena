@@ -4,6 +4,8 @@
 
 #include "DumpEventDataToJsonAlg.h"
 
+#include "JSONEventDataSerializer/PRDSerializer.h"
+
 #include <cmath>
 #include <fstream>
 #include <string>
@@ -526,18 +528,16 @@ StatusCode DumpEventDataToJsonAlg::getAndFillContainer(
 // Generic PRD
 template <class TYPE>
 nlohmann::json DumpEventDataToJsonAlg::getData(const TYPE &container) {
-
-  nlohmann::json colldata = {};
+  std::vector<const Trk::PrepRawData*> prds;
   for (const auto &coll : container) {
     for (const auto &prd : *coll) {
-      nlohmann::json data;
-      data["pos"] = {prd->globalPosition().x(), prd->globalPosition().y(),
-                     prd->globalPosition().z()};
-      Identifier id = prd->identify();
-      data["id"] = id.get_compact();
-      colldata.push_back(data);
+      prds.push_back(prd);
     }
   }
-
-  return colldata;
+  // Preserve the historical dumper behaviour: an empty PRD container
+  // produces null and is therefore omitted by getAndFillContainer().
+  if (prds.empty()) {
+    return nullptr;
+  }
+  return JSON::serializePRDs(prds);
 }

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VP1 Three.js hit rendering test</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: #050914; color: #e5e7eb; }
+    #viewport { position: fixed; inset: 0; }
+    #export-frame {
+      display: none; position: fixed; z-index: 1; pointer-events: none;
+      outline: 3px solid #ef4444; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 42%);
+    }
+    #export-frame.visible { display: block; }
+    #panel {
+      position: fixed; z-index: 2; top: 1rem; left: 1rem; width: min(25rem, calc(100vw - 2rem));
+      max-height: calc(100vh - 2rem); overflow: auto; padding: 1rem;
+      border: 1px solid #374151; border-radius: .6rem; background: rgb(17 24 39 / 92%);
+      box-shadow: 0 .5rem 2rem rgb(0 0 0 / 35%); backdrop-filter: blur(6px);
+    }
+    h1 { margin: 0 0 .8rem; font-size: 1.05rem; }
+    h2 { margin: 1rem 0 .45rem; font-size: .9rem; }
+    .connection { display: flex; gap: .45rem; }
+    #url { min-width: 0; flex: 1; }
+    input, button { border: 1px solid #4b5563; border-radius: .35rem; padding: .48rem .6rem; }
+    input { background: #111827; color: inherit; }
+    button { cursor: pointer; background: #2563eb; color: white; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+    .exports button { background: #374151; }
+    #toggle-frame { width: 100%; margin-bottom: .45rem; background: #991b1b; }
+    #toggle-frame.active { background: #dc2626; }
+    #status { margin: .65rem 0; color: #fbbf24; }
+    #collections { display: grid; gap: .35rem; margin: 0; padding: 0; }
+    #collections li { list-style: none; }
+    #collections label { display: flex; gap: .55rem; align-items: center; cursor: pointer; }
+    #collections input { width: 1rem; height: 1rem; margin: 0; padding: 0; flex: 0 0 auto; }
+    #stats { display: grid; grid-template-columns: auto 1fr; gap: .25rem .65rem; margin: 0; font: .8rem ui-monospace, monospace; }
+    #stats dt { color: #9ca3af; }
+    #stats dd { margin: 0; text-align: right; }
+    .hint { margin: .7rem 0 0; color: #9ca3af; font-size: .78rem; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="export-frame" aria-hidden="true"></div>
+  <aside id="panel">
+    <h1>VP1 Three.js hit rendering test</h1>
+    <div class="connection">
+      <input id="url" value="ws://127.0.0.1:8765" aria-label="WebSocket URL">
+      <button id="connect">Connect</button>
+    </div>
+    <div id="status">Disconnected</div>
+
+    <h2>PRD collections</h2>
+    <ul id="collections"><li>Connect to VP1 to discover collections.</li></ul>
+
+    <h2>Rendering statistics</h2>
+    <dl id="stats">
+      <dt>Boxes</dt><dd id="box-count">0</dd>
+      <dt>Collections</dt><dd id="mesh-count">0</dd>
+      <dt>Draw calls</dt><dd id="draw-calls">0</dd>
+      <dt>JSON + rebuild</dt><dd id="build-time">—</dd>
+      <dt>FPS</dt><dd id="fps">—</dd>
+    </dl>
+    <h2>Save visible view as PNG</h2>
+    <button id="toggle-frame">Show 16:9 export frame</button>
+    <div class="exports">
+      <button class="save-scene" data-width="1920" data-height="1080" disabled>HD</button>
+      <button class="save-scene" data-width="3840" data-height="2160" disabled>4K</button>
+      <button class="save-scene" data-width="7680" data-height="4320" disabled>8K</button>
+    </div>
+    <h2>Save full scene as PNG</h2>
+    <div class="exports">
+      <button class="save-full-scene" data-width="1920" data-height="1080" disabled>HD</button>
+      <button class="save-full-scene" data-width="3840" data-height="2160" disabled>4K</button>
+      <button class="save-full-scene" data-width="7680" data-height="4320" disabled>8K</button>
+    </div>
+    <p class="hint">Drag to orbit, scroll to zoom, and right-drag to pan. Each collection is rendered as one instanced mesh.</p>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const viewport = document.querySelector('#viewport');
+    const status = document.querySelector('#status');
+    const connectButton = document.querySelector('#connect');
+    const collectionsElement = document.querySelector('#collections');
+    const boxCount = document.querySelector('#box-count');
+    const meshCount = document.querySelector('#mesh-count');
+    const drawCalls = document.querySelector('#draw-calls');
+    const buildTime = document.querySelector('#build-time');
+    const fpsElement = document.querySelector('#fps');
+    const saveButtons = [...document.querySelectorAll('.save-scene')];
+    const fullSceneButtons = [...document.querySelectorAll('.save-full-scene')];
+    const allSaveButtons = [...saveButtons, ...fullSceneButtons];
+    const toggleFrameButton = document.querySelector('#toggle-frame');
+    const exportFrame = document.querySelector('#export-frame');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050914);
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100000);
+    camera.position.set(1200, 900, 1200);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    viewport.append(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    scene.add(new THREE.AxesHelper(500));
+    scene.add(new THREE.GridHelper(4000, 40, 0x334155, 0x172033));
+
+    const hitGroup = new THREE.Group();
+    scene.add(hitGroup);
+    const boxGeometry = new THREE.BoxGeometry(5, 5, 5);
+    const matrix = new THREE.Matrix4();
+    const collectionColors = new Map();
+    let nextColor = 0;
+
+    let socket;
+    let collectionState = [];
+    let fittedEvent = '';
+    let currentEventName = 'vp1-event';
+    let screenshotInProgress = false;
+    let exportFrameVisible = false;
+    const exportAspect = 16 / 9;
+
+    function exportFrameRect() {
+      // Leave some of the surrounding scene visible so this behaves as a crop
+      // guide rather than resizing the interactive viewport.
+      let width = innerWidth * 0.6;
+      let height = width / exportAspect;
+      if (height > innerHeight * 0.6) {
+        height = innerHeight * 0.6;
+        width = height * exportAspect;
+      }
+      return {
+        left: (innerWidth - width) / 2,
+        top: (innerHeight - height) / 2,
+        width,
+        height
+      };
+    }
+
+    function updateExportFrame() {
+      const frame = exportFrameRect();
+      Object.assign(exportFrame.style, {
+        left: `${frame.left}px`, top: `${frame.top}px`,
+        width: `${frame.width}px`, height: `${frame.height}px`
+      });
+    }
+
+    function renderInteractiveScene() {
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, size.x, size.y);
+      renderer.render(scene, camera);
+    }
+
+    function colorForCollection(name) {
+      if (!collectionColors.has(name)) {
+        // Golden-ratio hue spacing gives each newly encountered collection a
+        // distinct color without changing colors already assigned.
+        const hue = (0.57 + nextColor * 0.61803398875) % 1;
+        collectionColors.set(name, new THREE.Color().setHSL(hue, 0.72, 0.62));
+        nextColor++;
+      }
+      return collectionColors.get(name);
+    }
+
+    function clearHits() {
+      for (const child of [...hitGroup.children]) {
+        child.material.dispose();
+        hitGroup.remove(child);
+      }
+    }
+
+    function renderHits(message, startedAt) {
+      clearHits();
+      const hitsByCollection = message.Hits || {};
+      let total = 0;
+      const bounds = new THREE.Box3();
+
+      Object.entries(hitsByCollection).forEach(([name, hits]) => {
+        if (!Array.isArray(hits) || hits.length === 0) return;
+        const material = new THREE.MeshBasicMaterial({ color: colorForCollection(name) });
+        const mesh = new THREE.InstancedMesh(boxGeometry, material, hits.length);
+        mesh.name = name;
+        mesh.frustumCulled = false;
+        let instance = 0;
+        for (const hit of hits) {
+          const pos = hit.pos;
+          if (!Array.isArray(pos) || pos.length < 3 || !pos.every(Number.isFinite)) continue;
+          matrix.makeTranslation(pos[0], pos[1], pos[2]);
+          mesh.setMatrixAt(instance++, matrix);
+          bounds.expandByPoint(new THREE.Vector3(pos[0], pos[1], pos[2]));
+        }
+        mesh.count = instance;
+        mesh.instanceMatrix.needsUpdate = true;
+        hitGroup.add(mesh);
+        total += instance;
+      });
+
+      boxCount.textContent = total.toLocaleString();
+      meshCount.textContent = hitGroup.children.length.toLocaleString();
+      buildTime.textContent = `${(performance.now() - startedAt).toFixed(1)} ms`;
+      allSaveButtons.forEach(button => { button.disabled = total === 0; });
+
+      const eventKey = `${message.runNumber || ''}:${message.eventNumber || ''}`;
+      currentEventName = message.runNumber && message.eventNumber
+        ? `vp1-run-${message.runNumber}-event-${message.eventNumber}`
+        : 'vp1-event';
+      if (total && !bounds.isEmpty() && fittedEvent !== eventKey) {
+        fittedEvent = eventKey;
+        const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+        controls.target.copy(sphere.center);
+        camera.near = Math.max(.1, sphere.radius / 1000);
+        camera.far = Math.max(10000, sphere.radius * 20);
+        camera.position.copy(sphere.center).add(new THREE.Vector3(1, .7, 1).normalize().multiplyScalar(sphere.radius * 2.5));
+        camera.updateProjectionMatrix();
+        controls.update();
+      }
+    }
+
+    function requestCollection(key, enabled) {
+      socket.send(JSON.stringify({ type: 'setPRDCollectionEnabled', collection: key, enabled }));
+    }
+
+    function renderCollections(message) {
+      collectionState = message.collections || [];
+      collectionsElement.replaceChildren();
+      if (!collectionState.length) {
+        collectionsElement.innerHTML = '<li>No PRD collections reported.</li>';
+        return;
+      }
+      for (const collection of collectionState) {
+        const item = document.createElement('li');
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = Boolean(collection.enabled);
+        checkbox.onchange = () => requestCollection(collection.key, checkbox.checked);
+        const text = document.createElement('span');
+        text.textContent = `${collection.key} — ${collection.visibleHits ?? 0} / ${collection.totalHits ?? 0}`;
+        label.append(checkbox, text);
+        item.append(label);
+        collectionsElement.append(item);
+      }
+    }
+
+    function requestHitsSystem(message) {
+      const hits = (message.systems || []).find(system => system.name === 'Hits' && system.jsonSupported === true);
+      if (!hits) {
+        status.textContent = 'Connected, but this channel has no JSON-capable Hits system';
+        return;
+      }
+      if (!hits.enabled) {
+        socket.send(JSON.stringify({
+          type: 'setSystemEnabled', channel: hits.channel, system: hits.name, enabled: true
+        }));
+        status.textContent = 'Connected — enabling Hits…';
+      } else {
+        status.textContent = 'Connected — Hits enabled';
+      }
+    }
+
+    connectButton.onclick = () => {
+      if (socket) socket.close();
+      socket = new WebSocket(document.querySelector('#url').value);
+      connectButton.disabled = true;
+      status.textContent = 'Connecting…';
+      socket.onopen = () => { status.textContent = 'Connected — discovering systems…'; };
+      socket.onclose = () => { status.textContent = 'Disconnected'; connectButton.disabled = false; };
+      socket.onerror = () => { status.textContent = 'Connection error'; };
+      socket.onmessage = event => {
+        const startedAt = performance.now();
+        try {
+          const message = JSON.parse(event.data);
+          if (message.type === 'availableSystems') requestHitsSystem(message);
+          else if (message.type === 'availableCollections') renderCollections(message);
+          else if (message.type === 'eventData') renderHits(message, startedAt);
+          else if (message.type === 'error') status.textContent = `VP1 error: ${message.message || message.code}`;
+        } catch (error) {
+          status.textContent = `Invalid message: ${error.message}`;
+        }
+      };
+    };
+
+    function saveScene(width, height, label, fullScene = false) {
+      let outputWidth = width;
+      let outputHeight = height;
+      if (!fullScene && !exportFrameVisible) {
+        outputWidth = Math.round(outputHeight * innerWidth / innerHeight);
+      }
+      const gl = renderer.getContext();
+      const maximumSize = Math.min(
+        renderer.capabilities.maxTextureSize,
+        gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)
+      );
+      if (outputWidth > maximumSize || outputHeight > maximumSize) {
+        status.textContent = `${label} export is not supported by this GPU (maximum ${maximumSize}px)`;
+        return;
+      }
+
+      screenshotInProgress = true;
+      allSaveButtons.forEach(button => { button.disabled = true; });
+      status.textContent = `Rendering ${label} image…`;
+
+      function download(blob) {
+        screenshotInProgress = false;
+        allSaveButtons.forEach(button => { button.disabled = hitGroup.children.length === 0; });
+        if (!blob) {
+          status.textContent = `${label} image export failed`;
+          return;
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${currentEventName}-${label.toLowerCase()}.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        status.textContent = `Saved ${label} PNG (${outputWidth} × ${outputHeight})`;
+      }
+
+      if (!fullScene) {
+        // Export the displayed drawing buffer. With the guide visible this is
+        // its exact crop; otherwise it is the complete browser viewport.
+        renderInteractiveScene();
+        const crop = exportFrameVisible
+          ? exportFrameRect()
+          : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+        const source = renderer.domElement;
+        const scaleX = source.width / innerWidth;
+        const scaleY = source.height / innerHeight;
+        const outputCanvas = document.createElement('canvas');
+        outputCanvas.width = outputWidth;
+        outputCanvas.height = outputHeight;
+        const context = outputCanvas.getContext('2d');
+        context.drawImage(
+          source,
+          crop.left * scaleX, crop.top * scaleY,
+          crop.width * scaleX, crop.height * scaleY,
+          0, 0, outputWidth, outputHeight
+        );
+        outputCanvas.toBlob(download, 'image/png');
+        return;
+      }
+
+      // Without the crop guide, retain the original full-scene export: render
+      // directly at the requested 16:9 resolution with a cloned camera.
+      const previousSize = renderer.getSize(new THREE.Vector2());
+      const previousPixelRatio = renderer.getPixelRatio();
+      const exportCamera = camera.clone();
+      renderer.setPixelRatio(1);
+      renderer.setSize(outputWidth, outputHeight, false);
+      exportCamera.aspect = outputWidth / outputHeight;
+      exportCamera.updateProjectionMatrix();
+      renderer.render(scene, exportCamera);
+      renderer.domElement.toBlob(blob => {
+        renderer.setPixelRatio(previousPixelRatio);
+        renderer.setSize(previousSize.x, previousSize.y, false);
+        download(blob);
+      }, 'image/png');
+    }
+
+    for (const button of saveButtons) {
+      button.onclick = () => saveScene(
+        Number(button.dataset.width), Number(button.dataset.height), button.textContent
+      );
+    }
+
+    for (const button of fullSceneButtons) {
+      button.onclick = () => saveScene(
+        Number(button.dataset.width), Number(button.dataset.height),
+        `full-${button.textContent}`, true
+      );
+    }
+
+    toggleFrameButton.onclick = () => {
+      exportFrameVisible = !exportFrameVisible;
+      exportFrame.classList.toggle('visible', exportFrameVisible);
+      toggleFrameButton.classList.toggle('active', exportFrameVisible);
+      toggleFrameButton.textContent = exportFrameVisible
+        ? 'Hide 16:9 export frame'
+        : 'Show 16:9 export frame';
+      updateExportFrame();
+    };
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      updateExportFrame();
+    });
+
+    let frames = 0;
+    let fpsStartedAt = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      controls.update();
+      if (!screenshotInProgress) renderInteractiveScene();
+      drawCalls.textContent = renderer.info.render.calls.toLocaleString();
+      frames++;
+      if (now - fpsStartedAt >= 500) {
+        fpsElement.textContent = Math.round(frames * 1000 / (now - fpsStartedAt));
+        frames = 0;
+        fpsStartedAt = now;
+      }
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

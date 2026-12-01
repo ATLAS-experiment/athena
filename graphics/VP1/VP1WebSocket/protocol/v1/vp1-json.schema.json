@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.cern.ch/vp1/protocol/v1/vp1-json.schema.json",
+  "title": "VP1 JSON WebSocket protocol version 1",
+  "description": "Client commands and server messages exchanged as WebSocket text frames.",
+  "oneOf": [
+    { "$ref": "#/$defs/serverHello" },
+    { "$ref": "#/$defs/eventMetadata" },
+    { "$ref": "#/$defs/availableSystems" },
+    { "$ref": "#/$defs/systemState" },
+    { "$ref": "#/$defs/availableCollections" },
+    { "$ref": "#/$defs/prdCollectionState" },
+    { "$ref": "#/$defs/eventData" },
+    { "$ref": "#/$defs/objectDetails" },
+    { "$ref": "#/$defs/error" },
+    { "$ref": "#/$defs/setSystemEnabled" },
+    { "$ref": "#/$defs/setPRDCollectionEnabled" },
+    { "$ref": "#/$defs/getObjectDetails" }
+  ],
+  "$defs": {
+    "decimalString": { "type": "string", "pattern": "^[0-9]+$" },
+    "identifier": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]+$",
+      "description": "Hexadecimal string preserving all 64 identifier bits in JavaScript."
+    },
+    "position": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "serverHello": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "protocol", "protocolVersion", "supportedProtocolVersions", "capabilities"],
+      "properties": {
+        "type": { "const": "serverHello" },
+        "protocol": { "const": "vp1-json" },
+        "protocolVersion": { "const": 1 },
+        "supportedProtocolVersions": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "contains": { "const": 1 }
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["eventMetadata", "systemDiscovery", "systemControl", "prdCollectionDiscovery", "prdCollectionControl", "eventData", "objectDetails"]
+          }
+        }
+      }
+    },
+    "eventMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "runNumber", "eventNumber", "timestamp", "timestampSeconds", "timestampNanoseconds"],
+      "properties": {
+        "type": { "const": "eventMetadata" },
+        "runNumber": { "$ref": "#/$defs/decimalString" },
+        "eventNumber": { "$ref": "#/$defs/decimalString" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "timestampSeconds": { "$ref": "#/$defs/decimalString" },
+        "timestampNanoseconds": { "$ref": "#/$defs/decimalString" },
+        "plugin": { "type": "string" },
+        "channel": { "type": "string" }
+      }
+    },
+    "systemSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "name", "enabled", "switchable", "jsonSupported"],
+      "properties": {
+        "channel": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean" },
+        "switchable": { "type": "boolean" },
+        "jsonSupported": { "type": "boolean" }
+      }
+    },
+    "availableSystems": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "systems"],
+      "properties": {
+        "type": { "const": "availableSystems" },
+        "systems": { "type": "array", "items": { "$ref": "#/$defs/systemSummary" } }
+      }
+    },
+    "systemState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "channel", "system", "enabled", "accepted"],
+      "properties": {
+        "type": { "const": "systemState" },
+        "channel": { "type": "string" },
+        "system": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "accepted": { "type": "boolean" }
+      }
+    },
+    "collectionSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "enabled", "loaded", "totalHits", "visibleHits"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean" },
+        "loaded": { "type": "boolean" },
+        "totalHits": { "type": "integer", "minimum": 0 },
+        "visibleHits": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "availableCollections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "runNumber", "eventNumber", "collections"],
+      "properties": {
+        "type": { "const": "availableCollections" },
+        "runNumber": { "type": "string" },
+        "eventNumber": { "type": "string" },
+        "collections": { "type": "array", "items": { "$ref": "#/$defs/collectionSummary" } }
+      }
+    },
+    "prdCollectionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "collection", "enabled", "accepted"],
+      "properties": {
+        "type": { "const": "prdCollectionState" },
+        "collection": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "accepted": { "type": "boolean" }
+      }
+    },
+    "hit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "pos"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "pos": { "$ref": "#/$defs/position" }
+      }
+    },
+    "eventData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "runNumber", "eventNumber", "timestamp", "timestampSeconds", "timestampNanoseconds", "Hits"],
+      "properties": {
+        "type": { "const": "eventData" },
+        "runNumber": { "$ref": "#/$defs/decimalString" },
+        "eventNumber": { "$ref": "#/$defs/decimalString" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "timestampSeconds": { "$ref": "#/$defs/decimalString" },
+        "timestampNanoseconds": { "$ref": "#/$defs/decimalString" },
+        "Hits": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/hit" } }
+        }
+      }
+    },
+    "objectDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "runNumber", "eventNumber", "collection", "id", "details"],
+      "properties": {
+        "type": { "const": "objectDetails" },
+        "runNumber": { "$ref": "#/$defs/decimalString" },
+        "eventNumber": { "$ref": "#/$defs/decimalString" },
+        "collection": { "type": "string" },
+        "id": { "$ref": "#/$defs/identifier" },
+        "details": {
+          "type": "object",
+          "required": ["id", "pos", "objectType", "localPosition", "localCovariance", "rdoIdentifiers"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" },
+            "pos": { "$ref": "#/$defs/position" },
+            "objectType": { "type": "string" },
+            "localPosition": { "type": "array", "items": { "type": "number" } },
+            "localCovariance": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } },
+            "collectionHash": { "type": "integer", "minimum": 0 },
+            "indexInCollection": { "type": "integer", "minimum": 0 },
+            "rdoIdentifiers": { "type": "array", "items": { "$ref": "#/$defs/identifier" } },
+            "pixel": { "type": "object" }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "code", "message"],
+      "properties": {
+        "type": { "const": "error" },
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "runNumber": { "type": "string" },
+        "eventNumber": { "type": "string" },
+        "collection": { "type": "string" },
+        "id": { "type": "string" }
+      }
+    },
+    "setSystemEnabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "channel", "system", "enabled"],
+      "properties": {
+        "type": { "const": "setSystemEnabled" },
+        "channel": { "type": "string", "minLength": 1 },
+        "system": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "setPRDCollectionEnabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "collection", "enabled"],
+      "properties": {
+        "type": { "const": "setPRDCollectionEnabled" },
+        "collection": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "getObjectDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "runNumber", "eventNumber", "collection", "id"],
+      "properties": {
+        "type": { "const": "getObjectDetails" },
+        "runNumber": { "$ref": "#/$defs/decimalString" },
+        "eventNumber": { "$ref": "#/$defs/decimalString" },
+        "collection": { "type": "string", "minLength": 1 },
+        "id": { "$ref": "#/$defs/identifier" }
+      }
+    }
+  }
+}

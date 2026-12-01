@@ -148,6 +148,7 @@ public:
 	QTimer * refreshtimer{};
 	IVP1System* currentsystemrefreshing{};
 	bool allSystemsRefreshed{};
+	bool serverReadyMessagePrinted{};
 	bool goingtonextevent{};
 
 	//Statusbar:
@@ -273,10 +274,37 @@ VP1ExecutionScheduler::VP1ExecutionScheduler( QObject * parent,
 	// Init and show the main window of VP1
 	SoQt::init( m_d->mainwindow );// SoQt::init( "VP1" );
 
+	// Server mode uses the normal interactive event loop, but without showing
+	// the native VP1 window. Unlike batch mode, it waits for remote commands
+	// instead of producing a snapshot and exiting.
+	const bool serverMode =
+		VP1QtUtils::environmentVariableIsOn("VP1_SERVERMODE");
+	if (serverMode) {
+		VP1Msg::message(
+			"VP1 is running in server mode; the native GUI will not be shown.");
+		VP1Msg::message(
+			"Waiting for JSON WebSocket connections and commands.");
+		QString plugin =
+			VP1QtUtils::environmentVariableValue("VP1_SERVER_PLUGIN");
+		if (plugin.isEmpty())
+			plugin = QStringLiteral("3DCocktail");
+		if (!m_d->mainwindow->loadServerPlugin(plugin)) {
+			VP1Msg::message(
+				"ERROR: VP1 server mode could not load plugin '" +
+				plugin + "'.");
+		}
+	}
+
 	// check if 'batch mode'
 	bool batchMode = VP1QtUtils::environmentVariableIsSet("VP1_BATCHMODE"); // ::getenv("VP1_BATCHMODE");
     if(VP1Msg::debug()){
 		qDebug() << "VP1ExecutionScheduler:: Do we run in 'batch' mode?" << batchMode;
+	}
+	if (batchMode && serverMode) {
+		VP1Msg::message(
+			"WARNING: VP1_SERVERMODE and VP1_BATCHMODE are both enabled; "
+			"server mode takes precedence.");
+		batchMode = false;
 	}
 	if (batchMode) {
 		VP1Msg::messageWarningAllRed("User has run VP1 in 'batch-mode', so the main window of the program will not be shown.");
@@ -288,7 +316,7 @@ VP1ExecutionScheduler::VP1ExecutionScheduler( QObject * parent,
 		// check if the user set the "random configuration file" option as well
 		m_d->batchModeRandomConfig = VP1QtUtils::environmentVariableIsSet("VP1_BATCHMODE_RANDOMCONFIG");
 	}
-	else {
+	else if (!serverMode) {
 		m_d->mainwindow->show();
 	}
 
@@ -859,6 +887,34 @@ void VP1ExecutionScheduler::refreshSystem(IVP1System*s)
 		s->channel()->lastOfActiveSystemsRefreshed();
 
 		m_d->allSystemsRefreshed = true; // check if that is fine for multiple channels window: i.e. VP1 instances with a couple of 3DCkocktail windows, for example.
+
+		if (!m_d->serverReadyMessagePrinted &&
+		    VP1QtUtils::environmentVariableIsOn("VP1_SERVERMODE")) {
+			const quint16 port = m_d->mainwindow->jsonWebSocketServerPort();
+			if (port != 0) {
+				const QString portText = QString::number(port);
+				VP1Msg::message("============================================================");
+				VP1Msg::message("VP1 server mode is ready.");
+				VP1Msg::message("JSON WebSocket endpoint: ws://127.0.0.1:" + portText);
+				VP1Msg::message("To use a browser on your local computer:");
+				VP1Msg::message("  1. If this SSH session was opened with the following -L option,");
+				VP1Msg::message("     the required forwarding is already active:");
+				VP1Msg::message("     ssh -L " + portText +
+				                ":127.0.0.1:" + portText + " <user>@<server>");
+				VP1Msg::message("  2. Otherwise, keep VP1 running and open a second local terminal");
+				VP1Msg::message("     with the same command to create the forwarding tunnel.");
+				VP1Msg::message("  3. In either case, connect the local web client to:");
+				VP1Msg::message("     ws://127.0.0.1:" + portText);
+				VP1Msg::message("No additional tunnel is needed when -L is already active.");
+				VP1Msg::message("VP1 is waiting for client connections and commands.");
+				VP1Msg::message("============================================================");
+			} else {
+				VP1Msg::message(
+					"ERROR: VP1 server mode finished initialization, but the "
+					"JSON WebSocket server is not listening.");
+			}
+			m_d->serverReadyMessagePrinted = true;
+		}
 
 	} // end of hasAllActiveSystemsRefreshed()
 

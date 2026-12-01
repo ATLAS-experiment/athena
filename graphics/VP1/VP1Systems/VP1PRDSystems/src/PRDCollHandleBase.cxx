@@ -74,6 +74,9 @@ public:
 
   //Extra widgets:
   QComboBox * comboBox_detailLevel = nullptr;
+
+  //Coalesce per-handle visibility changes into one collection update.
+  bool visiblePRDsChangedPending = false;
 };
 
 //____________________________________________________________________
@@ -433,6 +436,24 @@ PRDCollHandleBase::DETAIL PRDCollHandleBase::detailLevel() const
 }
 
 //____________________________________________________________________
+std::vector<const Trk::PrepRawData*> PRDCollHandleBase::visiblePRDs() const
+{
+  std::vector<const Trk::PrepRawData*> result;
+  result.reserve(m_nshownhandles);
+  for (const PRDHandleBase* handle : m_d->prdhandles) {
+    if (handle && handle->visible() && handle->getPRD())
+      result.push_back(handle->getPRD());
+  }
+  return result;
+}
+
+//____________________________________________________________________
+const QString& PRDCollHandleBase::storeGateKey() const
+{
+  return m_d->storegate_key;
+}
+
+//____________________________________________________________________
 void PRDCollHandleBase::setGeneralPRDDetailLevel( DETAIL dm )
 {
   if (m_d->generalprddetaillevel==dm)
@@ -518,7 +539,22 @@ const std::vector<PRDHandleBase*>& PRDCollHandleBase::getPrdHandles() const
 //____________________________________________________________________
 void PRDCollHandleBase::recheckCutStatus(PRDHandleBase*handle)
 {
+  const bool wasVisible = handle->visible();
   handle->setVisible( visible() && cut(handle) && m_d->etaPhiCut(handle) );
+  if (wasVisible != handle->visible() &&
+      receivers(SIGNAL(visiblePRDsChanged())) > 0 &&
+      !m_d->visiblePRDsChangedPending) {
+    m_d->visiblePRDsChangedPending = true;
+    QMetaObject::invokeMethod(this, "emitVisiblePRDsChanged",
+                              Qt::QueuedConnection);
+  }
+}
+
+//____________________________________________________________________
+void PRDCollHandleBase::emitVisiblePRDsChanged()
+{
+  m_d->visiblePRDsChangedPending = false;
+  emit visiblePRDsChanged();
 }
 
 //Fixme: A few of the methods of this class should be inlined (requires a few more public data members)

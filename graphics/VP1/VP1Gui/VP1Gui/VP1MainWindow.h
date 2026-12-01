@@ -41,6 +41,7 @@ class QLabel;
 class QComboBox;
 class VP1StreamMenuUpdater;
 class QMutex;
+class JSONWebSocketServer;
 
 //#include <QtGlobal>
 //#if QT_VERSION > QT_VERSION_CHECK(5, 5, 0)
@@ -94,6 +95,7 @@ public:
   void nextEvent();
 
   QStringList userRequestedFiles();
+  bool loadServerPlugin(const QString& selector);
   
 public Q_SLOTS:
   void loadPluginFile(const QString& filename);
@@ -121,6 +123,9 @@ public Q_SLOTS:
   void tabListChanged(const QStringList&);
 
   void selectedChannelChanged(IVP1ChannelWidget*);
+  void sendJSONEventMetadata();
+  void sendJSONAvailableSystems();
+  void registerJSONChannel(IVP1ChannelWidget* channel);
 
   void loadConfigurationFromFile(const QString& file);
   void replaceConfigurationFile(const QString& file);
@@ -144,6 +149,7 @@ public:
 
   VP1ChannelManager * channelManager() const { return m_channelmanager; }
   VP1TabManager * tabManager() const { return m_tabmanager; }
+  quint16 jsonWebSocketServerPort() const;
 
   bool userRequestedExit() { return m_userRequestedExit; }
 
@@ -152,8 +158,8 @@ public:
   int getEventTimestamp() { return m_timestamp; }
 
 protected:
-  VP1ChannelManager * m_channelmanager;
-  VP1TabManager * m_tabmanager;
+  VP1ChannelManager * m_channelmanager = nullptr;
+  VP1TabManager * m_tabmanager = nullptr;
   QString m_currentconfigfile;
   int m_runnumber;
   unsigned long long m_eventnumber;
@@ -166,6 +172,10 @@ protected:
   QWidget* m_dummyemptycontroller;
   VP1ExecutionScheduler*m_scheduler;
   VP1AvailEvents * m_availEvents;
+  JSONWebSocketServer* m_jsonWebSocketServer = nullptr;
+  QLabel* m_jsonServerStatusLabel = nullptr;
+  QString m_jsonServerPlugin;
+  QString m_jsonServerChannel;
 
   VP1TcpServer m_tcpserver;
   void listenOnTcp();

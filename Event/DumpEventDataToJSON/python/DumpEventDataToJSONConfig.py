@@ -82,6 +82,8 @@ if __name__ == "__main__":
                         help="write JSON to FILE", metavar="FILE")
     parser.add_argument("--prependCalib", help="Prepend a calibration event with some labelled objects at specific eta/phi.",
                         action="store_true")
+    parser.add_argument("--noExtrap", help="Disable track extrapolation.",
+                        action="store_true")
     args = parser.parse_args()
 
     print('Running DumpEventDataToJSON on {} and outputting to {}. Prepend calib event is {}'.format(
@@ -152,7 +154,7 @@ if __name__ == "__main__":
 
     # Disable doExtrap if you would prefer not to use the extrapolator.
     topoAcc = DumpEventDataToJSONAlgCfg(
-        flags, doExtrap=True, doACTSEDM=False, OutputLevel=VERBOSE, DumpTestEvent=args.prependCalib, OutputLocation=args.output,
+        flags, doExtrap=not args.noExtrap, doACTSEDM=False, OutputLevel=VERBOSE, DumpTestEvent=args.prependCalib, OutputLocation=args.output,
         CscPrepRawDataKey = "CSC_Clusters" if flags.Detector.EnableCSC else "",
         MMPrepRawDataKey = "MM_Measurements" if flags.Detector.EnableMM else "",
         sTgcPrepRawDataKey = "STGC_Measurements" if flags.Detector.EnablesTGC else "",

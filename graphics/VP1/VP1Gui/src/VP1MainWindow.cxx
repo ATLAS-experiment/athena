@@ -38,10 +38,12 @@
 
 #include "VP1Base/IVP1ChannelWidget.h"
 #include "VP1Base/IVP1System.h"
+#include "VP1Base/IVP13DStandardChannelWidget.h"
 #include "VP1Base/VP1Msg.h"
 #include "VP1Base/VP1Settings.h"
 #include "VP1Base/VP1SnapshotStatus.h"
 #include "VP1Base/VP1QtUtils.h"
+#include "VP1WebSocket/JSONWebSocketServer.h"
 
 
 #include <QMessageBox>
@@ -59,6 +61,7 @@
 #include <QPrinter>
 #include <QPrintDialog>
 #include <QProgressBar>
+#include <QStyle>
 #include <QStyleFactory>
 #include <QDateTime>
 #include <QTimeZone>
@@ -68,6 +71,9 @@
 #include <QProcess>
 #include <QGraphicsView>
 #include <QGraphicsScene>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QtGui>
 #include <QScrollBar>
 
@@ -133,6 +139,18 @@ QString eventTimeCERN(unsigned timestamp)
 			.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss t"));
 }
 
+QString shortPluginName(const QString& filename)
+{
+	QString name = QFileInfo(filename).completeBaseName();
+	if (name.startsWith(QStringLiteral("lib"), Qt::CaseInsensitive))
+		name.remove(0, 3);
+	if (name.startsWith(QStringLiteral("VP1"), Qt::CaseInsensitive))
+		name.remove(0, 3);
+	if (name.endsWith(QStringLiteral("Plugin"), Qt::CaseInsensitive))
+		name.chop(6);
+	return name;
+}
+
 }
 
 
@@ -155,6 +173,86 @@ VP1MainWindow::VP1MainWindow(VP1ExecutionScheduler*sched,VP1AvailEvents * ae,QWi
 	setupUi(this); // this sets up the GUI
 
 	setupStatusBar();
+
+	// Start the JSON transport with application lifetime. Individual channels
+	// attach their handlers later, but the browser can connect immediately.
+	if (VP1QtUtils::environmentVariableIsOn("VP1_JSON_WEBSOCKET") ||
+	    VP1QtUtils::environmentVariableIsOn("VP1_SERVERMODE")) {
+		bool validPort = false;
+		int port = qEnvironmentVariableIntValue("VP1_JSON_WEBSOCKET_PORT",
+		                                        &validPort);
+		if (!validPort)
+			port = 8765;
+		if (port < 1 || port > 65535) {
+			VP1Msg::message(
+				"ERROR: VP1_JSON_WEBSOCKET_PORT must be between 1 and 65535");
+		} else {
+			QString listenError;
+			m_jsonWebSocketServer =
+				JSONWebSocketServer::applicationInstance(
+					static_cast<quint16>(port), &listenError);
+			if (m_jsonWebSocketServer) {
+				const QString serverAddress =
+					"ws://127.0.0.1:" +
+					QString::number(m_jsonWebSocketServer->serverPort());
+				addToMessageBox(
+					"VP1 JSON server mode is enabled and listening on " +
+					serverAddress,
+					"color:#008b00");
+				m_jsonServerStatusLabel->setToolTip(
+					"VP1 JSON server mode enabled\nListening on " +
+					serverAddress);
+				m_jsonServerStatusLabel->show();
+				connect(m_jsonWebSocketServer,
+				        &JSONWebSocketServer::clientConnected,
+				        this, &VP1MainWindow::sendJSONEventMetadata);
+				connect(m_jsonWebSocketServer,
+				        &JSONWebSocketServer::clientConnected,
+				        this, &VP1MainWindow::sendJSONAvailableSystems);
+				connect(m_jsonWebSocketServer,
+				        &JSONWebSocketServer::clientConnected,
+				        this, [this, serverAddress]() {
+					addToMessageBox(
+						"WebSocket client connected to " + serverAddress,
+						"color:#008b00");
+				});
+				connect(m_jsonWebSocketServer,
+				        &JSONWebSocketServer::systemEnabledRequested,
+				        this,
+				        [this](const QString& channelName,
+				               const QString& systemName, bool enabled) {
+					bool accepted = false;
+					if (m_tabmanager) {
+						for (IVP1ChannelWidget* candidate :
+						     m_tabmanager->allChannels()) {
+							auto* channel = dynamic_cast<
+								IVP13DStandardChannelWidget*>(candidate);
+							if (channel &&
+							    channel->unique_name() == channelName &&
+							    channel->systemSupportsJSON(systemName)) {
+								accepted = channel->setSystemEnabled(
+									systemName, enabled);
+								break;
+							}
+						}
+					}
+					const QJsonObject response{
+						{QStringLiteral("type"),
+						 QStringLiteral("systemState")},
+						{QStringLiteral("channel"), channelName},
+						{QStringLiteral("system"), systemName},
+						{QStringLiteral("enabled"), enabled && accepted},
+						{QStringLiteral("accepted"), accepted}};
+					m_jsonWebSocketServer->sendMessage(
+						QJsonDocument(response).toJson(QJsonDocument::Compact));
+					sendJSONAvailableSystems();
+				});
+			} else {
+				VP1Msg::message("ERROR: Could not start JSON WebSocket: " +
+				                listenError);
+			}
+		}
+	}
 	//
 	#if defined BUILDVP1LIGHT
 		bool checkShowAllCruiseAndEventControls = VP1QtUtils::expertSettingIsSet("expert","ExpertSettings/VP1_DEVEL_SHOW_ALL_CRUISE_AND_EVENT_CONTROLS");
@@ -275,6 +373,8 @@ VP1MainWindow::VP1MainWindow(VP1ExecutionScheduler*sched,VP1AvailEvents * ae,QWi
 
 	m_channelmanager = new VP1ChannelManager(m_scheduler,this);
 	m_tabmanager = new VP1TabManager(this,tabWidget_central,m_channelmanager);
+	connect(m_channelmanager, &VP1ChannelManager::newChannelCreated,
+	        this, &VP1MainWindow::registerJSONChannel);
 	stackedWidget_customcontrols->addWidget(m_dummyemptycontroller);
 
 	//Final touches to instructions page:
@@ -618,6 +718,15 @@ void VP1MainWindow::setupStatusBar()  {
 	//Turn off ugly box around items in statusbar:
 	statusBar()->setStyleSheet("QStatusBar::item { border-width: 0 }");
 	statusBar()->addPermanentWidget(m_statusbarlabel);
+	m_jsonServerStatusLabel = new QLabel();
+	m_jsonServerStatusLabel->setPixmap(
+		style()->standardIcon(QStyle::SP_DriveNetIcon)
+			.pixmap(progressbar->height(), progressbar->height(),
+			        QIcon::Normal, QIcon::On));
+	m_jsonServerStatusLabel->setAccessibleName(
+		"VP1 JSON server mode enabled");
+	m_jsonServerStatusLabel->hide();
+	statusBar()->addPermanentWidget(m_jsonServerStatusLabel);
 	progressbar->hide();
 }
 
@@ -677,6 +786,70 @@ void VP1MainWindow::loadPluginFile(const QString& filename)
 		VP1Msg::message("Could not load plugin file: "+filename+"\n\nReason: "+err);
 	}
 	//Fixme: Error message here is hardcoded to be the same as in loadPluginFile method!!
+}
+
+//_________________________________________________________________________________
+bool VP1MainWindow::loadServerPlugin(const QString& selector)
+{
+	const QMap<QString, QString> plugins = availablePluginFiles();
+	QString pluginFile;
+	for (auto it = plugins.constBegin(); it != plugins.constEnd(); ++it) {
+		const QString basename = QFileInfo(it.key()).fileName();
+		const QString stem = QFileInfo(basename).completeBaseName();
+		if (selector.compare(basename, Qt::CaseInsensitive) == 0 ||
+		    selector.compare(stem, Qt::CaseInsensitive) == 0 ||
+		    selector.compare(shortPluginName(basename),
+		                     Qt::CaseInsensitive) == 0) {
+			pluginFile = it.value();
+			break;
+		}
+	}
+
+	if (pluginFile.isEmpty()) {
+		addToMessageBox(
+			"Could not find server plugin '" + selector +
+			"'. Use --server-list-plugins to inspect available plugins.");
+		return false;
+	}
+
+	QString error = m_channelmanager->loadPluginFile(pluginFile);
+	if (!error.isEmpty()) {
+		addToMessageBox("Could not load server plugin '" + pluginFile +
+		                "': " + error);
+		return false;
+	}
+
+	const QStringList channels =
+		m_channelmanager->channelsInPluginFile(pluginFile);
+	if (channels.isEmpty()) {
+		addToMessageBox("Server plugin '" + pluginFile +
+		                "' does not provide any channels.");
+		return false;
+	}
+
+	QString channelName = channels.constFirst();
+	for (const QString& channel : channels) {
+		if (selector.compare(channel, Qt::CaseInsensitive) == 0) {
+			channelName = channel;
+			break;
+		}
+	}
+
+	const QString tabName = m_tabmanager->suggestNewTabName(channelName);
+	m_tabmanager->addNewTab(tabName);
+	if (!m_tabmanager->hasTab(tabName) ||
+	    !m_tabmanager->addChannelToTab(channelName, tabName)) {
+		addToMessageBox("Could not create server channel '" + channelName +
+		                "' from plugin '" + pluginFile + "'.");
+		return false;
+	}
+
+	m_jsonServerPlugin = shortPluginName(QFileInfo(pluginFile).fileName());
+	m_jsonServerChannel = channelName;
+	addToMessageBox("Server mode loaded plugin '" + pluginFile +
+	                "' with channel '" + channelName + "'.",
+	                "color:#008b00");
+	return true;
 }
 
 //_________________________________________________________________________________
@@ -1064,6 +1237,7 @@ void VP1MainWindow::setRunEvtNumber(const int& r, const unsigned long long& e, c
 	m_runnumber=r;
 	m_eventnumber=e;
 	m_timestamp=time;
+	sendJSONEventMetadata();
 
 	m_betweenevents = false;
 	if (m_availEvents)
@@ -1104,6 +1278,107 @@ void VP1MainWindow::setRunEvtNumber(const int& r, const unsigned long long& e, c
 
 	}
 	updateEventControls();
+}
+
+//_________________________________________________________________________________
+quint16 VP1MainWindow::jsonWebSocketServerPort() const
+{
+	return m_jsonWebSocketServer ? m_jsonWebSocketServer->serverPort() : 0;
+}
+
+//_________________________________________________________________________________
+void VP1MainWindow::sendJSONEventMetadata()
+{
+	if (!m_jsonWebSocketServer || m_runnumber < 0)
+		return;
+
+	const QString timestamp =
+		QDateTime::fromSecsSinceEpoch(m_timestamp, Qt::UTC)
+			.toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss'Z'"));
+	QJsonObject metadata{
+		{QStringLiteral("type"), QStringLiteral("eventMetadata")},
+		{QStringLiteral("runNumber"), QString::number(m_runnumber)},
+		{QStringLiteral("eventNumber"), QString::number(m_eventnumber)},
+		{QStringLiteral("timestamp"), timestamp},
+		{QStringLiteral("timestampSeconds"), QString::number(m_timestamp)},
+		{QStringLiteral("timestampNanoseconds"), QStringLiteral("0")}};
+	if (!m_jsonServerPlugin.isEmpty()) {
+		metadata.insert(QStringLiteral("plugin"), m_jsonServerPlugin);
+		metadata.insert(QStringLiteral("channel"), m_jsonServerChannel);
+	}
+	m_jsonWebSocketServer->sendMessage(
+		QJsonDocument(metadata).toJson(QJsonDocument::Compact));
+}
+
+//_________________________________________________________________________________
+void VP1MainWindow::sendJSONAvailableSystems()
+{
+	if (!m_jsonWebSocketServer || !m_tabmanager)
+		return;
+
+	QJsonArray systems;
+	for (IVP1ChannelWidget* candidate : m_tabmanager->allChannels()) {
+		auto* channel =
+			dynamic_cast<IVP13DStandardChannelWidget*>(candidate);
+		if (!channel)
+			continue;
+		for (const QString& systemName : channel->systemNames()) {
+			systems.append(QJsonObject{
+				{QStringLiteral("channel"), channel->unique_name()},
+				{QStringLiteral("name"), systemName},
+				{QStringLiteral("enabled"),
+				 channel->systemEnabled(systemName)},
+				{QStringLiteral("switchable"),
+				 channel->systemSwitchable(systemName)},
+				{QStringLiteral("jsonSupported"),
+				 channel->systemSupportsJSON(systemName)}});
+		}
+	}
+
+	const QJsonObject message{
+		{QStringLiteral("type"), QStringLiteral("availableSystems")},
+		{QStringLiteral("systems"), systems}};
+	m_jsonWebSocketServer->sendMessage(
+		QJsonDocument(message).toJson(QJsonDocument::Compact));
+}
+
+//_________________________________________________________________________________
+void VP1MainWindow::registerJSONChannel(IVP1ChannelWidget* candidate)
+{
+	if (!m_jsonWebSocketServer)
+		return;
+	auto* channel = dynamic_cast<IVP13DStandardChannelWidget*>(candidate);
+	if (channel) {
+		connect(channel, &IVP13DStandardChannelWidget::systemEnablementChanged,
+		        this, &VP1MainWindow::sendJSONAvailableSystems,
+		        Qt::UniqueConnection);
+	}
+	IVP1System* hits = channel ? channel->systemByName(QStringLiteral("Hits"))
+	                           : nullptr;
+	if (!hits)
+	{
+		sendJSONAvailableSystems();
+		return;
+	}
+
+	connect(hits, SIGNAL(jsonMessageReady(QByteArray)),
+	        m_jsonWebSocketServer, SLOT(sendMessage(QByteArray)),
+	        Qt::UniqueConnection);
+	connect(m_jsonWebSocketServer, SIGNAL(clientConnected()),
+	        hits, SLOT(sendAvailablePRDCollectionsJSON()),
+	        Qt::UniqueConnection);
+	connect(m_jsonWebSocketServer, SIGNAL(clientConnected()),
+	        hits, SLOT(sendVisiblePRDJSON()),
+	        Qt::UniqueConnection);
+	connect(m_jsonWebSocketServer,
+	        SIGNAL(detailRequested(QString,QString,QString,QString)),
+	        hits, SLOT(sendPRDDetailsJSON(QString,QString,QString,QString)),
+	        Qt::UniqueConnection);
+	connect(m_jsonWebSocketServer,
+	        SIGNAL(prdCollectionEnabledRequested(QString,bool)),
+	        hits, SLOT(setPRDCollectionEnabled(QString,bool)),
+	        Qt::UniqueConnection);
+	sendJSONAvailableSystems();
 }
 
 //_________________________________________________________________________________

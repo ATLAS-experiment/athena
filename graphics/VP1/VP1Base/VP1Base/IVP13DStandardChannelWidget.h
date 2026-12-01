@@ -70,6 +70,17 @@ public:
   void launchStereoEditor();
   bool isAntiAliasing();
   bool setAntiAliasing(bool);
+  /// Enable or disable a system through the same path as its GUI checkbox.
+  bool setSystemEnabled(IVP13DSystem* system, bool enabled);
+  bool setSystemEnabled(const QString& systemName, bool enabled);
+  QStringList systemNames() const;
+  bool systemEnabled(const QString& systemName) const;
+  bool systemSwitchable(const QString& systemName) const;
+  bool systemSupportsJSON(const QString& systemName) const;
+  IVP1System* systemByName(const QString& systemName) const;
+
+signals:
+  void systemEnablementChanged();
 
 private:
   IVP13DStandardChannelWidget( const IVP13DStandardChannelWidget & );
