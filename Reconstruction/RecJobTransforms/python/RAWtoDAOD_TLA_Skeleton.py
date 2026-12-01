@@ -159,32 +159,33 @@ def fromRunArgs(runArgs):
 
     #For MC, set up seeded decoding + online CaloCellMaker
     ebType=flags.Trigger.AODEDMSet
+    roiName='HLT_Roi_Selected_'+ebType
     if flags.Input.isMC:
         if flags.Detector.GeometryMDT:
             cfg.getEventAlgo('MuonMdtRdoToPrdConv').DoSeededDecoding=True
-            cfg.getEventAlgo('MuonMdtRdoToPrdConv').RoIs='HLT_Roi_Selected_'+ebType
+            cfg.getEventAlgo('MuonMdtRdoToPrdConv').RoIs=roiName
         if flags.Detector.GeometryRPC:
             cfg.getEventAlgo('MuonRpcRdoToPrdConv').DoSeededDecoding=True
-            cfg.getEventAlgo('MuonRpcRdoToPrdConv').RoIs='HLT_Roi_Selected_'+ebType
+            cfg.getEventAlgo('MuonRpcRdoToPrdConv').RoIs=roiName
         if flags.Detector.GeometryTGC:
             cfg.getEventAlgo('MuonTgcRdoToPrdConv').DoSeededDecoding=True
-            cfg.getEventAlgo('MuonTgcRdoToPrdConv').RoIs='HLT_Roi_Selected_'+ebType
+            cfg.getEventAlgo('MuonTgcRdoToPrdConv').RoIs=roiName
         if flags.Detector.GeometryMM:
             cfg.getEventAlgo('MuonMmRdoToPrdConv').DoSeededDecoding=True
-            cfg.getEventAlgo('MuonMmRdoToPrdConv').RoIs='HLT_Roi_Selected_'+ebType
+            cfg.getEventAlgo('MuonMmRdoToPrdConv').RoIs=roiName
         if flags.Detector.GeometrysTGC:
             cfg.getEventAlgo('MuonStgcRdoToPrdConv').DoSeededDecoding=True
-            cfg.getEventAlgo('MuonStgcRdoToPrdConv').RoIs='HLT_Roi_Selected_'+ebType
+            cfg.getEventAlgo('MuonStgcRdoToPrdConv').RoIs=roiName
 
         from AthenaConfiguration.Enums import LHCPeriod
         if flags.GeoModel.Run >= LHCPeriod.Run4:
             if flags.Detector.GeometryITkStrip:
-                cfg.getEventAlgo('ActsStripClusterizationAlg').RoIs='HLT_Roi_Selected_'+ebType
+                cfg.getEventAlgo('ActsStripClusterizationAlg').RoIs=roiName
                 from RegionSelector.RegSelToolConfig import regSelTool_ITkStrip_Cfg
                 cfg.getEventAlgo('ActsStripClusterizationAlg').RegSelTool=cfg.popToolsAndMerge(regSelTool_ITkStrip_Cfg(flags))
 
             if flags.Detector.GeometryITkPixel:
-                cfg.getEventAlgo('ActsPixelClusterizationAlg').RoIs='HLT_Roi_Selected_'+ebType
+                cfg.getEventAlgo('ActsPixelClusterizationAlg').RoIs=roiName
                 from RegionSelector.RegSelToolConfig import regSelTool_ITkPixel_Cfg
                 cfg.getEventAlgo('ActsPixelClusterizationAlg').RegSelTool=cfg.popToolsAndMerge(regSelTool_ITkPixel_Cfg(flags))
 
@@ -192,17 +193,17 @@ def fromRunArgs(runArgs):
         else:
             if flags.Detector.GeometryPixel:
                 cfg.getEventAlgo('InDetPixelClusterization').isRoI_Seeded=True
-                cfg.getEventAlgo('InDetPixelClusterization').RoIs='HLT_Roi_Selected_'+ebType
+                cfg.getEventAlgo('InDetPixelClusterization').RoIs=roiName
                 from RegionSelector.RegSelToolConfig import regSelTool_Pixel_Cfg
                 cfg.getEventAlgo('InDetPixelClusterization').RegSelTool=cfg.popToolsAndMerge(regSelTool_Pixel_Cfg(flags))
             if flags.Detector.GeometrySCT:
                 cfg.getEventAlgo('InDetSCT_Clusterization').isRoI_Seeded=True
-                cfg.getEventAlgo('InDetSCT_Clusterization').RoIs='HLT_Roi_Selected_'+ebType
+                cfg.getEventAlgo('InDetSCT_Clusterization').RoIs=roiName
                 from RegionSelector.RegSelToolConfig import regSelTool_SCT_Cfg
                 cfg.getEventAlgo('InDetSCT_Clusterization').RegSelTool=cfg.popToolsAndMerge(regSelTool_SCT_Cfg(flags))
             if flags.Detector.GeometryTRT:
                 cfg.getEventAlgo('InDetTRT_RIO_Maker').isRoI_Seeded=True
-                cfg.getEventAlgo('InDetTRT_RIO_Maker').RoIs='HLT_Roi_Selected_'+ebType
+                cfg.getEventAlgo('InDetTRT_RIO_Maker').RoIs=roiName
                 from RegionSelector.RegSelToolConfig import regSelTool_TRT_Cfg
                 cfg.getEventAlgo('InDetTRT_RIO_Maker').RegSelTool=cfg.popToolsAndMerge(regSelTool_TRT_Cfg(flags))
 
@@ -210,7 +211,7 @@ def fromRunArgs(runArgs):
             from TriggerJobOpts.TriggerTransBSConfig import triggerTransBSCfg_Calo
             cfg.merge(triggerTransBSCfg_Calo(flags))
             from TrigCaloRec.TrigCaloRecConfig import hltCaloCellMakerCfg
-            cfg.merge(hltCaloCellMakerCfg(flags,name='RoICaloCellmaker', roisKey='HLT_Roi_'+ebType, CellsName='AllCalo'))
+            cfg.merge(hltCaloCellMakerCfg(flags,name='RoICaloCellmaker', roisKey=roiName, CellsName='AllCalo'))
         else:
             #needed to read SCell container in RDO files (maybe could get away with a more minimal set of algorithms)
             from TrigT2CaloCommon.TrigCaloDataAccessConfig import trigCaloDataAccessSvcCfg
