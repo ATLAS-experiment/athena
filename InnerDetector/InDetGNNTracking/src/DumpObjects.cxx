@@ -54,25 +54,6 @@ int InDet::compute_overlap_SP_flag(const int& eta_module_cl1,const int& phi_modu
   return flag;
 }
 
-//-------------------------------------------------------------------------
-InDet::DumpObjects::DumpObjects(const std::string &name, ISvcLocator *pSvcLocator)
-    //-------------------------------------------------------------------------
-    : AthAlgorithm(name, pSvcLocator) {
-  declareProperty("Offset", m_offset);
-  declareProperty("FileName", m_name = "");
-  //
-  declareProperty("NtupleFileName", m_ntupleFileName);
-  declareProperty("NtupleDirectoryName", m_ntupleDirName);
-  declareProperty("NtupleTreeName", m_ntupleTreeName);
-  declareProperty("maxCL", m_maxCL = 1500000);
-  declareProperty("maxPart", m_maxPart = 1500000);
-  declareProperty("maxSP", m_maxSP = 1500000);
-  declareProperty("maxTRK", m_maxTRK = 1500000);
-  declareProperty("maxDTT", m_maxDTT = 1500000);
-
-  declareProperty("rootFile", m_rootFile);
-}
-
 //-------------------------------------------
 StatusCode InDet::DumpObjects::initialize() {
 //-------------------------------------------
@@ -124,9 +105,9 @@ StatusCode InDet::DumpObjects::initialize() {
   //
   SmartIF<ITHistSvc> tHistSvc{Gaudi::svcLocator()->service("THistSvc")};
   ATH_CHECK(tHistSvc.isValid());
-  m_nt = new TTree(TString(m_ntupleTreeName), "Athena Dump for GNN4ITk");
+  m_nt = new TTree(TString(m_ntupleTreeName.value()), "Athena Dump for GNN4ITk");
   // NB: we must not delete the tree, this is done by THistSvc
-  std::string fullNtupleName = m_ntupleFileName + m_ntupleDirName + m_ntupleTreeName;
+  std::string fullNtupleName = m_ntupleFileName.value() + m_ntupleDirName.value() + m_ntupleTreeName.value();
   StatusCode sc = tHistSvc->regTree(fullNtupleName, m_nt);
   if (sc.isFailure()) {
     ATH_MSG_ERROR("Unable to register TTree: " << fullNtupleName);
