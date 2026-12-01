@@ -6,6 +6,9 @@
 #define STORAGESVC_DBSTORAGETOOL_H
 
 #include "StorageSvc/DbDomain.h"
+#include "StorageSvc/DbType.h"
+#include "AthenaBaseComps/AthAlgTool.h"
+
 #include "StorageSvc/IStorageTool.h"
 
 class ITechFactory;
@@ -25,7 +28,7 @@ class DbOption;
     *
     * @author  Markus Frank
     */
-class DbStorageTool  : public IStorageTool
+class DbStorageTool  : public  extends<::AthAlgTool, ::IStorageTool>
 {
   private:
     /// Service Name                               

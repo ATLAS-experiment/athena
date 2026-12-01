@@ -19,7 +19,7 @@
 
 /// Standard Constructor.
 DbStorageTool::DbStorageTool(const std::string& type, const std::string& name, const IInterface* parent)
-: AthAlgTool(type, name, parent),
+: base_class(type, name, parent),
   m_name(name),
   m_domH(pool::POOL_StorageType),
   m_ageLimit(2),

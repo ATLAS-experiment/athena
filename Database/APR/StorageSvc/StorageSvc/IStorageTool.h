@@ -7,7 +7,8 @@
 // Framework include files
 #include "StorageSvc/pool.h"
 #include "DataModelRoot/RootType.h"
-#include "AthenaBaseComps/AthAlgTool.h"
+
+#include "GaudiKernel/IAlgTool.h"
 
 // STL include files
 #include <string>
@@ -37,8 +38,10 @@ class DbTypeInfo;
     * @author  Markus Frank
     */
 
-class IStorageTool : virtual public AthAlgTool {
+class IStorageTool : virtual public IAlgTool {
   public:
+     DeclareInterfaceID(IStorageTool, 1, 0);
+
     /// Get container name for object
     /**
       * @param   refDB     [IN] Reference to Database descriptor 

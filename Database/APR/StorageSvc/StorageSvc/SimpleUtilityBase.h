@@ -13,6 +13,7 @@
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/DbOption.h"
 #include "StorageSvc/FileDescriptor.h"
+#include "GaudiKernel/ToolHandle.h"
 
 #include "CxxUtils/checker_macros.h"
 
