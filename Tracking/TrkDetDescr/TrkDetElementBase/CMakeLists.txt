@@ -6,6 +6,7 @@ atlas_subdir( TrkDetElementBase )
 # External dependencies:
 find_package( GeoModelCore )
 
+find_package(GeoModel COMPONENTS GeoModelKernel)
 # Component(s) in the package:
 atlas_add_library( TrkDetElementBase
                    src/*.cxx
