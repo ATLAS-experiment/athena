@@ -122,11 +122,13 @@ def parse_tolerances(arg):
                   help='path to the ROOT file to compare to the reference')
 @acmdlib.argument('-t', '--tree-name',
                   default=None,
-                  help='name of the TTree or RNTuple to compare')
+                  help='name of the TTree or RNTuple to compare; CollectionTree and EventData '
+                       'are interchangeable for event data')
 @acmdlib.argument('--branches-of-interest',
                   nargs='+',
                   default=set(),
-                  help='set of regex matching names of branches to compare; assumes all if none specified.')
+                  help='set of regex matching names of branches to compare; assumes all if none specified. '
+                       'For mixed formats, names use TTree Aux./AuxDyn. separators.')
 @acmdlib.argument('--ignore-leaves',
                   nargs='+',
                   default=('Token', 'index_ref', r'(.*)TrigCostContainer(.*)'),
@@ -195,7 +197,13 @@ First match wins. To read the values from a file (via DATAPATH) use '@myfile.yam
                   )
 
 def main(args):
-    """diff two ROOT files (containers and sizes)"""
+    """Compare the contents of two ROOT files.
+
+    For a TTree/RNTuple comparison, branch and field names are matched using
+    TTree-style Aux./AuxDyn. separators and RNTuple-compatible spelling.
+    Filters and tolerance patterns use these normalized names. Unmatched
+    branches, including the RNTuple DataHeader, are reported as usual.
+    """
 
     # We allocate many python objects at once.
     # Running GC less often by jacking up the threshold speeds things up
@@ -205,10 +213,6 @@ def main(args):
 
     import PyUtils.RootUtils as ru
     root = ru.import_root()  # noqa: F841
-    try:
-        RNTupleReader = root.RNTupleReader
-    except AttributeError:
-        RNTupleReader = root.Experimental.RNTupleReader
 
     # Force load some dictionaries to work around ATLASRECTS-6261/ROOT-10940/ATEAM-942
     if 'AtlasProject' in environ and environ['AtlasProject'] == 'Athena':
@@ -243,19 +247,37 @@ def main(args):
     msg.info('tolerance (rel, abs): %s', args.tolerances)
 
     import PyUtils.Helpers as H
+    from PyUtils.PoolFile import PoolOpts
+    event_names = (PoolOpts.TTreeNames.EventData, PoolOpts.RNTupleNames.EventData)
+
+    def open_dumper(fname):
+        if args.tree_name not in event_names:
+            return ru.RootFileDumper(fname, args.tree_name)
+        dumper = ru.RootFileDumper(fname)
+        if dumper.obj_name != args.tree_name and dumper.root_file.Get(args.tree_name):
+            return ru.RootFileDumper(fname, args.tree_name)
+        return dumper
+
     with H.ShutUp() :
-        fold = ru.RootFileDumper(args.old, args.tree_name)
-        fnew = ru.RootFileDumper(args.new, args.tree_name)
+        fold = open_dumper(args.old)
+        fnew = open_dumper(args.new)
         pass
 
-    def obj_info(obj, args):
-        if isinstance(obj, root.TTree):
-            return _tree_info(obj, args)
-        elif isinstance(obj, RNTupleReader):
-            with H.ShutUp(filters=[r'.+RuntimeWarning: class "[\w:]+" has no virtual destructor']):
-                return _reader_info(obj, args)
+    mixed_formats = fold._is_rntuple != fnew._is_rntuple
+    if not mixed_formats and args.tree_name in event_names:
+        for fname, dumper in ((args.old, fold), (args.new, fnew)):
+            if dumper.obj_name != args.tree_name:
+                ru.RootFileDumper(fname, args.tree_name)
+    msg.info('comparing objects [%s] and [%s]', fold.obj_name, fnew.obj_name)
+    if mixed_formats:
+        from PyUtils.MetaReader import _branch_name_to_field_name
+
+    def obj_info(dumper, args):
+        if not dumper._is_rntuple:
+            return _tree_info(dumper.obj, args)
         else:
-            raise NotImplementedError(f"'obj_info' not implemented for object of {type(obj)=}")
+            with H.ShutUp(filters=[r'.+RuntimeWarning: class "[\w:]+" has no virtual destructor']):
+                return _reader_info(dumper.obj, args)
 
     def _tree_info(tree, args):
         nentries = tree.GetEntriesFast()
@@ -316,13 +338,10 @@ def main(args):
             'leaves': set(leaves),
             }
 
-    def ordered_indices(obj, reverse_order=False):
-        if isinstance(obj, root.TTree):
-            return _tree_ordered_indices(obj, reverse_order)
-        elif isinstance(obj, RNTupleReader):
-            return _reader_ordered_indices(obj, reverse_order)
-        else:
-            raise NotImplementedError(f"'ordered_indices' not implemented for object of {type(obj)=}")
+    def ordered_indices(dumper, reverse_order=False):
+        if dumper._is_rntuple:
+            return _reader_ordered_indices(dumper.obj, reverse_order)
+        return _tree_ordered_indices(dumper.obj, reverse_order)
 
     def _reader_ordered_indices(reader, reverse_order=False):
         import operator
@@ -438,10 +457,39 @@ def main(args):
 
     def diff_obj(fold, fnew, args):
 
-        infos = {
-            'old' : obj_info(fold.obj, args),
-            'new' : obj_info(fnew.obj, args),
+        def branch_names(dumper):
+            if dumper._is_rntuple:
+                return [str(f.GetFieldName()) for f in dumper.obj.GetDescriptor().GetTopLevelFields()]
+            return [str(b.GetName()).rstrip('\0') for b in dumper.obj.GetListOfBranches()]
+
+        def branch_map(dumper):
+            names = {}
+            for name in branch_names(dumper):
+                canonical = name
+                if mixed_formats:
+                    if args.leaves_prefix:
+                        canonical = canonical.replace(args.leaves_prefix, '')
+                    if dumper._is_rntuple:
+                        canonical = re.sub(r'Aux(Dyn)?:', r'Aux\1.', canonical, count=1)
+                    else:
+                        canonical = _branch_name_to_field_name(canonical)
+                if canonical in names and names[canonical] != name:
+                    raise ValueError(f"Ambiguous branch names {names[canonical]!r} and {name!r} "
+                                     f"in {dumper.root_file.GetName()!r} normalize to {canonical!r}")
+                names[canonical] = name
+            return names
+
+        old_branches = branch_map(fold)
+        new_branches = branch_map(fnew)
+        if mixed_formats:
+            infos = {
+                'old': {'entries': fold.obj.GetNEntries() if fold._is_rntuple else fold.obj.GetEntriesFast(),
+                        'leaves': set(old_branches)},
+                'new': {'entries': fnew.obj.GetNEntries() if fnew._is_rntuple else fnew.obj.GetEntriesFast(),
+                        'leaves': set(new_branches)},
             }
+        else:
+            infos = {'old': obj_info(fold, args), 'new': obj_info(fnew, args)}
 
         nentries = min(infos['old']['entries'],
                        infos['new']['entries'])
@@ -511,7 +559,7 @@ def main(args):
         if args.branches_of_interest:
             removed_leaves = filter_branches(removed_leaves)
             added_leaves = filter_branches(added_leaves)
-        else:
+        if not args.branches_of_interest or mixed_formats:
             removed_leaves = {l for l in removed_leaves if not skip_leaf(l, skipset)}
             added_leaves = {l for l in added_leaves if not skip_leaf(l, skipset)}
 
@@ -539,20 +587,13 @@ def main(args):
                     msg.warning(' - [%s]', l)
 
         # need to remove trailing dots as they confuse reach_next()?
-        skip_leaves = [ l.rstrip('.') for l in removed_leaves | added_leaves | set(args.ignore_leaves) ]
+        missing_leaves = set() if mixed_formats else removed_leaves | added_leaves
+        skip_leaves = [ l.rstrip('.') for l in missing_leaves | set(args.ignore_leaves) ]
         for l in skip_leaves:
             msg.debug('skipping [%s]', l)
         skip_leaves = frozenset (skip_leaves)
 
-        if isinstance(fold.obj, root.TTree):
-            oldBranches = set(b.GetName().rstrip('\0') for b in fold.tree.GetListOfBranches())
-        elif isinstance(fold.obj, RNTupleReader):
-            oldBranches = {f.GetFieldName() for f in fold.obj.GetDescriptor().GetTopLevelFields()}
-        if isinstance(fnew.obj, root.TTree):
-            newBranches = set(b.GetName().rstrip('\0') for b in fnew.tree.GetListOfBranches())
-        elif isinstance(fnew.obj, root.RNTupleReader):
-            newBranches = {f.GetFieldName() for f in fnew.obj.GetDescriptor().GetTopLevelFields()}
-        branches = oldBranches & newBranches
+        branches = old_branches.keys() & new_branches.keys()
 
         if args.branches_of_interest:
             branches_of_interest = args.branches_of_interest
@@ -578,6 +619,10 @@ def main(args):
             for l in BOI_matches:
               msg.info(' - [%s]', l)
             branches = BOI_matches
+
+        if mixed_formats and not branches:
+            msg.error('No matching branches found in both files.')
+            return 1
 
         msg.info('comparing [%s] leaves over entries...', len(infos['old']['leaves'] & infos['new']['leaves']))
         n_good = 0
@@ -614,11 +659,16 @@ def main(args):
         if args.order_trees:
             smin, smax = get_event_range(itr_entries)
             msg.debug("Indices/Event Numbers of old events ...")
-            idx_old = ordered_indices(fold.obj)[smin:smax]
+            idx_old = ordered_indices(fold)[smin:smax]
             msg.debug("Indices/Event Numbers of new events ...")
-            idx_new = ordered_indices(fnew.obj)[smin:smax]
+            idx_new = ordered_indices(fnew)[smin:smax]
+            if not idx_old or not idx_new:
+                msg.error('Cannot compare ordered events: no event indices were found.')
+                return 1
             itr_entries_old, event_numbers_old = list(map(list,zip(*idx_old)))
             itr_entries_new, event_numbers_new = list(map(list,zip(*idx_new)))
+            old_event_numbers = dict(idx_old)
+            new_event_numbers = dict(idx_new)
             msg.debug(f"List of old indices {itr_entries_old}")
             msg.debug(f"List of new indices {itr_entries_new}")
             msg.debug(f"List of old events {event_numbers_old}")
@@ -633,8 +683,14 @@ def main(args):
             itr_entries_new = itr_entries
 
         branches = sorted(branches)
-        old_dump_iter = fold.dump(args.tree_name, itr_entries_old, branches, True, False)
-        new_dump_iter = fnew.dump(args.tree_name, itr_entries_new, branches, True, False)
+        old_dump_iter = fold.dump(fold.obj_name, itr_entries_old,
+                                  [old_branches[b] for b in branches], not mixed_formats, mixed_formats,
+                                  sortbranches=not mixed_formats)
+        new_dump_iter = fnew.dump(fnew.obj_name, itr_entries_new,
+                                  [new_branches[b] for b in branches], not mixed_formats, mixed_formats,
+                                  sortbranches=not mixed_formats)
+        old_canonical = {native: canonical for canonical, native in old_branches.items()}
+        new_canonical = {native: canonical for canonical, native in new_branches.items()}
         old_skip_dict = {}
         new_skip_dict = {}
 
@@ -650,7 +706,7 @@ def main(args):
             else:
                 return [int(s) for s in entry[2] if s.isdigit()]
 
-        def reach_next(dump_iter, skip_leaves, skip_dict, leaves_prefix=None):
+        def reach_next(dump_iter, dumper, canonical_names, skip_leaves, skip_dict, leaves_prefix=None):
             keep_reading = True
             while keep_reading:
                 try:
@@ -672,11 +728,14 @@ def main(args):
                 #    print ('aaa', entry)
 
                 entry2_orig = entry[2][0]
-                if isinstance(fold.obj, root.TTree):
+                if mixed_formats:
+                    entry[2][0] = canonical_names[entry2_orig].rstrip('.\0')
+                    entry = (None, *entry[1:])
+                elif not dumper._is_rntuple:
                     entry[2][0] = entry[2][0].rstrip('.\0')  # clean branch name
-                elif isinstance(fold.obj, RNTupleReader):
+                else:
                     entry[2][0] = entry[2][0].rstrip(':')  # clean branch name
-                if leaves_prefix:
+                if leaves_prefix and not mixed_formats:
                     entry[2][0] = entry[2][0].replace(leaves_prefix, '')
 
                 # Check whether we should skip this leaf, memoizing
@@ -706,9 +765,9 @@ def main(args):
 
         while True:
             if read_old:
-                d_old = reach_next(old_dump_iter, skip_leaves, old_skip_dict, args.leaves_prefix)
+                d_old = reach_next(old_dump_iter, fold, old_canonical, skip_leaves, old_skip_dict, args.leaves_prefix)
             if read_new:
-                d_new = reach_next(new_dump_iter, skip_leaves, new_skip_dict, args.leaves_prefix)
+                d_new = reach_next(new_dump_iter, fnew, new_canonical, skip_leaves, new_skip_dict, args.leaves_prefix)
 
             if not d_new and not d_old:
                 break
@@ -716,7 +775,9 @@ def main(args):
             read_old = True
             read_new = True
 
-            if (args.order_trees and d_old and d_new and d_old[2:] == d_new[2:]) or d_old == d_new:
+            if ((args.order_trees and d_old and d_new and d_old[2:] == d_new[2:] and
+                 old_event_numbers[d_old[1]] == new_event_numbers[d_new[1]]) or
+                (not args.order_trees and d_old == d_new)):
                 n_good += 1
                 continue
 
@@ -750,27 +811,43 @@ def main(args):
                 n_bad += 1
                 continue
 
-            rel_tol = None
-            abs_tol = None
-            if args.tolerances is not None:
-                rel_tol, abs_tol = leaf_tolerance(leafname_fromdump(d_old))
+            # Identifiers are event numbers if we're ordering the trees, otherwise tree indices
+            if args.order_trees:
+                id_old = old_event_numbers[ientry]
+                id_new = new_event_numbers[jentry]
+                in_synch = d_old[0] == d_new[0] and iname == jname and id_old == id_new
+            else:
+                id_old = ientry
+                id_new = jentry
+                in_synch = d_old[:-1] == d_new[:-1]
 
-            idiff = _vecdiff (iold, inew, args.nan_equal, rel_tol, abs_tol)
+            if in_synch:
+                rel_tol = None
+                abs_tol = None
+                if args.tolerances is not None:
+                    rel_tol, abs_tol = leaf_tolerance(leafname_fromdump(d_old))
 
-            if idiff is None:
-                n_good += 1
-                continue
-            elif idiff >= 0:
-                iold = iold[idiff]
-                inew = inew[idiff]
-                iname.insert(-1, str(idiff))
-                jname.insert(-1, str(idiff))
-
-            # for regression testing we should have NAN == NAN
-            if args.nan_equal:
-                if all([isinstance(x,Real) and isnan(x) for x in [iold,inew]]):
+                if (mixed_formats and isinstance(iold, Real) and isinstance(inew, Real) and
+                    _cmp(iold, inew, args.nan_equal, rel_tol, abs_tol)):
                     n_good += 1
                     continue
+
+                idiff = _vecdiff (iold, inew, args.nan_equal, rel_tol, abs_tol)
+
+                if idiff is None:
+                    n_good += 1
+                    continue
+                elif idiff >= 0:
+                    iold = iold[idiff]
+                    inew = inew[idiff]
+                    iname.insert(-1, str(idiff))
+                    jname.insert(-1, str(idiff))
+
+                # for regression testing we should have NAN == NAN
+                if args.nan_equal:
+                    if all([isinstance(x,Real) and isnan(x) for x in [iold,inew]]):
+                        n_good += 1
+                        continue
 
             # FIXME: that's a plain (temporary?) hack
             if iname[-1] in args.known_hacks or jname[-1] in args.known_hacks:
@@ -778,18 +855,6 @@ def main(args):
 
             n_bad += 1
 
-            # Identifiers are event numbers if we're ordering the trees, otherwise tree indices
-            if args.order_trees:
-                id_old = dict(idx_old)[ientry]
-                id_new = dict(idx_new)[jentry]
-            else:
-                id_old = ientry
-                id_new = jentry
-
-            if not args.order_trees:
-                in_synch = d_old and d_new and d_old[:-1] == d_new[:-1]
-            else:
-                in_synch = d_old and d_new and d_old[0] == d_new[0] and d_old[2] == d_new[2] and id_old == id_new
             if not in_synch:
                 if _is_detailed(args):
                     if d_old:
@@ -809,8 +874,8 @@ def main(args):
                     fnew.allgood = False
                     summary[leafname_fromdump(d_old)] += 1
                 else:
-                    branch_old = f"{id_old}.{d_old[2][0]}"
-                    branch_new = f"{id_new}.{d_new[2][0]}"
+                    branch_old = (id_old, d_old[2][0])
+                    branch_new = (id_new, d_new[2][0])
                     leaf_old = leafname_fromdump(d_old)
                     leaf_new = leafname_fromdump(d_new)
                     indices_old = elindices_fromdump(d_old)
@@ -901,11 +966,7 @@ def main(args):
             n_bad += 0.5
         return n_bad
 
-    if (isinstance(fold.obj, root.TTree) and isinstance(fnew.obj, root.TTree) or
-        isinstance(fold.obj, RNTupleReader) and isinstance(fnew.obj, RNTupleReader)):
-            ndiff = diff_obj(fold, fnew, args)
-    else:
-        raise NotImplementedError("Cannot compare object of type=%s to object of type=%s" % (type(fold.obj), type(fnew.obj)))
+    ndiff = diff_obj(fold, fnew, args)
     if ndiff != 0:
         msg.error('files differ!')
         return 2

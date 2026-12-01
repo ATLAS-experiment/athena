@@ -15,9 +15,11 @@ import PyUtils.acmdlib as acmdlib
 @acmdlib.command(name='dump-root')
 @acmdlib.argument('fname',
                   help='path to the ROOT file to dump')
-@acmdlib.argument('-t', '--tree-name',
+@acmdlib.argument('-o', '--object-name', '-t', '--tree-name',
+                  dest='tree_name',
+                  metavar='NAME',
                   default=None,
-                  help='name of the TTree to dump (default:all)')
+                  help='name of the TTree or RNTuple to dump (default: all)')
 @acmdlib.argument('--entries',
                   default=None,
                   help="""a list of entries (indices, not event numbers) or an expression leading to such a list, to compare (default:all).
@@ -59,16 +61,19 @@ def main(args):
         keys = [k.GetName() for k in root_file.GetListOfKeys()]
         for k in keys:
             o = root_file.Get(k)
-            if isinstance(o, root.TTree):
+            if isinstance(o, (root.TTree, root.RNTuple)):
                 tree_names.append(k)
                 
-    msg.info('dumping trees:  %s', tree_names)
+    msg.info('dumping trees and RNTuples: %s', tree_names)
 
     for tree_name in tree_names:
         f = ru.RootFileDumper(args.fname, tree_name)
-        nentries = f.tree.GetEntries()
         if args.entries:
             nentries = args.entries
+        elif isinstance(f.obj, root.TTree):
+            nentries = f.obj.GetEntries()
+        else:
+            nentries = f.obj.GetNEntries()
         for d in f.dump(tree_name, nentries):
             tree_name, ientry, name, data = d
             n = '.'.join(map(str, [tree_name,"%03i"%ientry]+name))

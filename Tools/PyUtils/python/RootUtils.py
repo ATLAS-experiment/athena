@@ -184,10 +184,16 @@ def _pythonize_tfile():
 def _getLeaf (l):
     tname = l.GetTypeName()
     ndat = l.GetNdata()
+    def get_integer(i=0):
+        value = l.GetValueLong64(i)
+        if l.IsUnsigned() and value < 0:
+            return value + (1 << (8 * l.GetLenType()))
+        return value
+
     if (l.GetLeafCount()  # a varying length array
         or ndat > 1):     # a fixed size array
         if tname in ['UInt_t', 'Int_t', 'ULong_t', 'Long_t', 'ULong64_t', 'Long64_t', 'UShort_t', 'Short_t', 'Bool_t']:
-            return tuple(l.GetValueLong64(i) for i in range(ndat))
+            return tuple(get_integer(i) for i in range(ndat))
         elif tname in ['Float_t', 'Double_t', 'Float16_t', 'Double32_t']:
             return tuple(l.GetValue(i) for i in range(ndat))
         elif tname in ['UChar_t', 'Char_t']:
@@ -197,7 +203,7 @@ def _getLeaf (l):
                 return tuple(l.GetValueLong64(i) for i in range(ndat)) # TLeafB for 8-bit integers
     elif ndat == 1:  # a single value
         if tname in ['UInt_t', 'Int_t', 'ULong_t', 'Long_t', 'ULong64_t', 'Long64_t', 'UShort_t', 'Short_t', 'Bool_t']:
-            return l.GetValueLong64()
+            return get_integer()
         elif tname in ['Float_t', 'Double_t', 'Float16_t', 'Double32_t']:
             return l.GetValue()
         elif tname in ['UChar_t', 'Char_t']:
@@ -211,7 +217,7 @@ def _getLeaf (l):
 class RootFileDumper(object):
     """
     A helper class to dump in more or less human readable form the content of
-    any TTree.
+    a TTree or RNTuple.
     """
     
     def __init__(self, fname, tree_name=None):
@@ -264,37 +270,33 @@ class RootFileDumper(object):
                                      (obj_name, self.root_file.GetName()))
             self.obj_name = obj_name
 
-        if isinstance(obj, ROOT.RNTuple):
-            try:
-                self.obj = ROOT.RNTupleReader.Open(obj)
-            except AttributeError:
-                self.obj = ROOT.Experimental.RNTupleReader.Open(obj)
+        # PyROOT may wrap the reader, so retain the type of the file object.
+        self._is_rntuple = isinstance(obj, ROOT.RNTuple)
+        if self._is_rntuple:
+            self.obj = ROOT.RNTupleReader.Open(obj)
         elif isinstance(obj, ROOT.TTree):
             self.obj = obj
             # in case it is used somewhere
             self.tree = self.obj
 
-    def _dump(self, obj, itr_entries, leaves=None, retvecs=False, sortleaves=True):
+    def _dump(self, obj, itr_entries, leaves=None, retvecs=False, sortleaves=True, sortbranches=True):
         ROOT = import_root()
-        try:
-            RNTupleReader = ROOT.RNTupleReader
-        except AttributeError:
-            RNTupleReader = ROOT.Experimental.RNTupleReader
         if isinstance(obj, ROOT.TTree):
-            yield from self._tree_dump(obj, itr_entries, leaves, retvecs, sortleaves)
-        elif isinstance(obj, RNTupleReader):
-            yield from self._reader_dump(obj, itr_entries, leaves, retvecs, sortleaves)
+            yield from self._tree_dump(obj, itr_entries, leaves, retvecs, sortleaves, sortbranches)
+        elif isinstance(obj, ROOT.RNTupleReader) or (obj is self.obj and self._is_rntuple):
+            yield from self._reader_dump(obj, itr_entries, leaves, retvecs, sortleaves, sortbranches)
         else:
             raise NotImplementedError("'_dump' not implemented for object of class=%r" %
                                       (obj.__class__.__name__,))
 
-    def dump(self, tree_name, itr_entries, leaves=None, retvecs=False, sortleaves=True):
+    def dump(self, tree_name, itr_entries, leaves=None, retvecs=False, sortleaves=True, sortbranches=True):
+        """Dump entries, optionally preserving the supplied branch order."""
         if (tree_name is None and getattr(self, "obj_name", None) is None or
             tree_name is not None and getattr(self, "obj_name", None) != tree_name):
                 self.__init_obj(tree_name)
-        yield from self._dump(self.obj, itr_entries, leaves, retvecs, sortleaves)
+        yield from self._dump(self.obj, itr_entries, leaves, retvecs, sortleaves, sortbranches)
 
-    def _tree_dump(self, tree, itr_entries, leaves=None, retvecs=False, sortleaves=True):
+    def _tree_dump(self, tree, itr_entries, leaves=None, retvecs=False, sortleaves=True, sortbranches=True):
 
         ROOT = import_root()
         import AthenaPython.PyAthena as PyAthena
@@ -304,7 +306,8 @@ class RootFileDumper(object):
         nentries = tree.GetEntries()
         if leaves is not None:
             leaves = [str(b).rstrip('\0') for b in leaves]
-            leaves.sort()
+            if sortbranches:
+                leaves.sort()
         else:
             leaves = sorted([b.GetName().rstrip('\0') for b in tree.GetListOfBranches()])
         
@@ -405,7 +408,7 @@ class RootFileDumper(object):
             pass # loop over entries
     pass # class RootFileDumper
 
-    def _reader_dump(self, reader, itr_entries, leaves=None, retvecs=False, sortleaves=True):
+    def _reader_dump(self, reader, itr_entries, leaves=None, retvecs=False, sortleaves=True, sortbranches=True):
 
         ROOT = import_root()
         import AthenaPython.PyAthena as PyAthena
@@ -415,7 +418,7 @@ class RootFileDumper(object):
         nentries = reader.GetNEntries()
         from operator import methodcaller
         if leaves is not None:
-            leaves = sorted(leaves)
+            leaves = sorted(leaves) if sortbranches else leaves
         else:
             leaves = sorted(map(methodcaller('GetFieldName'), reader.GetDescriptor().GetTopLevelFields()))
 
@@ -452,10 +455,7 @@ class RootFileDumper(object):
         str_ = str
         isinstance_ = isinstance
 
-        try:
-            from ROOT import RException
-        except ImportError:
-            from ROOT.Experimental import RException
+        from ROOT import RException
 
         try:
             entry = reader.CreateEntry()
