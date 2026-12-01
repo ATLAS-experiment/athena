@@ -1,34 +1,17 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Algorithm producing truth info for PrepRawData, keeping all MC particles contributed to a PRD.
 // A. Gaponenko, 2006
 
-#include "InDetTruthAlgs/InDetDetailedTrackTruthMaker.h"
+#include "InDetDetailedTrackTruthMaker.h"
 
 #include <iterator>
 
 namespace InDet {
 
 //================================================================
-InDetDetailedTrackTruthMaker::InDetDetailedTrackTruthMaker(const std::string &name, ISvcLocator *pSvcLocator) :
-  AthReentrantAlgorithm(name,pSvcLocator),
-  m_PRDTruthNamePixel("PRD_MultiTruthPixel"),
-  m_PRDTruthNameSCT("PRD_MultiTruthSCT"),
-  m_PRDTruthNameTRT("PRD_MultiTruthTRT"),
-  m_trackCollectionName("Tracks"),
-  m_detailedTrackTruthName("DetailedTrackTruth"),
-  m_truthTool("Trk::DetailedTrackTruthBuilder")
-{
-  declareProperty("TruthNamePixel",          m_PRDTruthNamePixel);
-  declareProperty("TruthNameSCT",            m_PRDTruthNameSCT);
-  declareProperty("TruthNameTRT",            m_PRDTruthNameTRT);
-  declareProperty("TrackCollectionName",     m_trackCollectionName);
-  declareProperty("DetailedTrackTruthName",  m_detailedTrackTruthName);
-  declareProperty("TruthTool",               m_truthTool);
-}
-
 // Initialize method
 // -----------------------------------------------------------------------------------------------------
 StatusCode InDetDetailedTrackTruthMaker::initialize()
