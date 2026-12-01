@@ -1,24 +1,177 @@
+Running 11 test cases...
+
+ApplicationMgr        INFO Application Manager Configured successfully
+ApplicationMgr        INFO Application Manager Initialized successfully
+ApplicationMgr Ready
+MDS_keys              INFO Initializing MDS_keys
+MDS_keys             DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_keys             DEBUG Adding public ToolHandle tool ToolSvc.MDS_keys_A (MetaDataToolStub)
+MDS_keys             DEBUG Adding public ToolHandle tool ToolSvc.MDS_keys_B (MetaDataToolStub)
+MDS_new               INFO Initializing MDS_new
+MDS_new              DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_new              DEBUG Adding public ToolHandle tool ToolSvc.MDS_new_A (MetaDataToolStub)
+MDS_new              DEBUG Adding public ToolHandle tool ToolSvc.MDS_new_B (MetaDataToolStub)
 MDS_new              ERROR Unable to get FileName from EndInputFile incident
+MDS_new              DEBUG initInputMetaDataStore: file name dummy.txt
+MDS_new              DEBUG MetaDataSvc called without MetaDataContainer set.
+MDS_new              DEBUG  calling beginInputFile on ToolSvc.MDS_new_A for GUID "goodGuid"
+MDS_new              DEBUG  calling beginInputFile on ToolSvc.MDS_new_B for GUID "goodGuid"
+MDS_new              DEBUG initInputMetaDataStore: file name dummy.txt
+MDS_new              DEBUG MetaDataSvc called without MetaDataContainer set.
+MDS_new              DEBUG  calling beginInputFile on ToolSvc.MDS_new_A for GUID "badGuid"
 MDS_new              ERROR Unable to call beginInputFile for ToolSvc.MDS_new_A
+MDS_new              DEBUG  calling beginInputFile on ToolSvc.MDS_new_B for GUID "badGuid"
+MDS_new              DEBUG retireMetadataSource: dummy.txt
+MDS_new              DEBUG  calling endInputFile on ToolSvc.MDS_new_A for GUID "closeGuid"
+MDS_new              DEBUG  calling endInputFile on ToolSvc.MDS_new_B for GUID "closeGuid"
+MDS_bsf               INFO Initializing MDS_bsf
+MDS_bsf              DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_bsf              DEBUG Adding public ToolHandle tool ToolSvc.MDS_bsf_A (MetaDataToolStub)
+MDS_bsf              DEBUG Adding public ToolHandle tool ToolSvc.MDS_bsf_B (MetaDataToolStub)
+MDS_bsf              DEBUG  calling beginInputFile on ToolSvc.MDS_bsf_A for GUID "bsGuid"
+MDS_bsf              DEBUG  calling beginInputFile on ToolSvc.MDS_bsf_B for GUID "bsGuid"
+MDS_bsf              DEBUG retireMetadataSource: dummy.txt
+MDS_bsf              DEBUG  calling endInputFile on ToolSvc.MDS_bsf_A for GUID "closeGuid"
+MDS_bsf              DEBUG  calling endInputFile on ToolSvc.MDS_bsf_B for GUID "closeGuid"
+MDS_nofile            INFO Initializing MDS_nofile
+MDS_nofile           DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_nofile           DEBUG Adding public ToolHandle tool ToolSvc.MDS_nofile_A (MetaDataToolStub)
+MDS_nofile           DEBUG Adding public ToolHandle tool ToolSvc.MDS_nofile_B (MetaDataToolStub)
+MDS_nofile           DEBUG initInputMetaDataStore: file name MetaDataSvc_test_missing.root
 RootFileHandler      ERROR Unable to open ROOT file "MetaDataSvc_test_missing.root" with options "READ"
-RootDatabase         ERROR You cannot open the ROOT file [MetaDataSvc_test_missing.root] in mode READ if it does not exists. 
+FileMgr            WARNING open of file "MetaDataSvc_test_missing.root", tech: "ROOT", flags: "READ" requested by RootDatabase failed. return code: 1
+RootDatabase         ERROR You cannot open the ROOT file [MetaDataSvc_test_missing.root] in mode READ if it does not exists.
 PoolSvc.ReadSes...   ERROR Cannot connect to Database: FID=921C3CA6-B930-FAFD-2E86-0FF0FF0FF0FF PFN=MetaDataSvc_test_missing.root
 RootFileHandler      ERROR Unable to open ROOT file "MetaDataSvc_test_missing.root" with options "READ"
+FileMgr            WARNING open of file "MetaDataSvc_test_missing.root", tech: "ROOT", flags: "READ" requested by RootDatabase failed. return code: 1
 RootDatabase         ERROR You cannot open the ROOT file [MetaDataSvc_test_missing.root] in mode READ if it does not exists.
 PoolSvc.ReadSes...   ERROR Cannot connect to Database: FID= PFN=MetaDataSvc_test_missing.root
+MDS_nofile           DEBUG retireMetadataSource: dummy.txt
+MDS_nofile           DEBUG  calling endInputFile on ToolSvc.MDS_nofile_A for GUID "closeGuid"
+MDS_nofile           DEBUG  calling endInputFile on ToolSvc.MDS_nofile_B for GUID "closeGuid"
+MDS_retire            INFO Initializing MDS_retire
+MDS_retire           DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_retire           DEBUG Adding public ToolHandle tool ToolSvc.MDS_retire_A (MetaDataToolStub)
+MDS_retire           DEBUG Adding public ToolHandle tool ToolSvc.MDS_retire_B (MetaDataToolStub)
 MDS_retire           ERROR Unable to get FileName from EndInputFile incident
+MDS_retire           DEBUG retireMetadataSource: dummy.txt
+MDS_retire           DEBUG  calling endInputFile on ToolSvc.MDS_retire_A for GUID "goodGuid"
+MDS_retire           DEBUG  calling endInputFile on ToolSvc.MDS_retire_B for GUID "goodGuid"
+MDS_retire           DEBUG retireMetadataSource: dummy.txt
+MDS_retire           DEBUG  calling endInputFile on ToolSvc.MDS_retire_A for GUID "badGuid"
 MDS_retire           ERROR ../MetaDataSvc.cxx (StatusCode MetaDataSvc::retireMetadataSource(const Incident&)): code FAILURE: tool->endInputFile(guid)
+MDS_handle            INFO Initializing MDS_handle
+MDS_handle           DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_handle           DEBUG Adding public ToolHandle tool ToolSvc.MDS_handle_A (MetaDataToolStub)
+MDS_handle           DEBUG Adding public ToolHandle tool ToolSvc.MDS_handle_B (MetaDataToolStub)
+MDS_handle           DEBUG handle() FirstInputFile for dummy.txt
+MDS_handle           DEBUG initInputMetaDataStore: file name dummy.txt
+MDS_handle           DEBUG MetaDataSvc called without MetaDataContainer set.
+MDS_handle           DEBUG handle() BeginInputFile for dummy.txt
+MDS_handle           DEBUG initInputMetaDataStore: file name dummy.txt
+MDS_handle           DEBUG MetaDataSvc called without MetaDataContainer set.
+MDS_handle           DEBUG  calling beginInputFile on ToolSvc.MDS_handle_A for GUID "guid1"
+MDS_handle           DEBUG  calling beginInputFile on ToolSvc.MDS_handle_B for GUID "guid1"
+MDS_handle           DEBUG handle() EndInputFile for dummy.txt
+MDS_handle           DEBUG retireMetadataSource: dummy.txt
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_A for GUID "guid1"
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_B for GUID "guid1"
+MDS_handle           DEBUG handle() BeginInputMemFile for dummy.txt
+MDS_handle           DEBUG initInputMetaDataStore: file name dummy.txt
+MDS_handle           DEBUG MetaDataSvc called without MetaDataContainer set.
+MDS_handle           DEBUG  calling beginInputFile on ToolSvc.MDS_handle_A for GUID "guid2"
+MDS_handle           DEBUG  calling beginInputFile on ToolSvc.MDS_handle_B for GUID "guid2"
+MDS_handle           DEBUG handle() EndInputMemFile for dummy.txt
+MDS_handle           DEBUG retireMetadataSource: dummy.txt
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_A for GUID "guid2"
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_B for GUID "guid2"
+MDS_handle           DEBUG handle() SomeOtherIncident for dummy.txt
+MDS_handle           DEBUG handle() BeginInputFile for dummy.txt
+MDS_handle           DEBUG initInputMetaDataStore: file name dummy.txt
+MDS_handle           DEBUG MetaDataSvc called without MetaDataContainer set.
+MDS_handle           DEBUG  calling beginInputFile on ToolSvc.MDS_handle_A for GUID "badGuid"
 MDS_handle           ERROR Unable to call beginInputFile for ToolSvc.MDS_handle_A
+MDS_handle           DEBUG  calling beginInputFile on ToolSvc.MDS_handle_B for GUID "badGuid"
 MDS_handle           ERROR Could not process new metadata source dummy.txt
+MDS_handle           DEBUG handle() EndInputFile for dummy.txt
+MDS_handle           DEBUG retireMetadataSource: dummy.txt
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_A for GUID "badGuid"
 MDS_handle           ERROR ../MetaDataSvc.cxx (StatusCode MetaDataSvc::retireMetadataSource(const Incident&)): code FAILURE: tool->endInputFile(guid)
 MDS_handle           ERROR Could not retire metadata source dummy.txt
 MDS_handle           ERROR Unable to get FileName from EndInputFile incident
+MDS_handle           DEBUG retireMetadataSource: dummy.txt
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_A for GUID "closeGuid"
+MDS_handle           DEBUG  calling endInputFile on ToolSvc.MDS_handle_B for GUID "closeGuid"
+MDS_prep              INFO Initializing MDS_prep
+MDS_prep             DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_prep             DEBUG Adding public ToolHandle tool ToolSvc.MDS_prep_A (MetaDataToolStub)
+MDS_prep             DEBUG Adding public ToolHandle tool ToolSvc.MDS_prep_B (MetaDataToolStub)
+MDS_prep             DEBUG prepareOutput('stream1')
+MDS_prep             DEBUG   calling metaDataStop for ToolSvc.MDS_prep_A
+MDS_prep             DEBUG   calling metaDataStop for ToolSvc.MDS_prep_B
+MDS_prep             DEBUG prepareOutput('stream2')
+MDS_prep             DEBUG   calling metaDataStop for ToolSvc.MDS_prep_A
+MDS_prep             DEBUG   calling metaDataStop for ToolSvc.MDS_prep_B
+MDS_prep             DEBUG  calling metaDataStop for ToolSvc.MDS_prep_A
+MDS_prep             DEBUG  calling metaDataStop for ToolSvc.MDS_prep_B
+MDS_prep             DEBUG transitionMetaDataFile: out.root
+MDS_prep             DEBUG retireMetadataSource: dummyMetaInputFileName
+MDS_prep             DEBUG  calling endInputFile on ToolSvc.MDS_prep_A for GUID ""
+MDS_prep             DEBUG  calling endInputFile on ToolSvc.MDS_prep_B for GUID ""
+MDS_prep             DEBUG  calling metaDataStop for ToolSvc.MDS_prep_A
+MDS_prep             DEBUG  calling metaDataStop for ToolSvc.MDS_prep_B
+MDS_prep              INFO I/O reinitialization...
+MDS_prep             DEBUG Dumping InputMetaDataStore: InputMetaDataStore_Impl: <<<<<<<<<<<<<<<<< Data Store Dump >>>>>>>>>>>>>>>
+InputMetaDataStore_Impl: SGImplSvc()::dump() which is NOT LOADED
+InputMetaDataStore_Impl: <<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>
+
+MDS_prep             DEBUG Dumping OutputMetaDataStore: MetaDataStore_Impl: <<<<<<<<<<<<<<<<< Data Store Dump >>>>>>>>>>>>>>>
+MetaDataStore_Impl: SGImplSvc()::dump() which is NOT LOADED
+MetaDataStore_Impl: <<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>
+
+MDS_prep              INFO Attached MetaDataTool: ToolSvc.MDS_prep_A
+MDS_prep              INFO Attached MetaDataTool: ToolSvc.MDS_prep_B
+MDS_prep             DEBUG  calling metaDataStop for ToolSvc.MDS_prep_A
+MDS_prep             DEBUG  calling metaDataStop for ToolSvc.MDS_prep_B
+MDS_prepfail          INFO Initializing MDS_prepfail
+MDS_prepfail         DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_prepfail         DEBUG Adding public ToolHandle tool ToolSvc.MDS_prepfail_A (MetaDataToolStub)
+MDS_prepfail         DEBUG Adding public ToolHandle tool ToolSvc.MDS_prepfail_B (MetaDataToolStub)
+MDS_prepfail         DEBUG prepareOutput('stream1')
+MDS_prepfail         DEBUG   calling metaDataStop for ToolSvc.MDS_prepfail_A
 MDS_prepfail         ERROR Unable to call metaDataStop for ToolSvc.MDS_prepfail_A
+MDS_prepfail         DEBUG   calling metaDataStop for ToolSvc.MDS_prepfail_B
+MDS_shm               INFO Initializing MDS_shm
+MDS_shm              DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_shm              DEBUG Adding public ToolHandle tool ToolSvc.MDS_shm_A (MetaDataToolStub)
+MDS_shm              DEBUG Adding public ToolHandle tool ToolSvc.MDS_shm_B (MetaDataToolStub)
 MDS_shm              ERROR shmProxy failed: unsupported AddressCreator AthenaPoolCnvSvc
+MDS_shmadd            INFO Initializing MDS_shmadd
+MDS_shmadd           DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_shmadd           DEBUG Adding public ToolHandle tool ToolSvc.MDS_shmadd_A (MetaDataToolStub)
+MDS_shmadd           DEBUG Adding public ToolHandle tool ToolSvc.MDS_shmadd_B (MetaDataToolStub)
+EventPersistenc...    INFO Added successfully Conversion service AthenaPoolSharedIOCnvSvc
+MDS_shmadd           DEBUG Resetting duplicate proxy for: 245100004#StubKey from file: out.root
+MDS_shmadd           DEBUG Recording FileMetaData as FileMetaData__STREAM[out.root]
 MDS_shmadd           ERROR addProxyToInputMetaDataStore: no CLID for persistent class NoSuchClass in [DB=00000000-0000-0000-0000-000000000000][CNT=MetaDataHdr(Other)][FILE=out.root][CONT=MetaDataHdr(Other)][PNAME=NoSuchClass][NUM=1]
 MDS_shmadd           ERROR ../MetaDataSvc.cxx (StatusCode MetaDataSvc::shmProxy(const std::string&)): code FAILURE: addProxyToInputMetaDataStore(tokenStr)
 MDS_shmadd           ERROR addProxyToInputMetaDataStore: no CLID for persistent class NoSuchClass_p1 in [DB=00000000-0000-0000-0000-000000000000][CNT=MetaDataHdr(Other)][FILE=out.root][CONT=MetaDataHdr(Other)][PNAME=NoSuchClass_p1][NUM=1]
 MDS_shmadd           ERROR ../MetaDataSvc.cxx (StatusCode MetaDataSvc::shmProxy(const std::string&)): code FAILURE: addProxyToInputMetaDataStore(tokenStr)
 MDS_shmadd           ERROR addProxyToInputMetaDataStore: no CLID for persistent class SharedIOStubObject_pX in [DB=00000000-0000-0000-0000-000000000000][CNT=MetaDataHdr(Other)][FILE=out.root][CONT=MetaDataHdr(Other)][PNAME=SharedIOStubObject_pX][NUM=1]
 MDS_shmadd           ERROR ../MetaDataSvc.cxx (StatusCode MetaDataSvc::shmProxy(const std::string&)): code FAILURE: addProxyToInputMetaDataStore(tokenStr)
+MDS_hooks             INFO Initializing MDS_hooks
+MDS_hooks            DEBUG Registering all Tools in ToolHandleArray MetaDataTools
+MDS_hooks            DEBUG Adding public ToolHandle tool ToolSvc.MDS_hooks_A (MetaDataToolStub)
+MDS_hooks            DEBUG Adding public ToolHandle tool ToolSvc.MDS_hooks_B (MetaDataToolStub)
+MDS_hooks            DEBUG Not translating metadata item ID #245100001
+MDS_hooks            DEBUG MetaDataSvc will handle TestMeta ClassID: 245100001
+MDS_hooks            DEBUG Transforming MetaCont<TestMeta> to TestMeta for output
+MDS_hooks            DEBUG MetaDataSvc will no longer handle TestMeta ClassID: 245100001
+MDS_hooks            DEBUG Not translating metadata item ID #245100001
+MDS_hooks            DEBUG MetaDataSvc will handle TestMetaNoCont ClassID: 245100003
+MDS_hooks            DEBUG Transforming MetaCont<TestMetaNoCont> to TestMetaNoCont for output
+ToolSvc               INFO Removing all tools created by ToolSvc
+ApplicationMgr        INFO Application Manager Finalized successfully
+ApplicationMgr        INFO Application Manager Terminated successfully
+
 *** No errors detected

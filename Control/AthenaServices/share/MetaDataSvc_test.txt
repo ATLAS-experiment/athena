@@ -2,8 +2,6 @@
 /// The MetaDataSvc instances under test are created and configured by the
 /// test itself, one per test case.
 
-MessageSvc.OutputLevel = 2;
-StoreGateSvc.OutputLevel = 2;
 ApplicationMgr.ExtSvc += { "ToolSvc" };
 ApplicationMgr.ExtSvc += { "StoreGateSvc/MetaDataStore" };
 /// Stands in for AthenaPoolSharedIOCnvSvc in the shmProxy test cases
