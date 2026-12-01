@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from functools import reduce
 
@@ -45,9 +45,10 @@ class L1MenuAccess(TriggerConfigAccess):
 
     def thresholdTypes(self):
         thrTypes = list(self["thresholds"].keys())
-        if "legacyCalo" in thrTypes and isinstance(self['thresholds']['legacyCalo'], dict):
+        if "legacyCalo" in thrTypes:
             thrTypes.remove("legacyCalo")
-            thrTypes += list(self["thresholds"]["legacyCalo"].keys())
+            if isinstance(self['thresholds']['legacyCalo'], dict):
+                thrTypes += list(self["thresholds"]["legacyCalo"].keys())
         return thrTypes
 
     def thresholds(self, thresholdType = None, fulldict = False):
