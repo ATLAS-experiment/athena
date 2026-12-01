@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArRawChannelSimpleBuilder.h"
@@ -19,53 +19,6 @@
 using CLHEP::nanosecond;
 using CLHEP::ns;
 using CLHEP::MeV;
-
-LArRawChannelSimpleBuilder::LArRawChannelSimpleBuilder (const std::string& name, ISvcLocator* pSvcLocator):
-  AthReentrantAlgorithm(name, pSvcLocator),
-  m_emId(nullptr),
-  m_fcalId(nullptr),
-  m_hecId(nullptr),
-  m_onlineHelper(nullptr),
-  m_peakParabolaTool("LArParabolaPeakTool"),
-  m_iPedestal(0)// jobO ?
-{
-   //m_useIntercept={false,false,false,false};
- declareProperty("maxSamp",m_imaxSamp=8);
- declareProperty("RecoMode",m_mode="CUBIC");
- declareProperty("CubicRecoTimeModeFCAL",m_FCALmodeTime="LINEAR");
- declareProperty("CubicAdcCut",m_cubicAdcCut=15.0);
- declareProperty("PedestalSample",m_iPedestal=0);
- declareProperty("UsePedestalDB",m_usePedestalDB=false);
- declareProperty("UseRampDB",m_useRampDB=false);
- declareProperty("AverageSamplesEM",m_averageSamplesEM=5); 
- declareProperty("AverageSamplesHEC",m_averageSamplesHEC=5); 
- declareProperty("AverageSamplesFCAL",m_averageSamplesFCAL=3); 
- declareProperty("AverageScaleEM",m_averageScaleEM=2.6); 
- declareProperty("AverageScaleHEC",m_averageScaleHEC=2.6); 
- declareProperty("AverageScaleFCAL",m_averageScaleFCAL=1.8); 
-
- // m_peakParabolaTool = NULL ; // FIXME RS use empty ToolHandle - python
-
-  m_ADCtoMeVFCAL[0]      =   87.0 * MeV;  // FCAL1 High gain
-  m_ADCtoMeVFCAL[1]      =  117.0 * MeV;  // FCAL2 High gain
-  m_ADCtoMeVFCAL[2]      =  193.0 * MeV;  // FCAL3 High gain
-  m_ADCtoMeVHEC[0]       =  136.0 / 9.8 * MeV;  // HEC 1 Medium gain from Monika.  Need / 9.8  ?? 
-  m_ADCtoMeVHEC[1]       =  136.0 / 9.8 * MeV;  // HEC 2 Medium gain from Monika.  Need / 9.8  ?? 
-  // m_ADCtoMeVEMECInner[0] =   25.22 * MeV; // EMEC  High gain from Pascal, approximate
-  // m_ADCtoMeVEMECInner[1] =   19.4  * MeV;  // EMEC  High gain from Pascal, approximate
-  m_ADCtoMeVEMECInner[0] =   20.0 * MeV;  // EMEC IW s=1  High gain : fixed 18/8/2004 RMcP
-  m_ADCtoMeVEMECInner[1] =   20.0 * MeV;  // EMEC IW s=2 High gain : fixed 18/8/2004 RMcP
-  m_ADCtoMeVEMECOuter[0] =   16.0 * MeV;  // EMEC OW pre, s=0 
-  m_ADCtoMeVEMECOuter[1] =   16.0 * MeV;  // EMEC OW s=1 High gain from Monika, approximate
-  m_ADCtoMeVEMECOuter[2] =   16.0 * MeV;  // EMEC OW s=2 High gain from Monika, approximate
-  m_ADCtoMeVEMECOuter[3] =   16.0 * MeV;  // EMEC OW s=3 High gain from Monika, approximate
-  m_ADCtoMeVEMB[0]       =   7.0  * MeV;  // EMB pre, s=0 High gain from Isabelle, approximate
-  m_ADCtoMeVEMB[1]       =   2.5  * MeV;  // EMB s=1 High gain from Isabelle, approximate
-  m_ADCtoMeVEMB[2]       =   18.0 * MeV;  // EMB s=2 High gain from Isabelle, approximate
-  m_ADCtoMeVEMB[3]       =   9.0  * MeV;  // EMB s=3 High gain from Isabelle, approximate
-
-
-}
 
 StatusCode LArRawChannelSimpleBuilder::initialize()
 {
@@ -451,7 +404,7 @@ StatusCode LArRawChannelSimpleBuilder::execute (const EventContext& ctx) const
                        << " Detector: "
                        << (isEM?"EM":(isHEC?"HEC":(isFCAL?"FCAL":"none")))
                        << " Mode: "
-                       << m_mode
+                       << m_mode.value()
                        << " Signal: "
                        <<  ADCPeak
                        << " Peak: "

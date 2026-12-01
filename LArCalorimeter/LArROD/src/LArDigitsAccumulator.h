@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -26,7 +26,7 @@ class LArDigitsAccumulator : public AthAlgorithm
 {
 
 public:
-  LArDigitsAccumulator (const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
   StatusCode initialize();
   StatusCode execute(const EventContext& ctx);
   StatusCode finalize();
@@ -49,7 +49,7 @@ public:
 
 private:
 
-  const LArOnlineID_Base* m_onlineHelper;
+  const LArOnlineID_Base* m_onlineHelper{nullptr};
 
   typedef std::vector<LArAccumulatedDigit*> ACCUMDIGIT_VEC;
   ACCUMDIGIT_VEC m_my_vec;
@@ -57,29 +57,29 @@ private:
  /** 
    * @brief LArAccumulatedDigitContainer name.
    * */
-  std::string m_AccuDigitContainerName;
+  StringProperty m_AccuDigitContainerName{this, "LArAccuDigitContainerName", "LArAccumulatedDigits"};
 
  /** 
    * @brief list of key for input digit container (=gain)
    * */
-  std::vector<std::string> m_keylist;
+  StringArrayProperty m_keylist{this, "KeyList", {}};
 
  /** 
    * @brief Number of triggers per step
    * */
-  unsigned int m_NtriggersPerStep;
+  UnsignedIntegerProperty m_NtriggersPerStep{this, "NTriggersPerStep", 100};
 
  /** 
    * @brief Number of steps
    * */
-  unsigned int m_nStepTrigger;
+  UnsignedIntegerProperty m_nStepTrigger{this, "StepOfTriggers", 30};
 
 
 
  /** 
    * @brief Percentage of the used triggers that we will skip over at the end, in order ot ensure that the accumulation is done, even if there are lots of missing events from SC
    * */
-  double m_DropPercentTrig;
+  DoubleProperty m_DropPercentTrig{this, "DropPercentTrig", 10};
 
 
  /** 
@@ -90,12 +90,12 @@ private:
  /** 
    * @brief Event counter
    * */
-  unsigned int m_event_counter;
+  unsigned int m_event_counter{0};
 
  /** 
    * @brief Tells you wether you run on SuperCells or Cells
    * */
-  bool m_isSC;
+  BooleanProperty m_isSC{this, "isSC", false};
 
 };
 

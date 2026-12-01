@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /** 
@@ -33,9 +33,8 @@
 class ReadLArDigits : public AthAlgorithm
 {
  public:
-  ReadLArDigits(const std::string & name, ISvcLocator * pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
 
-  ~ReadLArDigits();
 
   //standart algorithm methods
   StatusCode initialize();
@@ -44,18 +43,18 @@ class ReadLArDigits : public AthAlgorithm
 
  private:
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this, "OnOffMap", "LArOnOffIdMap", "SG key for mapping object"};
-  int m_count;
-  const LArEM_ID* m_emId;
-  const LArOnlineID* m_onlineHelper;
+  int m_count{0};
+  const LArEM_ID* m_emId{nullptr};
+  const LArOnlineID* m_onlineHelper{nullptr};
   std::ofstream m_outfile;
   SG::ReadHandleKey<LArDigitContainer> m_containerKey
     { this, "ContainerKey", "FREE", "" };
-  std::string m_dumpFile;
-  bool m_printCellLoc;
-  bool m_printFebChan;
+  StringProperty m_dumpFile{this, "DumpFile", ""};
+  BooleanProperty m_printCellLoc{this, "PrintCellLocation", false};
+  BooleanProperty m_printFebChan{this, "PrintFebChan", true};
   //std::string m_NTupleLoc;
   
-  NTuple::Tuple* m_ntuplePtr;
+  NTuple::Tuple* m_ntuplePtr{nullptr};
   //NTuple::Item<long> m_cellIndex;
   NTuple::Item<long> m_cellIndex;
   NTuple::Array<long> m_layer, m_eta, m_phi, m_gain;

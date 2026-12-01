@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArDigitThinner.h"
@@ -14,18 +14,6 @@
 #include <limits>
 #include  <cstdlib>
 
-LArDigitThinner::LArDigitThinner(const std::string& name,
-				 ISvcLocator* pSvcLocator) :
-    AthReentrantAlgorithm(name, pSvcLocator)
-    , m_onlineID(nullptr)
-    , m_caloCellId(nullptr) {
-  declareProperty("EnergyCuts_Barrel",  m_energyCuts_barrel);
-  declareProperty("EnergyCuts_Endcap",  m_energyCuts_endcap);
-  declareProperty("EnergyCut_HEC",  m_energyCut_hec = 5000);
-  declareProperty("EnergyCut_FCAL",  m_energyCut_fcal = 20000);
-}
-
-LArDigitThinner::~LArDigitThinner() = default;
 
 
 StatusCode LArDigitThinner::initialize() {
@@ -46,13 +34,13 @@ StatusCode LArDigitThinner::initialize() {
   if (m_energyCuts_barrel.size() != 4) {
     msg(MSG::WARNING) << "Only " << m_energyCuts_barrel.size() 
 		      << " energy cut values provided for the endcap : reverting to default" << endmsg;
-    for (size_t i=0;i<4;++i) m_energyCuts_barrel.push_back(defaultCuts_barrel[i]);
+    for (size_t i=0;i<4;++i) m_energyCuts_barrel.value().push_back(defaultCuts_barrel[i]);
   }
 
   if (m_energyCuts_endcap.size() != 4) {
     msg(MSG::WARNING) << "Only " << m_energyCuts_endcap.size() 
 		      << " energy cut values provided for the endcap : reverting to default" << endmsg;
-    for (size_t i=0;i<4;++i) m_energyCuts_endcap.push_back(defaultCuts_endcap[i]);
+    for (size_t i=0;i<4;++i) m_energyCuts_endcap.value().push_back(defaultCuts_endcap[i]);
   }
   
   msg(MSG::INFO) << "Energy cuts (Barrel) : ";

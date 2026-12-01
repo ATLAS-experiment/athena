@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArDigitsAccumulator.h"
@@ -9,24 +9,6 @@
 #include "CLHEP/Units/SystemOfUnits.h"
 #include <cmath>
 #include <cstdint>
-
-LArDigitsAccumulator::LArDigitsAccumulator (const std::string& name, ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_onlineHelper(nullptr),
-  m_AccuDigitContainerName("LArAccumulatedDigits"),
-  m_NtriggersPerStep(100),
-  m_nStepTrigger(30)
-{
-  declareProperty("LArAccuDigitContainerName",m_AccuDigitContainerName);
-  declareProperty("KeyList",m_keylist);
-  declareProperty("NTriggersPerStep",m_NtriggersPerStep);
-  declareProperty("StepOfTriggers",m_nStepTrigger);
-  declareProperty("DropPercentTrig",m_DropPercentTrig=10);
-  declareProperty("isSC",m_isSC=false);
-
-  m_event_counter=0;
-}
-
 
 StatusCode LArDigitsAccumulator::initialize()
 {
@@ -174,7 +156,7 @@ StatusCode LArDigitsAccumulator::execute(const EventContext& /*ctx*/)
       if(cellAccumulated.m_ntrigger==ntrigUsed){
 
 	ATH_MSG_DEBUG( "filling LArAccumulatedDigit "  );
-	ATH_MSG_DEBUG( "chid = " << chid << ", gain = " << gain << ", trigPerStep = " << m_NtriggersPerStep  );
+	ATH_MSG_DEBUG( "chid = " << chid << ", gain = " << gain << ", trigPerStep = " << m_NtriggersPerStep.value()  );
 	
 	accuDigit->setAddSubStep(gain,chid,cellAccumulated.m_samplesum,cellAccumulated.m_matrix,ntrigUsed);
       

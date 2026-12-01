@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /** 
@@ -25,21 +25,21 @@ class LArEM_ID;
 class ReadLArRaw:public AthAlgorithm {
 
  public:
-  ReadLArRaw (const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
   virtual StatusCode initialize();
   virtual StatusCode execute(const EventContext& ctx);
   virtual StatusCode finalize();
 
  private:
 
-  std::string m_ChannelContainerName ;
-  std::string m_dumpFile;
+  StringProperty m_ChannelContainerName{this, "LArRawChannelContainerName", "LArRawChannelContainer"};
+  StringProperty m_dumpFile{this, "DumpFile", ""};
   std::ofstream m_outFile;
 
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this,"CablingKey","LArOnOffIdMap","SG Key of LArOnOffIdMapping object"};
   
-  const LArOnlineID * m_onlineID;
-  const LArEM_ID*     m_larem_id;
+  const LArOnlineID * m_onlineID{nullptr};
+  const LArEM_ID*     m_larem_id{nullptr};
 
 
 };

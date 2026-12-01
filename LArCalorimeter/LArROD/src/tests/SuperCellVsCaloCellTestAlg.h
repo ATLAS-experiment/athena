@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARROD_SUPERCELLVSCALOCELLTESTALG_H
@@ -27,8 +27,7 @@ class TH2F;
 
 class SuperCellVsCaloCellTestAlg: public ::AthAlgorithm { 
  public: 
-  SuperCellVsCaloCellTestAlg( const std::string& name, ISvcLocator* pSvcLocator );
-  virtual ~SuperCellVsCaloCellTestAlg(); 
+  using AthAlgorithm::AthAlgorithm;
 
   virtual StatusCode  initialize();
   virtual StatusCode  execute(const EventContext& ctx);
@@ -38,10 +37,14 @@ class SuperCellVsCaloCellTestAlg: public ::AthAlgorithm {
 
  private: 
    SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this,"SCCablingKey","LArOnOffIdMapSC","SG Key of LArOnOffIdMapping object"};
-   ToolHandle<ICaloSuperCellIDTool> m_sc2ccMappingTool;
-   const CaloCell_ID* m_ccIdHelper;
+   ToolHandle<ICaloSuperCellIDTool> m_sc2ccMappingTool{"CaloSuperCellIDTool"};
+   const CaloCell_ID* m_ccIdHelper{nullptr};
 
-   std::string m_scKey, m_ccKey, m_tscKey, m_digitKey, m_stream;
+   StringProperty m_scKey{this, "SuperCellContainer", "SCell"};
+   StringProperty m_ccKey{this, "CaloCellContainer", "AllCalo"};
+   StringProperty m_tscKey{this, "TruthSuperCellContainer", "SCellTruth"};
+   StringProperty m_digitKey{this, "DigitContainer", "LArDigitSCL1", "Only used for suspicious supercells"};
+   StringProperty m_stream{this, "OutputStream", "SUPERCELLTEST"};
 
 /*
    static const int nBinsE=11;
@@ -67,8 +70,8 @@ class SuperCellVsCaloCellTestAlg: public ::AthAlgorithm {
    float m_treeEta=0;
    float m_treeSCET=0;
    float m_treeTruthET=0;
-   std::vector<short int>* m_treeDigits;
-   TTree* m_tree;
+   std::vector<short int>* m_treeDigits{nullptr};
+   TTree* m_tree{nullptr};
 
 
 }; 

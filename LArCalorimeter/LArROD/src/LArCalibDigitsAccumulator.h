@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -21,6 +21,7 @@
 #include <sstream>
 
 #include "AthenaBaseComps/AthAlgorithm.h"
+#include "CLHEP/Units/SystemOfUnits.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "LArRawEvent/LArCalibDigitContainer.h"
 #include "LArRawEvent/LArAccumulatedCalibDigitContainer.h"
@@ -34,7 +35,7 @@ class LArCalibDigitsAccumulator : public AthAlgorithm
 {
 
 public:
-  LArCalibDigitsAccumulator (const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
   StatusCode initialize();
   StatusCode execute(const EventContext& ctx);
   StatusCode finalize();
@@ -59,7 +60,7 @@ private:
 
   static std::string getPatternName(const std::string& gain, bool isPulsed, int delay, int dac);
 
-  ToolHandle<ICaloSuperCellIDTool> m_sc2ccMappingTool;
+  ToolHandle<ICaloSuperCellIDTool> m_sc2ccMappingTool{"CaloSuperCellIDTool"};
 
   SG::ReadCondHandleKey<LArCalibLineMapping> m_calibMapKey{this,"CalibCablingKey","LArCalibLineMap","SG Key of LArCalibLineMapping object"};
 
@@ -70,52 +71,52 @@ private:
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this, "OnOffMap", "LArOnOffIdMap", "SG key for mapping object"};
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKeySC{this,"ScCablingKey","LArOnOffIdMapSC","SG Key of SC LArOnOffIdMapping object"};
 
-  const LArOnlineID_Base* m_onlineHelper;
+  const LArOnlineID_Base* m_onlineHelper{nullptr};
 
  /** 
    * @brief Store delay.
    * */
-  int m_delay;
+  int m_delay{-1};
 
  /** 
    * @brief LArAccumulatedCalibDigitContainer name.
    * */
-  std::string m_calibAccuDigitContainerName;  // do we need this?
+  StringProperty m_calibAccuDigitContainerName{this, "LArAccuCalibDigitContainerName", "", "LArAccumulatedCalibDigits"};  // do we need this?
 
  /** 
    * @brief list of key for input digit container (=gain)
    * */
-  std::vector<std::string> m_keylist;
+  StringArrayProperty m_keylist{this, "KeyList", {}};
 
  /** 
    * @brief Number of intermediate accumulations (JO property)
    * */
-  unsigned int m_nStepTrigger;
+  UnsignedIntegerProperty m_nStepTrigger{this, "StepOfTriggers", 1};
 
  /** 
    * @brief Set delay scale.
    * */
-  double m_delayScale;
+  DoubleProperty m_delayScale{this, "DelayScale", 1*CLHEP::ns};
 
  /** 
    * @brief Tells you whether you keep only pulsed cells or all cells
    * */
-  bool m_keepPulsed;
+  BooleanProperty m_keepPulsed{this, "KeepOnlyPulsed", false};
 
  /** 
    * @brief Tells you whether you run on SuperCells or Cells
    * */
-  bool m_isSC;
+  BooleanProperty m_isSC{this, "isSC", false};
 
  /** 
    * @brief Tells you whether you keep only fully pulsed supercells or all supercells
    * */
-  bool m_keepFullyPulsedSC;
+  BooleanProperty m_keepFullyPulsedSC{this, "KeepFullyPulsedSC", false};
 
  /** 
    * @brief Percentage of the used triggers that we will skip over at the end, in order ot ensure that the accumulation is done, even if there are lots of missing events from SC
    * */
-  double m_DropPercentTrig;
+  DoubleProperty m_DropPercentTrig{this, "DropPercentTrig", 10};
   
   /** 
    * @brief Vector (index=hash ID) of accumulation quantities
@@ -125,13 +126,13 @@ private:
   /** 
    * @brief Event counter
    * */
-  unsigned int m_event_counter;
+  unsigned int m_event_counter{0};
   unsigned int m_eventNb = 0U;
 
   /** 
    * @brief Samples to shift by, usually used in the case of SCs
    * */
-  int m_sampleShift;
+  IntegerProperty m_sampleShift{this, "SampleShift", 0};
 };
 
 #endif

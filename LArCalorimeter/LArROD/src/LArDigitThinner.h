@@ -1,6 +1,6 @@
 //Dear emacs, this is -*-c++-*-
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -38,10 +38,8 @@ class LArRawChannelContainer;
 class LArDigitThinner : public AthReentrantAlgorithm
 {
  public:
-  LArDigitThinner(const std::string& name,
-                  ISvcLocator* pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
 
-  ~LArDigitThinner();
   
   StatusCode initialize() override;
   StatusCode execute(const EventContext& ctx) const override;
@@ -56,13 +54,15 @@ class LArDigitThinner : public AthReentrantAlgorithm
 
   const std::vector<int>& initCutValues(const EventContext& ctx) const;
 
-  std::vector<int> m_energyCuts_barrel, m_energyCuts_endcap;
-  int m_energyCut_hec, m_energyCut_fcal;
+  IntegerArrayProperty m_energyCuts_barrel{this, "EnergyCuts_Barrel", {}};
+  IntegerArrayProperty m_energyCuts_endcap{this, "EnergyCuts_Endcap", {}};
+  IntegerProperty m_energyCut_hec{this, "EnergyCut_HEC", 5000};
+  IntegerProperty m_energyCut_fcal{this, "EnergyCut_FCAL", 20000};
     
   //std::vector<int> m_seen, m_passed;
 
-  const LArOnlineID* m_onlineID;
-  const CaloCell_ID* m_caloCellId;    
+  const LArOnlineID* m_onlineID{nullptr};
+  const CaloCell_ID* m_caloCellId{nullptr};    
 
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this,"CablingKey","LArOnOffIdMap","SG Key of LArOnOffIdMapping object"};
 

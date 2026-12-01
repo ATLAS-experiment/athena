@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**************************************************
@@ -19,6 +19,7 @@
 #define LARCALIBDIGITSACCUMULATORFREEGAIN
 
 #include "AthenaBaseComps/AthAlgorithm.h"
+#include "CLHEP/Units/SystemOfUnits.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "LArRawEvent/LArCalibDigitContainer.h"
 #include "LArRawEvent/LArAccumulatedCalibDigitContainer.h"
@@ -31,7 +32,7 @@ class LArCalibDigitsAccumulatorFreeGain : public AthAlgorithm
 {
 
 public:
-  LArCalibDigitsAccumulatorFreeGain (const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
   StatusCode initialize();
   StatusCode execute(const EventContext& ctx);
   StatusCode finalize(){return StatusCode::SUCCESS;}
@@ -52,42 +53,42 @@ public:
 
 private:
   SG::ReadCondHandleKey<LArCalibLineMapping> m_calibMapKey{this,"CalibMapKey","LArCalibLineMap","SG Key of calib line mapping object"};
-  const LArOnlineID* m_onlineHelper;
+  const LArOnlineID* m_onlineHelper{nullptr};
 
 
  /** 
    * @brief Store delay.
    * */
-  int m_delay;
+  int m_delay{-1};
  /** 
    * @brief Set wether a cell is pulsed or not.
    * */
-  bool m_isPulsed;
+  bool m_isPulsed{false};
 
  /** 
    * @brief LArAccumulatedCalibDigitContainer name.
    * */
-  std::string m_calibAccuDigitContainerName;
+  StringProperty m_calibAccuDigitContainerName{this, "LArAccuCalibDigitContainerName", "LArAccumulatedCalibDigits"};
 
  /** 
    * @brief list of key for input digit container (=gain)
    * */
-  std::vector<std::string> m_keylist;
+  StringArrayProperty m_keylist{this, "KeyList", {}};
 
  /** 
    * @brief Number of intermediate accumulations (JO property)
    * */
-  unsigned int m_nStepTrigger;
+  UnsignedIntegerProperty m_nStepTrigger{this, "StepOfTriggers", 1};
 
  /** 
    * @brief Set delay scale.
    * */
-  double m_delayScale;
+  DoubleProperty m_delayScale{this, "DelayScale", 1*CLHEP::ns};
 
  /** 
    * @brief Tells you wether you keep only pulsed cells or all cells
    * */
-  bool m_keepPulsed;
+  BooleanProperty m_keepPulsed{this, "KeepOnlyPulsed", false};
 
  /** 
    * @brief Stores number of triggers per intermediate step
@@ -104,7 +105,7 @@ private:
  /** 
    * @brief Event counter
    * */
-  unsigned int m_event_counter;
+  unsigned int m_event_counter{0};
 
 };
 

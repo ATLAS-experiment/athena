@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCalibDigitsAccumulator.h"
@@ -11,26 +11,6 @@
 #include <cstdint>
 
 using CLHEP::ns;
-
-LArCalibDigitsAccumulator::LArCalibDigitsAccumulator (const std::string& name, ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_sc2ccMappingTool("CaloSuperCellIDTool"), 
-  m_onlineHelper(nullptr),
-  m_sampleShift(0)
-{
-  declareProperty("LArAccuCalibDigitContainerName",m_calibAccuDigitContainerName, "LArAccumulatedCalibDigits");
-  declareProperty("KeyList",m_keylist);
-  declareProperty("StepOfTriggers",m_nStepTrigger=1);
-  declareProperty("DelayScale",m_delayScale=1*ns);
-  declareProperty("KeepOnlyPulsed",m_keepPulsed=false);
-  declareProperty("KeepFullyPulsedSC",m_keepFullyPulsedSC=false);
-  declareProperty("DropPercentTrig",m_DropPercentTrig=10);
-  declareProperty("isSC",m_isSC=false);
-  declareProperty("SampleShift",m_sampleShift=0);
-  m_delay=-1;
-  m_event_counter=0;
-}
-
 
 StatusCode LArCalibDigitsAccumulator::initialize(){
   

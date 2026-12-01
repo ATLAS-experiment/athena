@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCalibDigitsAccumulatorFreeGain.h"
@@ -9,27 +9,6 @@
 #include <cstdint>
 
 using CLHEP::ns;
-
-LArCalibDigitsAccumulatorFreeGain::LArCalibDigitsAccumulatorFreeGain (const std::string& name, ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_onlineHelper(nullptr),
-  m_delay(0),
-  m_isPulsed(false),
-  m_calibAccuDigitContainerName("LArAccumulatedCalibDigits"),
-  m_nStepTrigger(1),
-  m_delayScale(1*ns),
-  m_keepPulsed(false)
-{
-  declareProperty("LArAccuCalibDigitContainerName",m_calibAccuDigitContainerName);
-  declareProperty("KeyList",m_keylist);
-  declareProperty("StepOfTriggers",m_nStepTrigger);
-  declareProperty("DelayScale",m_delayScale);
-  declareProperty("KeepOnlyPulsed",m_keepPulsed);
-
-  m_delay=-1;
-  m_event_counter=0;
-}
-
 
 StatusCode LArCalibDigitsAccumulatorFreeGain::initialize(){
   

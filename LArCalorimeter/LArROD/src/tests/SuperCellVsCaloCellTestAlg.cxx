@@ -23,25 +23,6 @@
 //constexpr double SuperCellVsCaloCellTestAlg::eBins[SuperCellVsCaloCellTestAlg::nBinsE+1];
 //constexpr double SuperCellVsCaloCellTestAlg::etaBins[SuperCellVsCaloCellTestAlg::nBinsEta+1];
 
-SuperCellVsCaloCellTestAlg::SuperCellVsCaloCellTestAlg( const std::string& name, ISvcLocator* pSvcLocator ) :
-  AthAlgorithm( name, pSvcLocator ),
-  m_sc2ccMappingTool("CaloSuperCellIDTool"),
-  m_ccIdHelper(nullptr),
-  m_treeDigits(nullptr),
-  m_tree(nullptr)
-{
-
-   declareProperty("SuperCellContainer",m_scKey="SCell");
-   declareProperty("CaloCellContainer",m_ccKey="AllCalo");
-   declareProperty("TruthSuperCellContainer",m_tscKey="SCellTruth");
-   declareProperty("DigitContainer",m_digitKey="LArDigitSCL1","Only used for suspicious supercells");
-
-   declareProperty("OutputStream",m_stream="SUPERCELLTEST");
-
-}
-
-
-SuperCellVsCaloCellTestAlg::~SuperCellVsCaloCellTestAlg() = default;
 
 
 StatusCode SuperCellVsCaloCellTestAlg::initialize() {
@@ -80,7 +61,7 @@ StatusCode SuperCellVsCaloCellTestAlg::initialize() {
    m_tree->Branch("digits",&m_treeDigits);
 
    ServiceHandle<ITHistSvc> histSvc("THistSvc",name());
-   CHECK( histSvc->regTree(TString::Format("/%s/debug",m_stream.c_str()).Data(),m_tree) );
+   CHECK( histSvc->regTree(TString::Format("/%s/debug",m_stream.value().c_str()).Data(),m_tree) );
 
    ATH_CHECK( m_cablingKey.initialize() );
 
@@ -93,15 +74,15 @@ StatusCode SuperCellVsCaloCellTestAlg::finalize() {
    ServiceHandle<ITHistSvc> histSvc("THistSvc",name());
 
    for(uint i=0;i<CaloSampling::getNumberOfSamplings();i++) { //don't bother writing empty hists
-      if(m_etReso[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.c_str(),m_etReso[i]->GetName()).Data(),m_etReso[i]) );
-      if(m_Reso_et[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.c_str(),m_Reso_et[i]->GetName()).Data(), m_Reso_et[i]) );
-      if(m_Reso_et_vs_eta[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.c_str(),m_Reso_et_vs_eta[i]->GetName()).Data(), m_Reso_et_vs_eta[i]) );
-      if(m_Reso_et_vs_et[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.c_str(),m_Reso_et_vs_et[i]->GetName()).Data(), m_Reso_et_vs_et[i]) );
-      if(m_Linear_SCet_vs_et[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.c_str(),m_Linear_SCet_vs_et[i]->GetName()).Data(), m_Linear_SCet_vs_et[i]) );
+      if(m_etReso[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.value().c_str(),m_etReso[i]->GetName()).Data(),m_etReso[i]) );
+      if(m_Reso_et[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.value().c_str(),m_Reso_et[i]->GetName()).Data(), m_Reso_et[i]) );
+      if(m_Reso_et_vs_eta[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.value().c_str(),m_Reso_et_vs_eta[i]->GetName()).Data(), m_Reso_et_vs_eta[i]) );
+      if(m_Reso_et_vs_et[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.value().c_str(),m_Reso_et_vs_et[i]->GetName()).Data(), m_Reso_et_vs_et[i]) );
+      if(m_Linear_SCet_vs_et[i]->GetEntries()) CHECK( histSvc->regHist(TString::Format("/%s/SuperCellValidation/%s",m_stream.value().c_str(),m_Linear_SCet_vs_et[i]->GetName()).Data(), m_Linear_SCet_vs_et[i]) );
 
 
     if(!m_tscKey.empty()) {
-      if(m_etResoTruth[i]->GetEntries())CHECK( histSvc->regHist(TString::Format("/%s/%s",m_stream.c_str(),m_etResoTruth[i]->GetName()).Data(),m_etResoTruth[i]) );
+      if(m_etResoTruth[i]->GetEntries())CHECK( histSvc->regHist(TString::Format("/%s/%s",m_stream.value().c_str(),m_etResoTruth[i]->GetName()).Data(),m_etResoTruth[i]) );
     }
    }
 
@@ -110,7 +91,7 @@ StatusCode SuperCellVsCaloCellTestAlg::finalize() {
       TGraph* g = new TGraph(graphPointsX.second.size(),&graphPointsX.second[0],&m_graphsY[graphPointsX.first][0]);
       g->SetTitle(graphPointsX.first);
       g->SetMarkerStyle(6);
-      CHECK( histSvc->regGraph(TString::Format("/%s/%s",m_stream.c_str(),graphPointsX.first.Data()).Data(),g) );
+      CHECK( histSvc->regGraph(TString::Format("/%s/%s",m_stream.value().c_str(),graphPointsX.first.Data()).Data(),g) );
    }
 
 
