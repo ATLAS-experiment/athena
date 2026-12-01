@@ -480,6 +480,8 @@ def createTriggerRecoFlags():
         muonflags.Muon.MuonTrigger=True
         muonflags.Muon.SAMuonTrigger=True
         muonflags.Muon.enableErrorTuning=False
+        if flags.Trigger.useActsTracking:
+            muonflags.Muon.scheduleActsReco = True 
         return muonflags
     flags.addFlagsCategory('Trigger.Offline.SA', __muonSA, prefix=True)
 
