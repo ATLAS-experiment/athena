@@ -214,6 +214,7 @@ namespace MuonR4{
         double bestRedChi2{std::numeric_limits<double>::max()};
         Acts::detail::CombinatoricIndices<N> stationPicker{stations.size()};
         for (const auto& combo : stationPicker) {
+            std::optional<Acts::BoundTrackParameters> comboPars{startPars};
             for (std::size_t i =0 ; i < N; ++i){
                 pickedStations[i] = stations[combo[i]];
             }
@@ -237,8 +238,8 @@ namespace MuonR4{
             }
             ATH_MSG_DEBUG(__func__<<"<"<<N<<">() "<<__LINE__<<" - Try station combination "<<pickedStations);
             
-            if (startPars) {
-                const Amg::Vector3D startPos = startPars->position(tgContext);
+            if (comboPars) {
+                const Amg::Vector3D startPos = comboPars->position(tgContext);
                 const Acts::GeometryIdentifier volId = volumeId(xAOD::muonSurface(getMeasurement(*partialSeed.segments()[0], 0)));
                 const Acts::TrackingVolume* volume{MuonGMR4::highestAlignable(m_trackingGeometrySvc->trackingGeometry()->findVolume(volId))};
                 auto boundSurf = MuonGMR4::bottomBoundary(*volume);
@@ -248,13 +249,13 @@ namespace MuonR4{
                 }
                 
                 ATH_MSG_VERBOSE(__func__<<"<"<<N<<">() "<<__LINE__<<" - Start position: "<<Amg::toString(startPos)
-                                <<", perp: "<<startPos.perp()<<", "<<startPars->referenceSurface().center(tgContext).perp()
+                                <<", perp: "<<startPos.perp()<<", "<<comboPars->referenceSurface().center(tgContext).perp()
                                 <<", surf center: "<<Amg::toString(boundSurf->center(tgContext))
                                 <<", perp: "<<boundSurf->center(tgContext).perp()
-                                <<", "<<(boundSurf->center(tgContext)-startPos).dot(startPars->direction()));
+                                <<", "<<(boundSurf->center(tgContext)-startPos).dot(comboPars->direction()));
                 /// The start parameters of the partial seed are behind the first segment to fit
-                if (boundSurf->geometryId() != startPars->referenceSurface().geometryId() && 
-                    (boundSurf->center(tgContext)-startPos).dot(startPars->direction()) < 0.) {
+                if (boundSurf->geometryId() != comboPars->referenceSurface().geometryId() &&
+                    (boundSurf->center(tgContext)-startPos).dot(comboPars->direction()) < 0.) {
 
                     auto firstSurface = Acts::Surface::makeShared<Acts::PlaneSurface>(boundSurf->localToGlobalTransform(tgContext) *
                                                                                       Amg::getTranslateZ3D(-10._cm));
@@ -262,24 +263,24 @@ namespace MuonR4{
                                     <<firstSurface->center(tgContext).perp()
                                     <<", "<<boundSurf->center(tgContext).perp());
                     
-                    auto extpPars = m_extrapolationTool->propagate(ctx, *startPars, *firstSurface,
+                    auto extpPars = m_extrapolationTool->propagate(ctx, *comboPars, *firstSurface,
                                                                    Acts::Direction::Backward());
                     if(extpPars.ok()) {
-                        startPars = std::move(*extpPars);
+                        comboPars = std::move(*extpPars);
                     }
                 }
             } else {
                 auto seedPars = m_seedingTool->estimateStartParameters(ctx, partialSeed);
                 if (seedPars.ok()) {
-                    startPars = std::move(*seedPars);
+                    comboPars = std::move(*seedPars);
                 }
             }
-            if (!startPars) {
+            if (!comboPars) {
                 ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Start parameter estimation failed.");
                 continue;
             }
-            const MeasVec_t measurements = collectMeasurements(tgContext, *startPars, partialSeed, auxMeasContainer);
-            auto fit = m_trackFitTool->fit(measurements, *startPars, tgContext, mfContext, calContext, nullptr);
+            const MeasVec_t measurements = collectMeasurements(tgContext, *comboPars, partialSeed, auxMeasContainer);
+            auto fit = m_trackFitTool->fit(measurements, *comboPars, tgContext, mfContext, calContext, nullptr);
             if (!fit) {
                 ATH_MSG_DEBUG(__func__<<"<"<<N<<">() "<<__LINE__<<" - Fit failed.");
                 continue;
