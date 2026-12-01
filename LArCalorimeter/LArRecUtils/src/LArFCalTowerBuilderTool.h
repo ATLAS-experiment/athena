@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCLUSTERREC_LARFCALTOWERBUILDERTOOL_H
@@ -39,10 +39,8 @@ class LArFCalTowerBuilderTool : public CaloTowerBuilderToolBase
   LArFCalTowerBuilderTool& operator= (const LArFCalTowerBuilderTool&) = delete;
 
   /// AlgTool constructor 
-  LArFCalTowerBuilderTool(const std::string& name, const std::string& type,
-			  const IInterface* parent);
+  using CaloTowerBuilderToolBase::CaloTowerBuilderToolBase;
 
-  virtual ~LArFCalTowerBuilderTool();
 
   virtual StatusCode execute(const EventContext& ctx,
                              CaloTowerContainer* theContainer,
@@ -64,7 +62,8 @@ class LArFCalTowerBuilderTool : public CaloTowerBuilderToolBase
 
 private:
 
-  double m_minEt;
+  // Et cut for minicells
+  DoubleProperty m_minEt{this, "MinimumEt", 0.};
 
   virtual StatusCode initializeTool() override;
 
@@ -91,8 +90,8 @@ private:
   // FCal only
   static const CaloCell_ID::SUBCALO m_caloIndex;
 
-  const CaloCell_ID* m_cellIdHelper;
-  const LArFCAL_ID* m_larFCalId;
+  const CaloCell_ID* m_cellIdHelper{nullptr};
+  const LArFCAL_ID* m_larFCalId{nullptr};
 
   LArFCalTowerStore m_cellStore;
   mutable std::once_flag m_onceFlag;

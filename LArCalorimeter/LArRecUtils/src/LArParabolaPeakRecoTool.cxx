@@ -15,17 +15,10 @@ using CLHEP::HepMatrix;
 using CLHEP::HepVector;
 
 
-LArParabolaPeakRecoTool::LArParabolaPeakRecoTool(const std::string& type, const std::string& name, 
-						 const IInterface* parent) 
-  : AthAlgTool(type, name, parent), 
-    m_correctBias(true), 
-    m_fileShapeName("parabola_Shape.dat"), 
-    m_fileADCcorName("parabola_adccor.dat")
-
+LArParabolaPeakRecoTool::LArParabolaPeakRecoTool(const std::string& type, const std::string& name,
+						 const IInterface* parent)
+  : AthAlgTool(type, name, parent)
 {
-  declareProperty("correctBias",m_correctBias);
-  declareProperty("fileShape",m_fileShapeName);
-  declareProperty("fileADCcor",m_fileADCcorName);
   declareInterface<LArParabolaPeakRecoTool>(this);
 }
 
@@ -36,26 +29,26 @@ StatusCode LArParabolaPeakRecoTool::initialize()
   }
   ATH_MSG_INFO( "LArParabolaPeakRecoTool: correctBias flag is ON ");
   // if want to correct bias, open files
-  std::string shapeFilePath = PathResolver::find_file (m_fileShapeName, "DATAPATH");
-  std::string adcCorFilePath = PathResolver::find_file (m_fileADCcorName, "DATAPATH");
+  std::string shapeFilePath = PathResolver::find_file (m_fileShapeName.value(), "DATAPATH");
+  std::string adcCorFilePath = PathResolver::find_file (m_fileADCcorName.value(), "DATAPATH");
   if (shapeFilePath.empty()) {
-    ATH_MSG_ERROR("Could not resolve shape file: " << m_fileShapeName);
+    ATH_MSG_ERROR("Could not resolve shape file: " << m_fileShapeName.value());
     return StatusCode::FAILURE;
   }
   if (adcCorFilePath.empty()) {
-    ATH_MSG_ERROR("Could not resolve ADC correction file: " << m_fileADCcorName);
+    ATH_MSG_ERROR("Could not resolve ADC correction file: " << m_fileADCcorName.value());
     return StatusCode::FAILURE;
   }
   m_fileShapeName  = std::move(shapeFilePath);
   m_fileADCcorName = std::move(adcCorFilePath);
-  std::ifstream in{m_fileShapeName};
+  std::ifstream in{m_fileShapeName.value()};
   if (!in) {
-    ATH_MSG_ERROR("Failed to open shape file: " << m_fileShapeName);
+    ATH_MSG_ERROR("Failed to open shape file: " << m_fileShapeName.value());
     return StatusCode::FAILURE;
   }
-  std::ifstream adcin{m_fileADCcorName};
+  std::ifstream adcin{m_fileADCcorName.value()};
   if (!adcin) {
-    ATH_MSG_ERROR("Failed to open ADC correction file: " << m_fileADCcorName);
+    ATH_MSG_ERROR("Failed to open ADC correction file: " << m_fileADCcorName.value());
     return StatusCode::FAILURE;
   }
   //
