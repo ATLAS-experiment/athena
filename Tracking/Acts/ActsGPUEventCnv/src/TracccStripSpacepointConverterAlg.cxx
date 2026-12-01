@@ -99,7 +99,7 @@ StatusCode TracccStripSpacepointConverterAlg::execute(const EventContext& ctx) c
   const auto copy = m_copy->copy(ctx);
   struct StripGeometry {
     Amg::Vector3D vector;
-    double length;
+    double length = 0;
     Amg::Vector3D center;
   };
   // Reuse CPU-reconstructed cluster geometry between standard and overlap SPs
