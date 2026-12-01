@@ -29,16 +29,19 @@ class QTest(WorkflowTest):
 
     def __init__(self, ID: str, run: WorkflowRun, type: WorkflowType, steps: list[str], setup: TestSetup, extra_args: str = "") -> None:
         if "maxEvents" not in extra_args:
-            if type == WorkflowType.MCPileUpReco or run == WorkflowRun.Run4:
+            if type is WorkflowType.MCPileUpReco:
                 extra_args += " --maxEvents 5"
             else:
                 extra_args += " --maxEvents 20"
 
-        if type == WorkflowType.MCPileUpReco:
+        if type is WorkflowType.MCPileUpReco:
             if "inputHITSFile" not in extra_args:
                 extra_args += f" --inputHITSFile {input_HITS[run]}"
             if "inputRDO_BKGFile" not in extra_args:
                 extra_args += " --inputRDO_BKGFile ../run_d*/myRDO.pool.root"
+        elif type is WorkflowType.MCReco:
+            if "inputHITSFile" not in extra_args:
+                extra_args += f" --inputHITSFile {input_HITS[run]}"
 
         threads = 1
         threads_argument = '--multithreaded'
