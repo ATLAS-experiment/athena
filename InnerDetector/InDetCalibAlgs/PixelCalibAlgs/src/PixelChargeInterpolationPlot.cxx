@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef PixelChargeInterpolationPlot_cxx
@@ -16,9 +16,9 @@
 #include <TMarker.h>
 #include <TGaxis.h>
 
-#include "PixelCalibAlgs/PixelChargeInterpolationPlot.h"
+#include "PixelChargeInterpolationPlot.h"
 #include "PixelConditionsData/PixelChargeInterpolationParameters.h"
-#include "PixelCalibAlgs/AtlasStyle.h"
+#include "AtlasStyle.h"
 
 namespace PixelCalib{
 

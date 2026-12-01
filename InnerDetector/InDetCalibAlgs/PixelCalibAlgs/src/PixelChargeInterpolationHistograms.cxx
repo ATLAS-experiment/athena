@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef PixelChargeInterpolationHistograms_C
@@ -19,11 +19,11 @@
 #include <TH1.h>
 #include <TF1.h>
 
-#include "PixelCalibAlgs/PixelChargeInterpolationHistograms.h"
+#include "PixelChargeInterpolationHistograms.h"
 #include "PixelConditionsData/PixelChargeInterpolationParameters.h"
-#include "PixelCalibAlgs/MultiHisto.icc"
-#include "PixelCalibAlgs/AtlasStyle.h"
-#include "PixelCalibAlgs/OfflineCalibUtils.icc"
+#include "MultiHisto.icc"
+#include "AtlasStyle.h"
+#include "OfflineCalibUtils.icc"
 
 namespace PixelCalib{
 

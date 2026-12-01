@@ -14,8 +14,8 @@ find_package( CORAL COMPONENTS CoralBase CoralKernel RelationalAccess )
 
 # Libraries in the package:
 atlas_add_library( PixelCalibAlgsLib
-   PixelCalibAlgs/*.h src/*.cxx ChargeCalibration/common/*.h ChargeCalibration/common/*.cxx ChargeCalibration/pixel/tools/*.h  ChargeCalibration/pixel/tools/*.cxx 
-   PUBLIC_HEADERS PixelCalibAlgs
+   src/*.cxx ChargeCalibration/common/*.h ChargeCalibration/common/*.cxx ChargeCalibration/pixel/tools/*.h  ChargeCalibration/pixel/tools/*.cxx 
+   NO_PUBLIC_HEADERS
    INCLUDE_DIRS ${ROOT_INCLUDE_DIRS} ${COOL_INCLUDE_DIRS} ${CORAL_INCLUDE_DIRS}
    LINK_LIBRARIES ${ROOT_LIBRARIES} AthenaBaseComps CxxUtils GaudiKernel InDetConditionsSummaryService 
    InDetPrepRawData InDetReadoutGeometry PixelGeoModelLib PixelReadoutGeometryLib PixelConditionsData StoreGateLib

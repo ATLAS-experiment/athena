@@ -16,9 +16,9 @@
 #include <TH2.h>
 #include <TProfile.h>
 
-#include "PixelCalibAlgs/OfflineCalibUtils.icc"
-#include "PixelCalibAlgs/PixelChargeInterpolationValidation.h"
-#include "PixelCalibAlgs/PixelResidualHistograms.h"
+#include "OfflineCalibUtils.icc"
+#include "PixelChargeInterpolationValidation.h"
+#include "PixelResidualHistograms.h"
 #include "PixelConditionsData/PixelChargeInterpolationParameters.h"
 #include "PixelConditionsData/PixelClusterOnTrackErrorData.h"
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef PixelResidualHistograms_C
@@ -16,9 +16,9 @@
 #include <TCanvas.h>
 #include <TDirectory.h>
 
-#include "PixelCalibAlgs/PixelResidualHistograms.h"
-#include "PixelCalibAlgs/MultiHisto.icc"
-#include "PixelCalibAlgs/AtlasStyle.h"
+#include "PixelResidualHistograms.h"
+#include "MultiHisto.icc"
+#include "AtlasStyle.h"
 
 namespace PixelCalib{
 
