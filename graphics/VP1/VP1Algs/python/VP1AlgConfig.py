@@ -233,6 +233,28 @@ def SetupVP1():
     group.add_argument(
         "--phaseII", action="store_true", help="Launch VP1 with the current default Run4 geometry tag for Phase-II [that is, it sets 'flags.GeoModel.AtlasVersion = defaultGeometryTags.RUN4']. It cannot be used when running VP1 on a data file, otherwise it interferes with the auto-configuration from the metadata stored in the file."
     )
+    # JSON server
+    group.add_argument(
+        "--server",
+        action="store_true",
+        help="Run VP1 without showing its GUI and wait for JSON WebSocket clients.",
+    )
+    group.add_argument(
+        "--server-port",
+        type=int,
+        metavar="PORT",
+        help="Loopback WebSocket port used with --server (default: 8765).",
+    )
+    group.add_argument(
+        "--server-plugin",
+        metavar="NAME",
+        help="VP1 plugin or channel to load in server mode (default: 3DCocktail).",
+    )
+    group.add_argument(
+        "--server-list-plugins",
+        action="store_true",
+        help="List VP1 plugins discoverable by server mode and exit.",
+    )
     # Batch
     group.add_argument(
         "--batch",
@@ -289,6 +311,19 @@ def SetupVP1():
         # No point doing more here, since we just want to print the help.
         import sys
         sys.exit()
+
+    if args.server_list_plugins:
+        print_server_plugins()
+        return
+
+    if args.server and args.batch:
+        parser.error("--server and --batch cannot be used together")
+    if args.server_plugin is not None and not args.server:
+        parser.error("--server-plugin can only be used together with --server")
+    if args.server_port is not None and not args.server:
+        parser.error("--server-port can only be used together with --server")
+    if args.server_port is not None and not 1 <= args.server_port <= 65535:
+        parser.error("--server-port must be between 1 and 65535")
 
     from VP1Algs.VP1RemoteMode import configureRemoteMode
     configureRemoteMode(no_remote=args.no_remote, force_remote=args.remote, reuse_bootstrap=True)
@@ -468,7 +503,10 @@ def SetupVP1():
         print("Using config file", args.config)
         vp1config.setdefault("InitialInputVP1Files", args.config)
 
-    # Batch mode
+    # JSON server and batch modes
+    if args.server:
+        setup_server_mode(args)
+
     if args.batch:
         setup_batch_mode(args)
 
@@ -518,6 +556,61 @@ def setup_batch_mode(args):
         os.putenv("VP1_BATCHMODE_OUT_FOLDER", args.batch_output_folder)
     if args.batch_random_config:
         os.putenv("VP1_BATCHMODE_RANDOMCONFIG", "1")
+
+
+def setup_server_mode(args):
+    """Configure a hidden VP1 session controlled through WebSocket JSON."""
+    import os
+
+    os.environ["VP1_SERVERMODE"] = "1"
+    os.environ["VP1_JSON_WEBSOCKET"] = "1"
+    os.environ["VP1_JSON_WEBSOCKET_PORT"] = str(args.server_port or 8765)
+    os.environ["VP1_SERVER_PLUGIN"] = args.server_plugin or "3DCocktail"
+
+
+def print_server_plugins():
+    """Print VP1 plugin libraries found through the normal search paths."""
+    import os
+    import sys
+    from pathlib import Path
+
+    suffix = ".dylib" if sys.platform == "darwin" else ".so"
+    directories = []
+    directories.extend(filter(None, os.environ.get("VP1PLUGINPATH", "").split(":")))
+    directories.extend(
+        str(Path(path) / "vp1plugins")
+        for path in filter(None, os.environ.get("LD_LIBRARY_PATH", "").split(":"))
+    )
+    directories.append(os.getcwd())
+
+    plugins = {}
+    for directory in directories:
+        plugin_directory = Path(directory)
+        if not plugin_directory.is_dir():
+            continue
+        # VP1 channel plugins follow the libVP1*Plugin naming convention.
+        # Do not list every Athena shared library when VP1PLUGINPATH points at
+        # a general InstallArea/lib directory.
+        for plugin in sorted(plugin_directory.glob(f"libVP1*Plugin{suffix}")):
+            plugins.setdefault(plugin.name, plugin.resolve())
+
+    if not plugins:
+        print("No VP1 plugins were found in VP1PLUGINPATH or LD_LIBRARY_PATH.")
+        return
+
+    print("Available VP1 server plugins:\n\n")
+    for filename, path in plugins.items():
+        name = filename.removesuffix(suffix).removeprefix("lib")
+        if name.startswith("VP1"):
+            name = name[3:]
+        name = name.removesuffix("Plugin")
+        print(f"  {name:<24} {path}")
+    print(
+        "\n---\n\n"
+        "Use a name from the first column with --server-plugin; for example, "
+        "'vp1 --server --server-plugin 3DCocktail FILE' or "
+        "'vp1 --server --server-plugin Geometry FILE'."
+    )
 
 
 if __name__ == "__main__":

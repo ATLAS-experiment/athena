@@ -12,6 +12,7 @@
 
 #include "VP1Base/VP1StdCollection.h"
 #include "VP1PRDSystems/PRDDetTypes.h"
+#include <cstddef>
 #include <vector>
 
 class PRDSysCommonData;
@@ -78,6 +79,8 @@ public:
   bool simpleDetailLevel() const { return detailLevel()==SIMPLE; }
 signals:
   void detailLevelChanged();
+  /// Emitted once after a group of visibility-cut updates has completed.
+  void visiblePRDsChanged();
 public Q_SLOTS:
   void setGeneralPRDDetailLevel(DETAIL);
   void setColourMethod(PRDCollHandleBase::COLOURMETHOD);
@@ -90,6 +93,7 @@ public Q_SLOTS:
 
 private Q_SLOTS:
   void detailComboBoxItemChanged();
+  void emitVisiblePRDsChanged();
 
 protected:
   virtual PRDHandleBase* addPRD(const Trk::PrepRawData*) = 0;//Return pointer to the handle. Base class (this) will own it.
@@ -118,7 +122,17 @@ protected:
   void recheckCutStatusOfAllNotVisibleHandles();
 
 public:
-  int nShownHandles() { return m_nshownhandles; }
+  int nShownHandles() const { return m_nshownhandles; }
+
+  /// Number of valid PRDs loaded into this VP1 collection before cuts.
+  std::size_t nPRDs() const { return getPrdHandles().size(); }
+
+  /// Return the Athena PRDs which survive the current VP1 visibility cuts.
+  /// The returned pointers are non-owning and remain valid only for this event.
+  std::vector<const Trk::PrepRawData*> visiblePRDs() const;
+
+  /// Stable StoreGate key of the underlying Athena PRD collection.
+  const QString& storeGateKey() const;
 
   //For use only by PRDHandleBase::setVisible(..):
   void incrementNShownHandles() { ++m_nshownhandles; }

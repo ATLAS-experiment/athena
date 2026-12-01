@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VP1 JSON WebSocket prototype</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 1.5rem; background: #111827; color: #e5e7eb; }
+    header, main { max-width: 1100px; margin: auto; }
+    .bar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+    #url, button { padding: .55rem .7rem; border-radius: .35rem; border: 1px solid #4b5563; }
+    #url { min-width: 18rem; background: #1f2937; color: inherit; }
+    button { cursor: pointer; background: #2563eb; color: white; }
+    .connection-state { display: flex; flex-direction: column; gap: .2rem; }
+    #status { font-weight: 600; color: #fbbf24; }
+    #event-metadata { color: #cbd5e1; font-size: .9rem; white-space: pre-line; }
+    #hits { display: flex; flex-direction: column; gap: .6rem; }
+    .collection-hits { padding: .6rem; background: #111827; border: 1px solid #374151; border-radius: .5rem; }
+    .collection-hits summary { cursor: pointer; font-weight: 600; }
+    .hit-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(250px,1fr)); gap: .5rem; margin-top: .6rem; }
+    #collections { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: .4rem; padding: 0; }
+    #collections li { list-style: none; }
+    #collections button { width: 100%; text-align: left; background: #1f2937; }
+    #collections button.collection-enabled {
+      background: #15803d;
+      border-color: #4ade80;
+      color: #f0fdf4;
+    }
+    #systems { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: .4rem; padding: 0; }
+    #systems li { list-style: none; }
+    #systems label { display: flex; gap: .65rem; align-items: center; padding: .55rem .7rem; background: #1f2937; border: 1px solid #4b5563; border-radius: .35rem; cursor: pointer; line-height: 1.25; }
+    #systems label.unsupported { opacity: .55; cursor: not-allowed; }
+    #systems input[type="checkbox"] { flex: 0 0 auto; width: 1rem; height: 1rem; margin: 0; padding: 0; accent-color: #22c55e; }
+    #systems input[type="checkbox"]:disabled + span { color: #9ca3af; }
+    .hit { text-align: left; white-space: pre-line; background: #1f2937; }
+    pre { padding: 1rem; overflow: auto; background: #030712; border-radius: .5rem; max-height: 32rem; }
+    h2 { margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>VP1 JSON WebSocket prototype</h1>
+  <div class="bar">
+    <input id="url" value="ws://localhost:8765" aria-label="WebSocket URL">
+    <button id="connect">Connect</button>
+    <div class="connection-state">
+      <span id="status">Disconnected</span>
+      <span id="event-metadata">No event metadata received.</span>
+    </div>
+  </div>
+</header>
+<main>
+  <h2>Selected hit details</h2>
+  <pre id="details">Click a hit to request its Athena details.</pre>
+  <details>
+    <summary>Latest raw WebSocket message</summary>
+    <pre id="output">No message received.</pre>
+  </details>
+  <h2>Available VP1 systems <span id="system-count"></span></h2>
+  <ul id="systems"><li>Connect to discover systems.</li></ul>
+  <h3>Available PRD collections <span id="collection-count"></span></h3>
+  <ul id="collections"><li>Enable the Hits system to discover collections.</li></ul>
+  <h2>Visible PRDs <span id="count"></span></h2>
+  <p>Click a hit to request its detailed Athena information.</p>
+  <div id="hits"></div>
+</main>
+<script>
+  let socket;
+  let currentEvent;
+  let currentCollections = [];
+  let currentPlugin = '';
+  let currentChannel = '';
+  const status = document.querySelector('#status');
+  const eventMetadata = document.querySelector('#event-metadata');
+  const output = document.querySelector('#output');
+  const details = document.querySelector('#details');
+  const hits = document.querySelector('#hits');
+  const count = document.querySelector('#count');
+  const systems = document.querySelector('#systems');
+  const systemCount = document.querySelector('#system-count');
+  const collections = document.querySelector('#collections');
+  const collectionCount = document.querySelector('#collection-count');
+
+  function renderSystems(message) {
+    systems.replaceChildren();
+    const available = message.systems || [];
+    systemCount.textContent = `(${available.length})`;
+    if (!available.length) {
+      const item = document.createElement('li');
+      item.textContent = 'No switchable systems reported.';
+      systems.append(item);
+      return;
+    }
+
+    for (const system of available) {
+      const item = document.createElement('li');
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = Boolean(system.enabled);
+      checkbox.disabled = system.switchable === false ||
+                          system.jsonSupported !== true;
+      checkbox.onchange = () => {
+        checkbox.disabled = true;
+        socket.send(JSON.stringify({
+          type: 'setSystemEnabled',
+          channel: system.channel,
+          system: system.name,
+          enabled: checkbox.checked
+        }));
+      };
+      const description = document.createElement('span');
+      description.textContent = `${system.name} — ${system.channel}`;
+      if (system.jsonSupported !== true) {
+        description.textContent += ' — JSON unavailable';
+        label.classList.add('unsupported');
+        label.title = 'This VP1 system does not implement the JSON interface.';
+      }
+      label.append(checkbox, description);
+      item.append(label);
+      systems.append(item);
+    }
+
+    const hitsSystem = available.find(system => system.name === 'Hits');
+    if (hitsSystem && !hitsSystem.enabled) {
+      currentCollections = [];
+      collectionCount.textContent = '';
+      collections.replaceChildren();
+      const item = document.createElement('li');
+      item.textContent = 'Enable the Hits system to discover collections.';
+      collections.append(item);
+      hits.replaceChildren();
+      count.textContent = '';
+    }
+  }
+
+  function renderCollections(message) {
+    collections.replaceChildren();
+    const available = message.collections || [];
+    currentCollections = available;
+    collectionCount.textContent = `(${available.length})`;
+    if (!available.length) {
+      const item = document.createElement('li');
+      item.textContent = 'No collections reported yet.';
+      collections.append(item);
+      return;
+    }
+    for (const collection of available) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      const state = collection.enabled ? 'enabled' : 'disabled';
+      button.classList.toggle('collection-enabled', collection.enabled);
+      button.setAttribute('aria-pressed', String(collection.enabled));
+      button.textContent = `${collection.key} — ${state}`;
+      button.onclick = () => {
+        button.disabled = true;
+        button.textContent = `${collection.key} — requested…`;
+        socket.send(JSON.stringify({
+          type: 'setPRDCollectionEnabled',
+          collection: collection.key,
+          enabled: !collection.enabled
+        }));
+      };
+      item.append(button);
+      collections.append(item);
+    }
+    renderEvent(currentEvent || {
+      type: 'eventData',
+      runNumber: message.runNumber,
+      eventNumber: message.eventNumber,
+      Hits: {}
+    });
+  }
+
+  function renderEvent(message) {
+    currentEvent = message;
+    hits.replaceChildren();
+    const total = currentCollections.length
+      ? currentCollections
+          .filter(collection => collection.enabled)
+          .reduce((sum, collection) => sum + (collection.visibleHits || 0), 0)
+      : Object.values(message.Hits || {})
+          .reduce((sum, objects) => sum + objects.length, 0);
+    count.textContent = `(${total})`;
+
+    const enabledCollections = currentCollections
+      .filter(collection => collection.enabled)
+      .map(collection => collection.key);
+    if (!enabledCollections.length) {
+      enabledCollections.push(...Object.keys(message.Hits || {}));
+    }
+
+    for (const collection of enabledCollections) {
+      const objects = (message.Hits || {})[collection] || [];
+      const collectionState = currentCollections.find(
+        candidate => candidate.key === collection);
+      const totalHits = collectionState?.totalHits ?? objects.length;
+      const visibleHits = collectionState?.visibleHits ?? objects.length;
+      const hitListIsCurrent = objects.length === visibleHits;
+      const section = document.createElement('details');
+      section.className = 'collection-hits';
+      const summary = document.createElement('summary');
+      summary.textContent =
+        `${collection} — ${totalHits} total, ${visibleHits} visible hits`;
+      section.append(summary);
+
+      const hitGrid = document.createElement('div');
+      hitGrid.className = 'hit-grid';
+      for (const hit of hitListIsCurrent ? objects : []) {
+        const button = document.createElement('button');
+        button.className = 'hit';
+        button.textContent = `${collection}\n${hit.id}\n(${hit.pos.map(v => Number(v).toFixed(2)).join(', ')})`;
+        button.onclick = () => socket.send(JSON.stringify({
+          type: 'getObjectDetails',
+          runNumber: message.runNumber,
+          eventNumber: message.eventNumber,
+          collection,
+          id: hit.id
+        }));
+        hitGrid.append(button);
+      }
+      if (!hitListIsCurrent) {
+        const pending = document.createElement('p');
+        pending.textContent = 'Serializing the visible hit list…';
+        hitGrid.append(pending);
+      } else if (!objects.length) {
+        const empty = document.createElement('p');
+        empty.textContent = 'No hits survive the current VP1 filters.';
+        hitGrid.append(empty);
+      }
+      section.append(hitGrid);
+      hits.append(section);
+    }
+  }
+
+  function renderEventMetadata(message) {
+    if (message.plugin) currentPlugin = message.plugin;
+    if (message.channel) currentChannel = message.channel;
+    if (!message.runNumber || !message.eventNumber || !message.timestamp) {
+      eventMetadata.textContent = 'Connected; event metadata is not available yet.';
+      return;
+    }
+    const eventDate = new Date(message.timestamp);
+    const localFormatter = new Intl.DateTimeFormat(undefined, {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false, timeZoneName: 'short'
+    });
+    const localTimeZone = localFormatter.resolvedOptions().timeZone;
+    const localTimestamp = localFormatter.format(eventDate);
+    const pluginMetadata = currentPlugin
+      ? `\nPlugin ${currentPlugin}` +
+        (currentChannel && currentChannel !== currentPlugin
+          ? ` · Channel ${currentChannel}` : '')
+      : '';
+    eventMetadata.textContent =
+      `Run ${message.runNumber} · Event ${message.eventNumber}\n` +
+      `${message.timestamp} UTC\n` +
+      `(Local — ${localTimeZone}: ${localTimestamp})` +
+      pluginMetadata;
+  }
+
+  document.querySelector('#connect').onclick = () => {
+    if (socket) socket.close();
+    currentEvent = undefined;
+    currentCollections = [];
+    currentPlugin = '';
+    currentChannel = '';
+    systems.replaceChildren();
+    systemCount.textContent = '';
+    const systemsPending = document.createElement('li');
+    systemsPending.textContent = 'Connecting to discover systems…';
+    systems.append(systemsPending);
+    hits.replaceChildren();
+    count.textContent = '';
+    socket = new WebSocket(document.querySelector('#url').value);
+    status.textContent = 'Connecting…';
+    socket.onopen = () => {
+      status.textContent = 'Connected';
+    };
+    socket.onclose = () => {
+      status.textContent = 'Disconnected';
+    };
+    socket.onerror = () => status.textContent = 'Connection error';
+    socket.onmessage = event => {
+      try {
+        const message = JSON.parse(event.data);
+        const formatted = JSON.stringify(message, null, 2);
+        output.textContent = formatted;
+        status.textContent = `Connected — received ${message.type || 'message'}`;
+        if (message.type === 'eventMetadata') {
+          renderEventMetadata(message);
+        } else if (message.type === 'availableSystems') {
+          renderSystems(message);
+        } else if (message.type === 'eventData') {
+          if (message.runNumber && message.eventNumber && message.timestamp) {
+            renderEventMetadata(message);
+          }
+          renderEvent(message);
+        } else if (message.type === 'availableCollections') {
+          renderCollections(message);
+        } else if (message.type === 'systemState') {
+          if (!message.accepted) {
+            status.textContent =
+              `System command was not accepted: ${message.system}`;
+          }
+        } else if (message.type === 'prdCollectionState') {
+          if (!message.accepted) {
+            status.textContent =
+              `Collection command was not accepted: ${message.collection}`;
+          }
+        } else if (message.type === 'objectDetails' || message.type === 'error') {
+          details.textContent = formatted;
+          details.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+      } catch (error) {
+        status.textContent = 'Received invalid JSON';
+        output.textContent = `${error}\n\n${event.data}`;
+      }
+    };
+  };
+
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ public:
     : name(n), information(i), contact_info(c), channel(0),
       allowupdategui(false), state(CONSTRUCTED), activeState(ON),
       controller(0),refreshing(false),
-      canregistercontroller(true) {}
+      canregistercontroller(true), supportsJSON(false) {}
   const QString name;
   const QString information;
   const QString contact_info;
@@ -44,6 +44,7 @@ public:
   QWidget * controller;
   bool refreshing;
   bool canregistercontroller;
+  bool supportsJSON;
 };
 
 //________________________________________________________
@@ -88,6 +89,18 @@ IVP1System::~IVP1System()
   delete m_d;
   m_d=nullptr;
   VP1Msg::messageDebug("IVP1System() Destructor. END.");
+}
+
+//___________________________________________________________________________
+bool IVP1System::supportsJSON() const
+{
+  return m_d->supportsJSON;
+}
+
+//___________________________________________________________________________
+void IVP1System::setSupportsJSON(bool supported)
+{
+  m_d->supportsJSON = supported;
 }
 
 //_______________________________________________________

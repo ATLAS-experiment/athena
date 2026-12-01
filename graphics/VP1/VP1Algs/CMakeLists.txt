@@ -47,7 +47,6 @@ set( VP1AlgsEnvironment_DIR ${CMAKE_CURRENT_BINARY_DIR}
 find_package( VP1AlgsEnvironment )
 # message( "VP1PLUGINPATH has been set to: " $ENV{VP1PLUGINPATH} )
 
-
 # Check Phase-II defaults without starting geometry or the VP1 GUI.
 atlas_add_test( VP1PhaseIIConfig
    SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/VP1PhaseIIConfig_test.py

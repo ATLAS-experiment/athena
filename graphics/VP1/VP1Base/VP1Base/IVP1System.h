@@ -64,9 +64,17 @@ public:
   const QString& information() const;
   const QString& contact_info() const;
 
+  // Whether this system implements the optional JSON server interface.
+  // Keep this non-virtual: VP1 can load release plugins built against an older
+  // IVP1System ABI. Systems are unsupported by default, so the server layer is
+  // opt-in and has no effect on normal VP1 operation.
+  bool supportsJSON() const;
+
   QWidget * controllerWidget();
 
 protected:
+  void setSupportsJSON(bool supported);
+
   //If the systems needs a custom control widget to allow the user to
   //control how it presents itself, call the follwing method in
   //create() (and at most once). NB: It is up to a given channel

@@ -25,13 +25,19 @@
 
 #include "VP1Base/VP1Serialise.h"
 #include "VP1Base/VP1Deserialise.h"
+#include "VP1SerializationJSON/PRDCollectionsSerializer.h"
 #include "VP1Base/VP1CollectionWidget.h"
 #include "VP1Base/SoCooperativeSelection.h"
 #include "VP1Base/VP1QtInventorUtils.h"
+#include "VP1Base/VP1QtUtils.h"
 #include "VP1Base/VP1CameraHelper.h"
+#include "StoreGate/StoreGateSvc.h"
+#include "xAODEventInfo/EventInfo.h"
 
 #include <QBuffer>
 #include <QByteArray>
+#include <QDateTime>
+#include <QTimer>
 
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoComplexity.h>
@@ -45,6 +51,9 @@
 #include <Inventor/SoPath.h>
 
 #include <map>
+#include <exception>
+#include <iostream>
+#include <utility>
 
 //Fixme: Update visuals if any detail level changes!
 
@@ -70,6 +79,8 @@ public:
   
   QList<PRDHandleBase*> currentlySelectedHandles;
   QList<const Trk::PrepRawData*> lastEmittedPRDList;
+  bool visiblePRDJSONPrintPending = false;
+  VP1SerializationJSON::EventIdentity eventIdentity;
   void selectionChanged() {
     currentlySelectedHandles.removeAll(0);//just to be sure
     clearMultiSelLine();
@@ -206,6 +217,7 @@ VP1PrepRawDataSystem::VP1PrepRawDataSystem()
                      "System showing tracking hits (PRD's)",
                      "Edward.Moyse@cern.ch, Thomas.Kittelmann@cern.ch"), m_d(new Imp)
 {
+  setSupportsJSON(true);
   m_d->theclass = this;
   m_d->common = 0;
   m_d->controller = 0;
@@ -232,6 +244,7 @@ void VP1PrepRawDataSystem::systemcreate(StoreGateSvc* /*detstore*/)
   if (VP1JobConfigInfo::hasMuonGeometry()&&!VP1DetInfo::muonDetMgr())
     message("Error: Can't retrieve MuonDetectorManager. Expect reduced performance and functionality.");//Fixme: Only if any muon collections are present!
   m_d->ensureInitCommonData();
+
 }
 
 //_____________________________________________________________________________________
@@ -277,9 +290,42 @@ void VP1PrepRawDataSystem::buildPermanentSceneGraph(StoreGateSvc* /*detstore*/, 
 }
 
 //_____________________________________________________________________________________
-void VP1PrepRawDataSystem::buildEventSceneGraph(StoreGateSvc*, SoSeparator *root)
+void VP1PrepRawDataSystem::buildEventSceneGraph(StoreGateSvc* sg, SoSeparator *root)
 {
   messageVerbose("buildEventSceneGraph");
+
+  const bool printJSON =
+      VP1QtUtils::environmentVariableIsOn("VP1_PRINT_JSON");
+  const bool hasJSONTransport =
+      receivers(SIGNAL(jsonMessageReady(QByteArray))) > 0;
+  const bool jsonOutputEnabled = printJSON || hasJSONTransport;
+
+  if (jsonOutputEnabled) {
+    const xAOD::EventInfo* eventInfo = nullptr;
+    if (sg && sg->retrieve(eventInfo, "EventInfo").isSuccess() && eventInfo) {
+      m_d->eventIdentity.runNumber = std::to_string(eventInfo->runNumber());
+      m_d->eventIdentity.eventNumber =
+          std::to_string(eventInfo->eventNumber());
+      m_d->eventIdentity.timestampSeconds =
+          std::to_string(eventInfo->timeStamp());
+      m_d->eventIdentity.timestampNanoseconds =
+          std::to_string(eventInfo->timeStampNSOffset());
+      const QString seconds =
+          QDateTime::fromSecsSinceEpoch(eventInfo->timeStamp(), Qt::UTC)
+              .toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss"));
+      const QString nanoseconds =
+          QStringLiteral("%1").arg(eventInfo->timeStampNSOffset(), 9, 10,
+                                    QLatin1Char('0'));
+      m_d->eventIdentity.timestamp =
+          (seconds + QLatin1Char('.') + nanoseconds + QLatin1Char('Z'))
+              .toStdString();
+    } else {
+      m_d->eventIdentity = {};
+      message("WARNING: Could not retrieve EventInfo for JSON serialization");
+    }
+    if (hasJSONTransport)
+      sendEventMetadataJSON();
+  }
   
   // set complexity to a lower value, so that e.g. the straws are manageable
   SoComplexity * complexity = new SoComplexity;
@@ -297,6 +343,18 @@ void VP1PrepRawDataSystem::buildEventSceneGraph(StoreGateSvc*, SoSeparator *root
   for (PRDCollHandleBase* col : cols) {
     
     connect(col,SIGNAL(detailLevelChanged()),this,SLOT(updateSelectionVisualsAndPossiblyEmitPRDList()));
+    if (jsonOutputEnabled) {
+      connect(col, SIGNAL(visibilityChanged(bool)),
+              this, SLOT(scheduleVisiblePRDJSONPrint()));
+      connect(col, SIGNAL(visiblePRDsChanged()),
+              this, SLOT(scheduleVisiblePRDJSONPrint()));
+    }
+    if (hasJSONTransport) {
+      connect(col, SIGNAL(visibilityChanged(bool)),
+              this, SLOT(sendAvailablePRDCollectionsJSON()));
+      connect(col, SIGNAL(visiblePRDsChanged()),
+              this, SLOT(sendAvailablePRDCollectionsJSON()));
+    }
     
     PRDCollHandle_MDT* mdtcol = dynamic_cast<PRDCollHandle_MDT*>(col);
     if (mdtcol) {
@@ -313,6 +371,8 @@ void VP1PrepRawDataSystem::buildEventSceneGraph(StoreGateSvc*, SoSeparator *root
   }
   
   m_d->controller->collWidget()->setCollections(cols);
+  if (hasJSONTransport)
+    sendAvailablePRDCollectionsJSON();
   
   
   //Add collections to event scenegraph:
@@ -342,10 +402,184 @@ void VP1PrepRawDataSystem::buildEventSceneGraph(StoreGateSvc*, SoSeparator *root
     m_d->multisel_sep->addChild(m_d->controller->getMultiSelectionLineMaterial());
   }
   root->addChild(m_d->multisel_sep);
-  
-  
+
   messageVerbose("buildEventSceneGraph done");
   
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::scheduleVisiblePRDJSONPrint()
+{
+  if (!VP1QtUtils::environmentVariableIsOn("VP1_PRINT_JSON") &&
+      receivers(SIGNAL(jsonMessageReady(QByteArray))) == 0)
+    return;
+  if (m_d->visiblePRDJSONPrintPending)
+    return;
+  m_d->visiblePRDJSONPrintPending = true;
+  QTimer::singleShot(0, this, SLOT(printVisiblePRDJSON()));
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::printVisiblePRDJSON()
+{
+  m_d->visiblePRDJSONPrintPending = false;
+  sendVisiblePRDJSON();
+}
+
+//_____________________________________________________________________________________
+QByteArray VP1PrepRawDataSystem::visiblePRDJSON() const
+{
+  std::vector<VP1SerializationJSON::PRDCollection> collections;
+  for (const VisiblePRDCollection& collection : visiblePRDCollections()) {
+    collections.push_back({collection.key.toStdString(), collection.prds});
+  }
+  try {
+    return QByteArray::fromStdString(
+        VP1SerializationJSON::serializePRDEvent(m_d->eventIdentity,
+                                                collections).dump());
+  } catch (const std::exception& error) {
+    return QByteArray::fromStdString(
+        nlohmann::json({{"type", "error"},
+                        {"code", "serializationFailed"},
+                        {"message", error.what()}}).dump());
+  }
+}
+
+//_____________________________________________________________________________________
+QByteArray VP1PrepRawDataSystem::eventMetadataJSON() const
+{
+  return QByteArray::fromStdString(
+      VP1SerializationJSON::serializeEventMetadata(m_d->eventIdentity).dump());
+}
+
+//_____________________________________________________________________________________
+QByteArray VP1PrepRawDataSystem::availablePRDCollectionsJSON() const
+{
+  std::vector<VP1SerializationJSON::PRDCollectionSummary> summaries;
+  if (!m_d->controller)
+    return QByteArray::fromStdString(
+        VP1SerializationJSON::serializeAvailablePRDCollections(
+            m_d->eventIdentity, summaries).dump());
+
+  for (const PRDCollHandleBase* collection :
+       m_d->controller->collWidget()->collections<PRDCollHandleBase>()) {
+    if (!collection)
+      continue;
+    summaries.push_back({collection->storeGateKey().toStdString(),
+                         collection->visible(), collection->isLoaded(),
+                         collection->nPRDs(),
+                         static_cast<std::size_t>(collection->nShownHandles())});
+  }
+  return QByteArray::fromStdString(
+      VP1SerializationJSON::serializeAvailablePRDCollections(
+          m_d->eventIdentity, summaries).dump());
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::sendEventMetadataJSON()
+{
+  if (receivers(SIGNAL(jsonMessageReady(QByteArray))) == 0)
+    return;
+  emit jsonMessageReady(eventMetadataJSON());
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::sendAvailablePRDCollectionsJSON()
+{
+  if (receivers(SIGNAL(jsonMessageReady(QByteArray))) == 0)
+    return;
+  emit jsonMessageReady(availablePRDCollectionsJSON());
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::setPRDCollectionEnabled(
+    const QString& collectionKey, bool enabled)
+{
+  bool accepted = false;
+  if (m_d->controller) {
+    for (PRDCollHandleBase* collection :
+         m_d->controller->collWidget()->collections<PRDCollHandleBase>()) {
+      if (collection && collection->storeGateKey() == collectionKey) {
+        collection->setVisible(enabled);
+        accepted = collection->visible() == enabled;
+        break;
+      }
+    }
+  }
+
+  const nlohmann::json response{
+      {"type", "prdCollectionState"},
+      {"collection", collectionKey.toStdString()},
+      {"enabled", enabled && accepted},
+      {"accepted", accepted}};
+  emit jsonMessageReady(QByteArray::fromStdString(response.dump()));
+}
+
+//_____________________________________________________________________________________
+QByteArray VP1PrepRawDataSystem::prdDetailsJSON(
+    const QString& runNumber, const QString& eventNumber,
+    const QString& collectionKey, const QString& hitId) const
+{
+  std::vector<VP1SerializationJSON::PRDCollection> collections;
+  for (const VisiblePRDCollection& collection : visiblePRDCollections()) {
+    collections.push_back({collection.key.toStdString(), collection.prds});
+  }
+  const VP1SerializationJSON::PRDIdentity request{
+      {runNumber.toStdString(), eventNumber.toStdString(), {}, {}, {}},
+      collectionKey.toStdString(), hitId.toStdString()};
+  return QByteArray::fromStdString(
+      VP1SerializationJSON::serializePRDDetails(
+          m_d->eventIdentity, collections, request).dump());
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::sendVisiblePRDJSON()
+{
+  // A client can connect before the Hits system has been activated. In that
+  // state buildEventSceneGraph() has not populated the PRD event identity and
+  // there is no meaningful visible-hit snapshot to send. The main window
+  // already provides authoritative event metadata on connection.
+  if (m_d->eventIdentity.runNumber.empty() ||
+      m_d->eventIdentity.eventNumber.empty())
+    return;
+
+  const QByteArray json = visiblePRDJSON();
+  emit jsonMessageReady(json);
+  if (VP1QtUtils::environmentVariableIsOn("VP1_PRINT_JSON"))
+    std::cout << nlohmann::json::parse(json.constData()).dump(2) << std::endl;
+}
+
+//_____________________________________________________________________________________
+void VP1PrepRawDataSystem::sendPRDDetailsJSON(
+    const QString& runNumber, const QString& eventNumber,
+    const QString& collectionKey, const QString& hitId)
+{
+  const QByteArray json =
+      prdDetailsJSON(runNumber, eventNumber, collectionKey, hitId);
+  emit jsonMessageReady(json);
+  if (VP1QtUtils::environmentVariableIsOn("VP1_PRINT_JSON"))
+    std::cout << nlohmann::json::parse(json.constData()).dump(2) << std::endl;
+}
+
+//_____________________________________________________________________________________
+std::vector<VP1PrepRawDataSystem::VisiblePRDCollection>
+VP1PrepRawDataSystem::visiblePRDCollections() const
+{
+  std::vector<VisiblePRDCollection> result;
+  if (!m_d->controller)
+    return result;
+
+  const QList<PRDCollHandleBase*> collections =
+      m_d->controller->collWidget()->collections<PRDCollHandleBase>();
+  result.reserve(collections.size());
+  for (const PRDCollHandleBase* collection : collections) {
+    if (!collection || !collection->visible() || !collection->isLoaded())
+      continue;
+    std::vector<const Trk::PrepRawData*> prds = collection->visiblePRDs();
+    if (!prds.empty())
+      result.push_back({collection->storeGateKey(), std::move(prds)});
+  }
+  return result;
 }
 
 
