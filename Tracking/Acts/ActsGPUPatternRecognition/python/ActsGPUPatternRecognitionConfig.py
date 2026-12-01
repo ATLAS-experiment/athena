@@ -184,6 +184,12 @@ def DeviceLargeRadiusStripTripletSeedingAlgCfg(flags,
     kwargs.setdefault("doubletDPhiCut", True)
     kwargs.setdefault("doubletDPhiCap", 0.10)
     kwargs.setdefault("cotThetaDiffMax", 0.3)
+    # Strip aware triplet finding, matching the host ActsLargeRadiusStripSeedingTool
+    kwargs.setdefault("useDetailedDoubleMeasurementInfo", True)
+    if kwargs["useDetailedDoubleMeasurementInfo"]:
+        kwargs.setdefault(
+            "InputStripCalibrations",
+            f"{kwargs['InputTracccPixelSpacepoints']}StripCalibrations")
     # Seed filter
     kwargs.setdefault("deltaInvHelixDiameter", 0.00003)
     kwargs.setdefault("impactWeightFactor", 1.)

@@ -10,6 +10,8 @@
 #include "StoreGate/ReadCondHandleKey.h"
 #include "StoreGate/WriteHandleKey.h"
 
+#include "ActsGPUEvent/TracccStripSpacePointCalibrationCollection.h"
+
 #include "IDeviceSeedingAlgProviderTool.h"
 #include "AthDeviceInterfaces/IMemoryResourceTool.h"
 #include "AthDeviceInterfaces/ICopyTool.h"
@@ -61,6 +63,11 @@ private:
         "Tool providing the appropriate backend device seeding algorithm"};
 
     /// @name The name of device resident input traccc spacepoint collection
+    SG::ReadHandleKey<traccc::strip_spacepoint_calibration_collection_types::const_view>
+        m_inputStripCalibKey{
+        this, "InputStripCalibrations", "",
+        "Per spacepoint strip calibrations, required when the strip aware "
+        "triplet finding is enabled"};
     SG::ReadHandleKey<traccc::edm::spacepoint_collection::const_view> m_inputPixelSPKey{
         this, "InputTracccPixelSpacepoints", "",
         "Input traccc spacepoint collection buffer"};
@@ -140,6 +147,11 @@ private:
         "cap of the doublet delta phi cut"};
     Gaudi::Property<float> m_cotThetaDiffMax{this, "cotThetaDiffMax", 1.e9f,
         "maximum difference in cot(theta) between the bottom and top doublet"};
+    Gaudi::Property<bool> m_useDetailedDoubleMeasurementInfo{this, "useDetailedDoubleMeasurementInfo", false,
+        "move the strip space points along their strips to the crossing of the triplet direction "
+        "and reject triplets whose crossing is not on the strips"};
+    Gaudi::Property<float> m_toleranceParam{this, "toleranceParam", 1.1f,
+        "tolerance of the strip crossing check as a fraction of the strip half length"};
     /// @}
 
     /// @name Spacepoint grid properties

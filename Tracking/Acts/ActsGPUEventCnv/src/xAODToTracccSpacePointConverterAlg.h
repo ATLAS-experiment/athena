@@ -8,6 +8,8 @@
 #include "StoreGate/ReadHandleKey.h"
 #include "StoreGate/ReadHandleKeyArray.h"
 #include "StoreGate/WriteHandleKey.h"
+
+#include "ActsGPUEvent/TracccStripSpacePointCalibrationCollection.h"
 #include "GaudiKernel/ToolHandle.h"
 
 #include "ActsGPUEvent/TracccSpacepointCollection.h"
@@ -72,6 +74,11 @@ private:
   SG::WriteHandleKey<traccc::edm::spacepoint_collection::buffer> m_outputSPKey{
       this, "OutputTracccSpacepoints", "",
       "Output traccc spacepoint collection buffer"};
+  SG::WriteHandleKey<traccc::strip_spacepoint_calibration_collection_types::buffer>
+      m_outputStripCalibKey{
+      this, "OutputStripCalibrations", "",
+      "Output per spacepoint strip calibrations, for the strip aware triplet "
+      "finding. Left empty for pixel space points"};
   /// @}
 
   /// @name The output host resident index map names

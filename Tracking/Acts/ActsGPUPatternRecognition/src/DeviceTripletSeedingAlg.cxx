@@ -23,6 +23,8 @@ StatusCode DeviceTripletSeedingAlg::initialize()
 {
   ATH_MSG_DEBUG("Initializing " << name());
 
+  ATH_CHECK(m_inputStripCalibKey.initialize(m_useDetailedDoubleMeasurementInfo.value()));
+
   ATH_CHECK(m_seedingAlgProviderTool.retrieve());
   ATH_CHECK(m_inputPixelSPKey.initialize());
   ATH_CHECK(m_outputPixelSeedsKey.initialize());
@@ -71,6 +73,8 @@ StatusCode DeviceTripletSeedingAlg::configureTripletSeeder()
   m_seedfinder.doubletDPhiSlope = m_doubletDPhiSlope / unit<traccc::scalar>::mm;
   m_seedfinder.doubletDPhiCap = m_doubletDPhiCap;
   m_seedfinder.cotThetaDiffMax = m_cotThetaDiffMax;
+  m_seedfinder.useStripInfo = m_useDetailedDoubleMeasurementInfo;
+  m_seedfinder.toleranceParam = m_toleranceParam;
   m_seedfinder.setup();
 
   m_seedfilter.deltaInvHelixDiameter = m_deltaInvHelixDiameter / unit<traccc::scalar>::mm;
@@ -129,7 +133,15 @@ StatusCode DeviceTripletSeedingAlg::execute(const EventContext& ctx) const
   auto seeding_alg = m_seedingAlgProviderTool->getTripletSeedingAlgorithm(ctx, seedfinder, grid, m_seedfilter);
 
   // ---- 4. Run traccc seed formation ---------------------------------------------
-  traccc::edm::seed_collection::buffer pixel_seeds_gpu_buffer = (*seeding_alg)(*inputTracccPixelSpacepoints);
+  traccc::edm::seed_collection::buffer pixel_seeds_gpu_buffer{};
+  if (m_useDetailedDoubleMeasurementInfo) {
+    auto inputStripCalibrations = SG::makeHandle(m_inputStripCalibKey, ctx);
+    ATH_CHECK(inputStripCalibrations.isValid());
+    pixel_seeds_gpu_buffer =
+        (*seeding_alg)(*inputTracccPixelSpacepoints, *inputStripCalibrations);
+  } else {
+    pixel_seeds_gpu_buffer = (*seeding_alg)(*inputTracccPixelSpacepoints);
+  }
 
   ATH_MSG_DEBUG("Reconstructed " << seeding_alg.copy().get_size(pixel_seeds_gpu_buffer) << " seeds.");
 

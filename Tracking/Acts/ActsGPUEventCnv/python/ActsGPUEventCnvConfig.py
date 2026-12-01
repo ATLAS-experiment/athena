@@ -187,6 +187,10 @@ def xAODToTracccSpacePointConverterAlgCfg(flags,
     kwargs.setdefault("OutputTracccSpacepoints", "TracccPixelSpacepointCollection")
     kwargs.setdefault("OutputSPToHostContainer", f"{kwargs['OutputTracccSpacepoints']}ToHostContainer")
     kwargs.setdefault("OutputSPToHostIndex", f"{kwargs['OutputTracccSpacepoints']}ToHostIndex")
+    # Only strip space points carry the geometry the calibrations are built from
+    if any("Strip" in key for key in kwargs["InputSpacePoints"]):
+        kwargs.setdefault("OutputStripCalibrations",
+                          f"{kwargs['OutputTracccSpacepoints']}StripCalibrations")
     acc.addEventAlgo(
         CompFactory.ActsTrk.xAODToTracccSpacePointConverterAlg(name, **kwargs))
     return acc    
