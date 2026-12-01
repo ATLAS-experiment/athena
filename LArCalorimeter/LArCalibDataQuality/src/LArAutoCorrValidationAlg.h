@@ -1,7 +1,7 @@
 //Dear emacs, this is -*- c++ -*-
 
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -17,7 +17,7 @@
 #include <string>
  
 #include "LArRawConditions/LArAutoCorrComplete.h"
-#include "LArCalibDataQuality/LArCalibValidationAlg.h"
+#include "LArCalibValidationAlg.h"
 #include "CaloIdentifier/CaloCellGroup.h"
 
 typedef LArCalibValidationAlg<LArAutoCorrComplete,LArAutoCorrComplete> LArAutoCorrValidationBase;
@@ -37,7 +37,7 @@ class LArAutoCorrValidationAlg: public LArAutoCorrValidationBase
   /** 
    * @brief Regular algorithm constructor
    */
-  LArAutoCorrValidationAlg (const std::string& name, ISvcLocator* pSvcLocator);
+  using LArAutoCorrValidationBase::LArAutoCorrValidationBase;
   
  private:
   /** @brief Method to validate readout channels
@@ -58,18 +58,18 @@ class LArAutoCorrValidationAlg: public LArAutoCorrValidationBase
 
   /** Covariace tolerance of one FEB  (job-Property)*/
   //float m_covTolerance;
-  std::vector<std::string> m_covToleranceFEBInit;
+  StringArrayProperty m_covToleranceFEBInit{this, "AutoCorrToleranceFEB", {}, "CaloCellGroup of allowed deviation of cov[i] (average over one FEB,"};
   CaloCellGroupList m_covToleranceFEB;
 
   /** Covariance tolerance (job-Property) */
   //float m_covToleranceFEB;
-  std::vector<std::string> m_covToleranceInit;
+  StringArrayProperty m_covToleranceInit{this, "AutoCorrTolerance", {}, "CaloCellGroup of allowed deviation of cov[i]"};
   CaloCellGroupList m_covTolerance;
 
   /** Number of elements of the Covariance vector that should be checked */
-  unsigned m_nSamplesToCheck{};
+  UnsignedIntegerProperty m_nSamplesToCheck{this, "NSamplesToCheck", 1, "Number of samples (covr elements) to check"};
 
-  bool m_checkFifthSample{};
+  BooleanProperty m_checkFifthSample{this, "CheckFifthSample", false};
 
   //The following is for keeping track of entire FEBs
   /** @brief Method to compare FEB averages */

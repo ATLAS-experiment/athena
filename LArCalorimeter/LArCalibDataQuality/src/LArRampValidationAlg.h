@@ -1,7 +1,7 @@
 //Dear emacs, this is -*- c++ -*-
 
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -23,7 +23,7 @@
  
 #include "LArRawConditions/LArRampComplete.h"
 #include "LArRawConditions/LArRawRampContainer.h"
-#include "LArCalibDataQuality/LArCalibValidationAlg.h"
+#include "LArCalibValidationAlg.h"
 #include "CaloIdentifier/CaloCellGroup.h"
 
 typedef LArCalibValidationAlg<LArRampComplete,ILArRamp> LArRampValidationBase;
@@ -43,7 +43,7 @@ class LArRampValidationAlg: public LArRampValidationBase {
   /** 
    * @brief Regular algorithm constructor
    */
-  LArRampValidationAlg (const std::string& name, ISvcLocator* pSvcLocator);
+  using LArRampValidationBase::LArRampValidationBase;
   
  private:
   /** @brief Method to validate the ramps single readout channels
@@ -59,26 +59,26 @@ class LArRampValidationAlg: public LArRampValidationBase {
   virtual StatusCode preLoop() override;
 
   /** To store Gain Keys for Raw Ramps (job-Property)*/
-  std::vector<std::string> m_contKey;
+  StringArrayProperty m_contKey{this, "KeyList", {}};
   /** Raw Ramp time tolerance (in ns) (job-Property)*/
-  float m_rawrampTimeTolerance;
+  FloatProperty m_rawrampTimeTolerance{this, "RawRampTimeTolerance", 1., "Allowed deviation of the reconstructed time (ns)"};
   /** Raw Ramp ADC (job-Property)*/
-  float m_rawrampTimeADC;
+  FloatProperty m_rawrampTimeADC{this, "RawRampTimeMinADC", 100, "Minimal ADC, where the RampTime is computed"};
 
   /** Ramp tolerance as init string for CellGroupObject (job-Property)*/
-  std::vector<std::string> m_toleranceInit;
+  StringArrayProperty m_toleranceInit{this, "RampTolerance", {}, "Allowed deviation of ramp (%)"};
 
   /** Ramp tolerance as CaloCellGroup object */
   CaloCellGroupList m_tolerance;
 
   /** Ramp tolerance (FEB average) as CaloCellGroup object (job-Property)*/
-  std::vector<std::string> m_toleranceInitFEB;
+  StringArrayProperty m_toleranceInitFEB{this, "RampToleranceFEB", {}, "Allowed deviation of ramp (average over one FEB,"};
 
   /** Ramp tolerance (FEB average) as initializer string CaloCellGroup object */
   CaloCellGroupList m_toleranceFEB;
 
   /** To check if Raw Ramps are found */
-  bool m_hasRawRampContainer;
+  bool m_hasRawRampContainer{false};
 
   //The following is for keeping track of entire FEBs
   /** @brief Method to compare FEB averages */
@@ -100,12 +100,14 @@ class LArRampValidationAlg: public LArRampValidationBase {
   std::unordered_map<HWIdentifier,DataPerRegion> m_vDataPerFEB;
   std::unordered_map<Identifier,DataPerRegion> m_vDataPerSector;
 
-  LArRawRampContainer* m_rawRampContainer;
+  LArRawRampContainer* m_rawRampContainer{nullptr};
 
   //The following is for keeping track of the global average
-  double m_rampGlobalVal,m_rmsGlobalVal;
-  double m_rampGlobalRef,m_rmsGlobalRef;
-  unsigned m_nEntriesGlobal;
+  double m_rampGlobalVal{0};
+  double m_rmsGlobalVal{0};
+  double m_rampGlobalRef{0};
+  double m_rmsGlobalRef{0};
+  unsigned m_nEntriesGlobal{0};
 };
 
 

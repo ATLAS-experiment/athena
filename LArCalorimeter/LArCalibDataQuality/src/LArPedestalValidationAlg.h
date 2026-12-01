@@ -1,7 +1,7 @@
 //Dear emacs, this is -*- c++ -*-
 
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -22,7 +22,7 @@
 #include <string>
  
 #include "LArRawConditions/LArPedestalComplete.h"
-#include "LArCalibDataQuality/LArCalibValidationAlg.h"
+#include "LArCalibValidationAlg.h"
 #include "CaloIdentifier/CaloCellGroup.h"
 
 
@@ -43,7 +43,7 @@ class LArPedestalValidationAlg: public LArPedestalValidationBase {
   /** 
    * @brief Regular algorithm constructor
    */
-  LArPedestalValidationAlg (const std::string& name, ISvcLocator* pSvcLocator);
+  using LArPedestalValidationBase::LArPedestalValidationBase;
   
  private:
   /** @brief Method to validate the pedestal single readout channels
@@ -66,24 +66,24 @@ class LArPedestalValidationAlg: public LArPedestalValidationBase {
 
   /** Pedestal tolerances as CaloCellGroupList (job-Properties)  */
   //Expectes three numbers (one per gain)
-  std::vector<std::string> m_pedToleranceInit;
+  StringArrayProperty m_pedToleranceInit{this, "PedestalTolerance", {}, "CaloCellGroup of allowed deviation of the pedestal (in ADC counts)"};
   CaloCellGroupList m_pedTolerance;
 
   
   /** Pedestal RMS tolerances as CaloCellGroupList (job-Properties) */
   //Expectes three numbers (one per gain)
-  std::vector<std::string> m_rmsToleranceInit;
+  StringArrayProperty m_rmsToleranceInit{this, "PedestalRMSTolerance", {}, "CaloCellGroup of allowed deviation of the pedestal RMS (in ADC counts)"};
   CaloCellGroupList m_rmsTolerance;
 
 
   /** Tolerance fro the average pedestal of one FEB (in ADC counts) (job-Property) */
   //float m_pedToleranceFEB;
-  std::vector<std::string> m_pedToleranceFEBInit;
+  StringArrayProperty m_pedToleranceFEBInit{this, "PedestalToleranceFEB", {}, "CaloCellGroup of allowed deviation of the pedestal (average over one FEB, in ADC counts)"};
   CaloCellGroupList m_pedToleranceFEB;
 
   /** Tolerance fro the average pedestal RMS (noise) of one FEB (in ADC counts) (job-Property) */
   //float m_rmsToleranceFEB;
-  std::vector<std::string> m_rmsToleranceFEBInit;
+  StringArrayProperty m_rmsToleranceFEBInit{this, "PedestalRMSToleranceFEB", {}, "CaloCellGroup Allowed deviation of the pedestal RMS (average over one FEB, in ADC counts)"};
   CaloCellGroupList m_rmsToleranceFEB;
 
   //The following is for keeping track of entire FEBs
@@ -110,9 +110,11 @@ class LArPedestalValidationAlg: public LArPedestalValidationBase {
   std::vector<DataPerFEB> m_vDataPerFEB;
 
   //The following is for keeping track of the global average
-  double m_pedGlobalVal,m_rmsGlobalVal;
-  double m_pedGlobalRef,m_rmsGlobalRef;
-  unsigned m_nEntriesGlobal;
+  double m_pedGlobalVal{0.};
+  double m_rmsGlobalVal{0.};
+  double m_pedGlobalRef{0.};
+  double m_rmsGlobalRef{0.};
+  unsigned m_nEntriesGlobal{0};
 };
 
 

@@ -1,9 +1,9 @@
-#include "LArCalibDataQuality/LArRampValidationAlg.h"
-#include "LArCalibDataQuality/LArPedestalValidationAlg.h"
-#include "LArCalibDataQuality/LArCaliWaveValidationAlg.h"
-#include "LArCalibDataQuality/LArAutoCorrValidationAlg.h"
-#include "LArCalibDataQuality/LArBadChannelHunter.h"
-#include "LArCalibDataQuality/LArBadEventCatcher.h"
+#include "../LArRampValidationAlg.h"
+#include "../LArPedestalValidationAlg.h"
+#include "../LArCaliWaveValidationAlg.h"
+#include "../LArAutoCorrValidationAlg.h"
+#include "../LArBadChannelHunter.h"
+#include "../LArBadEventCatcher.h"
 
 
 

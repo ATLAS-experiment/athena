@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibDataQuality/LArBadEventCatcher.h"
+#include "LArBadEventCatcher.h"
 
 #include "LArRawEvent/LArDigitContainer.h"
 #include "LArRawEvent/LArAccumulatedCalibDigitContainer.h"
@@ -10,33 +10,6 @@
 #include "LArRawEvent/LArFebErrorSummary.h" 
 #include "xAODEventInfo/EventInfo.h"
 #include "LArIdentifier/LArOnlineID.h"
-
-LArBadEventCatcher::LArBadEventCatcher(const std::string & name, ISvcLocator * pSvcLocator) : 
-  AthAlgorithm(name,pSvcLocator), 
-  m_onlineID(0),
-  m_thisSize(0)
-{
-  m_keyList.push_back("HIGH");
-  m_keyList.push_back("MEDIUM");
-  m_keyList.push_back("LOW");
-  
-  declareProperty("CheckDigitCont",m_checkDigits=false);
-  declareProperty("CheckAccCalibDigitCont",m_checkAccCalibDigits=false);
-  declareProperty("CheckFebHeader",m_checkFebHeaders=false);
-  declareProperty("CheckBSErrors",m_checkBSErrors=false);
-  declareProperty("KeyList",m_keyList);
-  declareProperty("StopOnError",m_stopOnError=true);
-
-
-  m_nDigits=0; 
-  m_nAccCalibDigits=0; 
-  m_nFebheaders=0;
-  m_nEvent=0;
-  m_BSErrFailMask=0;
-  m_stopJob=false;
-  m_thisSize=0;
-}
-
 
 LArBadEventCatcher::~LArBadEventCatcher() {
 }

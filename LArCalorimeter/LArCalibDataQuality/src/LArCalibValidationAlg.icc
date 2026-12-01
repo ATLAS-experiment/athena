@@ -8,52 +8,9 @@
 #include "CaloIdentifier/CaloCell_SuperCell_ID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 
-template<class CONDITIONSCONTAINER, class REFCONTAINER>
-LArCalibValidationAlg<CONDITIONSCONTAINER,REFCONTAINER>::LArCalibValidationAlg (const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name,pSvcLocator),
-  m_myMsgLvl(MSG::ERROR) {
-  declareProperty("ValidationKey",m_validationKey="",
-		  "SG key of the LArConditionsContainer to be validated");
- 
-  declareProperty("UseBadChannelInfo",m_useBCInfo=true,
-		  "Use bad-channel info to skip validation for some type of bad-channels and for channel-description");
-
-  declareProperty("CheckCompletness",m_checkCompleteness=true,
-		  "Check if all FEBs of each COOL channel are present");
-
-  declareProperty("MsgLevelForDeviations", m_myMsgLvlProp=MSG::ERROR,
-		  "Message Level for reporting deviations");
-
-  declareProperty("ListOfDevChannels",m_chanFileName="",
-		  "File name to store list of deviating channels");
-  declareProperty("ListOfDevFEBs",m_febFileName="",
-		  "File name to store list of FEBs with deviating channels");
-  
-  declareProperty("PatchMissingFEBs",m_patchMissingFEBs=false,
-		  "Patch missing FEBs using values from reference container.");
-
-  declareProperty("MaxNumberMessages",m_maxmessages=2000,
-		  "Maximum number of messages to be printed");
-
-  declareProperty("PrintFailedPattern",m_printFailedPattern=true,
-		  "Identifiy FEBs and Calib-lines with many deviating channels");
-
-  declareProperty("DoFebAverages",m_doFebAverages=true,
-		  "Compare also FEB averages");
-
-  declareProperty("UseCorrChannels",m_useCorrChannel=true,
-		  "True: Use separate correction COOL channel, False: Correction + data in the same channel");
-
-}
-
-template<class CONDITIONSCONTAINER,class REFCONTAINER>
-LArCalibValidationAlg<CONDITIONSCONTAINER,REFCONTAINER>::~LArCalibValidationAlg() {
-}
-
-
 template<class CONDITIONSCONTAINER,class REFCONTAINER>
 StatusCode LArCalibValidationAlg<CONDITIONSCONTAINER,REFCONTAINER>::initialize() {
-  m_myMsgLvl=MSG::Level(m_myMsgLvlProp);
+  m_myMsgLvl=MSG::Level(m_myMsgLvlProp.value());
   if (m_patchMissingFEBs || m_patchCBs.size()) m_checkCompleteness=true;
   ATH_CHECK(m_cablingKey.initialize());
   ATH_CHECK(m_BCKey.initialize());
@@ -123,15 +80,15 @@ StatusCode LArCalibValidationAlg<CONDITIONSCONTAINER, REFCONTAINER>::stop() {
 
   /// Open files for text output
   if (m_chanFileName.size()>0) {
-    m_chanFile.open(m_chanFileName.c_str());
+    m_chanFile.open(m_chanFileName.value().c_str());
     if (!m_chanFile.is_open()) 
-      ATH_MSG_ERROR ( "Failed to open output file " << m_chanFileName << ". No output will be written." ) ;
+      ATH_MSG_ERROR ( "Failed to open output file " << m_chanFileName.value() << ". No output will be written." ) ;
   }
 
   if (m_febFileName.size()>0) {
-    m_febFile.open(m_febFileName.c_str());
+    m_febFile.open(m_febFileName.value().c_str());
     if (!m_febFile.is_open()) 
-      ATH_MSG_ERROR ( "Failed to open output file " << m_febFileName << ". No output will be written." ) ;
+      ATH_MSG_ERROR ( "Failed to open output file " << m_febFileName.value() << ". No output will be written." ) ;
     else
       m_febFile << "barelEC side FT slot gain (coolChannel) : bad/total" <<std::endl;
   }
@@ -146,12 +103,12 @@ StatusCode LArCalibValidationAlg<CONDITIONSCONTAINER, REFCONTAINER>::stop() {
 
   /// Retrieve container to be validated
   if (m_patchMissingFEBs || m_patchCBs.size()) { //want to patch -> non-const container needed
-    ATH_CHECK( detStore()->retrieve(m_nc_validation,m_validationKey) );
+    ATH_CHECK( detStore()->retrieve(m_nc_validation,m_validationKey.value()) );
     m_validation=m_nc_validation;
   }
   else { //no patching -> need only non-const container
     m_nc_validation=NULL;
-    ATH_CHECK( detStore()->retrieve(m_validation,m_validationKey) );
+    ATH_CHECK( detStore()->retrieve(m_validation,m_validationKey.value()) );
   }
   if (m_validation==m_reference) //compare pointers
     ATH_MSG_WARNING ( "The same container is used as reference!" ) ; 
@@ -235,7 +192,7 @@ StatusCode LArCalibValidationAlg<CONDITIONSCONTAINER,REFCONTAINER>::preLoop() {
 template<class CONDITIONSCONTAINER,class REFCONTAINER>
 StatusCode LArCalibValidationAlg<CONDITIONSCONTAINER,REFCONTAINER>::summary(const LArOnOffIdMapping */*cabling*/, const LArBadChannelCont */*bcCont*/) {
 
-  ATH_MSG_INFO ( "Checked " << m_nChecked << " channels from container \"" << m_validationKey 
+  ATH_MSG_INFO ( "Checked " << m_nChecked << " channels from container \"" << m_validationKey.value()
                  << "\" against container \"" <<  m_referenceKey.key() << "\"" ) ;
 
   if (m_useBCInfo)

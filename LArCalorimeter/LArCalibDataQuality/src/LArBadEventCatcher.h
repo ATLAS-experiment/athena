@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //Dear emeacs, this is -*-C++-*-
@@ -36,7 +36,7 @@ class LArBadEventCatcher: public AthAlgorithm {
 public:
 
   // Constructor
-  LArBadEventCatcher(const std::string & name, ISvcLocator * pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
 
   // Destructor
   ~LArBadEventCatcher();
@@ -60,25 +60,27 @@ public:
   std::string eventDetails() const;
  
   //Online ID helper
-  const LArOnlineID* m_onlineID;
+  const LArOnlineID* m_onlineID{nullptr};
 
   
   //jobProperties
-  bool m_checkDigits;
-  bool m_checkAccCalibDigits;
-  bool m_checkFebHeaders;
-  bool m_checkBSErrors;
+  BooleanProperty m_checkDigits{this, "CheckDigitCont", false};
+  BooleanProperty m_checkAccCalibDigits{this, "CheckAccCalibDigitCont", false};
+  BooleanProperty m_checkFebHeaders{this, "CheckFebHeader", false};
+  BooleanProperty m_checkBSErrors{this, "CheckBSErrors", false};
   
 
-  uint16_t  m_BSErrFailMask;
-  unsigned m_nEvent;
+  uint16_t  m_BSErrFailMask{0};
+  unsigned m_nEvent{0};
 
-  std::size_t m_nDigits, m_nAccCalibDigits, m_nFebheaders;
-  std::size_t m_thisSize;
-  std::vector<std::string> m_keyList;
+  std::size_t m_nDigits{0};
+  std::size_t m_nAccCalibDigits{0};
+  std::size_t m_nFebheaders{0};
+  std::size_t m_thisSize{0};
+  StringArrayProperty m_keyList{this, "KeyList", {"HIGH", "MEDIUM", "LOW"}};
 
-  bool m_stopJob;
-  bool m_stopOnError;
+  bool m_stopJob{false};
+  BooleanProperty m_stopOnError{this, "StopOnError", true};
 };
 
 #endif

@@ -47,15 +47,7 @@ template<class CONDITIONSCONTAINER, class REFCONTAINER>
 class LArCalibValidationAlg:public AthAlgorithm {
  
 public:
-  /** 
-   * @brief Regular algorithm constructor
-   */
-  LArCalibValidationAlg (const std::string& name, ISvcLocator* pSvcLocator);
-
-  /** 
-    * @brief Destructor
-    */
-  ~LArCalibValidationAlg();
+  using AthAlgorithm::AthAlgorithm;
 
  /**
    * @brief Standard initialization method.
@@ -160,8 +152,8 @@ typedef std::vector<std::pair<std::pair<HWIdentifier,unsigned>, unsigned > > CBA
 
 protected:
   /** Message level for reporting deviations */
-  MSG::Level m_myMsgLvl;
-  int m_myMsgLvlProp;
+  MSG::Level m_myMsgLvl{MSG::ERROR};
+  IntegerProperty m_myMsgLvlProp{this, "MsgLevelForDeviations", MSG::ERROR, "Message Level for reporting deviations"};
 
 
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this,"CablingKey","LArOnOffIdMap","SG Key of LArOnOffIdMapping object"};
@@ -188,29 +180,29 @@ protected:
   CONDITIONSCONTAINER* m_nc_validation=nullptr;  
 
   /** SG key of the container to be validated (job-property) */
-  std::string    m_validationKey;
+  StringProperty m_validationKey{this, "ValidationKey", "", "SG key of the LArConditionsContainer to be validated"};
 
   /** SG key of the reference container (job-property) */
   SG::ReadCondHandleKey<REFCONTAINER> m_referenceKey{this,"ReferenceKey","", "SG key of the LArConditionsContainer used as reference"};
 
   /** Flag set to true in order to use bad-channel info for the channel description 
       as well as to ingore some types of bad-channels via the masking tool */
-  bool m_useBCInfo;
+  BooleanProperty m_useBCInfo{this, "UseBadChannelInfo", true, "Use bad-channel info to skip validation for some type of bad-channels and for channel-description"};
 
   /** wether completeness shall be checked or not (job-property) */
-  bool m_checkCompleteness;
+  BooleanProperty m_checkCompleteness{this, "CheckCompletness", true, "Check if all FEBs of each COOL channel are present"};
 
   /** wether missing FEBS (incomplete COOL channels) should be patched */
-  bool m_patchMissingFEBs;
+  BooleanProperty m_patchMissingFEBs{this, "PatchMissingFEBs", false, "Patch missing FEBs using values from reference container."};
 
   /** wether to check for FEBs and Calib-lines with many deviating channels */
-  bool m_printFailedPattern;
+  BooleanProperty m_printFailedPattern{this, "PrintFailedPattern", true, "Identifiy FEBs and Calib-lines with many deviating channels"};
 
   /** wether to compare feb-averages (used only by derived class)*/
-  bool m_doFebAverages; 
+  BooleanProperty m_doFebAverages{this, "DoFebAverages", true, "Compare also FEB averages"};
 
   /** Limit for the number of messages about indiviual deviating channels (usd only by derived class)*/
-  unsigned m_maxmessages; 
+  UnsignedIntegerProperty m_maxmessages{this, "MaxNumberMessages", 2000, "Maximum number of messages to be printed"};
 
   //Count the various cases:
 
@@ -234,18 +226,18 @@ protected:
   std::vector<CHECKEDID_t> m_checkedIds;
 
   /** File name to store list of deviating channels */
-  std::string m_chanFileName;
+  StringProperty m_chanFileName{this, "ListOfDevChannels", "", "File name to store list of deviating channels"};
 
   /** File name to store list of deviating channels */
   std::ofstream  m_chanFile;
   
   /** File name to store list of FEBs with deviating channels */
-  std::string m_febFileName;
+  StringProperty m_febFileName{this, "ListOfDevFEBs", "", "File name to store list of FEBs with deviating channels"};
 
   /** File name to store list of FEBs with deviating channels */
   std::ofstream  m_febFile;
 
-  bool m_useCorrChannel;
+  BooleanProperty m_useCorrChannel{this, "UseCorrChannels", true, "True: Use separate correction COOL channel, False: Correction + data in the same channel"};
 
 };
 

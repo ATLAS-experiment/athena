@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -18,7 +18,7 @@
 #include <string>
  
 #include "LArRawConditions/LArCaliWaveContainer.h"
-#include "LArCalibDataQuality/LArCalibValidationAlg.h"
+#include "LArCalibValidationAlg.h"
 #include "LArRawConditions/LArWaveHelper.h"
 #include "CaloIdentifier/CaloCellGroup.h"
 
@@ -39,7 +39,7 @@ class LArCaliWaveValidationAlg: public LArCaliWaveValidationBase {
   /** 
    * @brief Regular algorithm constructor
    */
-  LArCaliWaveValidationAlg (const std::string& name, ISvcLocator* pSvcLocator);
+  using LArCaliWaveValidationBase::LArCaliWaveValidationBase;
   
  private:
   /** @brief Method to validate the pedestal single readout channels
@@ -59,22 +59,22 @@ class LArCaliWaveValidationAlg: public LArCaliWaveValidationBase {
 
 
   /** Amplitude tolerance (in permills) (job-Property)*/
-  std::vector<std::string> m_ampToleranceInit;
+  StringArrayProperty m_ampToleranceInit{this, "AmplitudeTolerance", {}, "CaloCellGroup of allowed deviation of the amplitude (in permills)"};
   CaloCellGroupList m_ampTolerance;
 
   /** Tolerance for the average amplitude of one FEB (in permills) (job-Property) */
-  std::vector<std::string> m_ampToleranceFEBInit;
+  StringArrayProperty m_ampToleranceFEBInit{this, "AmplitudeToleranceFEB", {}, "CaloCellGroup of llowed deviation of the amplitude (average over one FEB, in permills)"};
   CaloCellGroupList m_ampToleranceFEB;
 
   /** FWHM tolerance (in permills) (job-Property) */  
-  std::vector<std::string> m_fwhmToleranceInit;
+  StringArrayProperty m_fwhmToleranceInit{this, "CaliWaveFWHMTolerance", {}, "CaloCellGroup of llowed deviation of the FWHM (in permills)"};
   CaloCellGroupList m_fwhmTolerance;
 
   /** Tolerance for the average FWHM  of one FEB (in permills) (job-Property) */  
-  std::vector<std::string> m_fwhmToleranceFEBInit;
+  StringArrayProperty m_fwhmToleranceFEBInit{this, "CaliWaveFWHMToleranceFEB", {}, "CaloCellGroup of allowed deviation of the FWHM (average over one FEB, in permills)"};
   CaloCellGroupList m_fwhmToleranceFEB;
 
-  bool m_timeShift;
+  BooleanProperty m_timeShift{this, "TimeShiftDetection", false, "Enable detection of Pulse timeShift"};
 
   //The following is for keeping track of entire FEBs
   /** @brief Method to compare FEB averages */
