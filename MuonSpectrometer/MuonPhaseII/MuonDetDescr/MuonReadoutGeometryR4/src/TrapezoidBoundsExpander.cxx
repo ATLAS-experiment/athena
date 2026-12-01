@@ -12,7 +12,7 @@
 #include "Acts/Definitions/Units.hpp"
 #include "MuonReadoutGeometryR4/MuonDetectorDefs.h"
 
-using namespace Acts::PlanarHelper;
+using namespace Acts::detail::PlanarHelper;
 using namespace Acts::UnitLiterals;
 
 namespace MuonGMR4 {

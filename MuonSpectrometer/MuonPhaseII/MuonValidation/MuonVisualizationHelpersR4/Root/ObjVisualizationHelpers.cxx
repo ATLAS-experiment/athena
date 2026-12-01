@@ -28,7 +28,7 @@
 #include "Acts/Definitions/Units.hpp"
 
 
-using namespace Acts::PlanarHelper;
+using namespace Acts::detail::PlanarHelper;
 using namespace MuonR4;
 using namespace Acts::UnitLiterals;
 

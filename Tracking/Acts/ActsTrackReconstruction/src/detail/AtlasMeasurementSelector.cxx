@@ -141,7 +141,7 @@ struct MeasurementSelectorTraits<  AtlasMeasurementSelector<NMeasMax, traj_t, me
    using BoundTrackParameters = Acts::BoundTrackParameters;
    using BoundMatrix = Acts::BoundMatrix;
 
-   using BoundState = std::tuple<BoundTrackParameters, BoundMatrix, double>;
+   using BoundState = Acts::CkfTypes::BoundState;
 
    // maximum dimension of measurements determined from the measurement "container" variant
   static const std::size_t s_dimMax = ActsTrk::detail::AtlasMeasurementContainerList::getMeasurementDimMax();
@@ -361,7 +361,7 @@ namespace {
                      //   variant<  ContainerRefWithDim<xAOD::PixelClusterContainer,2>, ... >
                     >;
 
-      using BoundState = std::tuple<Acts::BoundTrackParameters, Acts::BoundMatrix, double>;
+      using BoundState = Acts::CkfTypes::BoundState;
       // the delegate used by the track finder to which the measurement selector needs to be connected to
 
       AtlasActsMeasurmentSelector(ActsTrk::MeasurementCalibrator<traj_t> &&calibrator,

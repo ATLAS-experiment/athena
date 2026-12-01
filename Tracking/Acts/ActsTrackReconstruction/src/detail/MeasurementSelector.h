@@ -16,6 +16,7 @@
 #include "Acts/Utilities/Delegate.hpp"
 #include "Acts/EventData/SourceLink.hpp"
 #include "Acts/TrackFinding/CombinatorialKalmanFilterError.hpp"
+#include "Acts/TrackFinding/CombinatorialKalmanFilterExtensions.hpp"
 #include "Acts/Surfaces/Surface.hpp"
 #include "Acts/Geometry/GeometryHierarchyMap.hpp"
 #include "Acts/EventData/Types.hpp"
@@ -94,7 +95,7 @@ struct MeasurementSelectorTraits
    using BoundTrackParameters = Acts::BoundTrackParameters;
    using BoundMatrix = Acts::BoundMatrix;
 
-   using BoundState = std::tuple<BoundTrackParameters, BoundMatrix, double>;
+   using BoundState = Acts::CkfTypes::BoundState;
 
    // maximum dimension of measurements
    static const std::size_t s_dimMax = 3;
@@ -740,14 +741,14 @@ struct MeasurementSelectorWithDispatch : public MeasurementSelectorBase< NMeasMa
    }
 
   Acts::Result<boost::container::small_vector< typename TrackStateProxy::IndexType, s_maxBranchesPerSurface> >
-  createTrackStates(const Acts::GeometryContext& geometryContext,
-                    const Acts::CalibrationContext& calibrationContext,
-                    const Acts::Surface& surface,
-                    const T_BoundState& boundState,
-                    typename TrackStateProxy::IndexType prevTip,
-                    [[maybe_unused]] std::vector<TrackStateProxy>& trackStateCandidates,
-                    trajectory_t& trajectory,
+  createTrackStates(const Acts::CkfTypes::TrackStateCreatorArguments<trajectory_t>& args,
                     const Acts::Logger& logger) const {
+      const Acts::GeometryContext& geometryContext = args.geoContext;
+      const Acts::CalibrationContext& calibrationContext = args.calibrationContext;
+      const T_BoundState& boundState = args.boundState;
+      const Acts::Surface& surface = boundState.parameters.referenceSurface();
+      typename TrackStateProxy::IndexType prevTip = args.prevTip;
+      trajectory_t& trajectory = args.trajectory;
 
       Acts::Result<boost::container::small_vector< typename TrackStateProxy::IndexType, s_maxBranchesPerSurface> >
          result = Acts::CombinatorialKalmanFilterError::MeasurementSelectionFailed;
@@ -823,16 +824,16 @@ struct MeasurementSelectorBaseImpl : public MeasurementSelectorWithDispatch<NMea
 
    // get the bound parameters and covariance of the bound state
    static const MeasurementSelectorTraits<derived_t>::BoundTrackParameters &boundParams(const T_BoundState &boundState)  {
-      return std::get<0>(boundState);
+      return boundState.parameters;
    }
 
    // get the jacobi matrix of the bound state
    static const MeasurementSelectorTraits<derived_t>::BoundMatrix &boundJacobiMatrix(const T_BoundState &boundState)  {
-      return std::get<1>(boundState);
+      return boundState.jacobian;
    }
    // get the accumulated path length of the bound state
    static double pathLength(const T_BoundState &boundState)  {
-      return std::get<2>(boundState);
+      return boundState.pathLength;
    }
 
    // perform simple transformation to cerate the type

@@ -39,7 +39,7 @@ namespace ActsTrk {
         atExit, // Propagation stops as soon as the mother volume is entered
       };
       /** @brief Abrivation of the recorded material  */
-      using RecordedMaterial = Acts::MaterialInteractor::result_type;
+      using RecordedMaterial = Acts::MaterialInteractor::State;
       /** @brief Abrivation of the recorded steps and the allocated material. */
       using PropagationOutput = std::pair<std::vector<Acts::detail::Step>, 
                                           RecordedMaterial>;

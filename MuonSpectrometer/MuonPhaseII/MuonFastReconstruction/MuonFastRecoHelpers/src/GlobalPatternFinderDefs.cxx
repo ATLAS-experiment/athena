@@ -364,7 +364,7 @@ namespace MuonR4::FastReco {
     }
     Amg::Vector3D GlobalPatternFinder::PatternState::projToPhiPlane(const Acts::GeometryContext& gctx, 
                                                                     const HitPayload& hit) const {
-        return Acts::PlanarHelper::intersectPlane(hit.position, hit.sensorDir(gctx),
+        return Acts::detail::PlanarHelper::intersectPlane(hit.position, hit.sensorDir(gctx),
             bendPlaneNorm, Amg::Vector3D::Zero()).position();        
     }
     void GlobalPatternFinder::PatternState::updatePatternPhi() {

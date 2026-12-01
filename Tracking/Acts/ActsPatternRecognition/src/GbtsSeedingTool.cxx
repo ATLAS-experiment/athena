@@ -32,6 +32,11 @@ namespace ActsTrk {
     // Make the logger And Propagate to ACTS routines
     m_logger = makeActsAthenaLogger(this, "Acts");
 
+    if (m_minZ0.value() >= m_maxZ0.value()) {
+      ATH_MSG_ERROR("Empty z0 window: minZ0 " << m_minZ0.value() << " >= maxZ0 " << m_maxZ0.value());
+      return StatusCode::FAILURE;
+    }
+
     // etaMin,etaMax,zMin,zMax
     m_internalRoi.emplace(-4.5, 4.5, m_minZ0.value(), m_maxZ0.value());
 
@@ -72,10 +77,14 @@ namespace ActsTrk {
       ATH_CHECK(readTauLookupTable(m_finderCfg.tauLookupTable));
     }
 
+    // one z0 window for the eta bins, the doublet cut and the tracking filter
+    const Acts::Experimental::GbtsZ0Range z0Range{
+      .min = m_minZ0.value(), .max = m_maxZ0.value()};
+
     // create geoemtry object that holds allowed pairing of allowed eta regions in each layer
     // holds all geometry information (m_layergeomtry and connection table)
     auto gbtsGeo = std::make_shared<Acts::Experimental::GbtsGeometry>(
-      layers, connections, etaBinWidth, Acts::Experimental::GbtsZ0Range{}, logger());
+      layers, connections, etaBinWidth, z0Range, logger());
 
     m_finder = Acts::Experimental::GraphBasedTrackSeeder(
       Acts::Experimental::GraphBasedTrackSeeder::DerivedConfig(m_finderCfg),
@@ -282,10 +291,6 @@ namespace ActsTrk {
     m_finderCfg.maxEndcapClusterWidth = m_maxEndcapClusterwidth;
     m_graphCfg.d0Max = m_d0Max;
 
-    //use roi for pixel and given value for strip
-    m_graphCfg.maxZ0 = m_maxZ0.value();
-    m_graphCfg.minZ0 = m_minZ0.value();
-
     m_graphCfg.validateTriplets = m_validateTriplets;
     m_finderCfg.addTriplets = m_addTriplets;
     m_finderCfg.maxAbsEtaAddTriplets = m_maxEtaAddTriplets;
@@ -309,7 +314,6 @@ namespace ActsTrk {
     m_filterCfg.maxDChi2Y = m_maxDChi2Y;
     m_filterCfg.addHit = m_addHit;
     m_filterCfg.maxCurvature = m_maxCurvature;
-    m_filterCfg.maxZ0 = m_filterMaxZ0;
 
     return StatusCode::SUCCESS;
   }
@@ -338,8 +342,8 @@ void GbtsSeedingTool::printGbtsConfig() const {
   ATH_MSG_DEBUG( "hitShareThreshold: " << m_finderCfg.hitShareThreshold);
   ATH_MSG_DEBUG( "maxEndcapClusterWidth: " << m_finderCfg.maxEndcapClusterWidth);
   ATH_MSG_DEBUG( "d0Max: " << m_graphCfg.d0Max);
-  ATH_MSG_DEBUG("maxZ0: " << m_graphCfg.maxZ0);
-  ATH_MSG_DEBUG("minZ0: " << m_graphCfg.minZ0);
+  ATH_MSG_DEBUG("maxZ0: " << m_maxZ0.value());
+  ATH_MSG_DEBUG("minZ0: " << m_minZ0.value());
   ATH_MSG_DEBUG( "validateTriplets: " << m_graphCfg.validateTriplets);
   ATH_MSG_DEBUG( "useAdaptiveCuts: " << m_useAdaptiveCuts.value());
   ATH_MSG_DEBUG( "addTriplets: " << m_finderCfg.addTriplets);
@@ -359,7 +363,6 @@ void GbtsSeedingTool::printGbtsConfig() const {
   ATH_MSG_DEBUG( "maxDChi2Y: " << m_filterCfg.maxDChi2Y);
   ATH_MSG_DEBUG( "addHit: " << m_filterCfg.addHit);
   ATH_MSG_DEBUG( "maxCurvature: " << m_filterCfg.maxCurvature);
-  ATH_MSG_DEBUG( "filterMaxZ0: " << m_filterCfg.maxZ0);
 }
 
 } // namespace ActsTrk

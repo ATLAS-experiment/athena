@@ -71,7 +71,6 @@ ActsTrk::IterativePriVtxFinderTool::initialize()
 
   // Linearizer for Acts::BoundParameters type test
   TrackLinearizer::Config ltConfig;
-  ltConfig.bField = m_bField;
   ltConfig.propagator = m_propagator;
   m_linearizer.emplace(ltConfig, logger().cloneWithSuffix("Linearizer"));
 

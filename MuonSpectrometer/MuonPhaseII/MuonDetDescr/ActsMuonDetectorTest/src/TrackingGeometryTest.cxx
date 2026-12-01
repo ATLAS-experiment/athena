@@ -118,7 +118,7 @@ namespace MuonValR4 {
             ATH_MSG_VERBOSE(__func__<<"() "<<__LINE__<<" - Hit "<<Amg::toString(locPos)
                         <<" is not exactly expressed on the plane of "
                         <<m_idHelperSvc->toStringGasGap(simHit.identify()));
-            using namespace Acts::PlanarHelper;
+            using namespace Acts::detail::PlanarHelper;
             auto isect = intersectPlane(locPos, locDir, Amg::Vector3D::UnitZ(), 0.);
             locPos = isect.position();
         }

@@ -147,10 +147,9 @@ namespace ActsTrk {
     Gaudi::Property<float> m_cutDCurvMax {this, "cutDCurvMax", 0.001f, "not sure"};
     Gaudi::Property<float> m_maxOuterRadius {this, "maxOuterRadius", 550.0f, "not sure"};
 
-    // these are only used for LRT mode, pixel seeding uses values from the roi
-    // set to small value so that issues can be debugged if not set properly
-    Gaudi::Property<float> m_minZ0 {this, "minZ0", -99999, "not sure"};
-    Gaudi::Property<float> m_maxZ0 {this, "maxZ0", -99999, "not sure"};
+    // one z0 window for the RoI, the eta bin table, the doublet cut and the tracking filter
+    Gaudi::Property<float> m_minZ0 {this, "minZ0", -200.0, "minimum seed z0 [mm]"};
+    Gaudi::Property<float> m_maxZ0 {this, "maxZ0", 200.0, "maximum seed z0 [mm]"};
     
     // triplet validation options
     Gaudi::Property<float> m_d0Max{this, "d0Max", 3.0, "maximum d0 value allowed when using validateTiplets"};
@@ -166,7 +165,6 @@ namespace ActsTrk {
     Gaudi::Property<float> m_maxDChi2Y {this, "maxDChi2Y", 6.0, "gate threshold for chi2 test"};
     Gaudi::Property<float> m_addHit {this, "addHit", 14.0, "reward added to tracks for each accepted hit before chi2"};
     Gaudi::Property<float> m_maxCurvature {this, "maxCurvature", 1e-3f, "maximum curvature allowed for candiadte tracklet"};
-    Gaudi::Property<float> m_filterMaxZ0 {this, "filterMaxZ0", 170.0, "maximum z0 allowed for candidate tracklet"};
     Gaudi::Property<float> m_hitShareThreshold {this, "hitShareThreshold", 0.49, "threshold of hits that are shared between seeds before one seed is labelled a clone"};
 
     // GbtsNodeStorage

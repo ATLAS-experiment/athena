@@ -28,7 +28,7 @@
 #include "Acts/MagneticField/ConstantBField.hpp"
 #include "Acts/MagneticField/MagneticFieldContext.hpp"
 #include "Acts/Propagator/detail/SteppingLogger.hpp"
-#include "Acts/Propagator/StandardAborters.hpp"
+#include "Acts/Propagator/DefaultActor.hpp"
 #include "Acts/Propagator/SurfaceCollector.hpp"
 #include "Acts/Utilities/Result.hpp"
 #include "Acts/Definitions/Units.hpp"
