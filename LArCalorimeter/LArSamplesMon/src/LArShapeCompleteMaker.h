@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -30,8 +30,7 @@ namespace LArSamples{
 class ATLAS_NOT_THREAD_SAFE LArShapeCompleteMaker : public AthAlgorithm
 {
  public:
-  LArShapeCompleteMaker(const std::string & name, ISvcLocator* pSvcLocator);
-  ~LArShapeCompleteMaker();
+  using AthAlgorithm::AthAlgorithm;
 
   //standart algorithm methods
   virtual StatusCode initialize() override;
@@ -44,12 +43,17 @@ class ATLAS_NOT_THREAD_SAFE LArShapeCompleteMaker : public AthAlgorithm
 
   LArSamples::DataStore* m_template{};
 
-  ToolHandle<ILArShapeDumperTool> m_dumperTool;
+  ToolHandle<ILArShapeDumperTool> m_dumperTool{"LArShapeDumperTool"};
   
-  unsigned int m_nSamples, m_nPhases, m_iPhase;
-  int m_minNPulses;
-  std::string m_shapeErrorFileName, m_outputFileName, m_outputTemplateFileName, m_sgKey;
-  std::string m_groupingType;
+  UnsignedIntegerProperty m_nSamples{this, "NSamples", 5};
+  UnsignedIntegerProperty m_nPhases{this, "NPhases", 17};
+  UnsignedIntegerProperty m_iPhase{this, "IPhase", 8};
+  IntegerProperty m_minNPulses{this, "MinNPulses", 0};
+  StringProperty m_shapeErrorFileName{this, "ShapeErrorFileName", ""};
+  StringProperty m_outputFileName{this, "OutputFileName", ""};
+  StringProperty m_outputTemplateFileName{this, "OutputTemplateFileName", ""};
+  StringProperty m_sgKey{this, "StoreGateKey", "LArResiduals"};
+  StringProperty m_groupingType{this, "GroupingType", "ExtendedSubDetector"};
 
   SG::ReadCondHandleKey<LArOnOffIdMapping> m_onOffMapKey
     { this, "LArOnOffIdMappingKey", "LArOnOffIdMapping", "LArOnOffIdMapping key" };

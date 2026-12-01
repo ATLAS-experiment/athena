@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArSamplesMon/OFC.h"
@@ -9,7 +9,7 @@
 #include "LArCafJobs/AbsShape.h"
 #include "LArSamplesMon/Data.h"
 #include "LArSamplesMon/ShapeErrorData.h"
-#include "LArSamplesMon/ClassCounts.h"
+#include "ClassCounts.h"
 
 #include <iostream>
 using std::cout;

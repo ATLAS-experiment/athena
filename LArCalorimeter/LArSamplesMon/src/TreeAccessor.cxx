@@ -9,7 +9,7 @@
 #include "LArCafJobs/RunData.h"
 #include "LArSamplesMon/FilterParams.h"
 #include "LArSamplesMon/DataTweaker.h"
-#include "LArSamplesMon/ClassCounts.h"
+#include "ClassCounts.h"
 #include "LArCafJobs/ShapeInfo.h"
 
 #include "TObjString.h"

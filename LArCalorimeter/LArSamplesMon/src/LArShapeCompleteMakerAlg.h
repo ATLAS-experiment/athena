@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -37,8 +37,7 @@ class LArOnlineID;
 class ATLAS_NOT_THREAD_SAFE LArShapeCompleteMakerAlg : public AthAlgorithm
 {
  public:
-  LArShapeCompleteMakerAlg(const std::string & name, ISvcLocator* pSvcLocator);
-  virtual ~LArShapeCompleteMakerAlg();
+  using AthAlgorithm::AthAlgorithm;
 
   //standart algorithm methods
   virtual StatusCode initialize() override final;
@@ -51,9 +50,9 @@ class ATLAS_NOT_THREAD_SAFE LArShapeCompleteMakerAlg : public AthAlgorithm
   
   const LArOnlineID* m_onlineHelper = nullptr;  //good
 
-  LArSamples::DataStore* m_template;
+  LArSamples::DataStore* m_template{nullptr};
 
-  ToolHandle<ILArShapeDumperTool> m_dumperTool;
+  ToolHandle<ILArShapeDumperTool> m_dumperTool{"LArShapeDumperTool"};
   
   unsigned int m_nSamples = 0U;
   unsigned int m_nPhases  = 0U;

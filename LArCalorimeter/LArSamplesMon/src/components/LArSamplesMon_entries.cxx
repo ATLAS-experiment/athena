@@ -1,9 +1,9 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-//#include "LArSamplesMon/LArShapeCompleteMaker.h"
-#include "LArSamplesMon/LArShapeCompleteMakerAlg.h"
+//#include "../LArShapeCompleteMaker.h"
+#include "../LArShapeCompleteMakerAlg.h"
 
 DECLARE_COMPONENT(LArShapeCompleteMakerAlg)
 //DECLARE_ALGORITHM_FACTORY(LArShapeCompleteMakerAlg)

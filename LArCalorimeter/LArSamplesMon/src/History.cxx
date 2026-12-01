@@ -10,7 +10,7 @@
 #include "LArSamplesMon/AbsShapeErrorGetter.h"
 #include "LArSamplesMon/Data.h"
 #include "LArCafJobs/SimpleShape.h"
-#include "LArSamplesMon/GraphShape.h"
+#include "GraphShape.h"
 #include "LArSamplesMon/ShapeDrawer.h"
 #include "LArSamplesMon/ShapeFitter.h"
 #include "LArSamplesMon/DataTweaker.h"
@@ -25,7 +25,7 @@
 #include "LArSamplesMon/Residual.h"
 #include "LArCafJobs/Geometry.h"
 #include "LArSamplesMon/Interface.h"
-#include "LArSamplesMon/ClassCounts.h"
+#include "ClassCounts.h"
 #include "LArCafJobs/HistoryContainer.h"
 
 #include "TString.h"
