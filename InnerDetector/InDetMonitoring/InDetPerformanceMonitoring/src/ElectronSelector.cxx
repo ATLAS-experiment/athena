@@ -12,9 +12,9 @@
 //==================================================================================
 
 // This files header
-#include "InDetPerformanceMonitoring/ElectronSelector.h"
+#include "ElectronSelector.h"
 // Package Headers
-#include "InDetPerformanceMonitoring/PerfMonServices.h"
+#include "PerfMonServices.h"
 
 // ATLAS headers
 #include "AthenaKernel/getMessageSvc.h"

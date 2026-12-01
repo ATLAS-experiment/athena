@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef PIXELATHMVAMONTOOL_H
@@ -45,9 +45,9 @@ class PixelAthMVAMonAlg : public PixelAthMonitoringBase {
 
  private:
 
-  ToolHandle<Trk::ITrackHoleSearchTool> m_holeSearchTool;
-  ToolHandle<InDet::IInDetTrackSelectionTool> m_trackSelTool;
-  ToolHandle<Trk::IExtrapolator> m_trkextrapolator;
+  ToolHandle<Trk::ITrackHoleSearchTool> m_holeSearchTool{this, "HoleSearchTool", "InDet::InDetTrackHoleSearchTool/InDetHoleSearchTool"};
+  ToolHandle<InDet::IInDetTrackSelectionTool> m_trackSelTool{this, "TrackSelectionTool", "InDet::InDetTrackSelectionTool/TrackSelectionTool"};
+  ToolHandle<Trk::IExtrapolator> m_trkextrapolator{this, "Extrapolator", "Trk::Extrapolator/InDetExtrapolator"};
 
   const AtlasDetectorID* m_atlasid{};
 
@@ -55,9 +55,9 @@ class PixelAthMVAMonAlg : public PixelAthMonitoringBase {
   SG::ReadHandleKey<InDet::PixelClusterContainer> m_clustersKey{this, "ClusterName", "PixelClusters", "pixel cluster data key" };
   SG::ReadHandleKey<xAOD::TrackParticleContainer> m_trackParticlesKey{this, "TrackParticleContainerName", "InDetTrackParticles", "track particle data key"};
 
-  std::string m_calibFolder;
+  StringProperty m_calibFolder{this, "calibFolder", "20220503"};
   std::map<std::string, std::unique_ptr<MVAUtils::BDT> > m_classBDT;
 
-  bool m_dumpTree;
+  BooleanProperty m_dumpTree{this, "dumpTree", false};
 };
 #endif

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef IDPerfMonKshort_H
@@ -21,7 +21,7 @@ class IDPerfMonKshort : public ManagedMonitorToolBase
 
 public:
 
-	IDPerfMonKshort( const std::string & type, const std::string & name, const IInterface* parent );
+	using ManagedMonitorToolBase::ManagedMonitorToolBase;
 
 	virtual ~IDPerfMonKshort();
 
@@ -99,11 +99,11 @@ protected:
  private:
 
 	std::string m_stream;
-	std::string m_tracksName;
-	std::string m_triggerChainName;
-	int m_checkrate{};
-	std::string m_VxContainerName;
-	std::string m_VxPrimContainerName;
+	StringProperty m_tracksName{this, "tracksName", ""};
+	StringProperty m_triggerChainName{this, "triggerChainName", "NoTriggerSelection"};
+	IntegerProperty m_checkrate{this, "CheckRate", 1000};
+	StringProperty m_VxContainerName{this, "VxContainerName", "V0UnconstrVertices"};
+	StringProperty m_VxPrimContainerName{this, "VxPrimContainerName", "PrimaryVertices"};
 
 
 };

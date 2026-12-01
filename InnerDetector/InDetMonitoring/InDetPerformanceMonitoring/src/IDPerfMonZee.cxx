@@ -27,7 +27,7 @@
 #include "xAODMissingET/MissingETContainer.h"
 
 #include "AthenaMonitoring/AthenaMonManager.h"
-#include "InDetPerformanceMonitoring/IDPerfMonZee.h"
+#include "IDPerfMonZee.h"
 
 #include <cmath>
 #include <stdexcept>
@@ -49,33 +49,6 @@ template <class T>
 // Public Methods
 // *********************************************************************
 
-IDPerfMonZee::IDPerfMonZee( const std::string & type, const std::string & name, const IInterface* parent )
-  :ManagedMonitorToolBase( type, name, parent ),
-   m_triggerChainName("NoTriggerSelection")
-{
-  declareProperty("tracksName",m_tracksName);
-  declareProperty("electronsName",m_electronsName="Electrons");
-  declareProperty("photonsName",m_photonsName="Photons");
-  declareProperty("VxPrimContainerName",m_VxPrimContainerName="PrimaryVertices");
-  declareProperty("emclustersName",m_emclustersName="LArClusterEM");
-  declareProperty("metName",m_metName="MET_Reference_AntiKt4LCTopo");
-  declareProperty("METFinalName",  m_metRefFinalName= "FinalClus");
-  declareProperty("eoverp_standard_min",m_eoverp_standard_min=0.5);
-  declareProperty("eoverp_standard_max",m_eoverp_standard_max=4.0);
-  declareProperty("eoverp_tight_min",m_eoverp_tight_min=0.7);
-  declareProperty("eoverp_tight_max",m_eoverp_tight_max=1.3);
-  declareProperty("CheckRate",m_checkrate=1000);
-  declareProperty("triggerChainName",m_triggerChainName);
-  declareProperty("electronIDLevel",m_electronIDLevel = "Tight");
-
-  m_region_strings.emplace_back("incl");
-  m_region_strings.emplace_back("barrel");
-  m_region_strings.emplace_back("eca");
-  m_region_strings.emplace_back("ecc");
-
-}
-
-
 IDPerfMonZee::~IDPerfMonZee() { }
 
 
@@ -89,8 +62,8 @@ StatusCode IDPerfMonZee::initialize()
   m_doIDCuts = true;
   ATH_MSG_INFO("IDPerfMonWenu::Initialize() -- Setting up electron LH tool.");
   m_LHTool2015 = new AsgElectronLikelihoodTool ("m_LHTool2015");
-  if((m_LHTool2015->setProperty("primaryVertexContainer",m_VxPrimContainerName)).isFailure())
-    ATH_MSG_WARNING("Failure setting primary vertex container " << m_VxPrimContainerName << "in electron likelihood tool");
+  if((m_LHTool2015->setProperty("primaryVertexContainer",m_VxPrimContainerName.value())).isFailure())
+    ATH_MSG_WARNING("Failure setting primary vertex container " << m_VxPrimContainerName.value() << "in electron likelihood tool");
 
   //Set up electron LH level
   std::string confDir = "ElectronPhotonSelectorTools/offline/mc15_20150712/";
@@ -99,12 +72,12 @@ StatusCode IDPerfMonZee::initialize()
     m_doIDCuts = false;
   }
   else{
-    if((m_electronIDLevel != "Loose") && (m_electronIDLevel != "Medium") && (m_electronIDLevel != "Tight")){
+    if((m_electronIDLevel.value() != "Loose") && (m_electronIDLevel.value() != "Medium") && (m_electronIDLevel.value() != "Tight")){
       ATH_MSG_WARNING("Unknown electronIDLevel!! (Accepted values: Loose, Medium, Tight)");
       m_doIDCuts = false;
     }
     else{
-      std::string configFile = confDir+"ElectronLikelihood"+m_electronIDLevel+"OfflineConfig2015.conf";
+      std::string configFile = confDir+"ElectronLikelihood"+m_electronIDLevel.value()+"OfflineConfig2015.conf";
       ATH_MSG_INFO("Likelihood configuration file: " << configFile);
       if((m_LHTool2015->setProperty("ConfigFile",configFile)).isFailure()) ATH_MSG_WARNING("Failure loading ConfigFile in electron likelihood tool.");
     }
@@ -119,7 +92,7 @@ StatusCode IDPerfMonZee::initialize()
 
 StatusCode IDPerfMonZee::bookHistograms()
 {
-  MonGroup al_Zee_mon ( this, "IDPerfMon/Zee/" + m_triggerChainName, run);
+  MonGroup al_Zee_mon ( this, "IDPerfMon/Zee/" + m_triggerChainName.value(), run);
   if( newRunFlag() ) {
     //if user environment specified we don't want to book new histograms at every run boundary
     //we instead want one histogram per job
@@ -406,7 +379,7 @@ StatusCode IDPerfMonZee::fillHistograms(const EventContext& /*ctx*/)
   const xAOD::ElectronContainer* electrons = PerfMonServices::getContainer<xAOD::ElectronContainer>( PerfMonServices::ELECTRON_COLLECTION );
 
   if (not electrons){
-    const std::string & errMsg=formErrorMessage(m_electronsName);
+    const std::string & errMsg=formErrorMessage(m_electronsName.value());
     if (firstEvent) ATH_MSG_WARNING( errMsg );
     else ATH_MSG_DEBUG(errMsg);
     return StatusCode::RECOVERABLE;
@@ -414,42 +387,42 @@ StatusCode IDPerfMonZee::fillHistograms(const EventContext& /*ctx*/)
   ATH_MSG_VERBOSE("This event contains " << electrons->size() << " electrons.");
 
   // get photon container from storegate
-  const xAOD::PhotonContainer* photons = getCollectionWithCheck<xAOD::PhotonContainer>(evtStore(),m_photonsName);
+  const xAOD::PhotonContainer* photons = getCollectionWithCheck<xAOD::PhotonContainer>(evtStore(),m_photonsName.value());
   if (not photons){
-    const std::string & errMsg =  formErrorMessage(m_photonsName);
+    const std::string & errMsg =  formErrorMessage(m_photonsName.value());
     if (firstEvent) ATH_MSG_WARNING( errMsg );
     else ATH_MSG_DEBUG(errMsg);
     return StatusCode::RECOVERABLE;
   }
 
   // get emcluster container from storegate
-  const xAOD::CaloClusterContainer* emclusters = getCollectionWithCheck<xAOD::CaloClusterContainer>(evtStore(),m_emclustersName);
+  const xAOD::CaloClusterContainer* emclusters = getCollectionWithCheck<xAOD::CaloClusterContainer>(evtStore(),m_emclustersName.value());
   if (not emclusters){
-    const std::string & errMsg =  formErrorMessage(m_emclustersName);
+    const std::string & errMsg =  formErrorMessage(m_emclustersName.value());
     if (firstEvent) ATH_MSG_WARNING( errMsg );
     else ATH_MSG_DEBUG(errMsg);
     return StatusCode::RECOVERABLE;
   }
 
   // get track container from storegate
-  const xAOD::TrackParticleContainer* tracks = getCollectionWithCheck<xAOD::TrackParticleContainer>(evtStore(),m_tracksName);
+  const xAOD::TrackParticleContainer* tracks = getCollectionWithCheck<xAOD::TrackParticleContainer>(evtStore(),m_tracksName.value());
   if (not tracks){
-    const std::string & errMsg =  formErrorMessage(m_tracksName);
+    const std::string & errMsg =  formErrorMessage(m_tracksName.value());
     if (firstEvent) ATH_MSG_WARNING( errMsg );
     else ATH_MSG_DEBUG(errMsg);
     return StatusCode::RECOVERABLE;
   }
 
   // get met container from storegate
-  const xAOD::MissingETContainer* final_met = getCollectionWithCheck<xAOD::MissingETContainer>(evtStore(),m_metName);
+  const xAOD::MissingETContainer* final_met = getCollectionWithCheck<xAOD::MissingETContainer>(evtStore(),m_metName.value());
   if (not final_met){
-    const std::string & errMsg =  formErrorMessage(m_metName);
+    const std::string & errMsg =  formErrorMessage(m_metName.value());
     if (firstEvent) ATH_MSG_WARNING( errMsg );
     else ATH_MSG_DEBUG(errMsg);
     return StatusCode::RECOVERABLE;
   }
    const xAOD::MissingET *met{};
-   met = (*final_met)[m_metRefFinalName];
+   met = (*final_met)[m_metRefFinalName.value()];
    if (met) {
      ATH_MSG_DEBUG( "MET = " << met->met() );   
    }
@@ -602,7 +575,7 @@ const xAOD::CaloCluster* IDPerfMonZee::getLeadingEMcluster(const xAOD::PhotonCon
       LHSel = false;
       LHSel = (bool) m_LHTool2015->accept(em);
       if(!LHSel) continue;
-      ATH_MSG_DEBUG("Electron passes " << m_electronIDLevel << " likelihood selection");
+      ATH_MSG_DEBUG("Electron passes " << m_electronIDLevel.value() << " likelihood selection");
     }
     const xAOD::CaloCluster* cl = em->caloCluster();
     if (cl == omitCluster) continue;

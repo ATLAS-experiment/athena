@@ -30,19 +30,6 @@
 
 
 
-InDetGlobalBeamSpotMonAlg::InDetGlobalBeamSpotMonAlg( const std::string & name, ISvcLocator* pSvcLocator) : 
-  AthMonitorAlgorithm( name, pSvcLocator ),
-  m_useBeamspot(true),
-  m_vxContainerWithBeamConstraint(false),
-  m_minTracksPerVtx(4),
-  m_minTrackPt(500)
-{
-  declareProperty("useBeamspot", m_useBeamspot, "turn on histograms for assumed beam spot position");
-  declareProperty("vxContainerWithBeamConstraint", m_vxContainerWithBeamConstraint, "turn on histograms for vertex-based beam spot monitoring" );
-  declareProperty("minTracksPerVtx", m_minTracksPerVtx, "minimum number of tracks per vertex" );
-  declareProperty("minTrackPt", m_minTrackPt, "minimum track pT (MeV)");  
-}
-
 InDetGlobalBeamSpotMonAlg::~InDetGlobalBeamSpotMonAlg() {}
 
 
@@ -196,7 +183,7 @@ StatusCode InDetGlobalBeamSpotMonAlg::fillHistograms( const EventContext& ctx ) 
   // Primary vertex monitoring - only if we have a primary vertex collection determined
   // without beam constraint
   if (! m_vxContainerWithBeamConstraint) {
-    ATH_MSG_DEBUG( "InDetGlobalBeamSpotMonAlg: vxContainerWithBeamConstraint is " << m_vxContainerWithBeamConstraint );
+    ATH_MSG_DEBUG( "InDetGlobalBeamSpotMonAlg: vxContainerWithBeamConstraint is " << m_vxContainerWithBeamConstraint.value() );
     
     // Basic primary vertex monitoring
     auto handle_vxContainer = SG::makeHandle(m_vxContainerName, ctx);  

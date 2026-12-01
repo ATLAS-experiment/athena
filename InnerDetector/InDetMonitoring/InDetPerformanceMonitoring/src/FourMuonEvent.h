@@ -9,11 +9,11 @@
 // Include files...
 //==============================================================================
 #include "CLHEP/Vector/LorentzVector.h"
-#include "InDetPerformanceMonitoring/MuonSelector.h"
-#include "InDetPerformanceMonitoring/ElectronSelector.h"
+#include "MuonSelector.h"
+#include "ElectronSelector.h"
 
-#include "InDetPerformanceMonitoring/EventAnalysis.h"
-#include "InDetPerformanceMonitoring/PerfMonServices.h"
+#include "EventAnalysis.h"
+#include "PerfMonServices.h"
 
 #include "xAODMuon/Muon.h"
 #include "xAODMuon/MuonContainer.h"

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // **********************************************************************
@@ -36,7 +36,7 @@
 #include "GaudiKernel/IInterface.h"
 #include "TruthUtils/ParticleConstants.h"
 
-#include "InDetPerformanceMonitoring/IDPerfMonKshort.h"
+#include "IDPerfMonKshort.h"
 #include "AthContainers/ConstAccessor.h"
 
 
@@ -74,18 +74,6 @@ namespace{ //utility functions
 
 
 
-IDPerfMonKshort::IDPerfMonKshort( const std::string & type, const std::string & name, const IInterface* parent )
-	     :ManagedMonitorToolBase( type, name, parent ),
-	      m_triggerChainName("NoTriggerSelection")
-
-{
-  declareProperty("tracksName",m_tracksName);
-  declareProperty("CheckRate",m_checkrate=1000);
-  declareProperty("triggerChainName",m_triggerChainName);
-  declareProperty("VxContainerName",m_VxContainerName="V0UnconstrVertices");
-  declareProperty("VxPrimContainerName",m_VxPrimContainerName="PrimaryVertices");
-}
-
 IDPerfMonKshort::~IDPerfMonKshort() { }
 
 
@@ -104,11 +92,11 @@ StatusCode IDPerfMonKshort::initialize()
 StatusCode IDPerfMonKshort::bookHistograms()
 {
   if(msgLvl(MSG::DEBUG)) msg(MSG::DEBUG) << "IDPerfMonKshort bookHistograms() started"<< endmsg;
-  MonGroup al_kshort_mon ( this, "IDPerfMon/Kshort/" + m_triggerChainName, run);
+  MonGroup al_kshort_mon ( this, "IDPerfMon/Kshort/" + m_triggerChainName.value(), run);
 
  
   //ASK CONFIRMATION for ATTRIB_MANAGED
-  MonGroup al_kshort_mon_average(this, "IDPerfMon/Kshort/" + m_triggerChainName,run,ATTRIB_MANAGED,"","weightedAverage");
+  MonGroup al_kshort_mon_average(this, "IDPerfMon/Kshort/" + m_triggerChainName.value(),run,ATTRIB_MANAGED,"","weightedAverage");
 
 
   if ( AthenaMonManager::environment() == AthenaMonManager::online ) {
@@ -364,47 +352,47 @@ StatusCode IDPerfMonKshort::fillHistograms(const EventContext& /*ctx*/)
 {
   ATH_MSG_VERBOSE( "IDPerfMonKshort fillHistogram() started");
   const xAOD::TrackParticleContainer* tracks(nullptr);
-  StatusCode sc = evtStore()->retrieve(tracks,m_tracksName);
+  StatusCode sc = evtStore()->retrieve(tracks,m_tracksName.value());
   if (sc.isFailure()) {
-    ATH_MSG_DEBUG( "No Collection with name "<<m_tracksName<<" found in StoreGate" );
+    ATH_MSG_DEBUG( "No Collection with name "<<m_tracksName.value()<<" found in StoreGate" );
     return StatusCode::SUCCESS;
   } else {
-    ATH_MSG_DEBUG( "Collection with name "<<m_tracksName<<" found in StoreGate" );
+    ATH_MSG_DEBUG( "Collection with name "<<m_tracksName.value()<<" found in StoreGate" );
   }
 
   const xAOD::VertexContainer* PrimVxContainer(nullptr);
-  if(evtStore()->contains<xAOD::VertexContainer>(m_VxPrimContainerName)){
-    if ( evtStore()->retrieve(PrimVxContainer,m_VxPrimContainerName).isFailure()) {
-      ATH_MSG_DEBUG("Could not retrieve collection with name "<<m_VxPrimContainerName<<" found in StoreGate");
+  if(evtStore()->contains<xAOD::VertexContainer>(m_VxPrimContainerName.value())){
+    if ( evtStore()->retrieve(PrimVxContainer,m_VxPrimContainerName.value()).isFailure()) {
+      ATH_MSG_DEBUG("Could not retrieve collection with name "<<m_VxPrimContainerName.value()<<" found in StoreGate");
       return StatusCode::FAILURE;
     }
     else
-      ATH_MSG_DEBUG("Successfully retrieved collection with name "<<m_VxPrimContainerName);
+      ATH_MSG_DEBUG("Successfully retrieved collection with name "<<m_VxPrimContainerName.value());
   }
   else {
-    ATH_MSG_DEBUG("No collection with name "<<m_VxPrimContainerName<<" found in StoreGate");
+    ATH_MSG_DEBUG("No collection with name "<<m_VxPrimContainerName.value()<<" found in StoreGate");
     return StatusCode::SUCCESS;
   }
   const xAOD::Vertex *primaryVertex= std::begin(*PrimVxContainer)[0];
 
   const xAOD::VertexContainer* SecVxContainer(nullptr);
- if(evtStore()->contains<xAOD::VertexContainer>(m_VxContainerName)){
-   if (evtStore()->retrieve(SecVxContainer,m_VxContainerName).isFailure()) {
-     ATH_MSG_DEBUG("Could not retrieve collection with name "<<m_VxContainerName<<" found in StoreGate");
+ if(evtStore()->contains<xAOD::VertexContainer>(m_VxContainerName.value())){
+   if (evtStore()->retrieve(SecVxContainer,m_VxContainerName.value()).isFailure()) {
+     ATH_MSG_DEBUG("Could not retrieve collection with name "<<m_VxContainerName.value()<<" found in StoreGate");
      return StatusCode::FAILURE;
    }
    else
-     ATH_MSG_DEBUG("Successfully retrieved collection with name "<<m_VxContainerName);
+     ATH_MSG_DEBUG("Successfully retrieved collection with name "<<m_VxContainerName.value());
  }
  else {
-   ATH_MSG_DEBUG("No collection with name "<<m_VxContainerName<<" found in StoreGate");
+   ATH_MSG_DEBUG("No collection with name "<<m_VxContainerName.value()<<" found in StoreGate");
    return StatusCode::SUCCESS;
  }
 
  m_Nevents->Fill(0.);
   double ksMassPDG = ParticleConstants::KZeroMassInMeV;
   ATH_MSG_DEBUG("@todo : masspdf" <<ksMassPDG );
-  ATH_MSG_DEBUG("@todo Looping over SecVxContainer name : "<< m_VxContainerName);
+  ATH_MSG_DEBUG("@todo Looping over SecVxContainer name : "<< m_VxContainerName.value());
   ATH_MSG_DEBUG("@todo >> V0UnconstrVerices container size >> " << SecVxContainer->size());
   //bin curvature from -0.0008 to 0.0008 in bins of 0.0004
   std::array<float, 5> curvatureBinning{};
@@ -421,7 +409,7 @@ StatusCode IDPerfMonKshort::fillHistograms(const EventContext& /*ctx*/)
   std::array<double,6> radiusBinning{30,40, 60,80,100,140};
   //
   for (const auto* secVx_elem : *SecVxContainer) {
-   ATH_MSG_DEBUG("Looping over SecVxContainer name : "<< m_VxContainerName);
+   ATH_MSG_DEBUG("Looping over SecVxContainer name : "<< m_VxContainerName.value());
    static const SG::ConstAccessor< float > Kshort_massAcc("Kshort_mass");
    static const SG::ConstAccessor< float > pTAcc("pT");
    static const SG::ConstAccessor< float > pxAcc("px");
@@ -605,9 +593,9 @@ StatusCode IDPerfMonKshort::procHistograms()
 {
   ATH_MSG_VERBOSE( "IDPerfMonKshort procHistograms() started");
   if( endOfRunFlag() ) {
-    MonGroup al_kshort_mon ( this, "IDPerfMon/Kshort/" + m_triggerChainName, run);
+    MonGroup al_kshort_mon ( this, "IDPerfMon/Kshort/" + m_triggerChainName.value(), run);
     //CHECK ATTRIB MANAGED
-    MonGroup al_kshort_mon_average ( this, "IDPerfMon/Kshort/" + m_triggerChainName, run, ATTRIB_MANAGED, "", "weightedAverage" );
+    MonGroup al_kshort_mon_average ( this, "IDPerfMon/Kshort/" + m_triggerChainName.value(), run, ATTRIB_MANAGED, "", "weightedAverage" );
     TF1 *func = new TF1("func","gaus(0)+expo(3)",0.450,0.550);
     func->SetLineColor(4);
     func->SetParameters(10.,0.500,0.010,2.,-.001);

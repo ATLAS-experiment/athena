@@ -16,19 +16,9 @@
 #include "TTree.h"
 #include "TFile.h"
 
-PixelAthMVAMonAlg::PixelAthMVAMonAlg( const std::string& name, ISvcLocator* pSvcLocator ) : 
-  AthMonitorAlgorithm(name, pSvcLocator),
-  m_holeSearchTool("InDet::InDetTrackHoleSearchTool/InDetHoleSearchTool", this),
-  m_trackSelTool("InDet::InDetTrackSelectionTool/TrackSelectionTool", this),
-  m_trkextrapolator("Trk::Extrapolator/InDetExtrapolator", this),
-  m_atlasid(nullptr)
-{
-  declareProperty("HoleSearchTool", m_holeSearchTool);
-  declareProperty("TrackSelectionTool", m_trackSelTool);
-  declareProperty("Extrapolator", m_trkextrapolator);
-  declareProperty("calibFolder", m_calibFolder = "20220503");
-  declareProperty("dumpTree", m_dumpTree = false);
-}
+PixelAthMVAMonAlg::PixelAthMVAMonAlg(const std::string& name, ISvcLocator* pSvcLocator) :
+  AthMonitorAlgorithm(name, pSvcLocator)
+{}
 
 PixelAthMVAMonAlg::~PixelAthMVAMonAlg() {}
 
@@ -48,7 +38,7 @@ StatusCode PixelAthMVAMonAlg::initialize() {
     if (ii>=PixLayers::kBLayer) partitionLabel = pixBaseLayersLabel[ii];
 
     //    std::string fullPathToTrainingFile = partitionLabel + "_training.root"; //TEST
-    std::string fullPathToTrainingFile = PathResolverFindCalibFile("PixelDQMonitoring/" + m_calibFolder + "/" + partitionLabel + "_training.root");
+    std::string fullPathToTrainingFile = PathResolverFindCalibFile("PixelDQMonitoring/" + m_calibFolder.value() + "/" + partitionLabel + "_training.root");
     
     std::unique_ptr<TFile> calibFile(TFile::Open(fullPathToTrainingFile.c_str(), "READ"));
     if ( !calibFile ) {

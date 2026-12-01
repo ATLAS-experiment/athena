@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 #ifndef PIXELATHCLUSTERMONTOOL_H
@@ -39,8 +39,8 @@ public:
   std::string findComponentString(int bec, int ld) const;
 private:
 
-  ToolHandle<Trk::ITrackHoleSearchTool> m_holeSearchTool;
-  ToolHandle<InDet::IInDetTrackSelectionTool> m_trackSelTool;
+  ToolHandle<Trk::ITrackHoleSearchTool> m_holeSearchTool{this, "HoleSearchTool", "InDet::InDetTrackHoleSearchTool/InDetHoleSearchTool"};
+  ToolHandle<InDet::IInDetTrackSelectionTool> m_trackSelTool{this, "TrackSelectionTool", "InDet::InDetTrackSelectionTool/TrackSelectionTool"};
 
   const AtlasDetectorID* m_atlasid {};
 
@@ -54,11 +54,11 @@ private:
   /**tool to calculate expected hit information in innermost layers*/
   ToolHandle<InDet::IInDetTestPixelLayerTool> m_testPixelLayerTool{ this,"TestPixelLayerTool","","" };
 
-  bool m_doOnline {};
-  bool m_doLumiBlock {};
-  bool m_doLowOccupancy {};
-  bool m_doHighOccupancy {};
-  bool m_doHeavyIonMon {};
-  bool m_doFEPlots {};
+  BooleanProperty m_doOnline{this, "doOnline", false};
+  BooleanProperty m_doLumiBlock{this, "doLumiBlock", false};
+  BooleanProperty m_doLowOccupancy{this, "doLowOccupancy", false};
+  BooleanProperty m_doHighOccupancy{this, "doHighOccupancy", true};
+  BooleanProperty m_doHeavyIonMon{this, "doHeavyIonMon", false};
+  BooleanProperty m_doFEPlots{this, "doFEPlots", false};
 };
 #endif

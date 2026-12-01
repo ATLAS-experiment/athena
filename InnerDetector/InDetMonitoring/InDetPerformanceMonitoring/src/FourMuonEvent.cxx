@@ -7,10 +7,10 @@
 //==================================================================================
 
 // This files header
-#include "InDetPerformanceMonitoring/FourMuonEvent.h"
+#include "FourMuonEvent.h"
 
 // Package Headers
-#include "InDetPerformanceMonitoring/PerfMonServices.h"
+#include "PerfMonServices.h"
 
 // ATLAS headers
 #include "AthenaKernel/getMessageSvc.h"

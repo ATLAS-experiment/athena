@@ -21,18 +21,6 @@
 #include <memory>
 
 
-InDetGlobalLRTMonAlg::InDetGlobalLRTMonAlg( const std::string& name, ISvcLocator* pSvcLocator ) : 
-  AthMonitorAlgorithm(name, pSvcLocator),
-  m_trackSelTool      ( "InDet::InDetTrackSelectionTool/TrackSelectionTool", this),
-  m_IBLParameterSvc("IBLParameterSvc",name),
-  m_doIBL(true)
-{
-  //jo flags go here, keys and some tools -> in class
-  declareProperty("DoIBL", m_doIBL,"IBL present?");	
-  declareProperty( "TrackSelectionTool", m_trackSelTool);
-}
-
-
 InDetGlobalLRTMonAlg::~InDetGlobalLRTMonAlg() {}
 
 

@@ -36,38 +36,6 @@
 // Public Methods
 // *********************************************************************
 
-IDAlignMonGenericTracksAlg::IDAlignMonGenericTracksAlg( const std::string & name, ISvcLocator* pSvcLocator ) :
-   AthMonitorAlgorithm(name, pSvcLocator),
-   m_idHelper(nullptr),
-   m_pixelID(nullptr),
-   m_sctID(nullptr),
-   m_trtID(nullptr),
-   m_d0Range(2.0),
-   m_d0BsRange(0.5),
-   m_z0Range(250.0),
-   m_etaRange(3.0),
-   m_NTracksRange(200),
-   m_barrelEta(0.8), //Tracks between -0.8 & 0.8 are considered as Barrel Tracks, otherwise are End-Caps
-   m_trackSelection( "InDet::InDetTrackSelectionTool/TrackSelectionTool", this),
-   m_hitQualityTool("")
-{
-  declareProperty("Pixel_Manager"        , m_Pixel_Manager);
-  declareProperty("SCT_Manager"          , m_SCT_Manager);
-  declareProperty("TRT_Manager"          , m_TRT_Manager);
-  declareProperty("TrackSelectionTool"   , m_trackSelection);
-  declareProperty("HitQualityTool"       , m_hitQualityTool);
-  declareProperty("useExtendedPlots"     , m_extendedPlots = false);
-  declareProperty("d0Range"              , m_d0Range);
-  declareProperty("d0BsRange"            , m_d0BsRange);
-  declareProperty("z0Range"              , m_z0Range);
-  declareProperty("etaRange"             , m_etaRange);
-  declareProperty("pTRange"              , m_pTRange);
-  declareProperty("NTracksRange"         , m_NTracksRange);
-  declareProperty("doIP"                 , m_doIP = false);
-  declareProperty("ApplyTrackSelection"  , m_applyTrkSel = true);
-}
-
-
 IDAlignMonGenericTracksAlg::~IDAlignMonGenericTracksAlg() { }
 
 

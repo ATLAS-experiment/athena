@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // ********************************************************************************
@@ -40,7 +40,7 @@ class InDetGlobalBeamSpotMonAlg : public AthMonitorAlgorithm {
   
  public:
   
-  InDetGlobalBeamSpotMonAlg( const std::string & name, ISvcLocator* pSvcLocator); 
+  using AthMonitorAlgorithm::AthMonitorAlgorithm;
   virtual ~InDetGlobalBeamSpotMonAlg();
   virtual StatusCode initialize() override;
   virtual StatusCode fillHistograms(const EventContext& ctx) const override;
@@ -51,16 +51,16 @@ class InDetGlobalBeamSpotMonAlg : public AthMonitorAlgorithm {
   SG::ReadCondHandleKey<InDet::BeamSpotData> m_beamSpotKey { this, "BeamSpotKey", "BeamSpotData", "SG key for beam spot" };
   std::string m_stream;
   
-  bool m_useBeamspot;
+  BooleanProperty m_useBeamspot{this, "useBeamspot", true, "turn on histograms for assumed beam spot position"};
   SG::ReadHandleKey<xAOD::VertexContainer> m_vxContainerName{this,"vxContainerName","PrimaryVertices","Vertex Container for Global Beamspot Monitoring"};
-  bool m_vxContainerWithBeamConstraint;
+  BooleanProperty m_vxContainerWithBeamConstraint{this, "vxContainerWithBeamConstraint", false, "turn on histograms for vertex-based beam spot monitoring"};
   
   SG::ReadHandleKey<xAOD::TrackParticleContainer> m_trackContainerName{this,"trackContainerName","InDetTrackParticles","TrackParticle container for Global Beamspot Monitoring"};
   
   std::string m_histFolder;
   std::string m_triggerChainName;
-  unsigned int m_minTracksPerVtx;
-  float m_minTrackPt;
+  UnsignedIntegerProperty m_minTracksPerVtx{this, "minTracksPerVtx", 4, "minimum number of tracks per vertex"};
+  FloatProperty m_minTrackPt{this, "minTrackPt", 500, "minimum track pT (MeV)"};
 };
 
 #endif

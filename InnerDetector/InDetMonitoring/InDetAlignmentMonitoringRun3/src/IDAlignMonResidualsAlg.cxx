@@ -44,26 +44,6 @@
 // Public Methods
 // *********************************************************************
 
-IDAlignMonResidualsAlg::IDAlignMonResidualsAlg( const std::string & name, ISvcLocator* pSvcLocator ) :
-  AthMonitorAlgorithm(name, pSvcLocator),
-  m_trtcaldbTool("TRT_CalDbTool", this),
-  m_iUpdator ("Trk::KalmanUpdator"),
-  m_propagator ("Trk::RungeKuttaPropagator"),
-  m_residualPullCalculator( "Trk::ResidualPullCalculator/ResidualPullCalculator"),
-  m_trackSelection( "InDet::InDetTrackSelectionTool/TrackSelectionTool", this),
-  m_hitQualityTool(""){ 
-  declareProperty("CheckRate"                 , m_checkrate=1000);
-  declareProperty("ITRT_CalDbTool"            , m_trtcaldbTool);
-  declareProperty("iUpdator"                  , m_iUpdator);
-  declareProperty("propagator"                , m_propagator);
-  declareProperty("TrackSelectionTool"        , m_trackSelection);
-  declareProperty("ResidualPullCalculatorTool", m_residualPullCalculator);
-  declareProperty("HitQualityTool"            , m_hitQualityTool);
-  declareProperty("Pixel_Manager"             , m_Pixel_Manager);
-  declareProperty("SCT_Manager"               , m_SCT_Manager);
-  declareProperty("ApplyTrackSelection"       , m_applyTrkSel = true);
-}
-
 //---------------------------------------------------------------------------------------
 
 IDAlignMonResidualsAlg::~IDAlignMonResidualsAlg() {}
@@ -1059,11 +1039,11 @@ StatusCode IDAlignMonResidualsAlg::setupTools()
   
   StatusCode sc;
   //Get the PIX manager from the detector store
-  ATH_CHECK(detStore()->retrieve(m_PIX_Mgr,m_Pixel_Manager));
+  ATH_CHECK(detStore()->retrieve(m_PIX_Mgr,m_Pixel_Manager.value()));
   ATH_MSG_DEBUG("Initialized PixelManager");
   
   //Get the SCT manager from the detector store
-  ATH_CHECK(detStore()->retrieve(m_SCT_Mgr, m_SCT_Manager));
+  ATH_CHECK(detStore()->retrieve(m_SCT_Mgr, m_SCT_Manager.value()));
   ATH_MSG_DEBUG("Initialized SCTManager");
   
   ATH_CHECK(detStore()->retrieve(m_pixelID, "PixelID"));

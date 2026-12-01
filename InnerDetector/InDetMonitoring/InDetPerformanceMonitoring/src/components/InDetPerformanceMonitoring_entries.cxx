@@ -1,9 +1,9 @@
-#include "InDetPerformanceMonitoring/IDPerfMonZee.h"
-#include "InDetPerformanceMonitoring/IDPerfMonWenu.h"
-#include "InDetPerformanceMonitoring/IDPerfMonZmumu.h"
-#include "InDetPerformanceMonitoring/IDPerfMonKshort.h"
-#include "InDetPerformanceMonitoring/IDPerfMonEoverP.h"
-#include "InDetPerformanceMonitoring/IDPerfMuonRefitter.h"
+#include "../IDPerfMonZee.h"
+#include "../IDPerfMonWenu.h"
+#include "../IDPerfMonZmumu.h"
+#include "../IDPerfMonKshort.h"
+#include "../IDPerfMonEoverP.h"
+#include "../IDPerfMuonRefitter.h"
 
 
 DECLARE_COMPONENT( IDPerfMonZee )
