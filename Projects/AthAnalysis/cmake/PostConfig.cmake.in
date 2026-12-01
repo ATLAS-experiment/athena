@@ -13,5 +13,11 @@ endif()
 # CMake cache variable(s).
 set( CLHEP_ROOT "${CLHEP_LCGROOT}" CACHE PATH "Path to pick up CLHEP from" )
 
+# define the columnar libraries to build for this project
+SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD" CACHE STRING
+   "List of columnar modes to build. This is a list matching COLUMNAR_MODE_SUFFIX_LIST" )
+SET (COLUMNAR_MODE_SUFFIX_LIST "" CACHE STRING
+   "List of columnar mode suffixes corresponding to COLUMNAR_MODE_NAME_LIST" )
+
 # Find Gaudi.
 find_package( Gaudi @Gaudi_VERSION@ EXACT REQUIRED ${_quietFlag} )

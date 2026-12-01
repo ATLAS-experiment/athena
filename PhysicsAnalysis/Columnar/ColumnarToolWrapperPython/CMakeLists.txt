@@ -11,15 +11,6 @@
 
 atlas_subdir( ColumnarToolWrapperPython )
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 # For now this package only supports ColumnarModeArray, so I look up
 # the suffix for that mode and skip the package if it isn't available.
 # If at some point we need to support other modes as well (e.g. a

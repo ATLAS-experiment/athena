@@ -154,6 +154,12 @@ set( xAODUtilities_DIR
    "${CMAKE_SOURCE_DIR}/../../Event/xAOD/xAODCore/cmake"
    CACHE PATH "Directory holding the xAODUtilities module" )
 
+# define the columnar libraries to build for this project
+SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD" CACHE STRING
+   "List of columnar modes to build. This is a list matching COLUMNAR_MODE_SUFFIX_LIST" )
+SET (COLUMNAR_MODE_SUFFIX_LIST "" CACHE STRING
+   "List of columnar mode suffixes corresponding to COLUMNAR_MODE_NAME_LIST" )
+
 # Set up where to find the AtlasGeant4Utilities CMake code.
 set( AtlasGeant4Utilities_DIR
    "${CMAKE_SOURCE_DIR}/../../Simulation/AtlasGeant4/cmake"

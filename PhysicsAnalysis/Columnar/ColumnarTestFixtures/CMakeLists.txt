@@ -14,15 +14,6 @@ else()
   set (extra_libs POOLRootAccessLib)
 endif ()
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 # FIX ME: we should probably not have a loop here, since all library
 # versions are the same. However, some code is still linking the version
 # with a suffix.

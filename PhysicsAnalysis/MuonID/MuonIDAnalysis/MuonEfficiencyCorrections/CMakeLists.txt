@@ -3,15 +3,6 @@
 # Declare the package name:
 atlas_subdir( MuonEfficiencyCorrections )
 
-# FIX ME: These settings should come from the Project configuration
-if (XAOD_STANDALONE)
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD;ColumnarModeArray")
-  SET (COLUMNAR_MODE_SUFFIX_LIST ";_array")
-else()
-  SET (COLUMNAR_MODE_NAME_LIST "ColumnarModeXAOD")
-  SET (COLUMNAR_MODE_SUFFIX_LIST "")
-endif()
-
 # External dependencies:
 find_package( ROOT COMPONENTS Core Tree RIO Hist Physics )
 find_package( GTest )
