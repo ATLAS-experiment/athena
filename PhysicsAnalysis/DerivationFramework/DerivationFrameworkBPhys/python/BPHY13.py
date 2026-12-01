@@ -14,7 +14,6 @@ streamName = "StreamDAOD_BPHY13"
 
 
 def BPHY13JpsiFinderCfg(flags, name, **kwargs):
-    acc = ComponentAccumulator()
 
     kwargs.setdefault("TrackAndTrack", False)
     kwargs.setdefault("assumeDiMuons", True)  # If True, will assume dimu hypothesis and use PDG value for mu mass
@@ -26,9 +25,10 @@ def BPHY13JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("muonCollectionKey", "Muons")
     kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
+    kwargs.setdefault("BPHYDerivationName", "BPHY13")
 
-    acc.setPrivateTools(CompFactory.Analysis.JpsiFinder(name, **kwargs))
-    return acc
+    from JpsiUpsilonTools.JpsiUpsilonToolsConfig import JpsiFinderCfg
+    return JpsiFinderCfg(flags, name, **kwargs)
 
 
 def BPHY13Cfg(flags):
