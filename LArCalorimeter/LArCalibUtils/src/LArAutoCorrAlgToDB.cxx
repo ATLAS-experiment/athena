@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -14,20 +14,9 @@
 ********************************************************************/
 
 // Include files
-#include "LArCalibUtils/LArAutoCorrAlgToDB.h"
+#include "LArAutoCorrAlgToDB.h"
 #include "LArRawConditions/LArAutoCorrComplete.h"
 #include "CaloIdentifier/CaloGain.h"
-
-
-LArAutoCorrAlgToDB::LArAutoCorrAlgToDB(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_onlineHelper(nullptr)
-{
-   declareProperty("GroupingType",    m_groupingType="ExtendedFeedThrough");
-   declareProperty("OutAutoCorrKey",  m_acContName="LArPhysAutoCorr");
-   declareProperty("isSC",m_isSC=false);
-   declareProperty("NMinbias", m_nMinbias);
-}
 
 
 LArAutoCorrAlgToDB::~LArAutoCorrAlgToDB()
@@ -136,7 +125,7 @@ StatusCode LArAutoCorrAlgToDB::stop() {
 
   // Record LArAutoCorrComplete
   ATH_CHECK( detStore()->record(std::move(larAutoCorrComplete),m_acContName) );
-  ATH_MSG_INFO ( "Recorded LArAutCorrComplete object with key " << m_acContName );
+  ATH_MSG_INFO ( "Recorded LArAutCorrComplete object with key " << m_acContName.value() );
   ATH_MSG_INFO(detStore()->dump());
   
   return StatusCode::SUCCESS;

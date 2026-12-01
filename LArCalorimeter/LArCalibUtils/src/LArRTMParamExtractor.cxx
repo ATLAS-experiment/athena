@@ -2,9 +2,9 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArRTMParamExtractor.h"
+#include "LArRTMParamExtractor.h"
 
-#include "LArCalibUtils/LArWFParamTool.h"
+#include "LArWFParamTool.h"
 
 #include "LArRawConditions/LArCaliWaveContainer.h"
 #include "LArRawConditions/LArCaliWave.h"
@@ -19,54 +19,6 @@
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 
 #include "tbb/parallel_for.h"
-
-LArRTMParamExtractor::LArRTMParamExtractor (const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator),
-  m_groupingType("FeedThrough") // SubDetector, Single, FeedThrough
-{
-  declareProperty("KeyList"   ,m_keylist);
-  declareProperty("TestMode"  ,m_testmode = false);
-  declareProperty("IgnoreDACSelection", m_ignoreDACselection = true);
-  declareProperty("isSC", m_isSC = false);
-
-  m_DAC.clear();
-  int default_DAC[3] = { -1, -1, -1} ;
-  for ( unsigned i=0;i<3;i++) 
-     m_DAC.push_back(default_DAC[i]);
-  declareProperty("DAC"           ,m_DAC);
-  
-  declareProperty("ExtractTcal"   ,m_extractTcal   = true) ;
-  declareProperty("ExtractFstep"  ,m_extractFstep  = true) ;
-  declareProperty("ExtractOmega0" ,m_extractOmega0 = true) ;
-  declareProperty("ExtractTaur"   ,m_extractTaur   = true) ;
-  declareProperty("DefaultTcal"   ,m_defaultTcal   = LArWFParamTool::DefaultNotSet ) ;
-  declareProperty("DefaultFstep"  ,m_defaultFstep  = LArWFParamTool::DefaultNotSet ) ;
-  declareProperty("DefaultOmega0" ,m_defaultOmega0 = LArWFParamTool::DefaultNotSet ) ;
-  declareProperty("DefaultTaur"   ,m_defaultTaur   = LArWFParamTool::DefaultNotSet ) ;
-  declareProperty("RecoverEmptyDB",m_recoverEmptyDB = false);
-  declareProperty("SuffixRetrievedCaliPulse" , m_suffixRetrievedCaliPulse = ""     ) ;
-  declareProperty("SuffixRetrievedDetCell"   , m_suffixRetrievedDetCell   = ""     ) ;
-  declareProperty("SuffixExtractedCaliPulse" , m_suffixExtractedCaliPulse = "_RTM" ) ;
-  declareProperty("SuffixExtractedDetCell"   , m_suffixExtractedDetCell   = "_RTM" ) ;
-  
-  declareProperty("DumpOmegaScan", m_dumpOmegaScan = false ) ;
-  declareProperty("OmegaScanKey",  m_omegaScanKey = "OmegaScan" ) ;
-  
-  declareProperty("DumpResOscill", m_dumpResOscill = false ) ;
-  declareProperty("ResOscillKeyBefore",  m_resOscillKeyBefore = "ResOscillBefore" ) ;
-  declareProperty("ResOscillKeyAfter",   m_resOscillKeyAfter  = "ResOscillAfter" ) ;  
-  declareProperty("GroupingType",  m_groupingType);
-  
-
-  declareProperty("FT",            m_FT);
-  declareProperty("PosNeg",        m_PosNeg=0);
-  declareProperty("Slot",          m_Slot);
-
-  declareProperty("calibLineSelection", m_Calibselection = false);
-  declareProperty("cLineGroup",         m_Cline=0);
-  declareProperty("nThreads",          m_nThreads=-1,"-1: No TBB, 0: Let TBB decide, >0 number of threads");
-
-}
 
 LArRTMParamExtractor::~LArRTMParamExtractor() = default;
 
@@ -87,7 +39,7 @@ StatusCode LArRTMParamExtractor::initialize() {
   // output selected action for Tcal   :
   // ---------------------------------
   if ( m_defaultTcal   != LArWFParamTool::DefaultNotSet ) {
-    ATH_MSG_INFO( "Tcal   defaulted to " << m_defaultTcal   << " ; use with CARE!" ) ;
+    ATH_MSG_INFO( "Tcal   defaulted to " << m_defaultTcal.value()   << " ; use with CARE!" ) ;
   } else if ( m_extractTcal ) {
     ATH_MSG_INFO( "Tcal   will be extracted" ) ;
   } else {
@@ -98,7 +50,7 @@ StatusCode LArRTMParamExtractor::initialize() {
   // output selected action for Fstep  :
   // ---------------------------------
   if ( m_defaultFstep  != LArWFParamTool::DefaultNotSet ) {
-    ATH_MSG_INFO( "Fstep  defaulted to " << m_defaultFstep  << " ; use with CARE!" ) ;
+    ATH_MSG_INFO( "Fstep  defaulted to " << m_defaultFstep.value()  << " ; use with CARE!" ) ;
   } else if ( m_extractFstep  ) {
     ATH_MSG_INFO( "Fstep  will be extracted" ) ;
   } else {
@@ -109,7 +61,7 @@ StatusCode LArRTMParamExtractor::initialize() {
   // output selected action for Omega0 :
   // ---------------------------------
   if ( m_defaultOmega0 != LArWFParamTool::DefaultNotSet ) {
-    ATH_MSG_INFO( "Omega0 defaulted to " << m_defaultOmega0 << " ; use with CARE!" ) ;
+    ATH_MSG_INFO( "Omega0 defaulted to " << m_defaultOmega0.value() << " ; use with CARE!" ) ;
   } else if ( m_extractOmega0 ) {
     ATH_MSG_INFO( "Omega0 will be extracted" ) ;
   } else {
@@ -120,7 +72,7 @@ StatusCode LArRTMParamExtractor::initialize() {
   // output selected action for Taur   :
   // ---------------------------------
   if ( m_defaultTaur   != LArWFParamTool::DefaultNotSet ) {
-    ATH_MSG_INFO( "Taur   defaulted to " << m_defaultTaur   << " ; use with CARE!" ) ;
+    ATH_MSG_INFO( "Taur   defaulted to " << m_defaultTaur.value()   << " ; use with CARE!" ) ;
   } else if ( m_extractTaur   ) {
     ATH_MSG_INFO( "Taur   will be extracted" ) ;
   } else {
@@ -138,7 +90,7 @@ StatusCode LArRTMParamExtractor::initialize() {
     msg(MSG::INFO) << "FT selection enabled, will only process data from FT = [ ";
     for(unsigned i=0; i<m_FT.size()-1; ++i)
       msg() <<  m_FT[i] << ", ";
-    ATH_MSG_INFO( m_FT[m_FT.size()-1] << " ] at PosNeg = " << m_PosNeg );
+    ATH_MSG_INFO( m_FT[m_FT.size()-1] << " ] at PosNeg = " << m_PosNeg.value() );
   }
 
   if ( !m_Slot.empty() ) {
@@ -448,7 +400,7 @@ StatusCode LArRTMParamExtractor::stop()
              if( !( (larCaliWave.getIsPulsedInt()>>m_Cline) & 1) ) {
                     ATH_MSG_DEBUG( "Channel 0x" << MSG::hex << itVec.channelId() << 
 				   "isPulsedInt 0x"<<(larCaliWave.getIsPulsedInt()&0xF)<<MSG::dec 
-				   << " not match group "<<m_Cline<<" skipping...");
+				   << " not match group "<<m_Cline.value()<<" skipping...");
                     continue; 
              }
           }//end if calibLine selection
@@ -683,7 +635,7 @@ StatusCode LArRTMParamExtractor::stop()
   }
 
   if ( omegaScanContainer ) {
-    ATH_MSG_INFO( "Recording omega scan container into det.store, key=" << m_omegaScanKey ) ;
+    ATH_MSG_INFO( "Recording omega scan container into det.store, key=" << m_omegaScanKey.value() ) ;
     if ( StatusCode::FAILURE == ( detStore()->record(std::move(omegaScanContainer), m_omegaScanKey ) ) ) {
       ATH_MSG_WARNING( "Could not record omega scan container into DetStore!" ) ;
       // return StatusCode::FAILURE ;
@@ -691,7 +643,7 @@ StatusCode LArRTMParamExtractor::stop()
   }
 
   if ( resOscillContainerBefore ) {
-    ATH_MSG_INFO( "Recording residual oscillation (before Taur extraction) container into DetStore, key = " << m_resOscillKeyBefore ) ;
+    ATH_MSG_INFO( "Recording residual oscillation (before Taur extraction) container into DetStore, key = " << m_resOscillKeyBefore.value() ) ;
     if ( StatusCode::FAILURE == ( detStore()->record(std::move(resOscillContainerBefore), m_resOscillKeyBefore ) ) ) {
       ATH_MSG_WARNING( "Could not record residual oscillation (before Taur extraction) container into DetStore!" ) ;
       // return StatusCode::FAILURE ;
@@ -699,7 +651,7 @@ StatusCode LArRTMParamExtractor::stop()
   }
 
   if ( resOscillContainerAfter ) {
-    ATH_MSG_INFO( "Recording residual oscillation (after Taur extraction) container into DetStore, key = " << m_resOscillKeyAfter ) ;
+    ATH_MSG_INFO( "Recording residual oscillation (after Taur extraction) container into DetStore, key = " << m_resOscillKeyAfter.value() ) ;
     if ( StatusCode::FAILURE == ( detStore()->record(std::move(resOscillContainerAfter), m_resOscillKeyAfter ) ) ) {
       ATH_MSG_WARNING( "Could not record residual oscillation (after Taur extraction) container into DetStore!" ) ;
       // return StatusCode::FAILURE ;

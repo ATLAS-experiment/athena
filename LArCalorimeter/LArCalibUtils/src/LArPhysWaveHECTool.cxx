@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArPhysWaveHECTool.h" 
+#include "LArPhysWaveHECTool.h" 
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 
 #include <gsl/gsl_integration.h>
@@ -59,21 +59,7 @@ int LArWaveFlag=0, Tp4_gsl_err_counter=0, Tp5_gsl_err_counter=0;
 LArPhysWaveHECTool::LArPhysWaveHECTool ( const std::string& type, const std::string& name,const IInterface* parent )
   : AthAlgTool(type,name,parent)
 {
-
-  // Declare additional interface
   declareInterface<LArPhysWaveHECTool>(this);
-
-  declareProperty("NormalizeCali",    m_normalizeCali=false) ;//true?
-  declareProperty("TimeOriginShift",  m_timeOriginShift=false) ;
-  declareProperty("SubtractBaseline", m_subtractBaseline=true) ;
-  declareProperty("isSC",             m_isSC=false) ;
-  declareProperty("TcalMin",          m_TcalMin=370) ;
-  declareProperty("TcalMax",          m_TcalMax=490) ;
-  declareProperty("TcalAverage",      m_TcalAverage=422.2) ;
-  declareProperty("FstepMin",         m_FstepMin=0.02) ;
-  declareProperty("FstepMax",         m_FstepMax=0.1) ;
-  declareProperty("FstepAverage",     m_FstepAverage=0.068) ;
-  declareProperty("MinAmplitude",     m_MinAmp=100.);  
 }
 
 LArPhysWaveHECTool::~LArPhysWaveHECTool() {}
@@ -106,11 +92,11 @@ StatusCode LArPhysWaveHECTool::makeLArPhysWaveHEC(LArWFParams& wfParam, LArCaliW
   m_gIdealPhys = &idealPhysWave;
 
   if(wfParam.fstep()<m_FstepMin || wfParam.fstep()>m_FstepMax){ 
-    ATH_MSG_INFO (" Fstep="<< wfParam.fstep() << " out of accepted region ("<<m_FstepMin<< ","<<m_FstepMax<<") average used instead : "<<m_FstepAverage);
+    ATH_MSG_INFO (" Fstep="<< wfParam.fstep() << " out of accepted region ("<<m_FstepMin.value()<< ","<<m_FstepMax.value()<<") average used instead : "<<m_FstepAverage.value());
     wfParam.setFstep(m_FstepAverage);
   }
   if(wfParam.tcal()<m_TcalMin || wfParam.tcal()>m_TcalMax ){
-    ATH_MSG_INFO (" Tcal="<< wfParam.tcal() << "out of accepted region ("<<m_TcalMin<< ","<<m_TcalMax<<") average used instead : "<<m_TcalAverage);
+    ATH_MSG_INFO (" Tcal="<< wfParam.tcal() << "out of accepted region ("<<m_TcalMin.value()<< ","<<m_TcalMax.value()<<") average used instead : "<<m_TcalAverage.value());
     wfParam.setTcal(m_TcalAverage);
   }
 

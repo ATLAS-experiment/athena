@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArDigitOscillationCorrTool.h"
+#include "LArDigitOscillationCorrTool.h"
 
 #include "GaudiKernel/MsgStream.h"
 #include "GaudiKernel/IIncidentSvc.h"
@@ -23,20 +23,6 @@
 using CLHEP::hertz;
 using CLHEP::ns;
 
-
-LArDigitOscillationCorrTool::LArDigitOscillationCorrTool(const std::string& type, 
-							 const std::string& name, 
-							 const IInterface* parent) 
-  : base_class(type, name, parent),
-    m_priority(1400), 
-    m_nSigma(3.0), 
-    m_eventPhase(0),
-    m_omega(1.024e6*hertz)
-{
-  declareProperty("BeginRunPriority",m_priority);
-  declareProperty("SignalCutInSigma",m_nSigma);
-  declareProperty("Omega",m_omega);
-}
 
 StatusCode LArDigitOscillationCorrTool::initialize()
 {
@@ -214,7 +200,7 @@ StatusCode LArDigitOscillationCorrTool::correctLArDigits(LArDigitContainer &theD
                       << ", the offline Id is " << m_hecId->show_to_string(id,nullptr,'/') 
                       << ", the ChannelAmplitude is " <<  DBchannelAmplitude 
                       << ", the ChannelPhase is " <<  DBchannelPhase );
-      ATH_MSG_DEBUG  ( "m_omega value is " << m_omega );
+      ATH_MSG_DEBUG  ( "m_omega value is " << m_omega.value() );
       if( DBchannelAmplitude>0 ) { 
 	std::vector<short> new_samples(nSamples);
 	for(unsigned int j=0;j<nSamples;j++)  

@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArCaliWaveBuilder.h"
+#include "LArCaliWaveBuilder.h"
 
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
@@ -22,46 +22,15 @@ using CLHEP::megahertz;
 using CLHEP::ns;
 
 
-LArCaliWaveBuilder::LArCaliWaveBuilder(const std::string& name, ISvcLocator* pSvcLocator) 
- : AthAlgorithm(name, pSvcLocator),
-   m_groupingType("ExtendedFeedThrough"), // SubDetector, Single, FeedThrough
-   m_onlineID(nullptr),
-   m_event_counter(0)
-{
- declareProperty("UseAccumulatedDigits",   m_useAccumulatedDigits=true);
- declareProperty("KeyList",                m_keylistproperty);
- declareProperty("KeyOutput",              m_keyoutput="LArCaliWave");
- declareProperty("SubtractPed",            m_pedSub=true);
- declareProperty("NBaseline",              m_baseline=1);
- declareProperty("SamplingPeriod",         m_SamplingPeriod=1./(40.08*megahertz));
- declareProperty("NSteps",                 m_NStep=24); // Number of Delay Steps. FIXME: Try to get this information for somewhere else  
- declareProperty("ADCsaturation",          m_ADCsatur=0) ; 
- declareProperty("GroupingType",           m_groupingType); 
- declareProperty("UseDacAndIsPulsedIndex", m_useDacAndIsPulsedIndex=false);
- declareProperty("CheckEmptyPhases",       m_checkEmptyPhases=false);
- declareProperty("RecAllCells",            m_recAll=false);
- declareProperty("UsePattern",             m_usePatt=-1);
- declareProperty("UseParams",              m_useParams=false); // Read LArCalibParams from DetStore ?
- declareProperty("UseParamsSel",           m_useParamsSel=false); // Use LArCalibParams from DetStore for event selection ?
- declareProperty("isSC",                   m_isSC=false);
- declareProperty("NumSubStep",             m_NSubStep=1);
-
-
- m_dt = m_SamplingPeriod/m_NStep;
-
- m_fatalFebErrorPattern=0xffff;
-
-}
-
 LArCaliWaveBuilder::~LArCaliWaveBuilder() 
 = default;
 
 StatusCode LArCaliWaveBuilder::initialize()
 { 
   if (m_keylistproperty.empty()) {
-     m_keylistproperty.emplace_back("HIGH");
-     m_keylistproperty.emplace_back("MEDIUM");
-     m_keylistproperty.emplace_back("LOW");
+     m_keylistproperty.value().emplace_back("HIGH");
+     m_keylistproperty.value().emplace_back("MEDIUM");
+     m_keylistproperty.value().emplace_back("LOW");
   }
   m_keylist = m_keylistproperty;
 
@@ -146,8 +115,8 @@ StatusCode LArCaliWaveBuilder::execute(const EventContext& ctx)
     }
     if(iDAC>calibParams->getNumberDACs(HWIdentifier(0))) return StatusCode::SUCCESS;
 
-    ATH_MSG_DEBUG("Good event "<<m_event_counter<<" : "<<counter<<" for pattern " << m_usePatt << " out of " << numPatt << " patterns " << calibParams->NTrigger(HWIdentifier(1007091712)) <<" triggers "<<iDAC<<" iDAC "<<iDel<<" iDel");
-    ATH_MSG_DEBUG("Good event "<<m_NSubStep*iDAC*iDel*numPatt+ m_NSubStep*(m_usePatt-1) <<" : " << m_NSubStep*iDAC*iDel*numPatt + m_NSubStep*m_usePatt);
+    ATH_MSG_DEBUG("Good event "<<m_event_counter<<" : "<<counter<<" for pattern " << m_usePatt.value() << " out of " << numPatt << " patterns " << calibParams->NTrigger(HWIdentifier(1007091712)) <<" triggers "<<iDAC<<" iDAC "<<iDel<<" iDel");
+    ATH_MSG_DEBUG("Good event "<<m_NSubStep.value()*iDAC*iDel*numPatt+ m_NSubStep*(m_usePatt-1) <<" : " << m_NSubStep.value()*iDAC*iDel*numPatt + m_NSubStep*m_usePatt);
 
 
     SG::ReadCondHandle<LArCalibLineMapping> clHdl{m_calibMapKey, ctx};

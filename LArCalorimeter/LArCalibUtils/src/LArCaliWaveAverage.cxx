@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArCaliWaveAverage.h"
+#include "LArCaliWaveAverage.h"
 
 #include "GaudiKernel/Bootstrap.h"
 #include "GaudiKernel/MsgStream.h"
@@ -17,18 +17,6 @@
 
 using WaveMap = std::map<int, LArCaliWave>;
   
-LArCaliWaveAverage::LArCaliWaveAverage(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthCondAlgorithm(name, pSvcLocator),
-  m_onlineHelper(nullptr),
-  m_emId(nullptr),
-  m_hecId(nullptr),
-  m_fcalId(nullptr)
-{  
-  m_chids.clear();
-  declareProperty("ChannelIDs",     m_chids);
-  declareProperty("GroupingType",   m_groupingType  = "ExtendedFeedThrough"); // SubDetector, Single, FeedThrough, ExtendedFeedThrough
-}
-
 LArCaliWaveAverage::~LArCaliWaveAverage() = default;
 
 StatusCode LArCaliWaveAverage::initialize() {

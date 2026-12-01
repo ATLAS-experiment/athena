@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArTimePhysPrediction.h"
+#include "LArTimePhysPrediction.h"
 #include "CaloIdentifier/CaloGain.h"
 #include "LArRawConditions/LArCaliWaveContainer.h"
 #include "LArRawConditions/LArPhysCaliTdiffComplete.h"
@@ -24,34 +24,6 @@
 
 using CaliCellIt = LArCaliWaveContainer::ConstConditionsMapIterator;
 using CaliWaveIt = LArCaliWaveContainer::LArCaliWaves::const_iterator;
-
-LArTimePhysPrediction::LArTimePhysPrediction (const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator),
-  m_CaloDepthTool(nullptr),
-  m_nt(nullptr)  
-{
-  declareProperty("KeyInput", m_keyinput="LArCaliWave");
-  declareProperty("KeyOutput", m_keyoutput="LArPhysCaliTdiff");
-  declareProperty("vLCalib_EMB",m_vLCalib_EMB);
-  declareProperty("vEtaMin_EMB",m_vEtaMin_EMB);
-  declareProperty("vEtaMax_EMB",m_vEtaMax_EMB);
-  declareProperty("vLCalib_EMEC",m_vLCalib_EMEC = 0);
-  declareProperty("vLCalib_HEC",m_vLCalib_HEC = 0);
-  declareProperty("vLSignal_EMB",m_vLSignal_EMB);
-  declareProperty("vLSignal_EMEC",m_vLSignal_EMEC = 0);
-  declareProperty("vLSignal_HEC",m_vLSignal_HEC = 0);
-  declareProperty("vLSignal_FCAL",m_vLSignal_FCAL);
-  declareProperty("vDeltaTTC_EMB",m_vDeltaTTC_EMB);
-  declareProperty("vDeltaTTC_EC",m_vDeltaTTC_EC);
-  declareProperty("vDeltaTTC_ECC_SPEC",m_vDeltaTTC_ECC_SPEC);
-  declareProperty("vDeltaTTC_ECA_SPEC",m_vDeltaTTC_ECA_SPEC);
-  declareProperty("sCalib",m_sCalib=5.5);
-  declareProperty("sSignal",m_sSignal=5.5);
-  declareProperty("sPig",m_sPig=5.5);
-  declareProperty("sLTP",m_sLTP=5.5);
-  declareProperty("nchannels_max",m_nchannels_max=1000000);
-  declareProperty("GroupingType",m_groupingType="SubDetector");
-}
 
 LArTimePhysPrediction::~LArTimePhysPrediction() 
 = default;
@@ -140,7 +112,7 @@ StatusCode LArTimePhysPrediction::stop()
   //Retrieve the LArCaliwaveContainer
   const LArCaliWaveContainer* larCaliWaveContainer = nullptr;
   ATH_CHECK( detStore()->retrieve(larCaliWaveContainer, m_keyinput) );
-  ATH_MSG_INFO ( "Loaded LArCaliWaveContainer with key = " << m_keyinput );
+  ATH_MSG_INFO ( "Loaded LArCaliWaveContainer with key = " << m_keyinput.value() );
 
   //Create the LArPhysCaliTdiffComplete object
   //LArPhysCaliTdiffComplete *larPhysCaliTdiffComplete = new LArPhysCaliTdiffComplete();
@@ -186,10 +158,10 @@ StatusCode LArTimePhysPrediction::stop()
       CaliCellIt cell_it_e = larCaliWaveContainer->end(gain_it) ;
       
       if ( cell_it == cell_it_e ) {
-	ATH_MSG_DEBUG ( "LArCaliWaveContainer (key = " << m_keyinput << ") has no wave with gain = " << gain_it );
+	ATH_MSG_DEBUG ( "LArCaliWaveContainer (key = " << m_keyinput.value() << ") has no wave with gain = " << gain_it );
 	continue;
       } else {
-	ATH_MSG_INFO ( "Processing LArCaliWaveContainer (key = " << m_keyinput << ") in gain = " << gain_it );
+	ATH_MSG_INFO ( "Processing LArCaliWaveContainer (key = " << m_keyinput.value() << ") in gain = " << gain_it );
       }
       
       //counters for channels and waves

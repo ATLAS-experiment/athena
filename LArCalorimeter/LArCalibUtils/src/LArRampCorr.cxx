@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArRampCorr.h"
+#include "LArRampCorr.h"
 #include "LArIdentifier/LArOnlID_Exception.h"
 
 #include <fstream>
@@ -10,16 +10,6 @@
 #include "LArRawConditions/LArConditionsContainerDB.h"
 
 //#define LARRAMPBUILDER_DEBUGOUTPUT
-
-LArRampCorr::LArRampCorr(const std::string& name, ISvcLocator* pSvcLocator)
-  : AthAlgorithm(name, pSvcLocator),
-    m_onlineHelper(nullptr)
-{
- m_inputStringIDs.resize(0);
- declareProperty("KeyOutput",       m_keyoutput="LArRampCorr");
- declareProperty("GroupingType",    m_groupingType="SubDetector");
- declareProperty("Corrections",     m_inputStringIDs);
-}
 
 LArRampCorr::~LArRampCorr() 
 = default;

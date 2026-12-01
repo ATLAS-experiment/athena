@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArAccumulatedCalibDigitContSplitter.h"
+#include "LArAccumulatedCalibDigitContSplitter.h"
 
 #include "GaudiKernel/MsgStream.h"
 
@@ -17,17 +17,6 @@
 
 #include <fstream>
 
-LArAccumulatedCalibDigitContSplitter::LArAccumulatedCalibDigitContSplitter(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),m_recAll(false), m_numLine(4),
-    m_event_counter(0)
-{
- declareProperty("KeyList",     m_keylist);
- declareProperty("RecAllCells", m_recAll);
- declareProperty("NumberSplitted", m_numLine);
-
- declareProperty("KeyOutputList",    m_OutputList); 
-}
-
 LArAccumulatedCalibDigitContSplitter::~LArAccumulatedCalibDigitContSplitter() 
 = default;
 
@@ -35,9 +24,9 @@ StatusCode LArAccumulatedCalibDigitContSplitter::initialize()
 { 
   // Default list
   if (m_keylist.empty()){ // Not key list given
-    m_keylist.emplace_back("HIGH");
-    m_keylist.emplace_back("MEDIUM");
-    m_keylist.emplace_back("LOW");
+    m_keylist.value().emplace_back("HIGH");
+    m_keylist.value().emplace_back("MEDIUM");
+    m_keylist.value().emplace_back("LOW");
    }
 
   m_event_counter = 0;

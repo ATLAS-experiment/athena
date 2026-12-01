@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArOFPhasePicker.h"
+#include "LArOFPhasePicker.h"
 #include "LArRawConditions/LArOFCComplete.h"
 #include "LArRawConditions/LArShapeComplete.h"
 #include "LArRawConditions/LArOFCBinComplete.h"
@@ -10,25 +10,6 @@
 
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
-
-LArOFPhasePicker::LArOFPhasePicker(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_inputPhase(nullptr),
-  m_onlineID(nullptr),
-  m_groupingType(LArConditionsContainerBase::Unknown)
-{
-  declareProperty("KeyOFC",m_keyOFC="LArOFC_org");
-  declareProperty("KeyOFC_new",m_keyOFC_new="LArOFC");
-  declareProperty("KeyShape",m_keyShape="LArShape_org");
-  declareProperty("KeyShape_new",m_keyShape_new="LArShape");
-  declareProperty("KeyPhase",m_keyPhase="");
-  declareProperty("GroupingType",m_groupingName="ExtendedSubDetector");
-  declareProperty("TimeOffsetCorrection",m_timeOffsetCorr=0);
-  declareProperty("DefaultPhase",m_defaultPhase=4);
-  declareProperty("doOFC",m_doOFC=true);  
-  declareProperty("doShape",m_doShape=true);  
-  declareProperty("isSC",m_isSC=false);
-}
 
 LArOFPhasePicker::~LArOFPhasePicker()
 = default;
@@ -50,7 +31,7 @@ StatusCode LArOFPhasePicker::initialize()
   } else if ( m_groupingName == "SuperCells" ) {
     m_groupingType = LArConditionsContainerBase::SuperCells;
   } else {
-     ATH_MSG_ERROR( "Grouping type " << m_groupingName << " is not foreseen!" ) ;
+     ATH_MSG_ERROR( "Grouping type " << m_groupingName.value() << " is not foreseen!" ) ;
      ATH_MSG_ERROR( "Only \"Unknown\", \"SingleGroup\", \"SubDetector\", \"FeedThrough\", \"ExtendedFeedThrough\", \"ExtendedSubDetector\" and \"SuperCells\" are allowed" ) ;
      return StatusCode::FAILURE ;
   }
@@ -99,15 +80,15 @@ StatusCode LArOFPhasePicker::stop() {
   if (!m_keyPhase.empty()) {
     StatusCode sc=detStore()->retrieve(m_inputPhase,m_keyPhase);
     if (sc.isFailure()) {
-      ATH_MSG_ERROR( "Failed to get input OFC phase with key " << m_keyPhase );
+      ATH_MSG_ERROR( "Failed to get input OFC phase with key " << m_keyPhase.value() );
       ATH_MSG_ERROR( "Will use default phase !!" );
       m_inputPhase=nullptr;
     } else {
-      ATH_MSG_DEBUG( "Got OFC phase with key " << m_keyPhase );
+      ATH_MSG_DEBUG( "Got OFC phase with key " << m_keyPhase.value() );
     }
   }
   else {
-    ATH_MSG_INFO( "No StoreGate key for OFC bin given. Will use default phase=" << m_defaultPhase );
+    ATH_MSG_INFO( "No StoreGate key for OFC bin given. Will use default phase=" << m_defaultPhase.value() );
   }
 
   if (m_doOFC) {
@@ -126,7 +107,7 @@ StatusCode LArOFPhasePicker::pickOFC() {
   const LArOFCComplete* inputOFC=nullptr;
   sc=detStore()->retrieve(inputOFC,m_keyOFC);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to get input OFCs with key " << m_keyOFC );
+    ATH_MSG_ERROR( "Failed to get input OFCs with key " << m_keyOFC.value() );
     ATH_MSG_INFO(detStore()->dump());
     return sc;
   }
@@ -138,7 +119,7 @@ StatusCode LArOFPhasePicker::pickOFC() {
      ATH_MSG_ERROR( "Could not initialize LArOFCComplete data object - exit!" ) ;
      return sc ;
   }
-  ATH_MSG_DEBUG("Working on OFC container '"<< m_keyOFC << "' new container will be '" << m_keyOFC_new << "'");
+  ATH_MSG_DEBUG("Working on OFC container '"<< m_keyOFC.value() << "' new container will be '" << m_keyOFC_new.value() << "'");
 
   const LArOFCweightSC *ofW = nullptr;
   if(!m_ofcWKey.empty()) {
@@ -165,7 +146,7 @@ StatusCode LArOFPhasePicker::pickOFC() {
       }
       ATH_MSG_VERBOSE("nPhases=" << nPhases);
       count++;
-      std::size_t phase=std::min(m_defaultPhase,nPhases-1);
+      std::size_t phase=std::min(m_defaultPhase.value(),nPhases-1);
 
       if(m_inputPhase) {
          const int p = m_inputPhase->bin(id, gain);
@@ -208,7 +189,7 @@ StatusCode LArOFPhasePicker::pickOFC() {
 
   sc = detStore()->record(std::move(larOFCComplete),  m_keyOFC_new);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to record LArOFCComplete object with key " << m_keyOFC_new );
+    ATH_MSG_ERROR( "Failed to record LArOFCComplete object with key " << m_keyOFC_new.value() );
     return sc;
   }
   return StatusCode::SUCCESS;
@@ -223,7 +204,7 @@ StatusCode LArOFPhasePicker::pickShape()
   const LArShapeComplete* inputShape=nullptr;
   sc=detStore()->retrieve(inputShape,m_keyShape);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to get input Shapes with key " << m_keyShape );
+    ATH_MSG_ERROR( "Failed to get input Shapes with key " << m_keyShape.value() );
     return sc;
   }
   
@@ -235,7 +216,7 @@ StatusCode LArOFPhasePicker::pickShape()
      return sc ;
   }
 
-  ATH_MSG_DEBUG("Working on Shape container '"<< m_keyShape << "' new container will be '" << m_keyShape_new << "'");
+  ATH_MSG_DEBUG("Working on Shape container '"<< m_keyShape.value() << "' new container will be '" << m_keyShape_new.value() << "'");
   int count = 0;
   for(unsigned int gain = CaloGain::LARHIGHGAIN; gain < CaloGain::LARNGAIN; ++gain) {
     LArShapeComplete::ConstConditionsMapIterator it=inputShape->begin(gain);
@@ -251,7 +232,7 @@ StatusCode LArOFPhasePicker::pickShape()
       }
       count++;
 
-      std::size_t phase=std::min(m_defaultPhase,nPhases-1);
+      std::size_t phase=std::min(m_defaultPhase.value(),nPhases-1);
       if(m_inputPhase) {
          const int p = m_inputPhase->bin(id, gain);
          if (p>0 && p<nPhases) phase=p;
@@ -282,7 +263,7 @@ StatusCode LArOFPhasePicker::pickShape()
 
   sc = detStore()->record(std::move(larShapeComplete),  m_keyShape_new);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to record LArShapeComplete object with key " << m_keyShape_new );
+    ATH_MSG_ERROR( "Failed to record LArShapeComplete object with key " << m_keyShape_new.value() );
     return sc;
   }
 

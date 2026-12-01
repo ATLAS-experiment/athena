@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArWFParamTool.h" 
+#include "LArWFParamTool.h" 
 #include "CaloIdentifier/LArEM_ID.h"
 #include "CaloIdentifier/LArEM_SuperCell_ID.h"
 #include "CaloIdentifier/CaloIdManager.h"
@@ -34,71 +34,9 @@ const double LArWFParamTool::m_EPSILON=2.22045e-16;
 //double fminbr(double a, double b, double (*f)(double), double tol);
 
 LArWFParamTool::LArWFParamTool ( const std::string& type, const std::string& name,const IInterface* parent )
-  : AthAlgTool(type,name,parent),
-    m_NBaseline(0),
-    m_ShiftToStart(false),
-    m_SubtractBaseline(false),
-    m_UseOmegaScanHelper(false)
+  : AthAlgTool(type,name,parent)
 {
-
-  // Declare additional interface
   declareInterface<LArWFParamTool>(this);
-
-  declareProperty("NBaseline",        m_NBaseline);
-  declareProperty("ShiftToStart",     m_ShiftToStart);
-  declareProperty("SubtractBaseline", m_SubtractBaseline);
-  declareProperty("isSC", m_isSC = false);
-
-  m_DeltaTtail.resize(3);
-  int default_deltattail[3] = { 100, 50, 0 } ;
-  for ( unsigned i=0; i<3; ++i )
-    m_DeltaTtail[i] = default_deltattail[i] ;
-  declareProperty("DeltaTtail", m_DeltaTtail);
-
-  m_TtailMin.resize(4);
-  m_TtailMax.resize(4); 
-  int default_ttailmin[4] = { 0, 0, 0, 0 };
-  int default_ttailmax[4] = { 0, 0, 0, 0 };
-  for ( unsigned i=0; i<4; ++i ) {
-    m_TtailMin[i] = default_ttailmin[i];
-    m_TtailMax[i] = default_ttailmax[i];    
-  }
-  declareProperty("TtailMin", m_TtailMin);
-  declareProperty("TtailMax", m_TtailMax);
-  
-  // flags to force cos resp scan:
-  m_cosRespScan.resize(4) ;
-  bool defaults[4] = { false , true , false , true } ;
-  for ( unsigned i=0 ; i<4 ; ++i ) 
-    m_cosRespScan[i] = defaults[i] ;
-  declareProperty("CosRespScan", m_cosRespScan ) ;
- 
-
-  // omega0 intervals and granularities:
-  //float    default_omegamin[4] = { 0.01 , 0.47 , 0.10 , 0.30 } ;
-  //float    default_omegamax[4] = { 1.00 , 0.48 , 0.30 , 0.60 } ;
-  //unsigned default_npoints[4]  = { 100 , 50 , 100 , 100 } ;
-  float    default_omegamin[4] = { 0.01 , 0.10 , 0.10 , 0.10 };
-  float    default_omegamax[4] = { 1.00 , 0.33 , 0.20 , 0.33 };
-  unsigned default_npoints[4]  = {  100 ,  100 ,  100 ,  100 };
-  m_omegamin.resize(4) ;
-  m_omegamax.resize(4) ;
-  m_npoints.resize(4) ;
-  for ( unsigned i=0 ; i<4 ; ++i ) {
-    m_omegamin[i] = default_omegamin[i] ;
-    m_omegamax[i] = default_omegamax[i] ;
-    m_npoints[i]  = default_npoints[i] ;
-  }
-  declareProperty("Omega0Min",  m_omegamin);
-  declareProperty("Omega0Max",  m_omegamax);
-  declareProperty("NpointScan", m_npoints );
-  declareProperty("UseOmegaScanHelper", m_UseOmegaScanHelper );
-
-  // flags to save residual oscillation
-  m_storeResOscill.resize(4,false) ;
-  declareProperty("StoreResOscill", m_storeResOscill) ;
-  
-  declareProperty("TShaper",    m_Tshaper=15.) ;
 }
 
 // destructor 
@@ -113,7 +51,7 @@ StatusCode LArWFParamTool::initialize()
 {
   std::string layerName[4] = { "PS" , "Strips" , "Middle" , "Back" } ;
   
-  ATH_MSG_INFO( "TShaper set to " << m_Tshaper << " ns" ) ;
+  ATH_MSG_INFO( "TShaper set to " << m_Tshaper.value() << " ns" ) ;
 
   ATH_MSG_INFO( "Step response (Fstep)        -> Ttail = Tmin + " << m_DeltaTtail[0] << " steps" ) ;
 
@@ -286,7 +224,7 @@ LArWFParamTool::WaveTiming_t LArWFParamTool::timeExtr(LArWave& gCali) const
 
   wt.Tstart = m_wHelper.getStart(gCali);
   
-  const unsigned NBaseline= m_NBaseline==0 ? wt.Tstart :  m_NBaseline ;
+  const unsigned NBaseline= m_NBaseline==0 ? wt.Tstart :  m_NBaseline.value() ;
 
   const double baseline = m_wHelper.getBaseline(gCali,NBaseline);
   

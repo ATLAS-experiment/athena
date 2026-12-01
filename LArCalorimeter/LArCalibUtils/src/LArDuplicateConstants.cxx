@@ -1,10 +1,10 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //Dear emacs, this is -*-c++-*-
 
-#include "LArCalibUtils/LArDuplicateConstants.h"
+#include "LArDuplicateConstants.h"
 
 #include "LArRawConditions/LArPedestalComplete.h"
 #include "LArRawConditions/LArRampComplete.h"
@@ -18,20 +18,6 @@ using MpMcIt = LArMphysOverMcalComplete::ConstConditionsMapIterator;
 using OFCIt = LArOFCComplete::ConstConditionsMapIterator;
 using ShapeIt = LArShapeComplete::ConstConditionsMapIterator;
 
-LArDuplicateConstants::LArDuplicateConstants (const std::string& name, ISvcLocator* pSvcLocator) 
- : AthAlgorithm(name,pSvcLocator),
-   m_onlineHelper(nullptr)
-{
-  declareProperty("SourceGain"    , m_gainIN   = 1);
-  declareProperty("TargetGain"    , m_gainOUT  = 2);
-  declareProperty("KeyPedestal"   , m_keyPed   = "" ); //"LArPedestal");
-  declareProperty("KeyRamp"       , m_keyRamp  = "" ); //"LArRamp");
-  declareProperty("KeyMphysMcali" , m_keyMPMC  = "" ); //"LArMphysOverMcal");
-  declareProperty("KeyOFC"        , m_keyOFC   = "" ); //"LArOFC");
-  declareProperty("KeyShape"      , m_keyShape = "" ); //"LArShape");
-}
-
-
 LArDuplicateConstants::~LArDuplicateConstants() 
 = default;
 
@@ -39,8 +25,8 @@ LArDuplicateConstants::~LArDuplicateConstants()
 StatusCode LArDuplicateConstants::initialize() 
 {
   ATH_MSG_INFO ( "Initialing " << name() );
-  ATH_MSG_INFO ( "INPUT  gain = " << m_gainIN  );
-  ATH_MSG_INFO ( "OUTPUT gain = " << m_gainOUT );
+  ATH_MSG_INFO ( "INPUT  gain = " << m_gainIN.value()  );
+  ATH_MSG_INFO ( "OUTPUT gain = " << m_gainOUT.value() );
   return StatusCode::SUCCESS;
 }
 
@@ -66,7 +52,7 @@ StatusCode LArDuplicateConstants::stop()
     PedestalIt ped_it   = PedestalIN->begin(m_gainIN);
     PedestalIt ped_it_e = PedestalIN->end(m_gainIN);
     if ( ped_it == ped_it_e ) {
-      ATH_MSG_WARNING ( "LArPedestalComplete (key = " << m_keyPed << ") has no pedestals with gain = " << m_gainIN );
+      ATH_MSG_WARNING ( "LArPedestalComplete (key = " << m_keyPed.value() << ") has no pedestals with gain = " << m_gainIN.value() );
     }  
     for ( ; ped_it!=ped_it_e; ped_it++) {
       const HWIdentifier chid = ped_it.channelId();
@@ -78,15 +64,15 @@ StatusCode LArDuplicateConstants::stop()
 	  const LArPedestalP1& ped = PedestalIN->get(chid,m_gainIN);      
 	  PedestalOUT->setPdata(chid,ped,m_gainOUT);
 	  ATH_MSG_VERBOSE ( "Pedestal for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " duplicated from gain " << m_gainIN << " to gain " << m_gainOUT );
+                            << " duplicated from gain " << m_gainIN.value() << " to gain " << m_gainOUT.value() );
 	} else {
 	  ATH_MSG_VERBOSE ( "Pedestal for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " in gain " << m_gainOUT << " exists! Not duplicating..." );
+                            << " in gain " << m_gainOUT.value() << " exists! Not duplicating..." );
 	}
       }
     }
-    ATH_MSG_INFO ( "LArPedestalComplete (key = " << m_keyPed << ") content duplicated from gain " 
-                   << m_gainIN << " to gain " << m_gainOUT 
+    ATH_MSG_INFO ( "LArPedestalComplete (key = " << m_keyPed.value() << ") content duplicated from gain " 
+                   << m_gainIN.value() << " to gain " << m_gainOUT.value() 
                    << " (" << n_dup_ped << "/" << n_tot_ped << " PS channels)" );
   }
 
@@ -117,7 +103,7 @@ StatusCode LArDuplicateConstants::stop()
     RampIt ramp_it   = RampIN->begin(m_gainIN);
     RampIt ramp_it_e = RampIN->end(m_gainIN);
     if ( ramp_it == ramp_it_e ) {
-      ATH_MSG_WARNING ( "LArRampComplete (key = " << m_keyRamp << ") has no ramps with gain = " << m_gainIN );
+      ATH_MSG_WARNING ( "LArRampComplete (key = " << m_keyRamp.value() << ") has no ramps with gain = " << m_gainIN.value() );
     }
     for ( ; ramp_it!=ramp_it_e; ramp_it++) {
       const HWIdentifier chid = ramp_it.channelId();
@@ -137,10 +123,10 @@ StatusCode LArDuplicateConstants::stop()
 	  }    
 	  RampOUT->setPdata(chid,newramp,m_gainOUT);
 	  ATH_MSG_VERBOSE ( "Ramp for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " duplicated from gain " << m_gainIN << " to gain " << m_gainOUT );
+                            << " duplicated from gain " << m_gainIN.value() << " to gain " << m_gainOUT.value() );
 	} else {
 	  ATH_MSG_VERBOSE ( "Ramp for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " in gain " << m_gainOUT << " exists! Not duplicating..." );
+                            << " in gain " << m_gainOUT.value() << " exists! Not duplicating..." );
 	}
       }
     }
@@ -168,8 +154,8 @@ StatusCode LArDuplicateConstants::stop()
 	}//end if isEMBPS
       } // end loop over correction channels
     }
-    ATH_MSG_INFO ( "LArRampComplete (key = " << m_keyRamp << ") content duplicated from gain " 
-                   << m_gainIN << " to gain " << m_gainOUT 
+    ATH_MSG_INFO ( "LArRampComplete (key = " << m_keyRamp.value() << ") content duplicated from gain " 
+                   << m_gainIN.value() << " to gain " << m_gainOUT.value() 
                    << " (" << n_dup_ramp << "/" << n_tot_ramp << " + " << nCorrChans << " PS channels)" );
   }
   
@@ -188,7 +174,7 @@ StatusCode LArDuplicateConstants::stop()
     MpMcIt mpmc_it   = MphysMcaliIN->begin(m_gainIN);
     MpMcIt mpmc_it_e = MphysMcaliIN->end(m_gainIN);
     if ( mpmc_it == mpmc_it_e ) {
-      ATH_MSG_WARNING ( "LArMphysOverMcaliComplete (key = " << m_keyMPMC << ") has no Mphys/Mcali with gain = " << m_gainIN );
+      ATH_MSG_WARNING ( "LArMphysOverMcaliComplete (key = " << m_keyMPMC.value() << ") has no Mphys/Mcali with gain = " << m_gainIN.value() );
     }  
     for ( ; mpmc_it!=mpmc_it_e; mpmc_it++) {    
       const HWIdentifier chid = mpmc_it.channelId();
@@ -200,15 +186,15 @@ StatusCode LArDuplicateConstants::stop()
 	  const LArSingleFloatP& mpmc = MphysMcaliIN->get(chid,m_gainIN);      
 	  MphysMcaliOUT->setPdata(chid,mpmc,m_gainOUT);
 	  ATH_MSG_VERBOSE ( "MpMc for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " duplicated from gain " << m_gainIN << " to gain " << m_gainOUT );
+                            << " duplicated from gain " << m_gainIN.value() << " to gain " << m_gainOUT.value() );
 	} else {
 	  ATH_MSG_VERBOSE ( "MpMc for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " in gain " << m_gainOUT << " exists! Not duplicating..." );
+                            << " in gain " << m_gainOUT.value() << " exists! Not duplicating..." );
 	}
       }
     }
-    ATH_MSG_INFO ( "LArMphysOverMcaliComplete (key = " << m_keyMPMC << ") content duplicated from gain " 
-                   << m_gainIN << " to gain " << m_gainOUT
+    ATH_MSG_INFO ( "LArMphysOverMcaliComplete (key = " << m_keyMPMC.value() << ") content duplicated from gain " 
+                   << m_gainIN.value() << " to gain " << m_gainOUT.value()
                    << " (" << n_dup_mpmc << "/" << n_tot_mpmc << " PS channels)" );
   }
   
@@ -227,7 +213,7 @@ StatusCode LArDuplicateConstants::stop()
     OFCIt ofc_it   = OFCIN->begin(m_gainIN);
     OFCIt ofc_it_e = OFCIN->end(m_gainIN);
     if ( ofc_it == ofc_it_e ) {
-      ATH_MSG_WARNING ( "LArOFCComplete (key = " << m_keyOFC << ") has no OFCs with gain = " << m_gainIN );
+      ATH_MSG_WARNING ( "LArOFCComplete (key = " << m_keyOFC.value() << ") has no OFCs with gain = " << m_gainIN.value() );
     }  
     for ( ; ofc_it!=ofc_it_e; ofc_it++) {    
       const HWIdentifier chid = ofc_it.channelId();
@@ -246,16 +232,16 @@ StatusCode LArDuplicateConstants::stop()
 	  const LArOFCP1& ofc = OFCIN->get(chid,m_gainIN); // why is this working here? Because it;s not empty?
 	  OFCOUT->setPdata(chid,ofc,m_gainOUT);
 	  ATH_MSG_VERBOSE ( "OFC for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " duplicated from gain " << m_gainIN << " to gain " << m_gainOUT );
+                            << " duplicated from gain " << m_gainIN.value() << " to gain " << m_gainOUT.value() );
 	} else {
 	  ATH_MSG_VERBOSE ( "OFC for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " in gain " << m_gainOUT << " exists! Not duplicating..." );
+                            << " in gain " << m_gainOUT.value() << " exists! Not duplicating..." );
 	  
 	}
       }
     }
-    ATH_MSG_INFO ( "LArOFCComplete (key = " << m_keyOFC << ") content duplicated from gain " 
-                   << m_gainIN << " to gain " << m_gainOUT 
+    ATH_MSG_INFO ( "LArOFCComplete (key = " << m_keyOFC.value() << ") content duplicated from gain " 
+                   << m_gainIN.value() << " to gain " << m_gainOUT.value() 
                    << " (" << n_dup_ofc << "/" << n_tot_ofc << " PS channels)" );
   }
 
@@ -274,7 +260,7 @@ StatusCode LArDuplicateConstants::stop()
     ShapeIt shape_it   = ShapeIN->begin(m_gainIN);
     ShapeIt shape_it_e = ShapeIN->end(m_gainIN);
     if ( shape_it == shape_it_e ) {
-      ATH_MSG_WARNING ( "LArShapeComplete (key = " << m_keyShape << ") has no Shapes with gain = " << m_gainIN );
+      ATH_MSG_WARNING ( "LArShapeComplete (key = " << m_keyShape.value() << ") has no Shapes with gain = " << m_gainIN.value() );
     }  
     for ( ; shape_it!=shape_it_e; shape_it++) {    
       const HWIdentifier chid = shape_it.channelId();
@@ -291,15 +277,15 @@ StatusCode LArDuplicateConstants::stop()
 	  const LArShapeP2& shape = ShapeIN->get(chid,m_gainIN);
 	  ShapeOUT->setPdata(chid,shape,m_gainOUT);
 	  ATH_MSG_VERBOSE ( "Shape for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " duplicated from gain " << m_gainIN << " to gain " << m_gainOUT );
+                            << " duplicated from gain " << m_gainIN.value() << " to gain " << m_gainOUT.value() );
 	} else {
 	  ATH_MSG_VERBOSE ( "Shape for channel 0x" << MSG::hex << chid.get_compact() << MSG::dec 
-                            << " in gain " << m_gainOUT << " exists! Not duplicating..." );
+                            << " in gain " << m_gainOUT.value() << " exists! Not duplicating..." );
 	}
       }
     }
-    ATH_MSG_INFO ( "LArShapeComplete (key = " << m_keyShape << ") content duplicated from gain " 
-                   << m_gainIN << " to gain " << m_gainOUT 
+    ATH_MSG_INFO ( "LArShapeComplete (key = " << m_keyShape.value() << ") content duplicated from gain " 
+                   << m_gainIN.value() << " to gain " << m_gainOUT.value() 
                    << " (" << n_dup_shape << "/" << n_tot_shape << " PS channels)" );
     
   }

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -27,7 +27,7 @@
 ********************************************************************/
 
 // Include files
-#include "LArCalibUtils/LArAutoCorrMaker.h"
+#include "LArAutoCorrMaker.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArRawEvent/LArDigitContainer.h"
 #include "LArRawConditions/LArAutoCorrComplete.h"
@@ -38,22 +38,6 @@
 #include "xAODEventInfo/EventInfo.h"
 
 
-LArAutoCorrMaker::LArAutoCorrMaker(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator), 
-    m_groupingType("ExtendedSubDetector"), // SubDetector, Single, FeedThrough  
-    m_nEvents(0)
-{
-  declareProperty("KeyList",      m_keylistproperty);
-  declareProperty("KeyOutput",    m_keyoutput="LArAutoCorr");
-  declareProperty("events_ref",   m_nref=50);
-  declareProperty("nsigma",       m_rms_cut=5);
-  declareProperty("normalize",    m_normalize=1); 
-  declareProperty("physics",      m_physics=0); 
-  declareProperty("GroupingType", m_groupingType); 
-  declareProperty("MinBCFromFront",m_bunchCrossingsFromFront=0);
-}
-
-
 LArAutoCorrMaker::~LArAutoCorrMaker()
 = default;
 
@@ -62,10 +46,10 @@ StatusCode LArAutoCorrMaker::initialize() {
   ATH_MSG_INFO( ">>> Initialize" );
   
   if (m_keylistproperty.empty()) // Not key list given
-    {m_keylistproperty.emplace_back("HIGH");
-    m_keylistproperty.emplace_back("MEDIUM");
-    m_keylistproperty.emplace_back("LOW");
-    m_keylistproperty.emplace_back("FREE"); // For H6...
+    {m_keylistproperty.value().emplace_back("HIGH");
+    m_keylistproperty.value().emplace_back("MEDIUM");
+    m_keylistproperty.value().emplace_back("LOW");
+    m_keylistproperty.value().emplace_back("FREE"); // For H6...
     }
 
   m_keylist=m_keylistproperty;
@@ -104,12 +88,12 @@ StatusCode LArAutoCorrMaker::execute(const EventContext& ctx)
     uint32_t bcid = eventInfo->bcid();
     const int nBCsFromFront=bunchCrossing->distanceFromFront(bcid,BunchCrossingCondData:: BunchCrossings);
     if (nBCsFromFront < m_bunchCrossingsFromFront) {
-      ATH_MSG_DEBUG("BCID " << bcid << " only " << nBCsFromFront << " BCs from front of BunchTrain. Event ignored. (min=" <<m_bunchCrossingsFromFront 
+      ATH_MSG_DEBUG("BCID " << bcid << " only " << nBCsFromFront << " BCs from front of BunchTrain. Event ignored. (min=" <<m_bunchCrossingsFromFront.value() 
 		    << ", type= " << bunchCrossing->bcType(bcid) << ")" );
       return StatusCode::SUCCESS; //Ignore this event
     }
     else
-     ATH_MSG_DEBUG("BCID " << bcid << " is " << nBCsFromFront << " BCs from front of BunchTrain. Event accepted.(min=" <<m_bunchCrossingsFromFront << ")");
+     ATH_MSG_DEBUG("BCID " << bcid << " is " << nBCsFromFront << " BCs from front of BunchTrain. Event accepted.(min=" <<m_bunchCrossingsFromFront.value() << ")");
   }
 
   const LArDigitContainer* larDigitContainer = nullptr;

@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibUtils/LArCalibShortCorrector.h"
+#include "LArCalibShortCorrector.h"
 
 //#include "GaudiKernel/MsgStream.h"
 
@@ -12,18 +12,6 @@
 #include "LArRawEvent/LArAccumulatedCalibDigitContainer.h"
 #include "LArRecConditions/LArBadChannel.h"
 #include <cmath>
-
-LArCalibShortCorrector::LArCalibShortCorrector(const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator),
-  m_onlineId(nullptr),
-  m_caloCellId(nullptr)
-{
-  declareProperty("KeyList", m_keylist,
-		  "List of input keys (normally the 'HIGH','MEDIUM','LOW')"); 
-  declareProperty("PedestalKey",m_pedKey="Pedestal",
-		  "Key of the pedestal object (to be subtracted)");
-  m_shortsCached=false;
-}
 
 LArCalibShortCorrector::~LArCalibShortCorrector()  = default;
 
