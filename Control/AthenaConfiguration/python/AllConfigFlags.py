@@ -284,6 +284,8 @@ def initConfigFlags():
     acf.addFlag('Output.OneDataHeaderForm', False, help="Write only a single common DataHeaderForm per stream")
     acf.addFlag('Output.TreeAutoFlush', {}, help="dict with auto-flush settings for stream e.g. {'STREAM': 123}")
     acf.addFlag('Output.TemporaryStreams', [], help='list of output streams that are marked temporary')
+    acf.addFlag('Output.RNTupleUnsplitFields', {}, help="dict of RNTuple fields written without byte splitting per stream, "
+                "overriding the stream configuration, e.g. {'DAOD_PHYSLITE': ['xTrigDecisionAux:']}; an empty list disables it")
 
     # Eventually this should be stream specific, similar to TreeAutoFlush, but that needs some changes first
     acf.addFlag('Output.DefaultContainerType', 'ROOTTREEINDEX', help='set the underlying storage technology for the default container type')
