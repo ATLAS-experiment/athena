@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "JetH5Writer/IParticleWriter.h"
 #include "JetH5Writer/IParticleWriterConfig.h"
@@ -104,7 +104,7 @@ namespace {
   class LinkGetter
   {
   public:
-    LinkGetter(std::string name);
+    LinkGetter(const std::string& name);
     const R* operator()(In_t in) const;
   private:
     using LinkAccessor = SG::ConstAccessor<ElementLink<T>>;
@@ -112,7 +112,7 @@ namespace {
     const std::string m_linkName;
   };
   template <typename T, typename R>
-  LinkGetter<T,R>::LinkGetter(std::string name):
+  LinkGetter<T,R>::LinkGetter(const std::string& name):
     m_accessor(name),
     m_linkName(name)
   {}
