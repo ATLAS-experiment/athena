@@ -1,22 +1,13 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArShape2Ntuple.h"
+#include "LArShape2Ntuple.h"
 #include "LArRawConditions/LArShapeComplete.h"
 #include "LArRawConditions/LArShape32MC.h"
 #include "LArCOOLConditions/LArShapeFlat.h"
 #include "LArCOOLConditions/LArShapeSC.h"
 #include "CaloIdentifier/CaloGain.h"
-
-LArShape2Ntuple::LArShape2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator)
-{
-  declareProperty("NtupleName",   m_ntName   = "SHAPE");
-  declareProperty("NtupleFile",   m_ntFile   = "FILE1");
-  declareProperty("isComplete",   m_isComplete=false);
-  
-}
 
 LArShape2Ntuple::~LArShape2Ntuple() 
 = default;
@@ -25,7 +16,7 @@ LArShape2Ntuple::~LArShape2Ntuple()
 StatusCode LArShape2Ntuple::initialize() {
   ATH_CHECK(m_contKey.initialize());
   m_ntTitle="Pulse Shape";
-  m_ntpath=std::string("/NTUPLES/")+m_ntFile+std::string("/")+m_ntName;
+  m_ntpath=std::string("/NTUPLES/")+m_ntFile.value()+std::string("/")+m_ntName.value();
   return LArCond2NtupleBase::initialize();
 }
 

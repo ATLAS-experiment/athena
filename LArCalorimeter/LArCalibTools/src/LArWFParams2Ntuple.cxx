@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArWFParams2Ntuple.h"
+#include "LArWFParams2Ntuple.h"
 
 #include "LArRawConditions/LArWFParamsContainer.h"
 #include "LArRawConditions/LArWFParamsComplete.h"
@@ -11,26 +11,6 @@
 #include "LArRawConditions/LArPhysCaliTdiffComplete.h"
 #include "LArRawConditions/LArTdriftComplete.h"
 #include "LArRawConditions/LArOFCBinComplete.h"
-
-LArWFParams2Ntuple::LArWFParams2Ntuple(const std::string& name, ISvcLocator* pSvcLocator)
-  : LArCond2NtupleBase(name, pSvcLocator)
-{ 
-  //declareProperty("UseContainers",m_useContainers=false) ;
-  //declareProperty("UseComplete",m_useComplete=false) ;
-  declareProperty("DumpCaliPulseParams",m_dumpCaliPulseParams=false);
-  declareProperty("DumpDetCellParams"  ,m_dumpDetCellParams=false);
-  declareProperty("DumpPhysCaliTdiff"  ,m_dumpPhysCaliTdiff=false);
-  declareProperty("DumpTdrift"         ,m_dumpTdrift=false);
-  declareProperty("DumpOFCBin"         ,m_dumpOFCBin=false);
-
-  declareProperty("CaliPulseParamsKey",m_caliPulseParamsKey="LArCaliPulseParams");
-  declareProperty("DetCellParamsKey"  ,m_detCellParamsKey="LArDetCellParams");
-  declareProperty("PhysCaliTDiffKey"  ,m_physCaliTDiffKey="LArPhysCaliTDiff");
-  declareProperty("TdriftKey"         ,m_tdriftKey="LArTdrift");
-  declareProperty("OFCBinKey"         ,m_ofcBinKey="LArOFCBin");
-
-  m_addFEBTemp=false;
-}
 
 LArWFParams2Ntuple::~LArWFParams2Ntuple() 
 = default;

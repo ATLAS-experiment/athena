@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArDSPThresholds2Ntuple.h"
+#include "LArDSPThresholds2Ntuple.h"
 #include "LArIdentifier/LArOnlineID.h"
 
 #include "LArRawConditions/LArDSPThresholdsComplete.h"
@@ -11,19 +11,9 @@
 #include "CoralBase/Blob.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
 
-LArDSPThresholds2Ntuple::LArDSPThresholds2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator){
-
-  declareProperty("NtupleTitle",m_ntTitle="Gain Thresholds");
-  declareProperty("NtupleName",m_ntname="DSPTHR");
-  declareProperty("DumpFlat",m_doFlat=false);
-  declareProperty("FlatFolder",m_folder="");
-  m_ntpath="/NTUPLES/FILE1/"+m_ntname;
-  m_addFEBTemp=false;
-}
-
-
 StatusCode LArDSPThresholds2Ntuple::initialize() {
+  m_ntTitle=m_ntTitleProp;
+  m_ntpath="/NTUPLES/FILE1/"+m_ntname.value();
 
   StatusCode sc=LArCond2NtupleBase::initialize();
    if (sc!=StatusCode::SUCCESS) {
@@ -64,7 +54,7 @@ StatusCode LArDSPThresholds2Ntuple::stop() {
    if(m_doFlat) {
       sc=detStore()->retrieve(attrList,m_folder);
       if (sc.isFailure()) {
-         ATH_MSG_ERROR( "Failed to retrieve AthenaAttributeList with key " << m_folder );
+         ATH_MSG_ERROR( "Failed to retrieve AthenaAttributeList with key " << m_folder.value() );
          return sc;
       }
       

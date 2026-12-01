@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArFillDSPConfig.h"
+#include "LArFillDSPConfig.h"
 
 #include "LArCOOLConditions/LArDSPConfig.h"
 #include "LArIdentifier/LArOnlineID.h"

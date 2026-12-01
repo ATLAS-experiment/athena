@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArOFCBin2Ntuple.h"
+#include "LArOFCBin2Ntuple.h"
 #include "LArRawConditions/LArRinjComplete.h"
 
 #include "LArIdentifier/LArOnlineID.h"

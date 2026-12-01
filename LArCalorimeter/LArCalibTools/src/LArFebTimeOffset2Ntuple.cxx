@@ -1,26 +1,18 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArFebTimeOffset2Ntuple.h"
+#include "LArFebTimeOffset2Ntuple.h"
 #include "LArRawConditions/LArFEBTimeOffset.h"
 
 #include "LArIdentifier/LArOnlineID.h"
-
-LArFebTimeOffset2Ntuple::LArFebTimeOffset2Ntuple(const std::string & name, ISvcLocator * pSvcLocator) :
-  LArCond2NtupleBase(name,pSvcLocator) {
-  
-  declareProperty("Gain",m_gain=0);
-  declareProperty("ContainerKey",m_inputContainer="FebTimeOffset");
-
-  m_ntTitle="FebTimeOffsets";
-  m_ntpath="/NTUPLES/FILE1/FEBTIME";
-}
 
 LArFebTimeOffset2Ntuple::~LArFebTimeOffset2Ntuple() = default;
 
 
 StatusCode LArFebTimeOffset2Ntuple::initialize() {
+  m_ntTitle="FebTimeOffsets";
+  m_ntpath="/NTUPLES/FILE1/FEBTIME";
 
   //m_ntTitle="TimeDiffs";
   //m_ntpath=std::string("/NTUPLES/FILE1/TIMEDIFF");
@@ -40,7 +32,7 @@ StatusCode LArFebTimeOffset2Ntuple::stop ATLAS_NOT_THREAD_SAFE () {
   const LArFEBTimeOffset* feboffsets;
   //if (detStore()->retrieve(feboffsets,m_inputContainer).isFailure()) {
   if (detStore()->retrieve(feboffsets).isFailure()) {
-    ATH_MSG_ERROR( "Failed to retrieve LArFEBTimeOffset with key " << m_inputContainer );
+    ATH_MSG_ERROR( "Failed to retrieve LArFEBTimeOffset with key " << m_inputContainer.value() );
     return StatusCode::FAILURE;
   }
   

@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArDSPConfig2Ntuple.h"
+#include "LArDSPConfig2Ntuple.h"
 #include "LArIdentifier/LArOnlineID.h"
 
 #include "LArCOOLConditions/LArDSPConfig.h"
@@ -10,18 +10,9 @@
 #include "CoralBase/Blob.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
 
-LArDSPConfig2Ntuple::LArDSPConfig2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator){
-
-  declareProperty("NtupleTitle",m_ntTitle="DSP Config");
-  declareProperty("NtupleName",m_ntname="DSPCONFIG");
-  declareProperty("Folder",m_folder);
-  m_ntpath="/NTUPLES/FILE1/"+m_ntname;
-  m_addFEBTemp=false;
-}
-
-
 StatusCode LArDSPConfig2Ntuple::initialize() {
+  m_ntTitle=m_ntTitleProp;
+  m_ntpath="/NTUPLES/FILE1/"+m_ntname.value();
 
   StatusCode sc=LArCond2NtupleBase::initialize();
    if (sc!=StatusCode::SUCCESS) {
@@ -67,7 +58,7 @@ StatusCode LArDSPConfig2Ntuple::stop() {
    const AthenaAttributeList* attrList=nullptr;
    sc=detStore()->retrieve(attrList,m_folder);
    if (sc.isFailure()) {
-     ATH_MSG_ERROR( "Failed to retrieve AthenaAttributeList with key " << m_folder );
+     ATH_MSG_ERROR( "Failed to retrieve AthenaAttributeList with key " << m_folder.value() );
      return sc;
    }
       

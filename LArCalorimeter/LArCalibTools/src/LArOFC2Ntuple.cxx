@@ -1,27 +1,19 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArOFC2Ntuple.h"
+#include "LArOFC2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "StoreGate/ReadCondHandle.h"
 #include "GaudiKernel/ThreadLocalContext.h"
-
-LArOFC2Ntuple::LArOFC2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator)
-{
-  declareProperty("Nsamples",     m_nSamples = 5);
-  declareProperty("NtupleName",   m_ntName   = "OFC");
-  declareProperty("NtupleFile",   m_ntFile   = "FILE1");
-}
 
 LArOFC2Ntuple::~LArOFC2Ntuple() 
 = default;
 
 StatusCode LArOFC2Ntuple::initialize() {
   m_ntTitle="Optimal Filtering Coefficients";
-  m_ntpath=std::string("/NTUPLES/")+m_ntFile+std::string("/")+m_ntName;
+  m_ntpath=std::string("/NTUPLES/")+m_ntFile.value()+std::string("/")+m_ntName.value();
 
   ATH_CHECK( m_ofcKey.initialize() );
 

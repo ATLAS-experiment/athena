@@ -7,7 +7,7 @@
 #include "StoreGate/StoreGateSvc.h"
 #include "GaudiKernel/IClassIDSvc.h"
 #include "GaudiKernel/MsgStream.h"
-#include "LArCalibTools/ForceLoadCondObj.h"
+#include "ForceLoadCondObj.h"
 
 
 ForceLoadCondObj::~ForceLoadCondObj() = default;

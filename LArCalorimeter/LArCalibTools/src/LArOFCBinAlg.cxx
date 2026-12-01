@@ -1,23 +1,13 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArOFCBinAlg.h"
+#include "LArOFCBinAlg.h"
 #include "LArRawConditions/LArOFCBinComplete.h"
 #include "CaloIdentifier/CaloCell_ID.h"
 
 //#include <ifstream>
 #include <fstream>
-
-LArOFCBinAlg::LArOFCBinAlg(const std::string & name, ISvcLocator * pSvcLocator) :
-  LArCond2NtupleBase(name,pSvcLocator) {
-  
-  declareProperty("InputContainer",m_inputContainer="LArOFCBinIn");
-  declareProperty("OutputContainer",m_outputContainer="LArOFCBin");
-  declareProperty("FileName",m_fileName); 
-  declareProperty("PerFebMGCorr",m_perFebMG=true); 
-  declareProperty("PerFebCorr",m_perFeb=false); 
-}
 
 LArOFCBinAlg::~LArOFCBinAlg() = default;
 
@@ -52,9 +42,9 @@ StatusCode LArOFCBinAlg::execute(const EventContext& ctx) {
   if(m_perFebMG) offsetMap.resize(2); else offsetMap.resize(3);
   std::ifstream rein;
   if(m_perFebMG || m_perFeb) {
-     rein.open(m_fileName.c_str(),std::ifstream::in);
+     rein.open(m_fileName.value().c_str(),std::ifstream::in);
      if (!rein.good()) {
-       ATH_MSG_ERROR( "Failed to open file " << m_fileName );
+       ATH_MSG_ERROR( "Failed to open file " << m_fileName.value() );
        return StatusCode::FAILURE;
      }
   }
@@ -94,7 +84,7 @@ StatusCode LArOFCBinAlg::execute(const EventContext& ctx) {
   CHECK(newCont->initialize());
   StatusCode sc=detStore()->record(newCont,m_outputContainer);
   if(sc!=StatusCode::SUCCESS) {
-    ATH_MSG_ERROR( "Failed to register container with key " << m_outputContainer << " to StoreGate" );
+    ATH_MSG_ERROR( "Failed to register container with key " << m_outputContainer.value() << " to StoreGate" );
   }
 
   SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{cablingKey(), ctx};

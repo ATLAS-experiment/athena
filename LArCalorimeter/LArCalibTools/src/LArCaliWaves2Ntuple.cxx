@@ -1,35 +1,13 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArCaliWaves2Ntuple.h"
+#include "LArCaliWaves2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
-
-LArCaliWaves2Ntuple::LArCaliWaves2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): LArWaves2Ntuple(name, pSvcLocator)
-{ 
-  m_keylist.clear() ;
-  declareProperty("KeyList",        m_keylist);
-  declareProperty("DACSaturSkip",   m_dacSaturSkip=false);
-  declareProperty("SaveJitter",     m_saveJitter=false);
-  declareProperty("NtupleName",     m_ntName="DELAYS"); 
-  declareProperty("NtupleFile",     m_ntFile= "FILE1");
-  m_dacSaturLayer0.resize(0);
-  m_dacSaturLayer1.resize(0);
-  m_dacSaturLayer2.resize(0);
-  m_dacSaturLayer3.resize(0);
-  declareProperty("DACSaturPS",    m_dacSaturLayer0);
-  declareProperty("DACSaturStrips",m_dacSaturLayer1);
-  declareProperty("DACSaturMiddle",m_dacSaturLayer2);
-  declareProperty("DACSaturBack",  m_dacSaturLayer3);
-  declareProperty("AddCorrUndo",   m_addCorrUndo=true);
-  declareProperty("ApplyCorrection",m_applyCorr=false);
-
-
-}
 
 StatusCode LArCaliWaves2Ntuple::initialize() {
   m_ntTitle="Calibration Wave";
-  m_ntpath=std::string("/NTUPLES/")+m_ntFile+std::string("/")+m_ntName;
+  m_ntpath=std::string("/NTUPLES/")+m_ntFile.value()+std::string("/")+m_ntName.value();
 
   if (! m_addCalib) {
     //This dumper needs the calib-line-map anyway, even if the calib-line id is not dumped to the ntuple
@@ -50,31 +28,31 @@ StatusCode LArCaliWaves2Ntuple::stop ATLAS_NOT_THREAD_SAFE ()
   // Check DACSatur jobOption consistency, in case setup default values
   if ( m_dacSaturSkip && m_dacSaturLayer0.size()<3 ) {
      ATH_MSG_WARNING( "DACSaturPS     jobOption has wrong size. Will use default." ) ;
-     m_dacSaturLayer0.resize(3);
-     m_dacSaturLayer0[0] = 15000 ; 
-     m_dacSaturLayer0[1] = 50000 ;
-     m_dacSaturLayer0[2] = 65000 ;
+     m_dacSaturLayer0.value().resize(3);
+     m_dacSaturLayer0.value()[0] = 15000 ; 
+     m_dacSaturLayer0.value()[1] = 50000 ;
+     m_dacSaturLayer0.value()[2] = 65000 ;
   }
   if ( m_dacSaturSkip && m_dacSaturLayer1.size()<3 ) {
      ATH_MSG_WARNING( "DACSaturStrips jobOption has wrong size. Will use default." ) ;
-     m_dacSaturLayer1.resize(3);
-     m_dacSaturLayer1[0] = 800 ; 
-     m_dacSaturLayer1[1] = 8000 ;
-     m_dacSaturLayer1[2] = 65000 ;
+     m_dacSaturLayer1.value().resize(3);
+     m_dacSaturLayer1.value()[0] = 800 ; 
+     m_dacSaturLayer1.value()[1] = 8000 ;
+     m_dacSaturLayer1.value()[2] = 65000 ;
   }
   if ( m_dacSaturSkip && m_dacSaturLayer2.size()<3 ) {
      ATH_MSG_WARNING( "DACSaturMiddle jobOption has wrong size. Will use default." ) ;
-     m_dacSaturLayer2.resize(3);
-     m_dacSaturLayer2[0] = 1000 ; 
-     m_dacSaturLayer2[1] = 10000 ;
-     m_dacSaturLayer2[2] = 65000 ;
+     m_dacSaturLayer2.value().resize(3);
+     m_dacSaturLayer2.value()[0] = 1000 ; 
+     m_dacSaturLayer2.value()[1] = 10000 ;
+     m_dacSaturLayer2.value()[2] = 65000 ;
   }
   if ( m_dacSaturSkip && m_dacSaturLayer3.size()<3 ) {
      ATH_MSG_WARNING( "DACSaturBack   jobOption has wrong size. Will use default." ) ;
-     m_dacSaturLayer3.resize(3);
-     m_dacSaturLayer3[0] = 800 ; 
-     m_dacSaturLayer3[1] = 8000 ;
-     m_dacSaturLayer3[2] = 65000 ;
+     m_dacSaturLayer3.value().resize(3);
+     m_dacSaturLayer3.value()[0] = 800 ; 
+     m_dacSaturLayer3.value()[1] = 8000 ;
+     m_dacSaturLayer3.value()[2] = 65000 ;
   }
 
   StatusCode sc;

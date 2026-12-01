@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LAruA2MeV2Ntuple.h"
+#include "LAruA2MeV2Ntuple.h"
 #include "LArElecCalib/ILAruA2MeV.h"
 #include "LArElecCalib/ILArDAC2uA.h"
 #include "CaloIdentifier/CaloGain.h"

@@ -1,31 +1,16 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArRamps2Ntuple.h"
+#include "LArRamps2Ntuple.h"
 #include "LArRawConditions/LArRawRampContainer.h"
 #include "LArRawConditions/LArRampComplete.h"
 
 #include <cmath>
 
-LArRamps2Ntuple::LArRamps2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator),
-  m_rampKey("LArRamp"){
-
-  declareProperty("ContainerKey",   m_contKey,
-		  "List of keys of RawRamp containers");
-  declareProperty("RampKey",   m_rampKey,
-		  "Key of LArRampComplete or LArRampMC objects");
-  declareProperty("NtupleName",     m_ntName  ="RAMPS");
-  declareProperty("RawRamp",        m_rawRamp = false); 
-  declareProperty("SaveAllSamples", m_saveAllSamples = false);
-  declareProperty("ApplyCorr",      m_applyCorr=false);
-  declareProperty("AddCorrUndo",    m_addCorrUndo=true);
-}
-
 StatusCode LArRamps2Ntuple::initialize() {
   m_ntTitle="Ramps";
-  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName;
+  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName.value();
 
   ATH_CHECK(m_rampKey.initialize());
   return LArCond2NtupleBase::initialize();
