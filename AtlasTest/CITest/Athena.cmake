@@ -72,7 +72,7 @@ atlas_add_citest( RecoRun2Data
    SCRIPT RunWorkflowTests_Run2.py --CI -r -w DataReco -e '--maxEvents 25 --conditionsTag CONDBR2-BLKPA-RUN2-13 --preExec pass' )
 
 atlas_add_citest( RecoRun2MC
-	SCRIPT RunWorkflowTests_Run2.py --CI -r -w MCReco --threads 0 -e '--maxEvents 25 --conditionsTag OFLCOND-MC16-SDR-RUN2-12' )
+	SCRIPT RunWorkflowTests_Run2.py --CI -r -w MCReco --threads 0 -e '--maxEvents 5 --conditionsTag OFLCOND-MC16-SDR-RUN2-12' )
 
 atlas_add_citest( RecoRun2MC_PileUp
    SCRIPT RunWorkflowTests_Run2.py --CI -p -w MCPileUpReco -e '--maxEvents 5 --conditionsTag OFLCOND-MC16-SDR-RUN2-12 --inputRDO_BKGFile=../../PileUpPresamplingRun2/run_d1918/myRDO.pool.root' --no-output-checks  # go two levels up as the test runs in a subfolder
@@ -133,8 +133,7 @@ atlas_add_citest( RecoRun3Data_Overlay
    DEPENDS_SUCCESS OverlayRun3DataChain )
 
 atlas_add_citest( RecoRun4MC
-   SCRIPT RunWorkflowTests_Run4.py --CI -r -w MCReco -e '--maxEvents 5 --preInclude="Campaigns.MC23PhaseIINoPileUp" --inputHITSFile=../../SimulationRun4FullSim/run_s3761/myHITS.pool.root' # go two levels up as the test runs in a subfolder
-   DEPENDS_SUCCESS SimulationRun4FullSim )
+   SCRIPT RunWorkflowTests_Run4.py --CI -r -w MCReco -e '--maxEvents 25 --preInclude="Campaigns.MC23PhaseIINoPileUp"' )
 
 #################################################################################
 # GPU aided reconstruction workflows

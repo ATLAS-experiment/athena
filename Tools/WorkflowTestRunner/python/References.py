@@ -29,9 +29,9 @@ references_map = {
     # Reco
     "q442": "v134",
     "q449": "v194",
-    "q452": "v101",
+    "q452": "v102",
     "q454": "v120",
-    "q447": "v56",
+    "q447": "v57",
     # Derivations
     "data_PHYS_Run2": "v109",
     "data_PHYSLITE_Run2": "v68",
