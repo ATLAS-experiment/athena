@@ -17,15 +17,16 @@ def PrimaryVertexRefittingToolCfg(flags, **kwargs):
 #A setup with nice friendly defaults
 def JpsiFinderCfg(flags,name="JpsiFinder", **kwargs):
     acc = ComponentAccumulator()
+    BPHYDerivationName = kwargs.pop('BPHYDerivationName', '')
     if "TrkVertexFitterTool" not in kwargs:
         from TrkConfig.TrkVKalVrtFitterConfig import BPHY_TrkVKalVrtFitterCfg
-        kwargs.setdefault("TrkVertexFitterTool", acc.addPublicTool(acc.popToolsAndMerge(BPHY_TrkVKalVrtFitterCfg(flags))))
+        kwargs.setdefault("TrkVertexFitterTool", acc.addPublicTool(acc.popToolsAndMerge(BPHY_TrkVKalVrtFitterCfg(flags, BPHYDerivationName))))
     if "TrackSelectorTool" not in kwargs:
         from InDetConfig.InDetTrackSelectorToolConfig import BPHY_InDetDetailedTrackSelectorToolCfg
-        kwargs.setdefault("TrackSelectorTool", acc.addPublicTool(acc.popToolsAndMerge(BPHY_InDetDetailedTrackSelectorToolCfg(flags))))
+        kwargs.setdefault("TrackSelectorTool", acc.addPublicTool(acc.popToolsAndMerge(BPHY_InDetDetailedTrackSelectorToolCfg(flags, BPHYDerivationName))))
     if "VertexPointEstimator" not in kwargs:
         from InDetConfig.InDetConversionFinderToolsConfig import BPHY_VertexPointEstimatorCfg
-        kwargs.setdefault("VertexPointEstimator", acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags))))
+        kwargs.setdefault("VertexPointEstimator", acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, BPHYDerivationName))))
     acc.setPrivateTools(CompFactory.Analysis.JpsiFinder(name, **kwargs))
     return acc
 
