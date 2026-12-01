@@ -94,7 +94,7 @@ StatusCode BTaggingSelectionTool::initialize() {
   // For all recent taggers (GN2v01 or above), the tau fraction(s) should be saved in the CDI file and retrieved/set within the BTaggingSelectionTool
   // This boolean allows the tool knowing if we expect tau fractions or no for the tagger the user wants to use
   // NB: all the online taggers so far (including the GN2 online tagger) do NOT have tau probabilities 
-  m_taggerWithTauFractions = (!m_usingOnlineTagger && m_taggerEnum != Tagger::MV2c10 && m_taggerEnum != Tagger::DL1 && m_taggerEnum != Tagger::GN1 && !m_taggerName.value().contains("GN2v00")); 
+  m_taggerWithTauFractions = (!m_usingOnlineTagger && m_taggerEnum != Tagger::MV2c10 && m_taggerEnum != Tagger::MV2c20 && m_taggerEnum != Tagger::DL1 && m_taggerEnum != Tagger::GN1 && !m_taggerName.value().contains("GN2v00")); 
 
  // Change the minPt cut if the user didn't touch it
  if (m_minPt < 0){
@@ -287,7 +287,7 @@ StatusCode BTaggingSelectionTool::ExtractTaggerProperties(taggerproperties &tagg
 
   //retrieve the "fraction" used in the DL1 log likelihood from the CDI, if its not there, use the hard coded values
   // (backwards compatibility)
-  if( m_taggerEnum != Tagger::MV2c10 ){
+  if( m_taggerEnum != Tagger::MV2c10 && m_taggerEnum != Tagger::MV2c20 ){
     
     double fraction_b = -1;
     const TString basePath = taggerName + "/" + m_jetAuthor + "/" + OP;
@@ -365,7 +365,7 @@ CorrectionCode BTaggingSelectionTool::getTaggerWeight( const xAOD::Jet& jet, dou
     return CorrectionCode::Error;
   }
 
-  if ( m_taggerEnum == Tagger::MV2c10 ){
+  if ( m_taggerEnum == Tagger::MV2c10 || m_taggerEnum == Tagger::MV2c20 ){
 
     const xAOD::BTagging* btag = xAOD::BTaggingUtilities::getBTagging( jet );
 
@@ -442,7 +442,7 @@ CorrectionCode BTaggingSelectionTool::getTaggerWeight( double pb, double pc, dou
   }
 
   tagweight = -100.;
-  if( m_taggerEnum != Tagger::MV2c10 ){
+  if( m_taggerEnum != Tagger::MV2c10 && m_taggerEnum != Tagger::MV2c20 ){
 
     bool valid_input = (!std::isnan(pu) && pb>=0 && pc>=0 && pu>=0 && ptau>=0);
 

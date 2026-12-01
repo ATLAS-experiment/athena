@@ -152,6 +152,7 @@ StatusCode BTaggingEfficiencyTool::initialize() {
   // e.g. 
   // ConditionalOfflineGN2v01GivenOnlineDL1dWP60
   // ConditionalOfflineGN2v01GivenOnlineMV2c10WP70
+  // ConditionalOfflineGN2v01GivenOnlineMV2c20WP70
   // ConditionalOnlineDL1dGivenOfflineGN2v01WP85
   // In both cases they are of the form Conditional[Online|Offline]XXTaggerGiven[Offline|Online]YYTagger
   // and the tagger to be used is the XXTagger 
