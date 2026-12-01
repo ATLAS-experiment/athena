@@ -100,10 +100,13 @@ NNClusterCalibrator<calib_data_t, traj_t>::calibrate(
   PositionNNoutput positions =
       predictPositions(nnInput, maxProbNumberOfClusters);
 
+  // the network is trained on Lorentz-shift corrected truth, so add the shift back
+  const double lorentzShift = this->getLorentzShift(detElement.identifyHash(), ctx);
+
   // local module coordinates of the i-th sub-cluster
-  auto subClusterPosition = [&nnInput, &positions](NNinput::index_t i) {
+  auto subClusterPosition = [&nnInput, &positions, lorentzShift](NNinput::index_t i) {
     return Acts::Vector2(
-        nnInput.indexCoordToRealCoord(positions.x(i), NNinput::Index::pitchXOffset),
+        nnInput.indexCoordToRealCoord(positions.x(i), NNinput::Index::pitchXOffset) + lorentzShift,
         nnInput.indexCoordToRealCoord(positions.y(i), NNinput::Index::pitchYOffset));
   };
 
