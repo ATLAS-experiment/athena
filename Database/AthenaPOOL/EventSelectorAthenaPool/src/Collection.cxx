@@ -69,8 +69,7 @@ Collection::Collection( FileDescriptor& fileDescr, Content content )
    // it seems merged files report multiple instances of the same container - avoid trying to process duplicates
    std::set<std::string> seenContainers;
    for( const Token *t : containerTokens ) {
-      Token token(t);      // need a non-const Token
-      const std::string contName = db.cntName(token);
+      const std::string contName = db.cntName(*t);
       if( contName.starts_with( tagContName ) && !seenContainers.contains( contName ) ) {
          // EventTag column: the column name is the part inside the parentheses
          seenContainers.insert( contName );
@@ -81,9 +80,9 @@ Collection::Collection( FileDescriptor& fileDescr, Content content )
             hasTagColumns = true;
             continue;
          }
-         const DbTypeInfo* typ_info = db.objectShape( token.classID() );
+         const DbTypeInfo* typ_info = db.objectShape( t->classID() );
          ATH_MSG_DEBUG("  :container " << contName << " with attribute " << attrName << " of type: " << typ_info->clazz().Name());
-         auto cnt = openContainer( contName, token, typ_info, "EventTag" );
+         auto cnt = openContainer( contName, *t, typ_info, "EventTag" );
          if( !cnt ) {
             continue;
          }
@@ -101,7 +100,7 @@ Collection::Collection( FileDescriptor& fileDescr, Content content )
       } else if( contName == newDHContName || contName == oldDHContName ) {
          // DataHeader container, the token source if there are no EventTag columns
          ATH_MSG_DEBUG("  :container " << contName << " is the DataHeader container");
-         if( auto cnt = openContainer( contName, token, db.objectShape( token.classID() ), "DataHeader" ) ) {
+         if( auto cnt = openContainer( contName, *t, db.objectShape( t->classID() ), "DataHeader" ) ) {
             dhCont = *cnt;
          }
       }

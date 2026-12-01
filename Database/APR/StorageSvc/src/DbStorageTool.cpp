@@ -39,7 +39,7 @@ DbStorageTool::~DbStorageTool() {
 }
 
 
-std::string DbStorageTool::getContName(FileDescriptor& refDB, Token& persToken) const {
+std::string DbStorageTool::getContName(FileDescriptor& refDB, const Token& persToken) const {
   if ( m_domH.isValid() )   {
     DbDatabase dbH( refDB.dbc()->handle() );
     if ( dbH.isValid() )  {

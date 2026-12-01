@@ -5,8 +5,10 @@
 #ifndef POOLSVC_SESSIONTOOL_H
 #define POOLSVC_SESSIONTOOL_H
 
+#include "GaudiKernel/IFileMgr.h"
+#include "GaudiKernel/ToolHandle.h"
+
 #include "AthenaBaseComps/AthAlgTool.h"
-#include "Database.h"
 #include "DataModelRoot/RootType.h"
 
 #include <map>
@@ -18,14 +20,14 @@ namespace Gaudi {
   class IFileCatalog;
 }
 
-class MicroSessionManager;
+class Database;
+class IStorageTool;
 class Placement;
 class Token;
 
 /** @class SessionTool
   */
-class SessionTool : virtual public AthAlgTool
-{
+class SessionTool : virtual public AthAlgTool {
 public:
   /// Constructors
   explicit SessionTool(const std::string& type,
@@ -53,6 +55,8 @@ public:
    */
   virtual void* readObject( const Token& token, void* object = 0 );
 
+  virtual Database* connectForRead( const std::string& fileName , long tech );
+
   /**  registerForWrite registers an object for writing to the persistent medium
    *   higher level interactions with the framework are necessary.
    *
@@ -64,20 +68,22 @@ public:
    */
   virtual Token* registerForWrite( const Placement& place, const void* object, const RootType& type );
 
+  virtual Database* connectForWrite( const std::string& fileName , long tech );
+
   /// Registers a database
-  void registerDatabaseHandler( DatabaseHandler* dbHandler, const std::string& lfn  = "" );
+  void registerDatabase( Database* dbH, const std::string& lfn  = "" );
 
   /// Deregisters a database.
-  void deregisterDatabaseHandler( DatabaseHandler* dbHandler );
+  void deregisterDatabase( Database* dbH);
 
   /// Looks up a database by its file id
-  DatabaseHandler* lookupByFID( const std::string& fid );
+  Database* lookupByFID( const std::string& fid );
 
   /// Looks up a database by its physical file name
-  DatabaseHandler* lookupByPFN( const std::string& pfn );
+  Database* lookupByPFN( const std::string& pfn );
 
   /// Looks up a database by its logical file name
-  DatabaseHandler* lookupByLFN( const std::string& lfn );
+  Database* lookupByLFN( const std::string& lfn );
 
   /** Explicitly disconnects all the databases.
    *  If a transaction is active, then all the changes since the last commit are aborted.
@@ -96,21 +102,17 @@ public:
   /// Returns the transaction type
   virtual Io::IoFlag openMode() const { return m_transactionType; }
 
-  /// Creates and returns a new database handle object
-  virtual std::unique_ptr<Database> databaseHandle( const std::string& dbName,
-                                                    Database::Specification::NameType dbNameType );
-
   /// Returns the file catalog in use
   virtual Gaudi::IFileCatalog& fileCatalog();
 
   /// Connects to a database.
-  DatabaseHandler* connect( long technology,
-                            Io::IoFlag transType,
-                            const std::string& fid,
-                            const std::string& pfn );
+  Database* connect( long technology,
+                     Io::IoFlag transType,
+                     const std::string& fid,
+                     const std::string& pfn );
 
   /// Disconnects from a database.
-  void disconnect( DatabaseHandler* database );
+  void disconnect( Database* dbH );
 
   /// Fetches the FID by trying to temporatily connect to a database.
   std::string fidForPfn( long technology, const std::string& pfn );
@@ -131,17 +133,18 @@ public:
   StatusCode finalize() override final;
 
 private:
-  /// Returns the technology given a technology type.
-  MicroSessionManager& microSessionManager( long technology );
+  /// Returns the storage tool for given a technology type.
+  ToolHandle<IStorageTool>& storageTool( long technology );
 
-  Gaudi::IFileCatalog*                             m_catalog;
-  int                                              m_ageLimit;
-  Io::IoFlag                                       m_transactionType;
-  std::map< long, std::unique_ptr<MicroSessionManager> > m_technologies;
-  std::set< DatabaseHandler* >                     m_databases;
-  std::map< std::string, DatabaseHandler* >        m_fidToDb;
-  std::map< std::string, DatabaseHandler* >        m_pfnToDb;
-  std::map< std::string, DatabaseHandler* >        m_lfnToDb;
+  Gaudi::IFileCatalog*                      m_catalog;
+  int                                       m_ageLimit;
+  Io::IoFlag                                m_transactionType;
+  std::map< long, ToolHandle<IStorageTool> >    m_dbStorageMap;
+
+  std::set< Database* >                     m_databases;
+  std::map< std::string, Database* >        m_fidToDb;
+  std::map< std::string, Database* >        m_pfnToDb;
+  std::map< std::string, Database* >        m_lfnToDb;
   std::map< std::string, std::set< std::string > > m_fidToLfns;
 };
 

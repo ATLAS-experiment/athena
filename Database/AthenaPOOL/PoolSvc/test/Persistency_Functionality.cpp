@@ -5,6 +5,7 @@
 #include "PersistentDataModel/Token.h"
 
 #include "../src/Container.h"
+#include "../src/Database.h"
 #include "../src/SessionTool.h"
 #include "../src/TokenIterator.h"
 #include "StorageSvc/DbType.h"
@@ -329,17 +330,18 @@ TestDriver::readCollections()
   }
 
   // Opening again a database
-  auto db = dbsession->databaseHandle( m_fileName1, Database::Specification::PFN );
-  if ( ! db ) {
-    throw std::runtime_error( "Could not retrieve a database handle" );
+  Database* dbH = dbsession->lookupByPFN(m_fileName1);
+  if (!dbH) {
+    std::string fid;
+    std::string technology;
+    FileCatalogUtils::lookupFileByPFN(dbsession->fileCatalog(), m_fileName1, fid, technology);
+    long tech = DbType::getType(technology).type();
+    dbH = dbsession->connect(tech, dbsession->openMode(), fid, m_fileName1);
   }
-
-  db->connectForRead();
-
-  std::vector< std::string > containers = db->containers();
+  std::vector< std::string > containers = dbH->containers();
   for ( std::vector< std::string >::const_iterator iContainer = containers.begin();
 	iContainer != containers.end(); ++iContainer ) {
-    Container* container = db->containerHandle( *iContainer );
+    Container* container = dbH->container( *iContainer );
     if ( ! container ) {
       throw std::runtime_error( "Could not retrieve the container" );
     }

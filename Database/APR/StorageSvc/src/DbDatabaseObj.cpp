@@ -539,16 +539,13 @@ StatusCode DbDatabaseObj::param(const std::string& nam, std::string& val) const 
   return StatusCode::FAILURE;
 }
 
-std::string DbDatabaseObj::cntName(Token& token) const {
+std::string DbDatabaseObj::cntName(const Token& token) const {
   if ( 0 != m_info )    {
     int lnk = m_indexMap.at(token.oid().first); // Map link to index
     if ( lnk >= 0 )  {
       if ( lnk < int(m_linkVec.size()) )   {
         Token* link = m_linkVec.at(lnk);
         if ( link != 0 ) {
-          if ( token.contID().empty() ) {
-            token.setCont(link->contID());
-          }
           return link->contID(); // in ##Links
         }
       }

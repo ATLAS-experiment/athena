@@ -220,7 +220,7 @@ private: // data
    bool                                              m_shareCat{false};
    SmartIF<Gaudi::IFileCatalogMgr>                   m_catalogMgr;
    SmartIF<Gaudi::IFileCatalog>                      m_catalog;
-   std::vector<ToolHandle<SessionTool>>              m_dbSessionVec;
+   std::vector<ToolHandle<SessionTool> >             m_dbSessionVec;
 
    std::vector<CallMutex*>                           m_pers_mut;
    std::map<std::string, unsigned int>               m_inputContextLabel;
@@ -238,7 +238,7 @@ private: // properties
    ///	default = "" (use POOL default).
    Gaudi::Property<std::string> m_writeCatalog{this,"WriteCatalog","xmlcatalog_file:PoolFileCatalog.xml"};
    /// ReadCatalog, the list of additional POOL input file catalogs to consult: default = empty vector.
-   Gaudi::Property<std::vector<std::string>> m_readCatalog{this,"ReadCatalog",{},"List of catalog files to read from","OrderedSet<std::string>"};
+   Gaudi::Property<std::vector<std::string> > m_readCatalog{this,"ReadCatalog",{},"List of catalog files to read from","OrderedSet<std::string>"};
    /// Use ROOT Implicit MultiThreading, default = true.
    Gaudi::Property<bool> m_useROOTIMT{this,"UseROOTImplicitMT",true};
    /// Increase virtual TTree size to avoid backreads in multithreading, default = false.
@@ -254,13 +254,10 @@ private: // internal helper functions
 
    // Set up m_catalogMgr/m_catalog. Returns false on failure.
    bool createCatalog();
-   void patchCatalog(const std::string& pfn, Database& dbH) const;
 
    // setup persistency
    StatusCode setupPersistencySvc();
 
-   /// Get Database handle
-   std::unique_ptr<Database> getDbHandle(unsigned int contextId, const std::string& dbName);
    /// Get Container handle
    std::unique_ptr<Container> getContainerHandle(Database* dbH, const std::string& contName);
 
