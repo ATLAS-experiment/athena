@@ -1,12 +1,12 @@
 /*
-   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 ///////////////////////////////////////////////////////////////////
 // InDetSlidingWindowTrackTimeTool.cxx, (c) ATLAS Detector software
 ///////////////////////////////////////////////////////////////////
 
-#include "InDetCosmicsEventPhase/InDetSlidingWindowTrackTimeTool.h"
+#include "InDetSlidingWindowTrackTimeTool.h"
 
 #include "InDetRIO_OnTrack/TRT_DriftCircleOnTrack.h"
 
@@ -25,21 +25,11 @@
 InDet::InDetSlidingWindowTrackTimeTool::InDetSlidingWindowTrackTimeTool(std::string const& t
                                                                         , std::string const& n
                                                                         , IInterface const* p
-                                                                        ) : AthAlgTool(t, n, p)
-  , m_caldbtool("TRT_CalDbTool", this) {
+                                                                        ) : AthAlgTool(t, n, p) {
   declareInterface<IInDetCosmicsEventPhaseTool>(this);
-  declareProperty("TRTCalDbTool", m_caldbtool);
-  declareProperty("GlobalOffset", m_globalOffset = 10.);
-  declareProperty("UseNewEP", m_useNewEP = true);
-  declareProperty("NumberIterations", m_nIterations = 5);
-  declareProperty("WindowSize", m_windowSize = 7.);
 }
 
 //================ Destructor =================================================
-
-InDet::InDetSlidingWindowTrackTimeTool::~InDetSlidingWindowTrackTimeTool()
-{}
-
 
 //================ Initialisation =================================================
 

@@ -1,12 +1,12 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "AthenaBaseComps/AthAlgorithm.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "GaudiKernel/ServiceHandle.h"
 #include "TrkTrack/TrackCollection.h"
-#include "InDetCosmicsEventPhase/IInDetCosmicsEventPhaseTool.h"
+#include "IInDetCosmicsEventPhaseTool.h"
 #include "StoreGate/ReadHandleKeyArray.h"
 #include "StoreGate/WriteHandleKey.h"
 #include "CommissionEvent/ComTime.h"
@@ -27,7 +27,7 @@ namespace InDet
   class InDetCosmicsEventPhase:public AthAlgorithm 
     {
     public:
-      InDetCosmicsEventPhase (const std::string& name, ISvcLocator* pSvcLocator);
+      using AthAlgorithm::AthAlgorithm;
       StatusCode initialize();
       StatusCode execute(const EventContext& ctx);
       StatusCode finalize();
@@ -39,8 +39,8 @@ namespace InDet
       SG::ReadHandleKeyArray<TrackCollection>	m_readKey_tracks 	{this, "InputTracksNames"	,{"Tracks"}, "Tracks to extract event phase" };
       SG::WriteHandleKey<ComTime> 		m_writeKey_TRTPhase	{this, "EventPhaseName"		,"TRT_Phase", "TRT Event Phase name to store" };
 
-      ToolHandle<ITRT_CalDbTool>       m_caldbtool ;//!< TRT Calibration DB tool
-      ToolHandle<Trk::ITrackSummaryTool> m_trackSumTool; //<! Track summary tool
-      ToolHandle<InDet::IInDetCosmicsEventPhaseTool> m_eventPhaseTool; //<! Cosmics Event Phase tool
+      ToolHandle<ITRT_CalDbTool>       m_caldbtool{this, "TRTCalDbTool", "TRT_CalDbTool"};//!< TRT Calibration DB tool
+      PublicToolHandle<Trk::ITrackSummaryTool> m_trackSumTool{this, "TrackSummaryTool", ""}; //<! Track summary tool
+      PublicToolHandle<InDet::IInDetCosmicsEventPhaseTool> m_eventPhaseTool{this, "EventPhaseTool", ""}; //<! Cosmics Event Phase tool
     };
 }
