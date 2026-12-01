@@ -11,6 +11,7 @@ def egammaMonitoringCfg(flags, particleType = 'electron',
 
     # Preparing selection tools (ID and iso)
     from ROOT import LikeEnum
+    from ROOT.LikeEnum import Menu  # noqa: F401
     from ElectronPhotonSelectorTools.EgammaPIDdefs import egammaPID
 
     eidWP = { 'Loose' : LikeEnum.Loose, 'Medium' : LikeEnum.Medium, 'Tight' : LikeEnum.Tight }
