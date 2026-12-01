@@ -10,9 +10,6 @@
 #include "AthenaKernel/EventContextClid.h"
 #include "StoreGate/StoreGateSvc.h"
 
-// TDAQ includes
-#include "hltinterface/DataCollector.h"
-
 // System includes
 #include <charconv>
 
@@ -47,16 +44,7 @@ StatusCode TrigByteStreamInputSvc::initialize() {
   ATH_MSG_VERBOSE("start of " << __FUNCTION__);
 
   ATH_CHECK(m_robDataProviderSvc.retrieve());
-  //Check if EFInterfaceSvc is available and set flag for selecting which interface to use
-  if (!m_efInterfaceSvc.empty()) {
-    ATH_MSG_INFO("Using EFInterfaceSvc");
-    ATH_CHECK(m_efInterfaceSvc.retrieve());
-    m_hasEFInterface = true;
-  }
-  else {
-    ATH_MSG_INFO("Using legacy dataflow interface");
-    m_hasEFInterface = false;
-  }
+  ATH_CHECK(m_efInterfaceSvc.retrieve());
   ATH_CHECK(m_evtStore.retrieve());
   if (!m_monTool.empty()) ATH_CHECK(m_monTool.retrieve());
 
@@ -72,11 +60,9 @@ StatusCode TrigByteStreamInputSvc::finalize() {
   if (m_robDataProviderSvc.release().isFailure()) {
     ATH_MSG_WARNING("Cannot release rob data provider");
   }
-  if (m_hasEFInterface){
-    if (m_efInterfaceSvc.release().isFailure()) {
-      ATH_MSG_WARNING("Failed to release service " << m_efInterfaceSvc.typeAndName());
-    }
-  } 
+  if (m_efInterfaceSvc.release().isFailure()) {
+    ATH_MSG_WARNING("Failed to release service " << m_efInterfaceSvc.typeAndName());
+  }
   ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::SUCCESS;
 }
@@ -109,12 +95,7 @@ const RawEvent* TrigByteStreamInputSvc::nextEvent() {
   auto status = NextEventStatus::ERROR;
   try {
     auto t_getNext = Monitored::Timer<std::chrono::duration<float, std::milli>>("TIME_getNext");
-    if (m_hasEFInterface) {
-      status = fetch<EFInterfaceSvc::Status>([&]{ return m_efInterfaceSvc->getNext(cache->rawData); });
-    } 
-    else {
-      status = fetch<hltinterface::DataCollector::Status>([&]{ return hltinterface::DataCollector::instance()->getNext(cache->rawData); });
-    }
+    status = fetch<EFInterfaceSvc::Status>([&]{ return m_efInterfaceSvc->getNext(cache->rawData); });
     auto mon = Monitored::Group(m_monTool, t_getNext);
   }
   catch (const std::exception& ex) {
@@ -128,20 +109,20 @@ const RawEvent* TrigByteStreamInputSvc::nextEvent() {
     throw hltonl::Exception::EventSourceCorrupted();
   }
   if (status == NextEventStatus::STOP) {
-    ATH_MSG_DEBUG("DataCollector::getNext returned STOP - no more events available");
+    ATH_MSG_DEBUG("EFInterfaceSvc::getNext returned STOP - no more events available");
     throw hltonl::Exception::NoMoreEvents();
   }
   else if (status == NextEventStatus::NO_EVENT) {
-    ATH_MSG_DEBUG("DataCollector::getNext returned NO_EVENT - no events available temporarily");
+    ATH_MSG_DEBUG("EFInterfaceSvc::getNext returned NO_EVENT - no events available temporarily");
     monNoEvent = true;
     auto mon = Monitored::Group(m_monTool, monLBN, monNoEvent);
     throw hltonl::Exception::NoEventsTemporarily();
   }
   else if (status != NextEventStatus::OK) {
-    ATH_MSG_ERROR("Unhandled return Status " << static_cast<int>(status) << " from DataCollector::getNext");
+    ATH_MSG_ERROR("Unhandled return Status " << static_cast<int>(status) << " from EFInterfaceSvc::getNext");
     return nullptr;
   }
-  ATH_MSG_VERBOSE("DataCollector::getNext returned Status::OK");
+  ATH_MSG_VERBOSE("EFInterfaceSvc::getNext returned Status::OK");
 
   // Create a cached FullEventFragment object from the cached raw data
   cache->fullEventFragment.reset(new RawEvent(cache->rawData.get()));

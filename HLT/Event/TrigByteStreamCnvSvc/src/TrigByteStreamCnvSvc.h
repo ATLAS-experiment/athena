@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRIGBYTESTREAMCNVSVC_H
@@ -77,7 +77,6 @@ private:
 
   // ------------------------- Other private members ---------------------------
   SG::SlotSpecificObj<std::unique_ptr<RawEventWrite>> m_rawEventWriteCache;
-  bool m_hasEFInterface{false}; //! Flag to select use of legacy or EF interface
 };
 
 #endif // TRIGBYTESTREAMCNVSVC_H
