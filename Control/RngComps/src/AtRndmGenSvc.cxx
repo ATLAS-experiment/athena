@@ -85,7 +85,7 @@ AtRndmGenSvc::initialize()
 	std::string buffer;
 	while (std::getline(infile, buffer)) {
 	  string stream; 
-	  uint32_t seed1{}, seed2{};
+	  uint32_t seed1{static_cast<uint32_t>(m_default_seed1)}, seed2{static_cast<uint32_t>(m_default_seed2)};
 	  if (interpretSeeds(buffer, stream, seed1, seed2)) {
 	    ATH_MSG_DEBUG 
 	      (" INITIALISING " << stream << " stream with seeds "
@@ -106,7 +106,7 @@ AtRndmGenSvc::initialize()
     // Create the various streams according to user's request
   for (const auto& i : m_streams_seeds.value()) {
       string stream; 
-      uint32_t seed1, seed2, offset(0);
+      uint32_t seed1{static_cast<uint32_t>(m_default_seed1)}, seed2{static_cast<uint32_t>(m_default_seed2)}, offset(0);
       short dummy;
       if (interpretSeeds(i, stream, seed1, seed2, dummy, offset)) {
 	ATH_MSG_VERBOSE
@@ -283,8 +283,8 @@ AtRndmGenSvc::CreateStream(uint32_t seed1, uint32_t seed2,
 void
 AtRndmGenSvc::SetStreamSeeds	( const std::string& streamName )
 {
-    long seed1;
-    long seed2;
+    long seed1{m_default_seed1};
+    long seed2{m_default_seed2};
     if (streamName == "PYTHIA")
     {
 	seed1 = m_PYTHIA_default_seed1;
@@ -295,11 +295,7 @@ AtRndmGenSvc::SetStreamSeeds	( const std::string& streamName )
 	seed1 = m_HERWIG_default_seed1;
 	seed2 = m_HERWIG_default_seed2;
     }
-    else
-    {
-	seed1 = m_default_seed1;
-	seed2 = m_default_seed2;
-    }
+    
     ATH_MSG_WARNING
       (" INITIALISING " << streamName << " stream with DEFAULT seeds "
        << seed1 << "  " << seed2);
