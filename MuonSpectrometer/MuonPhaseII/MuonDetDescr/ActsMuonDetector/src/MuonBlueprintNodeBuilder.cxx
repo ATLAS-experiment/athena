@@ -248,6 +248,7 @@ MuonBlueprintNodeBuilder::buildMuonNode(const Acts::GeometryContext& tgContext,
       }
       //construct the surfaces we want to map passive material on using the elements' geometrical parameters
       passiveSurfaces = getPassiveMaterialSurfaces(tgContext, std::move(elementsPerStation));
+      
 
     }, elements);
 
@@ -509,11 +510,12 @@ MuonBlueprintNodeBuilder::getPassiveMaterialSurfaces(const Acts::GeometryContext
             discZmax = std::max(discZmax.value_or(-40._m), upperZ  + margin);
 
         } else {
-            discZmax = std::min(discZmax.value_or(40._m), lowerZ - margin);  
-            discZmin = std::max(discZmin.value_or(-40._m), upperZ + margin);
+            discZmax = std::max(discZmax.value_or(-40._m), lowerZ + margin);  
+            discZmin = std::min(discZmin.value_or(40._m), upperZ - margin);
         }
       }
     }
+    
     // the chambers are groupd per chamber index and detector region(side) - 
     // we can use the first one for the distinction
     const bool aSide = (elements.front()->side() > 0);
@@ -524,6 +526,7 @@ MuonBlueprintNodeBuilder::getPassiveMaterialSurfaces(const Acts::GeometryContext
       auto bounds = std::make_shared<Acts::RadialBounds>(expandBounds.rMin(), expandBounds.rMax());
       auto frontSurface = Acts::Surface::makeShared<Acts::DiscSurface>(Amg::getTranslateZ3D(*discZmin), bounds);
       auto backSurface  = Acts::Surface::makeShared<Acts::DiscSurface>(Amg::getTranslateZ3D(*discZmax), bounds);
+      
       /// Bins EIS / EMS -> front surface,  EIL / EML ->  back surface
             if (m_assignEmptyMaterial) {
         const auto[fBins1, fBins2] = getMaterialBins(layIdx == LayIdx::Inner ? ChIdx::EIS : ChIdx::EMS);
