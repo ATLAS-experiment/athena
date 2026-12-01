@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef EFTRACKING_ACTSCLUSTERCOMPARISONALG_H
@@ -41,21 +41,25 @@ namespace ActsTrk {
 /**
  * @class Cluster Comparison Algorithm
  *
- * @brief Algorithm comparing pixel and strip xAOD clusters and xAOD spacepoint containers to each other
+ * @brief Algorithm comparing pixel and strip xAOD clusters and xAOD spacepoint
+ * containers to each other
  *
  * This algorithm retrieves the input xAOD containers from event store,
  * compares the initial numbers of clusters found (globally and per module),
- * then creates cluster pairs by comparing the clusters based on module ID and associated RDO content.
- * In debug/verbose mode it provides a detailed print of cluster properties
- * when the cluster pair displays unusually large positional discrepancy (> 0.25 sigma)
+ * then creates cluster pairs by comparing the clusters based on module ID and
+ * associated RDO content. In debug/verbose mode it provides a detailed print of
+ * cluster properties when the cluster pair displays unusually large positional
+ * discrepancy (> 0.25 sigma)
  *
- * For spacepoint validation (pixel only for now), cluster validation takes place first to create
- * spacepoint pairs based on the association to clusters and their RDO content.
+ * For spacepoint validation, cluster validation takes place first to create
+ * pixel and strip spacepoint pairs from their associated, RDO-matched clusters.
  *
- * This algorithm was mainly developed to augment the cluster validation in IDTPM
- * by providing a more detailed analysis for the validation of GPU developemnts in EF Tracking
+ * This algorithm was mainly developed to augment the cluster validation in
+ * IDTPM by providing a more detailed analysis for the validation of GPU
+ * developemnts in EF Tracking
  *
  * @author Neža Ribarič <neza.ribaric@cern.ch>
+ * @author Taisei Kato (strip space-point comparison)
  */
 class ActsClusterComparisonAlg : public AthReentrantAlgorithm {
 public:
@@ -71,6 +75,10 @@ public:
     private:
         StatusCode validateClusters(const EventContext& eventContext, std::unordered_map<const xAOD::PixelCluster*, const xAOD::PixelCluster*>& pixel_cluster_matches, std::unordered_map<const xAOD::StripCluster*, const xAOD::StripCluster*>& strip_cluster_matches) const;
         StatusCode validatePixelSpacepoints(const EventContext& eventContext, std::unordered_map<const xAOD::PixelCluster*, const xAOD::PixelCluster*>& pixel_cluster_matches) const;
+        StatusCode validateStripSpacepoints(
+            const EventContext& eventContext,
+            const std::unordered_map<const xAOD::StripCluster*, const xAOD::StripCluster*>& strip_cluster_matches,
+            bool overlap) const;
 
         void matchPixelClusters(
             std::vector<const xAOD::PixelCluster*>& monitored_list,
@@ -107,9 +115,9 @@ public:
 
         /// @name Boolean varibale turning on/off spacepoint validation
         /// {@
-        Gaudi::Property<bool> m_checkSpacepoints{
-            this, "checkSpacepoints", false,
-            "If you also want to validate spacepounts."};
+        Gaudi::Property<bool> m_checkSpacepoints{this, "checkSpacepoints", false, "Validate pixel spacepoints."};
+        Gaudi::Property<bool> m_checkStripSpacepoints{this, "checkStripSpacepoints", false,
+                                                      "Validate standard and overlap strip spacepoints."};
         /// @}    
 
         /// @name Names of input monitored and reference pixel/strip/spacepoint collections
@@ -119,8 +127,18 @@ public:
             "Input monitored spacepoints"};
 
         SG::ReadHandleKey<xAOD::SpacePointContainer> m_referenceSpacepointsKey{
-            this, "referenceSpacepointsKey", "ITkPixelSpacePoints",
-            "Input reference spacepoints"};
+            this, "referenceSpacepointsKey", "ITkPixelSpacePoints", "Input reference pixel spacepoints"};
+        SG::ReadHandleKey<xAOD::SpacePointContainer> m_monitoredStripSpacepointsKey{
+            this, "monitoredStripSpacepointsKey", "ITkTracccStripSpacePoints",
+            "Input monitored standard strip spacepoints"};
+        SG::ReadHandleKey<xAOD::SpacePointContainer> m_referenceStripSpacepointsKey{
+            this, "referenceStripSpacepointsKey", "ITkStripSpacePoints", "Input reference standard strip spacepoints"};
+        SG::ReadHandleKey<xAOD::SpacePointContainer> m_monitoredStripOverlapSpacepointsKey{
+            this, "monitoredStripOverlapSpacepointsKey", "ITkTracccStripOverlapSpacePoints",
+            "Input monitored overlap strip spacepoints"};
+        SG::ReadHandleKey<xAOD::SpacePointContainer> m_referenceStripOverlapSpacepointsKey{
+            this, "referenceStripOverlapSpacepointsKey", "ITkStripOverlapSpacePoints",
+            "Input reference overlap strip spacepoints"};
 
         SG::ReadHandleKey<xAOD::PixelClusterContainer> m_monitoredPixelClustersKey{
             this, "monitoredPixelClustersKey", "xAODPixelClustersFromTracccCluster",
@@ -168,6 +186,28 @@ public:
         mutable Gaudi::Accumulators::Counter<> m_nSpPosDiff5mm;
         mutable Gaudi::Accumulators::Counter<> m_nSpVarRDiff;
         mutable Gaudi::Accumulators::Counter<> m_nSpVarZDiff;
+
+        // Standard strip spacepoint summary
+        mutable Gaudi::Accumulators::Counter<> m_nMonStripSp;
+        mutable Gaudi::Accumulators::Counter<> m_nRefStripSp;
+        mutable Gaudi::Accumulators::Counter<> m_nMatchedStripSp;
+        mutable Gaudi::Accumulators::Counter<> m_nUnmatchedMonStripSp;
+        mutable Gaudi::Accumulators::Counter<> m_nUnmatchedRefStripSp;
+        mutable Gaudi::Accumulators::Counter<> m_nStripSpPosDiff1mm;
+        mutable Gaudi::Accumulators::Counter<> m_nStripSpPosDiff5mm;
+        mutable Gaudi::Accumulators::Counter<> m_nStripSpVarRDiff;
+        mutable Gaudi::Accumulators::Counter<> m_nStripSpVarZDiff;
+
+        // Overlap strip spacepoint summary
+        mutable Gaudi::Accumulators::Counter<> m_nMonStripOverlapSp;
+        mutable Gaudi::Accumulators::Counter<> m_nRefStripOverlapSp;
+        mutable Gaudi::Accumulators::Counter<> m_nMatchedStripOverlapSp;
+        mutable Gaudi::Accumulators::Counter<> m_nUnmatchedMonStripOverlapSp;
+        mutable Gaudi::Accumulators::Counter<> m_nUnmatchedRefStripOverlapSp;
+        mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpPosDiff1mm;
+        mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpPosDiff5mm;
+        mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpVarRDiff;
+        mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpVarZDiff;
 
         Gaudi::Property<std::string> m_pixelManagerKey{
             this, "PixelManager", "ITkPixel"};
