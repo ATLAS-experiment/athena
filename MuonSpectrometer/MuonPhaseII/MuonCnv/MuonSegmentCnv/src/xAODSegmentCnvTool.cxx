@@ -15,6 +15,8 @@
 #include "Acts/Surfaces/PlaneSurface.hpp"
 #include "Acts/Definitions/Units.hpp"
 
+#include <cmath>
+
 namespace MuonR4{
 
    using namespace Acts::UnitLiterals;
@@ -49,9 +51,15 @@ namespace MuonR4{
         convertedSeg->setFitQuality(inSegment.chi2(), inSegment.nDoF());
 
         using enum SegmentFit::ParamDefs;
-        convertedSeg->setT0Error(inSegment.segementT0(), 
-                                 Amg::error(inSegment.covariance(), Acts::toUnderlying(t0)));
-        
+        // t0 error -1 if the t0 variance is not positive: zero for segments fitted without t0, negative if the fit
+        // stopped where the Hessian is not positive definite (the square root would be NaN)
+        const double t0Var = inSegment.covariance()(Acts::toUnderlying(t0), Acts::toUnderlying(t0));
+        if (t0Var <= 0.) {
+            ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Segment in "<<sector->identString()
+                          <<" with t0 "<<inSegment.segementT0()<<" ns has t0 variance "<<t0Var<<" ns^2");
+        }
+        convertedSeg->setT0Error(inSegment.segementT0(), t0Var > 0. ? std::sqrt(t0Var) : -1.f);
+
         if (ship.dec_localSegPars) {
             using SegPars_t = xAOD::PosAccessor<Acts::toUnderlying(SegmentFit::ParamDefs::nPars)>::element_type;
             SegPars_t& localPars{ship.dec_localSegPars(*convertedSeg)};

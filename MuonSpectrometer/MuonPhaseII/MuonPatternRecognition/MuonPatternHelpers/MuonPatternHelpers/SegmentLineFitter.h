@@ -66,6 +66,12 @@ namespace MuonR4::SegmentFit {
                 unsigned nPrecHitCut{3u};
                 /** @brief Maximum trials to recover outliers */
                 unsigned nRecoveryLoops{2u};
+                /** @brief With the t0 fit: refit a seed without t0 if its fit with t0 does not converge or ends
+                 *         with a non-positive variance */
+                bool refitWithoutT0{true};
+                /** @brief With the t0 fit: fit seeds without t0 if no MDT multilayer has drift circles on both
+                 *         sides of the wires (as RejectWeakTopologies of MdtSegmentT0Fitter) */
+                bool rejectWeakTopologies{true};
             };
             /** @brief Full configuration object */           
             struct Config : public Fitter_t::Config,
@@ -104,6 +110,10 @@ namespace MuonR4::SegmentFit {
         private:
             /** @brief Actual implementation of the straight line fit  */
             Fitter_t m_fitter;
+            /** @brief Line fitter with the same configuration, but without t0. Used for every fit if fitT0 is off; with the
+             *         t0 fit, to refit seeds whose fit with t0 does not converge or ends with a non-positive variance, and to fit
+             *         seeds without an MDT multilayer with drift circles on both sides of the wires */
+            Fitter_t m_fitterNoT0;
             /** @brief Configuration switches of the ATLAS fitter implementation */
             ConfigSwitches m_cfg{};
             /** @brief Selector to identify the valid hits */

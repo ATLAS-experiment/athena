@@ -84,6 +84,10 @@ namespace MuonR4 {
             ToolHandle<MuonValR4::IPatternVisualizationTool> m_visionTool{this, "VisualizationTool", ""};
 
             Gaudi::Property<bool> m_doT0Fit{this, "fitSegmentT0", true};
+            /// @brief With the t0 fit: refit a seed without t0 if its fit with t0 does not converge or ends with a non-positive variance
+            Gaudi::Property<bool> m_refitWithoutT0{this, "refitWithoutT0", true};
+            /// @brief With the t0 fit: fit seeds without t0 if no MDT multilayer has drift circles on both sides of the wires
+            Gaudi::Property<bool> m_rejectWeakTopologies{this, "rejectWeakTopologies", true};
             Gaudi::Property<bool> m_recalibInFit{this, "recalibInFit" , false};
             /// @brief Try first to fit the pattern parameters. Then proceed with the straw line tangents
             Gaudi::Property<bool> m_tryPatternPars{this, "tryPatternPars", false};
