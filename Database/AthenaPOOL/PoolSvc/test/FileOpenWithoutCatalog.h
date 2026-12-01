@@ -19,8 +19,7 @@ class TestDriver : public PersTestBase {
 
     void write();
      // read back using possibly a different path and name type
-     void read(const std::string& fileName = "",  // by default use the name used for writing
-               Database::Specification::NameType nameType = Database::Specification::PFN);
+     void read(const std::string& fileName = "");  // by default use the name used for writing
 
     std::string           m_fileName;
 

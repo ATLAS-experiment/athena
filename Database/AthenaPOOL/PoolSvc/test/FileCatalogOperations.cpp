@@ -6,9 +6,10 @@
 #include "PersistentDataModel/Token.h"
 
 #include "../src/Container.h"
-#include "PoolSvc/FileCatalogUtils.h"
+#include "../src/Database.h"
 #include "../src/SessionTool.h"
 #include "../src/TokenIterator.h"
+#include "PoolSvc/FileCatalogUtils.h"
 #include "StorageSvc/DbType.h"
 
 #include "FileCatalogOperations.h"
@@ -136,19 +137,18 @@ void TestDriver::read()
     throw std::runtime_error( "Could not start a read transaction." );
   }
 
-  auto db = dbsession->databaseHandle( m_lfn1, Database::Specification::LFN );
-  if ( ! db ) {
-    throw std::runtime_error( "Could not retrieve a database handle" );
-  }
+  Database* dbH = dbsession->lookupByLFN( m_lfn1 );
+  std::string fid = dbsession->fileCatalog().lookupLFN( m_lfn1 );
+  std::string pfn;
+  std::string technology;
+  FileCatalogUtils::getFirstPFN( dbsession->fileCatalog(), fid, pfn, technology );
+  long tech = DbType::getType(technology).type();
+  dbH = dbsession->connect(tech, dbsession->openMode(), fid, pfn);
 
-  const std::string& pfn = db->pfn();
   ATH_MSG_INFO( "PFN1 = " << pfn );
-  const std::string& fid = db->fid();
   ATH_MSG_INFO( "FID1 = " << fid );
 
-  db->connectForRead(); // will open db in read mode.
-
-  Container* container = db->containerHandle( "SimpleTestClass_Container" );
+  Container* container = dbH->container( "SimpleTestClass_Container" );
   if ( ! container ) {
     throw std::runtime_error( "Could not retrieve the container" );
   }

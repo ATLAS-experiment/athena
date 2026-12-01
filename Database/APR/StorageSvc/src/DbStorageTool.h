@@ -90,7 +90,7 @@ class DbStorageTool  : public IStorageTool
       * @return                 std::string container name.
       */
     virtual std::string getContName(FileDescriptor& refDB,
-                                    Token&          persToken) const override final;
+                                    const Token&    persToken) const override final;
 
     /// Retrieve persistent tinfo from Storage manager.
     /** The persistent tinfo is saved at write time to a Database.

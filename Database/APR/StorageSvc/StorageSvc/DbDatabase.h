@@ -156,7 +156,7 @@ class DbDatabase : public DbHandleBase<DbDatabaseObj> {
     /// read an object referenced by the token
     StatusCode read(const Token& token, const DbTypeInfo* tinfo, void** object);
     /// Retrieve container name from link container (using token oid, rather than contID)
-    std::string cntName(Token& token) const;
+    std::string cntName(const Token& token) const;
     /// Add association link to link container
     StatusCode makeLink(Token* pToken, Token::OID_t& linkH);
     /// Add persistent type to the Database

@@ -46,7 +46,7 @@ class IStorageTool : virtual public AthAlgTool {
       * @return                 std::string container name.
       */
     virtual std::string getContName(FileDescriptor& refDB,
-                                    Token&          pToken) const = 0;
+                                    const Token&    pToken) const = 0;
 
     /// Register object for write
     /**

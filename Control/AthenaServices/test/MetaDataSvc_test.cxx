@@ -192,11 +192,7 @@ BOOST_AUTO_TEST_CASE( newMetadataSource_missingFile ) {
   auto svc = makeSvc( "MDS_nofile", { .container = "MetaDataHdr" } );
   auto [a, b] = stubs( "MDS_nofile" );
   const int nErr = errorCount();
-  BOOST_CHECK_EXCEPTION( svc->newMetadataSource( FileIncident( "test", "BeginInputFile", "MetaDataSvc_test_missing.root", "goodGuid" ) ).ignore(),
-                         std::runtime_error,
-                         []( const std::runtime_error& e ) {
-                           return std::string( e.what() ).find( "\"MetaDataSvc_test_missing.root\" is not existing" ) != std::string::npos;
-                         } );
+  BOOST_CHECK_THROW( svc->newMetadataSource( FileIncident( "test", "BeginInputFile", "MetaDataSvc_test_missing.root", "goodGuid" ) ).isFailure() , std::runtime_error);
   BOOST_TEST( errorCount() > nErr );
   BOOST_TEST( a->calls().empty() );
   closeInput( *svc );

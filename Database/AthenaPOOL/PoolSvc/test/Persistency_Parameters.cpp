@@ -3,8 +3,10 @@
 */
 #include "PersistentDataModel/Token.h"
 #include "PoolSvc/FileCatalogUtils.h"
-#include "../src/SessionTool.h"
 #include "StorageSvc/DbType.h"
+
+#include "../src/Database.h"
+#include "../src/SessionTool.h"
 
 #include "Persistency_Parameters.h"
 
@@ -64,13 +66,19 @@ TestDriver::write()
   }
 
   // Opening again a database
-  auto db = dbsession->databaseHandle( m_fileName, Database::Specification::PFN );
-  if ( ! db ) {
-    throw std::runtime_error( "Could not retrieve a database handle" );
+  Database* dbH = dbsession->lookupByPFN(m_fileName);
+  if (!dbH) {
+    std::string fid;
+    std::string technology;
+    long tech = pool::ROOT_StorageType.type();
+    FileCatalogUtils::lookupFileByPFN(dbsession->fileCatalog(), m_fileName, fid, technology);
+    if (fid.empty()) { // Not in catalog
+      DbType dbType(tech);
+      DbType dbTypeMajor(dbType.majorType());
+      FileCatalogUtils::registerPFN(dbsession->fileCatalog(), m_fileName, dbTypeMajor.storageName(), fid);
+    }
+    dbH = dbsession->connect(tech, dbsession->openMode(), fid, m_fileName);
   }
-
-  db->setTechnology( pool::ROOT_StorageType.type() );
-  db->connectForWrite();
 
   // Committing the transaction
   ATH_MSG_INFO( "Committing the transaction." );
@@ -95,12 +103,14 @@ TestDriver::read()
   }
 
   // Opening the database for reading
-  auto db = dbsession->databaseHandle( m_fileName, Database::Specification::PFN );
-  if( ! db ) {
-    throw std::runtime_error( "Could not retrieve a database handle" );
+  Database* dbH = dbsession->lookupByPFN(m_fileName);
+  if (!dbH) {
+    std::string fid;
+    std::string technology;
+    FileCatalogUtils::lookupFileByPFN(dbsession->fileCatalog(), m_fileName, fid, technology);
+    long tech = DbType::getType(technology).type();
+    dbH = dbsession->connect(tech, dbsession->openMode(), fid, m_fileName);
   }
-
-  db->connectForRead();
 
   // Committing the transaction
   ATH_MSG_INFO( "Committing the transaction." );

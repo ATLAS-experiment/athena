@@ -12,10 +12,11 @@
 #include "PersistentDataModel/Token.h"
 
 #include "../src/Container.h"
-#include "PoolSvc/FileCatalogUtils.h"
+#include "../src/Database.h"
 #include "../src/SessionTool.h"
 #include "../src/TokenIterator.h"
 
+#include "PoolSvc/FileCatalogUtils.h"
 #include "StorageSvc/DbType.h"
 
 #include "FileOpenWithoutCatalog.h"
@@ -118,7 +119,7 @@ void TestDriver::write()
 }
 
 
-void TestDriver::read(const std::string& fileName, Database::Specification::NameType nameType)
+void TestDriver::read(const std::string& fileName )
 {
   Gaudi::IFileCatalog& catalog = *m_fileCatalog;
   catalog.init();
@@ -130,17 +131,22 @@ void TestDriver::read(const std::string& fileName, Database::Specification::Name
 
   // Opening a database
   const auto & fname = (fileName.empty()? m_fileName : fileName);
-  auto db = dbsession->databaseHandle(fname, nameType);
-  if( ! db ) {
-    throw std::runtime_error( "Could not retrieve a database handle" );
+  Database* dbH = dbsession->lookupByPFN(fname);
+  if (!dbH) {
+    std::string fid;
+    std::string technology;
+    long tech = pool::ROOT_StorageType.type();
+    FileCatalogUtils::lookupFileByPFN(dbsession->fileCatalog(), fname, fid, technology);
+    if (fid.empty()) { // Not in catalog
+      fid = dbsession->fidForPfn(tech, fname);
+    }
+    dbH = dbsession->connect(tech, dbsession->openMode(), fid, fname);
   }
-  db->setTechnology( pool::ROOT_StorageType.type() );
-  db->connectForRead();
 
-  std::vector< std::string > containers = db->containers();
+  std::vector< std::string > containers = dbH->containers();
   for ( std::vector< std::string >::const_iterator iContainer = containers.begin();
 	iContainer != containers.end(); ++iContainer ) {
-    Container* container = db->containerHandle( *iContainer );
+    Container* container = dbH->container( *iContainer );
     if ( ! container ) {
       throw std::runtime_error( "Could not retrieve the container" );
     }

@@ -133,7 +133,7 @@ StatusCode DbDatabase::read(const Token& token, const DbTypeInfo* tinfo, void** 
 {  return isValid() ? ptr()->read(token, tinfo, object) : StatusCode::FAILURE;  }
 
 /// Access local container token (if container exists)
-std::string DbDatabase::cntName(Token& token) const
+std::string DbDatabase::cntName(const Token& token) const
 {  return isValid() ? ptr()->cntName(token) : "";                       }
 
 /// Execute Database Transaction action

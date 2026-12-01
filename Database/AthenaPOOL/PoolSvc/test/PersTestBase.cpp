@@ -1,18 +1,17 @@
 /*
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
+#include "../src/SessionTool.h"
+
 #include "GaudiKernel/System.h"
 #include "GaudiKernel/ISvcLocator.h"
 #include "AthenaKernel/getMessageSvc.h"
-
 #include "DataModelRoot/RootType.h"
-#include "../src/SessionTool.h"
 #include "PoolSvc/FileCatalogUtils.h"
 #include "PersistentDataModel/Token.h"
 
 #include "PersTestBase.h"
 
-#include <iostream>
 #include <filesystem>
 
 

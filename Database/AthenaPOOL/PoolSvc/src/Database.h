@@ -2,54 +2,72 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#ifndef POOLSVC_DATABASE_H
-#define POOLSVC_DATABASE_H
+#ifndef POOLSVC_DATABASEHANDLER_H
+#define POOLSVC_DATABASEHANDLER_H
 
-#include "AthenaBaseComps/AthMessaging.h"
-#include "DataModelRoot/RootType.h"
 #include "GaudiKernel/IFileMgr.h"
+#include "GaudiKernel/ToolHandle.h"
+#include "DataModelRoot/RootType.h"
+#include "StorageSvc/FileDescriptor.h"
 
-namespace Gaudi {
-  class IFileCatalog;
-}
-class FileDescriptor;
-class SessionTool;
-class DatabaseHandler;
-class Container;
+#include <vector>
+#include <set>
+#include <string>
+#include <utility>
+
+class IStorageTool;
+class Guid;
 class Token;
+class Container;
 
 /** @class Database
+ *
+ * Database is a class taking care of the micro-connections
+ * and the micro transactions for a given database.
+ * It also gives access to the underlying containers.
  */
-class Database final : public AthMessaging
-{
+
+class Database final {
 public:
-  struct Specification {
-    /** Enumeration type specifying the database name field,
-     * wherever the latter is used in methods accessing a database.
-     */
-    enum NameType { UNDEFINED,
-                    PFN,    /// Physical File Name
-                    FID,    /// File IDentifier
-                    LFN     /// Logical File Name
-    };
-  };
+  /// Constructor. Connects to the database
+  Database( const ToolHandle<IStorageTool>& storageTool,
+            long technology,
+            const std::string& fid,
+            const std::string& pfn,
+            Io::IoFlag accessmode );
 
-  /// Constructor
-  Database( SessionTool& session,
-            const std::string& name,
-            const Specification::NameType nameType );
-
-  /// Destructor
+  /// Destructor. Disconnects from the database
   ~Database();
 
-  /// Connects explicitly to the database for read operations
-  void connectForRead();
+  /// Commits the transaction
+  bool commitTransaction();
 
-  /// Reads an object given a token
-  void* readObject( const Token& token, void* object = 0 );
+  /// Commits and holds the transaction
+  bool commitAndHoldTransaction();
 
-  /// Connects explicitly to the database for write/update operations
-  void connectForWrite();
+  /// Disconnects the transaction
+  bool disconnectTransaction();
+
+  /// Gives the list of containers
+  std::vector< std::string > containers();
+
+  /// Returns a container handle
+  Container* container( const std::string& containerName );
+
+  /// Returns the physical file name
+  const std::string& pfn() const;
+
+  /// Returns the file identifier
+  const std::string& fid() const;
+
+  /// Returns the technology identifier
+  long technology() const;
+
+  /// Returns the access mode
+  Io::IoFlag accessMode() const;
+
+  // expose FileDescriptor object for the technology specific DB implementation
+  FileDescriptor& fileDescriptor() { return m_fileDescriptor; }
 
   /// Writes an object and returns a token
   Token* writeObject( const std::string& containerName,
@@ -57,69 +75,30 @@ public:
                       const void* object,
                       const RootType& type );
 
-  /// Disconnects from the database
-  void disconnect();
+  /// Reads an object given a token
+  void* readObject( const Token& token, void* object = 0 );
 
-  /// Returns the opening mode. It can be used to check whether the database is connected.
-  Io::IoFlag openMode() const;
-
-  /// Returns the file identifier of this database
-  const std::string& fid();
-
-  /// Returns the physical file name of this database
-  const std::string& pfn();
-
-  /** Sets the technology identifier for this database.
-   *  This can only be called for newly created databases
-   *  before the connect method is called. Otherwise false is returned.
-   */
-  bool setTechnology( long technology );
-
-  /// Returns the names of the containers in this database
-  std::vector< std::string > containers();
-
-  /// Returns a pointer to a container object. The user acquires ownership of that object.
-  Container* containerHandle( const std::string& name );
-
-  // expose FileDescriptor object for the technology specific DB implementation
-  FileDescriptor* fileDescriptor();
-
+  /// Returns an attribute
   bool attributeOfType( const std::string& attributeName,
                         void* data,
                         const std::type_info& typeInfo,
                         const std::string& option );
 
+  /// Sets an attrtibute
   bool setAttributeOfType( const std::string& attributeName,
                            const void* data,
                            const std::type_info& typeInfo,
                            const std::string& option );
-private:
-  /// Reference to the session
-  SessionTool&                            m_session;
-  /// Reference to the file catalog
-  Gaudi::IFileCatalog&                    m_catalog;
-  /// Transaction type (read/update)
-  Io::IoFlag                              m_transactionType;
-  /// The database name
-  std::string                             m_name;
-  /// The database name spacification
-  Specification::NameType                 m_nameType;
-  /// The technology identifier of the database
-  long                                    m_technology;
-  /// Checks if the technology identifier has been set
-  bool                                    m_technologySet;
-  /// The underlying database handler
-  DatabaseHandler*                        m_databaseHandler;
-  /// Current open mode
-  Io::IoFlag                              m_openMode;
-  /// Flag indicating whether a connection has been already made once
-  bool                                    m_alreadyConnected;
-  /// Other names used.
-  std::string                             m_the_fid;
-  std::string                             m_the_pfn;
 
-  /// Checks in the registry if the database handler already exists
-  bool checkInRegistry();
+private:
+  /// IStorageTool reference
+  ToolHandle<IStorageTool>  m_storageTool;
+  /// File descriptor for this database
+  FileDescriptor            m_fileDescriptor;
+  /// Technology identifier
+  long                      m_technology;
+  /// Current access mode
+  Io::IoFlag                m_accessMode;
 };
 
 #endif

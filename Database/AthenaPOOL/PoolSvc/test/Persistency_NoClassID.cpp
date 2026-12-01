@@ -4,8 +4,9 @@
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
 
-#include "PoolSvc/FileCatalogUtils.h"
 #include "../src/SessionTool.h"
+
+#include "PoolSvc/FileCatalogUtils.h"
 #include "StorageSvc/DbType.h"
 
 #include "Persistency_NoClassID.h"

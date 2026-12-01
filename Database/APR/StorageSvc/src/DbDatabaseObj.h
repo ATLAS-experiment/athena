@@ -117,7 +117,7 @@ class DbDatabaseObj : public  DbAccessObj<std::string, DbContainerObj >, public 
     /// read an object referenced by the token
     StatusCode read(const Token& token, const DbTypeInfo* tinfo, void** object);
     /// Retrieve container name from link container (using token oid, rather than contID)
-    std::string cntName(Token& token) const;
+    std::string cntName(const Token& token) const;
     /// Add association link to link container
     StatusCode makeLink(Token* pToken, Token::OID_t& refLink);
     /// Retrieve persistent type information by class handle

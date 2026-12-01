@@ -132,7 +132,7 @@ StatusCode PoolSvc::setupPersistencySvc() {
    }
    m_catalog->init();
    // Setup a persistency services
-   ATH_CHECK( createSession("ReadSession") ); // Add Read Session
+   ATH_CHECK(createSession("ReadSession")); // Add Read Session
    m_pers_mut.push_back(new CallMutex);
    const bool& atttibuteValue = true;
    if (!m_dbSessionVec[IPoolSvc::kInputStream]->setAttributeOfType(pool::ROOT_StorageType.type(), "ENABLE_THREADSAFETY", static_cast<const void*>(&atttibuteValue), typeid(bool), "")) {
@@ -144,7 +144,7 @@ StatusCode PoolSvc::setupPersistencySvc() {
       ATH_MSG_FATAL("Failed to connect Input PersistencySvc.");
       return(StatusCode::FAILURE);
    }
-   ATH_CHECK( createSession("WriteSession") ); // Add Write Session
+   ATH_CHECK(createSession("WriteSession")); // Add Write Session
    m_pers_mut.push_back(new CallMutex);
 
    return(StatusCode::SUCCESS);
@@ -180,7 +180,7 @@ void PoolSvc::clearState() {
    std::lock_guard<CallMutex> lock(m_pool_mut);
    // Cleanup persistency service
    // Tools are kept forever, hopefully closing sessions will be enough
-   for( auto& session : m_dbSessionVec ) {
+   for (auto& session : m_dbSessionVec) {
       session->closeSession();
    }
    m_dbSessionVec.clear();
@@ -287,7 +287,7 @@ unsigned int PoolSvc::getOutputContext(const std::string& label) {
       return(contextIter->second);
    }
    const unsigned int id = m_dbSessionVec.size();
-   if( !createSession(label).isSuccess() ) {
+   if (!createSession(label).isSuccess()) {
       ATH_MSG_WARNING("getOutputContext: Failed to create new output Stream id = " << id << ". Using default output Stream instead.");
       return(IPoolSvc::kOutputStream);
    }
@@ -308,7 +308,7 @@ unsigned int PoolSvc::getInputContext(const std::string& label, unsigned int max
       }
    }
    const unsigned int id = m_dbSessionVec.size();
-   if( !createSession(label, maxFile).isSuccess() ) {
+   if (!createSession(label, maxFile).isSuccess()) {
       ATH_MSG_WARNING("getInputContext: Failed to create new input Stream id = " << id << ". Using default input Stream instead.");
       return(IPoolSvc::kInputStream);
    }
@@ -345,15 +345,12 @@ FileDescriptor PoolSvc::getInputFileDescriptor(unsigned int contextId,
       contextId = IPoolSvc::kInputStream;
    }
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-   std::unique_ptr<Database> dbH = getDbHandle(contextId, connection);
+   auto& sesH = m_dbSessionVec[contextId];
+   Database* dbH = sesH->connectForRead(connection, pool::ROOT_StorageType.type());
    if (!dbH) {
       throw std::runtime_error("Could not retrieve a database handle to '" + connection + "'");
    }
-   FileDescriptor* fd = dbH->fileDescriptor();
-   if (!fd) {
-      throw std::runtime_error("Could not retrieve connection info from DB '" + connection + "'");
-   }
-   return *fd;
+   return dbH->fileDescriptor();
 }
 //__________________________________________________________________________
 void PoolSvc::setShareMode(bool shareCat) {
@@ -378,8 +375,7 @@ void PoolSvc::lookupBestPfn(const std::string& dbID, std::string& pfn, std::stri
 //__________________________________________________________________________
 StatusCode PoolSvc::connectCollection(const std::string& connection,
 		const std::string& collectionName,
-		unsigned int contextId)
-{
+		unsigned int contextId) {
    ATH_MSG_DEBUG("connectCollection() connection=" << connection
                  << ", name=" << collectionName << ", contextID=" << contextId);
    if (contextId >= m_dbSessionVec.size()) {
@@ -400,26 +396,19 @@ StatusCode PoolSvc::connectCollection(const std::string& connection,
    }
 
    // Check whether Collection Container exists.
-   std::unique_ptr<Database> dbH = getDbHandle(contextId, connection);
-   if( !dbH ) {
-      ATH_MSG_INFO("connectCollection(): Failed to get Database Handle for: " << connection);
-      return StatusCode::FAILURE;
+   auto& sesH = m_dbSessionVec[contextId];
+   Database* dbH = sesH->connectForRead(connection, pool::ROOT_StorageType.type());
+   if (!dbH) {
+      throw std::runtime_error("Could not retrieve a database handle to '" + connection + "'");
    }
-   try {
-      if (dbH->openMode() == Io::INVALID) {
-         dbH->connectForRead();
+   std::map<unsigned int, unsigned int>::const_iterator maxFileIter = m_contextMaxFile.find(contextId);
+   if (maxFileIter != m_contextMaxFile.end() && maxFileIter->second > 0 && !dbH->fid().empty()) {
+      const Guid guid(dbH->fid());
+      m_guidLists[contextId].remove(guid);
+      m_guidLists[contextId].push_back(guid);
+      while (m_guidLists[contextId].size() > maxFileIter->second + 1) {
+         this->disconnectDb("FID:" + m_guidLists[contextId].begin()->toString(), contextId).ignore();
       }
-      std::map<unsigned int, unsigned int>::const_iterator maxFileIter = m_contextMaxFile.find(contextId);
-      if (maxFileIter != m_contextMaxFile.end() && maxFileIter->second > 0 && !dbH->fid().empty()) {
-         const Guid guid(dbH->fid());
-         m_guidLists[contextId].remove(guid);
-         m_guidLists[contextId].push_back(guid);
-         while (m_guidLists[contextId].size() > maxFileIter->second + 1) {
-            this->disconnectDb("FID:" + m_guidLists[contextId].begin()->toString(), contextId).ignore();
-         }
-      }
-   } catch (std::exception& e) {
-      ATH_MSG_INFO("connectCollection() failed to open '" << connection << "' - trying.");
    }
    // For multithreaded processing (with multiple events in flight),
    // increase virtual tree size to accomodate back reads
@@ -438,39 +427,36 @@ StatusCode PoolSvc::checkCollection(const std::string& connection,
 		unsigned int contextId,
                 bool noContainer) {
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-   std::unique_ptr<Database> dbH = getDbHandle(contextId, connection);
-   if (dbH != nullptr && !dbH->fid().empty()) {
+   auto& sesH = m_dbSessionVec[contextId];
+   Database* dbH = sesH->connectForRead(connection, pool::ROOT_StorageType.type());
+   if (!dbH) {
+      throw std::runtime_error("Could not retrieve a database handle to '" + connection + "'");
+   }
+   if (!dbH->fid().empty()) {
       if (noContainer) {
          return(StatusCode::SUCCESS); // no events
       }
       if (m_attemptCatalogPatch.value()) {
-         patchCatalog(connection.substr(4), *dbH);
+         std::scoped_lock lock(m_pool_mut);
+         std::string fid = dbH->fid();
+         Gaudi::IFileCatalog* catalog_locked ATLAS_THREAD_SAFE = m_catalog.get();
+         FileCatalogUtils::registerPFN(*catalog_locked, connection.substr(4), "ROOT_All", fid);
       }
       return(StatusCode::SUCCESS);
    }
    return(StatusCode::FAILURE);
 }
 //__________________________________________________________________________
-void PoolSvc::patchCatalog(const std::string& pfn, Database& dbH) const {
-   std::scoped_lock lock(m_pool_mut);
-   dbH.setTechnology(pool::ROOT_StorageType.type());
-   std::string fid = dbH.fid();
-   Gaudi::IFileCatalog* catalog_locked ATLAS_THREAD_SAFE = m_catalog.get();
-   FileCatalogUtils::registerPFN(*catalog_locked, pfn, "ROOT_All", fid);
-}
-//__________________________________________________________________________
 Token* PoolSvc::getToken(const std::string& connection,
-	                      const std::string& collection,
-	                      const unsigned long ientry) {
+	                 const std::string& collection,
+	                 const unsigned long ientry) {
    std::lock_guard<CallMutex> lock(*m_pers_mut[IPoolSvc::kInputStream]);
-   std::unique_ptr<Database> dbH = getDbHandle(IPoolSvc::kInputStream, connection);
-   if (dbH == nullptr) {
-      return(nullptr);
+   auto& sesH = m_dbSessionVec[IPoolSvc::kInputStream];
+   Database* dbH = sesH->connectForRead(connection, pool::ROOT_StorageType.type());
+   if (!dbH) {
+      throw std::runtime_error("Could not retrieve a database handle to '" + connection + "'");
    }
-   if (dbH->openMode() == Io::INVALID) {
-      dbH->connectForRead();
-   }
-   std::unique_ptr<Container> contH = getContainerHandle(dbH.get(), collection);
+   std::unique_ptr<Container> contH = getContainerHandle(dbH, collection);
    if (contH == nullptr) {
       return(nullptr);
    }
@@ -500,7 +486,7 @@ StatusCode PoolSvc::connect(Io::IoFlag type, unsigned int contextId) {
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
    auto& session = m_dbSessionVec[contextId];
    // Connect to a logical database using the pre-defined technology and dbID
-   if( session->openMode() == Io::INVALID && !session->startTransaction(type) ) {
+   if (session->openMode() == Io::INVALID && !session->startTransaction(type)) {
       ATH_MSG_ERROR("connect failed session = " << session << " type = " << type);
       return StatusCode::FAILURE;
    }
@@ -513,7 +499,7 @@ StatusCode PoolSvc::commit(unsigned int contextId) {
    }
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
    auto& session = m_dbSessionVec[contextId];
-   if( session->openMode() != Io::INVALID && !session->commit() ) {
+   if (session->openMode() != Io::INVALID && !session->commit()) {
       ATH_MSG_ERROR("POOL commit failed " << session);
       return StatusCode::FAILURE;
    }
@@ -529,7 +515,7 @@ StatusCode PoolSvc::commitAndHold(unsigned int contextId) {
    }
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
    auto& session = m_dbSessionVec[contextId];
-   if( session->openMode() != Io::INVALID && !session->commitAndHold() ) {
+   if (session->openMode() != Io::INVALID && !session->commitAndHold()) {
       ATH_MSG_ERROR("POOL commitAndHold failed " << session);
       return StatusCode::FAILURE;
    }
@@ -543,12 +529,12 @@ StatusCode PoolSvc::disconnect(unsigned int contextId) {
    }
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
    auto& session = m_dbSessionVec[contextId];
-   if( session->openMode() != Io::INVALID ) {
-      if( !commit(contextId).isSuccess() ) {
+   if (session->openMode() != Io::INVALID) {
+      if (!commit(contextId).isSuccess()) {
          ATH_MSG_ERROR("disconnect failed to commit " << session);
          return StatusCode::FAILURE;
       }
-      if( session->disconnectAll() ) {
+      if (session->disconnectAll()) {
          ATH_MSG_DEBUG("Disconnected PersistencySvc session");
       } else {
          ATH_MSG_ERROR("disconnect failed to diconnect PersistencySvc");
@@ -563,16 +549,15 @@ StatusCode PoolSvc::disconnectDb(const std::string& connection, unsigned int con
       return (StatusCode::SUCCESS);
    }
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-   std::unique_ptr<Database> dbH = getDbHandle(contextId, connection);
-   if (dbH == nullptr) {
-      ATH_MSG_ERROR("Failed to get Session/DatabaseHandle.");
-      return(StatusCode::FAILURE);
+   auto& sesH = m_dbSessionVec[contextId];
+   Database* dbH = sesH->connectForRead(connection, pool::ROOT_StorageType.type());
+   if (dbH) {
+      std::map<unsigned int, unsigned int>::const_iterator maxFileIter = m_contextMaxFile.find(contextId);
+      if (maxFileIter != m_contextMaxFile.end() && maxFileIter->second > 0) {
+         m_guidLists[contextId].remove(Guid(dbH->fid()));
+      }
+      sesH->disconnect(dbH);
    }
-   std::map<unsigned int, unsigned int>::const_iterator maxFileIter = m_contextMaxFile.find(contextId);
-   if (maxFileIter != m_contextMaxFile.end() && maxFileIter->second > 0) {
-      m_guidLists[contextId].remove(Guid(dbH->fid()));
-   }
-   dbH->disconnect();
    return(StatusCode::SUCCESS);
 }
 //_______________________________________________________________________
@@ -609,18 +594,15 @@ StatusCode PoolSvc::getAttribute(const std::string& optName,
 		const std::string& contName,
 		unsigned int contextId) {
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-   std::unique_ptr<Database> dbH = getDbHandle(contextId, dbName);
-   if (dbH == nullptr) {
-      ATH_MSG_DEBUG("getAttribute: Failed to get Session/DatabaseHandle to get POOL property.");
-      return(StatusCode::FAILURE);
+   auto& sesH = m_dbSessionVec[contextId];
+   Database* dbH = 0;
+   if (m_dbSessionVec[contextId]->openMode() == Io::WRITE || m_dbSessionVec[contextId]->openMode() == Io::APPEND) {
+      dbH = sesH->connectForWrite(dbName, tech);
+   } else {
+      dbH = sesH->connectForRead(dbName, tech);
    }
-   if (dbH->openMode() == Io::INVALID) {
-      if (m_dbSessionVec[contextId]->openMode() == Io::WRITE || m_dbSessionVec[contextId]->openMode() == Io::APPEND) {
-         dbH->setTechnology(tech);
-         dbH->connectForWrite();
-      } else {
-         dbH->connectForRead();
-      }
+   if (!dbH) {
+      throw std::runtime_error("Could not retrieve a database handle to '" + dbName + "'");
    }
    std::ostringstream oss;
    if (contName.empty()) {
@@ -639,7 +621,7 @@ StatusCode PoolSvc::getAttribute(const std::string& optName,
       }
       ATH_MSG_INFO("Database (" << dbH->pfn() << ") attribute [" << optName << "]" << ": " << oss.str());
    } else {
-      std::unique_ptr<Container> contH = getContainerHandle(dbH.get(), contName);
+      std::unique_ptr<Container> contH = getContainerHandle(dbH, contName);
       if (contH == nullptr) {
          ATH_MSG_DEBUG("Failed to get ContainerHandle to get POOL property.");
          return(StatusCode::FAILURE);
@@ -697,28 +679,25 @@ StatusCode PoolSvc::setAttribute(const std::string& optName,
       contextId = IPoolSvc::kOutputStream;
    }
    ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-   std::unique_ptr<Database> dbH = getDbHandle(contextId, dbName);
-   if (dbH == nullptr) {
-      ATH_MSG_DEBUG("Failed to get Session/DatabaseHandle to set POOL property.");
-      return(StatusCode::FAILURE);
+   auto& sesH = m_dbSessionVec[contextId];
+   Database* dbH = 0;
+   if (m_dbSessionVec[contextId]->openMode() == Io::WRITE || m_dbSessionVec[contextId]->openMode() == Io::APPEND) {
+      dbH = sesH->connectForWrite(dbName, tech);
+   } else {
+      dbH = sesH->connectForRead(dbName, tech);
    }
-   if (dbH->openMode() == Io::INVALID) {
-      if (m_dbSessionVec[contextId]->openMode() == Io::WRITE || m_dbSessionVec[contextId]->openMode() == Io::APPEND) {
-         dbH->setTechnology(tech);
-         dbH->connectForWrite();
-      } else {
-         dbH->connectForRead();
-      }
+   if (!dbH) {
+      throw std::runtime_error("Could not retrieve a database handle to '" + dbName + "'");
    }
    bool retError = false;
    std::string objName;
    bool hasTTreeName = contName.starts_with("TTree=");
    if (contName.empty() || hasTTreeName || m_dbSessionVec[contextId]->openMode() == Io::READ) {
       objName = hasTTreeName ? contName.substr(6) : contName;
-      if( !isNumber(data) ) {
+      if (!isNumber(data)) {
          const char* atttibuteValue = data.c_str();
          retError = dbH->setAttributeOfType(optName, static_cast<const void*>(&atttibuteValue), typeid(char*), objName);
-      } else if( data[data.size() - 1] == 'L' ) {
+      } else if (data[data.size() - 1] == 'L') {
          const long long int& atttibuteValue = atoll(data.c_str());
          retError = dbH->setAttributeOfType(optName, static_cast<const void*>(&atttibuteValue), typeid(long long int), objName);
       } else {
@@ -730,7 +709,7 @@ StatusCode PoolSvc::setAttribute(const std::string& optName,
          return(StatusCode::FAILURE);
       }
    } else {
-      std::unique_ptr<Container> contH = getContainerHandle(dbH.get(), contName);
+      std::unique_ptr<Container> contH = getContainerHandle(dbH, contName);
       if (contH == nullptr) {
          ATH_MSG_DEBUG("Failed to get ContainerHandle to set POOL property.");
          return(StatusCode::FAILURE);
@@ -771,8 +750,7 @@ bool PoolSvc::createCatalog() {
       return false;
    }
    // set the output level of the XMLCatalog component - works only if the Gaudi AppMgr was initialized
-   Gaudi::svcLocator()->service<IMessageSvc>("MessageSvc")
-      ->setOutputLevel("XMLCatalog", DbPrint::getOutputLvl());
+   Gaudi::svcLocator()->service<IMessageSvc>("MessageSvc")->setOutputLevel("XMLCatalog", DbPrint::getOutputLvl());
    m_catalogMgr->removeCatalog("*");
    for (auto& catalog : m_readCatalog.value()) {
       ATH_MSG_DEBUG("POOL ReadCatalog is " << catalog);
@@ -790,9 +768,7 @@ bool PoolSvc::createCatalog() {
                ATH_MSG_INFO("Resolved path (via DATAPATH) is " << file);
                FileCatalogUtils::addCatalog(*m_catalogMgr, "file:" + file);
             } else {
-               ATH_MSG_INFO("Unable find catalog "
-	               << catalog
-	               << " in $ATLAS_POOLCOND_PATH and $DATAPATH");
+               ATH_MSG_INFO("Unable find catalog " << catalog << " in $ATLAS_POOLCOND_PATH and $DATAPATH");
             }
          }
       } else {
@@ -813,44 +789,16 @@ bool PoolSvc::createCatalog() {
 PoolSvc::~PoolSvc() {
 }
 //__________________________________________________________________________
-std::unique_ptr<Database> PoolSvc::getDbHandle(unsigned int contextId, const std::string& dbName) {
-   if (contextId >= m_dbSessionVec.size()) {
-      ATH_MSG_WARNING("getDbHandle: Using default input Stream instead of id = " << contextId);
-      contextId = IPoolSvc::kInputStream;
-   }
-   auto& sesH = m_dbSessionVec[contextId];
-   if (!sesH){
-     ATH_MSG_ERROR("Session pointer is null.");
-     return nullptr;
-   }
-   if (sesH->openMode() == Io::INVALID) {
-      Io::IoFlag transMode = Io::READ;
-      ATH_MSG_DEBUG("Start transaction, type = " << transMode);
-      if (!sesH->startTransaction(transMode)) {
-         ATH_MSG_WARNING("Failed to start transaction, type = " << transMode);
-         return nullptr;
-      }
-   }
-   if (dbName.starts_with("PFN:")) {
-      return sesH->databaseHandle(dbName.substr(4), Database::Specification::PFN);
-   } else if (dbName.starts_with("LFN:")) {
-      return sesH->databaseHandle(dbName.substr(4), Database::Specification::LFN);
-   } else if (dbName.starts_with("FID:")) {
-      return sesH->databaseHandle(dbName.substr(4), Database::Specification::FID);
-   }
-   return sesH->databaseHandle(dbName, Database::Specification::PFN);
-}
-//__________________________________________________________________________
 std::unique_ptr<Container> PoolSvc::getContainerHandle(Database* dbH, const std::string& contName) {
    Container* contH = nullptr;
-   if (dbH == nullptr) {
-      ATH_MSG_DEBUG("No DatabaseHandle to get Container.");
+   if (!dbH) {
+      ATH_MSG_DEBUG("No DatabaseHandler to get Container.");
       return(nullptr);
    }
    if (contName.find("DataHeader") != std::string::npos) {
-      contH = dbH->containerHandle(contName.substr(0, contName.find("_p")));
+      contH = dbH->container(contName.substr(0, contName.find("_p")));
    } else {
-      contH = dbH->containerHandle(contName);
+      contH = dbH->container(contName);
    }
    return(std::unique_ptr<Container>(contH));
 }
@@ -871,14 +819,11 @@ std::string PoolSvc::poolCondPath(const std::string& leaf) {
    }
    return {};
 }
-
-/// make a new session tool and add it to the list of session tools
-StatusCode
-PoolSvc::createSession( const std::string& sessionName, int dbAgeLimit )
-{
+//__________________________________________________________________________
+StatusCode PoolSvc::createSession(const std::string& sessionName, int dbAgeLimit) {
    ToolHandle<SessionTool> session_tool = ToolHandle<SessionTool>("SessionTool/" + sessionName, this);
    ATH_CHECK(session_tool.retrieve());
-   session_tool->setupFC( *m_catalog, dbAgeLimit );
+   session_tool->setupFC(*m_catalog, dbAgeLimit);
    m_dbSessionVec.push_back(session_tool);
    return StatusCode::SUCCESS;
 }
