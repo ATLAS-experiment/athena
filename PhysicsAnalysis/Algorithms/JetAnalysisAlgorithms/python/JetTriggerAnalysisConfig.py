@@ -71,6 +71,8 @@ class JetTriggerMatchingBlock (ConfigBlock):
                         "trigger navigation (for efficiency measurements).")
         self.addOption ('runRun2HLTEmulation', True, type=bool,
                         info="Run HLT jet trigger emulation for Run 2")
+        self.addOption ('useHLTSmallRJets', True, type=bool,
+                        info="use HLT small-R jets for matching, even for large-R jet triggers")
         self.addOption ('l1dR', 0.4, type=float,
                         info="ΔR cone for the L1 (jFEX) trigger matching "
                         "(sets CP::JetTriggerDecoratorAlg.l1dR_cut). Default 0.4 "
@@ -103,7 +105,7 @@ class JetTriggerMatchingBlock (ConfigBlock):
 
             alg.HLTJets = "HLT_AntiKt4EMPFlowJets_subresjesgscIS_ftf_bJets"
 
-            if "a10" in chain:
+            if "a10" in chain and not self.useHLTSmallRJets:
                 if "a10r" in chain:
                     alg.HLTJets = ("HLT_xAOD__JetContainer_a10r_tcemsubjesFS"
                                    if config.campaign() is Campaign.MC20a or config.dataYear()<=2016
