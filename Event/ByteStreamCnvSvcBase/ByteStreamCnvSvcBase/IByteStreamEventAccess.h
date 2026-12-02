@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef BYTESTREAMCNVSVCBASE_IBYTESTREAMEVENTACCESS_H
@@ -7,6 +7,8 @@
 
 #include "ByteStreamData/RawEvent.h"
 #include "GaudiKernel/IInterface.h"
+
+class EventContext;
 
 /** @class IByteStreamEventAccess
   * @brief Interface for accessing raw data.
@@ -17,7 +19,7 @@ public:
    DeclareInterfaceID(IByteStreamEventAccess, 2, 0);
 
    /// pure virtual method for accessing RawEventWrite
-   virtual RawEventWrite* getRawEvent() = 0;
+   virtual RawEventWrite* getRawEvent(const EventContext& ctx) const = 0;
 
 };
 
