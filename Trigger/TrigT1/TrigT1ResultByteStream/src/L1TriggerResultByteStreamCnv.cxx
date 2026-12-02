@@ -120,7 +120,7 @@ StatusCode L1TriggerResultByteStreamCnv::createRep(DataObject* pObj, IOpaqueAddr
   }
 
   // Obtain the RawEventWrite (aka eformat::write::FullEventFragment) pointer
-  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
   if (!re) {
     ATH_MSG_ERROR("Failed to obtain a pointer to RawEventWrite");
     return StatusCode::FAILURE;

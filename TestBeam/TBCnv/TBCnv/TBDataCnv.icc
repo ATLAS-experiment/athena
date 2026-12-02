@@ -62,11 +62,13 @@ StatusCode TBDataCnv<DATATYPE>::createObj(IOpaqueAddress* pAddr, DataObject*& pO
 
 template< class DATATYPE >
 StatusCode TBDataCnv<DATATYPE>::createRep(DataObject* pObj, IOpaqueAddress*& pAddr)
-{  
+{
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+
   std::string nm = pObj->registry()->name(); 
   ByteStreamAddress* addr = new ByteStreamAddress(classID(),nm,""); 
   pAddr = addr; 
 
-  return m_tool->WriteFragment();
+  return m_tool->WriteFragment(ctx);
 
 }

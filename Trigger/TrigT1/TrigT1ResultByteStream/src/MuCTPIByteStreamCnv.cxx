@@ -231,7 +231,8 @@ StatusCode MuCTPIByteStreamCnv::createRep( DataObject* pObj, IOpaqueAddress*& pA
   MsgStream log( msgSvc(), "MuCTPIByteStreamCnv" );
   log << MSG::DEBUG << "createRep() called" << endmsg;
 
-  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
 
   MuCTPI_RDO* result;
   if( ! SG::fromStorable( pObj, result ) ) {

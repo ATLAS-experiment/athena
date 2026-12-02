@@ -116,7 +116,8 @@ StatusCode PpmByteStreamV1Cnv::createObjConst ( IOpaqueAddress* pAddr,
 StatusCode PpmByteStreamV1Cnv::createRepConst ( DataObject* pObj,
                                                 IOpaqueAddress*& pAddr ) const
 {
-  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
 
   DataVector<LVL1::TriggerTower>* ttCollection = 0;
   if( !SG::fromStorable( pObj, ttCollection ) ) {

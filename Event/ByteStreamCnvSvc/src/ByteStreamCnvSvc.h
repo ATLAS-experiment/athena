@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef BYTESTREAMCNVSVC_BYTESTREAMCNVSVC_H
@@ -53,9 +53,9 @@ public:
    virtual StatusCode commitOutput(const std::string& outputConnection, bool b) override;
 
    /// Implementation of IByteStreamEventAccess: Get RawEvent
-   virtual RawEventWrite* getRawEvent() override
+   virtual RawEventWrite* getRawEvent(const EventContext& ctx) const override
    {
-     return m_slots->m_rawEventWrite.get();
+     return m_slots.get(ctx)->m_rawEventWrite.get();
    }
 
 protected:

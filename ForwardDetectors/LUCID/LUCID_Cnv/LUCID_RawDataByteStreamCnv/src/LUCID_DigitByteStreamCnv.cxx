@@ -48,7 +48,8 @@ StatusCode LUCID_DigitByteStreamCnv::createRep(DataObject* pObj, IOpaqueAddress*
   
    ATH_MSG_DEBUG(" LUCID_DigitByteStreamCnv::createRep");
 
-   RawEventWrite*        re = m_ByteStreamEventAccess->getRawEvent();
+   const EventContext& ctx = Gaudi::Hive::currentContext();
+   RawEventWrite*        re = m_ByteStreamEventAccess->getRawEvent(ctx);
    LUCID_DigitContainer* RDO_container = nullptr;
 
    // dynamic cast of the pObj to RDO_container based in clid of pObj

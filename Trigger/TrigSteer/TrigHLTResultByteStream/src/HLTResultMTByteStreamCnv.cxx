@@ -94,8 +94,10 @@ StatusCode HLT::HLTResultMTByteStreamCnv::createObj(IOpaqueAddress* /*pAddr*/, D
 StatusCode HLT::HLTResultMTByteStreamCnv::createRep(DataObject* pObj, IOpaqueAddress*& pAddr) {
   ATH_MSG_VERBOSE("start of " << __FUNCTION__);
 
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+
   // Find the cache corresponding to the current slot
-  Cache* cache = m_cache.get(); // TODO: find a way to avoid using thread-local context here
+  Cache* cache = m_cache.get(ctx);
 
   // Clear the cache which is required to remain valid between being filled here
   // and sending out the correspoding RawEventWrite in (Trig)ByteStreamCnvSvc::commitOutput
@@ -121,7 +123,7 @@ StatusCode HLT::HLTResultMTByteStreamCnv::createRep(DataObject* pObj, IOpaqueAdd
                 << " (0x" << MSG::hex << hltRodMinorVersion16 << MSG::dec << ")");
 
   // Obtain the RawEventWrite (aka eformat::write::FullEventFragment) pointer
-  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
   if (!re) {
     ATH_MSG_ERROR("Failed to obtain a pointer to RawEventWrite");
     return StatusCode::FAILURE;

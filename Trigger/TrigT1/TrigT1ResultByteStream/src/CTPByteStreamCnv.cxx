@@ -149,7 +149,8 @@ StatusCode CTPByteStreamCnv::createRep( DataObject* pObj, IOpaqueAddress*& pAddr
   MsgStream log( msgSvc(), "CTPByteStreamCnv" );
   log << MSG::DEBUG << "createRep() called" << endmsg;
 
-  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
 
   CTP_RDO* result;
   if( ! SG::fromStorable( pObj, result ) ) {
