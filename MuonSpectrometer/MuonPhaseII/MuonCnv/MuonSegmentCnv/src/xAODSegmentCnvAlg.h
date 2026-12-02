@@ -62,6 +62,8 @@ namespace MuonR4{
             DecorKey_t m_localSegCovKey{this, "LocalCovParKey", m_writeKey, "localSegCov"};
             /** @brief Decoration of the original segment */
             DecorKey_t m_parentSegKey{this, "ParentSegmentKey", m_writeKey, "parentSegment"};
+            /** @brief Decoration of the associated bucket index in the space point container */
+            DecorKey_t m_bucketIndexKey{this, "ParentBucketKey", m_writeKey, "parentBucketIndex"};
             /** @brief Auxiliary container to model two measurements in the same gas gap as a single track state */
             SG::WriteHandleKey<xAOD::CombinedMuonStripContainer> m_combMeasKey{this, "combinedPrdKey", "CombinedMuonPrds"};
             /** @brief Handler to parse the auxiliary beam spot constaint */

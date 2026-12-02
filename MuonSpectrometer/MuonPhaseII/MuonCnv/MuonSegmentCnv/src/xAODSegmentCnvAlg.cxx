@@ -17,6 +17,7 @@ namespace MuonR4{
         ATH_CHECK(m_parentSegKey.initialize());
         ATH_CHECK(m_combMeasKey.initialize());
         ATH_CHECK(m_prdStateKey.initialize());
+        ATH_CHECK(m_bucketIndexKey.initialize());
         ATH_CHECK(m_auxMeasProv.initialize(m_writeKey.key(), m_convertBeamSpot));
         ATH_CHECK(m_segmentCnvTool.retrieve());
         return StatusCode::SUCCESS;
@@ -36,7 +37,9 @@ namespace MuonR4{
         /** @brief Abrivation of the link to the reco segment container  */
         using SegLink_t = ElementLink<MuonR4::SegmentContainer>;
         SG::WriteDecorHandle<xAOD::MuonSegmentContainer, SegLink_t> dec_parentLink{m_parentSegKey, ctx};
- 
+        /*** Decorate the parent bucket to the segment for later segment recovery */
+        SG::WriteDecorHandle<xAOD::MuonSegmentContainer, std::uint16_t> dec_bucketIndex{m_bucketIndexKey, ctx};
+
         for (const SG::ReadHandleKey<SegmentContainer>& key : m_readKeys) {
             const SegmentContainer* segmentContainer{nullptr};
             ATH_CHECK(SG::get(segmentContainer, key, ctx));
@@ -53,6 +56,7 @@ namespace MuonR4{
                 }
 
                 dec_parentLink(*convertedSeg) = SegLink_t{key.key(), recoSegIdx, ctx};
+                dec_bucketIndex(*convertedSeg) = inSegment->parent()->parentBucket()->bucketId();
                 ++recoSegIdx;
             }
         }  
