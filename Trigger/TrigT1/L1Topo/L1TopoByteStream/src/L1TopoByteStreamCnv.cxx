@@ -150,7 +150,8 @@ StatusCode L1TopoByteStreamCnv::createRepConst(DataObject* pObj,
                                                IOpaqueAddress*& pAddr) const {
   ATH_MSG_DEBUG("createRep() called");
 
-  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+  RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
 
   L1TopoRDOCollection* result;
   if (!SG::fromStorable(pObj, result)) {

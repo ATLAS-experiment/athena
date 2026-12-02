@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRIGBYTESTREAMCNVSVC_H
@@ -46,10 +46,8 @@ public:
   StatusCode commitOutput(const std::string& outputFile, bool do_commit, const EventContext& eventContext);
 
   // ------------------------- IByteStreamEventAccess methods ------------------
-  /// Return a pointer to the raw event for the current event context
-  virtual RawEventWrite* getRawEvent() override;
   /// Return a pointer to the raw event for the given event context
-  RawEventWrite* getRawEvent(const EventContext& eventContext) const;
+  virtual RawEventWrite* getRawEvent(const EventContext& eventContext) const override;
 
 protected:
    // ------------------------- IByteStreamCnvSvc methods ------------------

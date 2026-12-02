@@ -117,7 +117,7 @@ StatusCode RoIBResultByteStreamCnv< ROBF >::createRep( DataObject* pObj, IOpaque
   pAddr->addRef();
 
   // Retrieve the raw event pointer
-  RawEventWrite* re = m_ByteStreamCnvSvc->getRawEvent();
+  RawEventWrite* re = m_ByteStreamCnvSvc->getRawEvent(Gaudi::Hive::currentContext());
   if (!re) {
     ATH_MSG_ERROR("Failed to obtain a pointer to RawEventWrite");
     return StatusCode::FAILURE;

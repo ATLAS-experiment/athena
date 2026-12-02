@@ -1,7 +1,7 @@
 // -*- c++ -*-
 
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "HLTResultByteStreamCnv.h"
@@ -183,9 +183,10 @@ StatusCode HLT::HLTResultByteStreamCnv::createRep(DataObject* pObj, IOpaqueAddre
      return StatusCode::FAILURE;
    }
 
+   const EventContext& ctx = Gaudi::Hive::currentContext();
    std::string nm = pObj->registry()->name();
 
-   RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent();
+   RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
   // Convert to ByteStream
    StatusCode sc = m_tool->convert(result, re, nm);
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Local includes:
@@ -158,7 +158,7 @@ StatusCode RoIBResultByteStreamTool::convertToBS(std::vector<OFFLINE_FRAGMENTS_N
 
     // Update L1 bits in event header
     // TODO: change to context-aware method when it is added to the IByteStreamEventAccess interface
-    RawEventWrite* rawEvent = m_byteStreamEventAccess->getRawEvent();
+    RawEventWrite* rawEvent = m_byteStreamEventAccess->getRawEvent(eventContext);
     std::bitset<512> tbp = ROIB::convertToBitset(roibResult->cTPResult().TBP());
     std::bitset<512> tap = ROIB::convertToBitset(roibResult->cTPResult().TAP());
     std::bitset<512> tav = ROIB::convertToBitset(roibResult->cTPResult().TAV());

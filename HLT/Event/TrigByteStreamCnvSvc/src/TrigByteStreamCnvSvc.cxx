@@ -271,13 +271,6 @@ const EventContext* TrigByteStreamCnvSvc::currentContext() const {
 }
 
 // =============================================================================
-RawEventWrite* TrigByteStreamCnvSvc::getRawEvent() {
-  const EventContext* eventContext = currentContext();
-  if (eventContext == nullptr) return nullptr;
-  return getRawEvent(*eventContext);
-}
-
-// =============================================================================
 RawEventWrite* TrigByteStreamCnvSvc::getRawEvent(const EventContext& eventContext) const {
   return m_rawEventWriteCache.get(eventContext)->get();
 }
