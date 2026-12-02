@@ -322,7 +322,7 @@ def createActsConfigFlags():
     actscf.addFlag("Acts.Device.doStripSpacePointFormation",
                   lambda pcf: pcf.Acts.Device.doLargeRadiusPass, type=bool)
     actscf.addFlag("Acts.Device.doSeeding", False)
-    actscf.addFlag("Acts.Device.seedingStrategy", SeedingStrategy.GridTriplet, type=SeedingStrategy)
+    actscf.addFlag("Acts.Device.seedingStrategy", SeedingStrategy.Gbts, type=SeedingStrategy)
     actscf.addFlag("Acts.Device.doTrackReconstruction", False)
     # Only used with doSeeding=True and doTrackReconstruction=False
     actscf.addFlag("Acts.Device.hostCKFInput", HostCKFInput.Seeds, type=HostCKFInput)
