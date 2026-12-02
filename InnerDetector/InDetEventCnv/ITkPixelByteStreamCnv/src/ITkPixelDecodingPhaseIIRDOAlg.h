@@ -18,7 +18,7 @@
 #include "Identifier/Identifier.h"
 #include "InDetRawData/PhaseIIPixelRawDataContainerMT.h"
 #include "InDetRawData/PixelRDO_Collection.h"
-#include "ITkPixelByteStreamCnv/ITkPixelDecodingTool.h"
+#include "ITkPixelDecodingTool.h"
 #include <chrono>
 #include <cstdint> //for uint8_t etc.
 

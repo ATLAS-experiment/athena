@@ -8,7 +8,6 @@ from AthenaConfiguration.TestDefaults import defaultTestFiles
 from AthenaConfiguration.MainServicesConfig import MainServicesCfg
 from AthenaPoolCnvSvc.PoolReadConfig import PoolReadCfg
 from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
-from StripGeoModelXml.ITkStripGeoModelConfig import ITkStripReadoutGeometryCfg
 from InDetConfig.ConfigurationHelpers import OnlyTrackingPreInclude
 from ActsConfig.ActsPhaseIIRawDataEdmConfig import (
     PhaseIIPixelRawDataContainerCfg,
@@ -19,10 +18,12 @@ from ActsGPUEventCnv.ActsGPUEventCnvConfig import (
     TracccCellsToPhaseIIRDOConverterAlgCfg,
 )
 from ITkPixelByteStreamCnv.ITkPixelByteStreamCnvConfig import PixelPhaseIIRDOValidationAlgCfg
-from AthenaCommon.Constants import DEBUG
 from PerfMonComps.PerfMonCompsConfig import PerfMonMTSvcCfg
 
 if __name__ == "__main__":
+    from AthenaCommon.Constants import INFO
+    output_level = INFO
+
     flags = initConfigFlags()
 
     flags.Input.Files = defaultTestFiles.RDO_RUN4
@@ -32,6 +33,7 @@ if __name__ == "__main__":
     OnlyTrackingPreInclude(flags)
 
     flags.PerfMon.doFullMonMT = True
+    flags.Exec.MaxEvents = 1
 
     flags.fillFromArgs()
     flags.lock()
@@ -48,7 +50,6 @@ if __name__ == "__main__":
 
     # Needed for PixelID and SCT_ID
     cfg.merge(ITkPixelReadoutGeometryCfg(flags))
-    cfg.merge(ITkStripReadoutGeometryCfg(flags))
 
     # Detray detector description alg and service, and ID conversion maps
     cfg.merge(DeviceDetectorDescriptionCondAlgCfg(flags))
@@ -60,20 +61,21 @@ if __name__ == "__main__":
     cfg.merge(PhaseIIRDOtoTracccCellConverterAlgCfg(flags,
         TracccCells = "TracccCells",
         UsePixelToTForCellActivation = True,
-        ConvertStripRDOs = False))
+        ConvertStripRDOs = False,
+        OutputLevel = output_level))
 
     # Convert (back) Traccc cells to RDOs
     cfg.merge(TracccCellsToPhaseIIRDOConverterAlgCfg(flags,
         TracccCells = "TracccCells",
         PixelRDOs = "monitored_pixel_rdos",
         StripRDOs = "monitored_strip_rdos",
-        OutputLevel = DEBUG))
+        OutputLevel = output_level))
 
     # Validate by comparing the RDOs decoded from cells to the original Phase-II RDOs
     cfg.merge(PixelPhaseIIRDOValidationAlgCfg(flags,
         ReferenceRDOs = 'ITkPixelRDOs',
         MonitoredRDOs = 'monitored_pixel_rdos',
-        OutputLevel = DEBUG))
+        OutputLevel = output_level))
 
-    statusCode = cfg.run(1)
+    statusCode = cfg.run()
     assert statusCode.isSuccess(), "Application execution did not succeed"

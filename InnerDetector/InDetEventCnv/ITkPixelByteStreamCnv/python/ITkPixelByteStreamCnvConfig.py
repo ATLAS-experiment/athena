@@ -4,6 +4,7 @@
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
+from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
 
 def addITkPixelCabling(flags):
     from ITkPixelCabling.ITkPixelCablingAlgConfig import ITkPixelCablingAlgCfg
@@ -33,7 +34,6 @@ def ITkPixelEncodingToolCfg(flags, name = "ITkPixelEncodingTool", **kwargs) -> C
 def ITkPixelTranslatorAlgCfg(flags, name = "ITkPixelTranslatorAlg", **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
     acc.addEventAlgo(CompFactory.ITkPixelTranslatorAlg(name, **kwargs))
@@ -66,7 +66,6 @@ def ITkPixelDecodingAlgCfg(flags, name = "ITkPixelDecodingAlg",
         **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
     tool_args = kwargs
@@ -119,7 +118,6 @@ def ITkPixelDecodingPhaseIIRDOAlgCfg(flags, name = "ITkPixelDecodingPhaseIIRDOAl
         **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
     tool_args = kwargs
@@ -148,7 +146,6 @@ def ITkPixelDecodingTracccCellsCUDAAlgCfg(flags,
         **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
     acc.merge(addITkPixelCabling(flags))
@@ -172,7 +169,6 @@ def ITkPixelEncodingAlgCfg(flags, name = "ITkPixelEncodingAlg",
                            **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
     kwargs.setdefault("PixelConversionTool", acc.getPrimaryAndMerge( ITkPixelCnvToolCfg(flags,
@@ -228,7 +224,6 @@ def ITkPixelCsvWaferIdAlgCfg(flags,
                                **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
     kwargs.setdefault("OutputFile", OutputFile)
@@ -248,4 +243,43 @@ def PixelPhaseIIRDOValidationAlgCfg(flags, name="PixelPhaseIIRDOValidationAlg", 
 def PixelPhaseIIRDOVsPhaseIIRDOValidationAlgCfg(flags, name="PixelPhaseIIRDOVsPhaseIIRDOValidationAlg", **kwargs):
     acc = ComponentAccumulator()
     acc.addEventAlgo(CompFactory.PixelPhaseIIRDOVsPhaseIIRDOValidationAlg(name, **kwargs))
+    return acc
+
+def ITkPixelDecodingTracccCellAlgCfg(flags, name="ITkPixelDecodingTracccCellAlg",
+        TracccCells = "TracccCellsPixel",
+        nRDOs = 1300000,
+        FailOnDecodingError = False,
+        ExpectedDataSize = 2000000,
+        RegSelTool = None,
+        RoIs = None,
+        isRoI_Seeded = False,
+        **kwargs) -> ComponentAccumulator:
+    acc = ComponentAccumulator()
+
+    acc.merge(ITkPixelReadoutGeometryCfg(flags))
+    acc.merge(addITkPixelCabling(flags))
+
+    tool_args = kwargs
+    if isRoI_Seeded:
+        import copy
+        tool_args = copy.deepcopy(kwargs)
+        tool_args["RegSelTool"] = RegSelTool
+        tool_args["RoIs"] = RoIs
+        tool_args["isRoI_Seeded"] = isRoI_Seeded
+
+    kwargs.setdefault("PixelDecodingTool", acc.popToolsAndMerge(
+        ITkPixelDecodingToolCfg(flags,
+            FailOnDecodingError = FailOnDecodingError,            
+            ExpectedDataSize = ExpectedDataSize,
+            **tool_args)))
+
+    from AthDeviceComps.AthDeviceCompsConfig import MemoryResourcesToolCfg, CopiesToolCfg
+    kwargs.setdefault("MemoryResourcesTool", acc.popToolsAndMerge(MemoryResourcesToolCfg(flags)))
+    kwargs.setdefault("CopiesTool", acc.popToolsAndMerge(CopiesToolCfg(flags)))
+    kwargs.setdefault("GeoIdMappingObjectName", "TracccGeometryIdMapping")
+
+    acc.addEventAlgo(CompFactory.ITkPixelDecodingTracccCellAlg(name,
+        TracccCells = TracccCells,
+        nRDOs = nRDOs,
+        **kwargs))
     return acc

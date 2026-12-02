@@ -5,7 +5,7 @@
 #include "ITkPixelDecodingPhaseIIRDOAlg.h"
 #include "AthenaBaseComps/AthCheckMacros.h"
 #include "ITkPixelDecodingStreamInfo.h"
-#include "ITkPixelPhaseIIRDOCallback.h"
+#include "ITkPixelDecodingCallback.h"
 #include <cstdint>
 #include <vector>
 
@@ -47,7 +47,8 @@ StatusCode ITkPixelDecodingPhaseIIRDOAlg::execute(const EventContext& ctx) const
     ATH_CHECK(m_decodingTool->aggregateData(ctx, bytestream_data, streams_info));
 
     // Decode data
-    PixelCallbacksPhaseIIRDO::PhaseIIRDOCallback cb(cont_coll.get(), rdoCont, m_idHelper);
+    ITkPixelDecodingCallback::PhaseIIRDOCallback cb(msg(), cont_coll.get(),
+        rdoCont, m_idHelper);
     ATH_CHECK(m_decodingTool->decodeData(bytestream_data, streams_info, cb));
     cb.registerLastModule();
 
