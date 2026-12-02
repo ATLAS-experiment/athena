@@ -91,6 +91,7 @@ def MuonSegmentTaggingAlgCfg(flags, name="MuonCombinedSegmentTaggingAlgR4", **kw
     result = ComponentAccumulator()
     from MuonTrackFindingAlgs.TrackFindingConfig import MSExtrapolatorCfg
     kwargs.setdefault("ExtrapolationTool", result.popToolsAndMerge(MSExtrapolatorCfg(flags)))
+    kwargs.setdefault("CombinedTags", "MuonTagsMuidCo")
     the_alg = CompFactory.MuonCombinedR4.SegmentTaggingAlg(name, **kwargs)
     result.addEventAlgo(the_alg, primary = True)
     return result
@@ -98,6 +99,7 @@ def MuonSegmentTaggingAlgCfg(flags, name="MuonCombinedSegmentTaggingAlgR4", **kw
 def LRT_MuonSegmentTaggingAlgCfg(flags, name="MuonCombinedSegmentTaggingAlgR4_LRT", **kwargs):
     kwargs.setdefault("IdTrackKey", "MuonInDetCandidatesLRT")
     kwargs.setdefault("writeKey", "SegmentTagsLRT")
+    kwargs.setdefault("CombinedTags", "MuonTagsMuidCoLRT") 
     return MuonSegmentTaggingAlgCfg(flags, name, **kwargs)
 
 def MuonCreatorAlgCfg(flags, name="MuonCreatorAlgR4", **kwargs):

@@ -49,7 +49,7 @@ namespace MuonCombinedR4  {
                     [&combinedTrks](const xAOD::MuonSegment* segment){
                         return !combinedTrks || std::none_of(combinedTrks->begin(), combinedTrks->end(),
                                             [&segment](const MuonR4::MuonTag* tag){
-                                                return !Acts::rangeContainsValue(tag->segments(), segment);
+                                                return Acts::rangeContainsValue(tag->segments(), segment);
                                             });
                     });
         return pickedSegments;

@@ -118,6 +118,7 @@ namespace MuonCombinedR4 {
         combTag->setCbTrack(combParticle);
         combTag->setIdTrack(tag.idTrack());
         combTag->setMsTrack(tag.msTrack());
+        combTag->setSegments(tag.segments());
         return combTag;
     }
     void CombinedFitAlg::buildMETrack(MuonR4::MuonTag& combinedTag,
