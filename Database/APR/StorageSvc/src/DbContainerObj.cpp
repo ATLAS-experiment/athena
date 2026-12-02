@@ -70,12 +70,14 @@ DbContainerObj::~DbContainerObj()     {
 // Check database access
 bool DbContainerObj::hasAccess()    {
   if ( 0 == m_info )  {
-    const DbTypeInfo* typ = m_dbH.contShape(name());
-    if ( typ )  {
-      if ( open(typ).isSuccess() )  {
-        return true;
+    if (m_dbH.cntToken(name())) { // Ensure DB is open
+      const DbTypeInfo* typ = m_dbH.contShape(name());
+      if ( typ )  {
+        if ( open(typ).isSuccess() )  {
+          return true;
+        }
+        releasePtr(m_info);
       }
-      releasePtr(m_info);
     }
   }
   return m_info != 0;
