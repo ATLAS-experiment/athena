@@ -34,8 +34,8 @@ def setup(flags):
         parser = argparse.ArgumentParser(prog='l1global-minisim',formatter_class=argparse.RawTextHelpFormatter)
         parser.add_argument('--presim',nargs='+',default=[],choices=["efex","jfex","gfex","muon","lasp"],help="What to pre-simulate")
         parser.add_argument('--algs',nargs='*',default=[],help=f"algs to run. Available are: {', '.join(availableAlgs)}")
-        parser.add_argument('--filesInput',nargs='*',default=[],help="If nibbler, specify as <key>:<path>. <key> can be storegate key or algorithm input property (<alg>.<input>)") # just here for help dialog
-        parser.add_argument('--filesOutput',nargs='*',default=[],help="outputs to save, specify similarly to inputs, but <key> can also be comma separated list when piping to a pool file")
+        parser.add_argument('--filesInput',nargs='*',default=[],help="comma-separated list of inputs. If nibbler, specify as <key>:<path>. <key> can be storegate key or algorithm input property (<alg>.<input>)") # just here for help dialog
+        parser.add_argument('--filesOutput',nargs='*',default=[],help="outputs to save, specify similarly to inputs")
         if "--help" in flags.L1CaloAthMon.UnknownArgs:
             # before parsing, set the epilog to list of alg parameters
             epilog = "Available Algorithm Parameters (specify in '--postConfig' using \"<algName>.<propName>=<val>\" syntax)  :\n"
