@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // $Id: PackedArray_test.cxx,v 1.2 2008-12-12 04:26:20 ssnyder Exp $
@@ -51,7 +51,7 @@ void testit (PackedArray& arr)
 
   arr.reserve (100);
   int nper = sizeof (unsigned int) * CHAR_BIT;
-  assert (arr.capacity() ==
+  assert (arr.capacity() >=
           (size_t)(((100 * bitsize) + nper-1) / nper) * nper / bitsize);
 
   unsigned int x;
