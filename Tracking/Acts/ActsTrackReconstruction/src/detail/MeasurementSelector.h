@@ -475,8 +475,7 @@ protected:
                                        trajectory_t& trajectory,
                                        const Acts::Logger& logger,
                                        const std::size_t numMeasurementsCut,
-                                       const std::pair<float,float>& maxChi2Cut,
-                                       bool forced) const {
+                                       const std::pair<float,float>& maxChi2Cut) const {
       Acts::Result<boost::container::small_vector< typename TrackStateProxy::IndexType, s_maxBranchesPerSurface> >
          result = boost::container::small_vector< typename TrackStateProxy::IndexType, s_maxBranchesPerSurface>{};
 
@@ -508,31 +507,22 @@ protected:
       TopCollection<NMeasMax, TheMatchingMeasurement > selected_measurements(numMeasurementsCut);
       for ( const auto &measurement : measurement_range ) {
          TheMatchingMeasurement &matching_measurement=selected_measurements.slot();
-         if (forced && postCalibrator) {
-            // skip preCalibrator and computeChi2, by doing everything else. We start with what's done if no preCalibrator.
-            const auto &m = derived().forwardToCalibrator(measurement);
-            matching_measurement.m_measurement = std::make_tuple( m.template localPosition<DIM>(), m.template localCovariance<DIM>(), 0u );
-            matching_measurement.m_chi2 = 0.0f;
-            matching_measurement.m_sourceLink=measurement;
-            if (!selected_measurements.acceptNoSort()) break;
-         } else {
-            matching_measurement.m_measurement = preCalibrator(geometryContext,
-                                                               calibrationContext,
-                                                               surface,
-                                                               derived().forwardToCalibrator(measurement),
-                                                               derived().boundParams(boundState));
-            matching_measurement.m_chi2 = computeChi2(matching_measurement.m_measurement.position(),
-                                                      matching_measurement.m_measurement.covariance(),
-                                                      predicted.first,
-                                                      predicted.second);
-            // only consider measurements which pass the outlier chi2 cut
-            if (matching_measurement.m_chi2<maxChi2Cut.second) {
-                matching_measurement.m_sourceLink=measurement;
-                selected_measurements.acceptAndSort([](const TheMatchingMeasurement &a,
-                                                       const TheMatchingMeasurement &b) {
-                   return a.m_chi2 < b.m_chi2;
-                });
-            }
+         matching_measurement.m_measurement = preCalibrator(geometryContext,
+                                                            calibrationContext,
+                                                            surface,
+                                                            derived().forwardToCalibrator(measurement),
+                                                            derived().boundParams(boundState));
+         matching_measurement.m_chi2 = computeChi2(matching_measurement.m_measurement.position(),
+                                                   matching_measurement.m_measurement.covariance(),
+                                                   predicted.first,
+                                                   predicted.second);
+         // only consider measurements which pass the hole chi2 cut
+         if (matching_measurement.m_chi2<maxChi2Cut.second) {
+             matching_measurement.m_sourceLink=measurement;
+             selected_measurements.acceptAndSort([](const TheMatchingMeasurement &a,
+                                                    const TheMatchingMeasurement &b) {
+                return a.m_chi2 < b.m_chi2;
+             });
          }
       }
 
@@ -598,7 +588,7 @@ protected:
                                                predicted_cov_dbl);
                // ... and set outlier flag
                // and share or create storage for filtered.
-               bool is_outlier = !forced && trackState.chi2() >= maxChi2Cut.first;
+               bool is_outlier = trackState.chi2() >= maxChi2Cut.first;
                if (is_outlier) {
                   trackState.typeFlags().setIsOutlier();
                   trackState.shareFrom(trackState, Acts::TrackStatePropMask::Predicted,
@@ -620,7 +610,7 @@ protected:
                TrackStateProxy trackState( trajectory.getTrackState( (*result)[state_i] ) );
                TheMatchingMeasurement &a_selected_measurement = selected_measurements.getSlot(idx);
 
-               bool is_outlier = !forced && a_selected_measurement.m_chi2 >= maxChi2Cut.first;
+               bool is_outlier = a_selected_measurement.m_chi2 >= maxChi2Cut.first;
                auto type_flags = trackState.typeFlags();
                if (is_outlier) {
                   // the filtered parameters will not be computed for outliers, so has to be shared from the prediction.
@@ -774,8 +764,7 @@ struct MeasurementSelectorWithDispatch : public MeasurementSelectorBase< NMeasMa
                                   &trajectory,
                                   &logger,
                                   numMeasurementsCut,
-                                  &maxChi2Cut,
-                                  forced] (const auto &measurement_container_with_dimension) {
+                                  &maxChi2Cut] (const auto &measurement_container_with_dimension) {
                using ArgType = std::remove_cv_t<std::remove_reference_t< decltype(measurement_container_with_dimension) > >;
                constexpr std::size_t DIM = ArgType::dimension();
                static_assert(DIM < std::tuple_size_v<AtlasMeasurementSelectorCuts::Chi2CutsPerDim>);
@@ -791,8 +780,7 @@ struct MeasurementSelectorWithDispatch : public MeasurementSelectorBase< NMeasMa
                                                            trajectory,
                                                            logger,
                                                            numMeasurementsCut,
-                                                           maxChi2Cut[DIM],
-                                                           forced);
+                                                           maxChi2Cut[DIM]);
             },
             *a_measurement_container_variant_ptr);
          }

@@ -141,7 +141,7 @@ namespace ActsTrk
     Gaudi::Property<bool> m_autoReverseSearch{this, "autoReverseSearch", false, "Search seeds beyond useTopSpRZboundary inward from the top SP first"};
     Gaudi::Property<bool> m_twoWaySmoothing{this, "twoWaySmoothing", true, "Smooth the joined two-way passes, else only link them. Needed by the reverse search; assumes no inflateCovarianceTwoWay"};
     Gaudi::Property<bool> m_countSharedHits{this, "countSharedHits", true, "add shared hit flags to tracks"};
-    Gaudi::Property<bool> m_forceTrackOnSeed{this, "forceTrackOnSeed", true, "force track to use measurements from the seed"};
+    Gaudi::Property<bool> m_forceTrackOnSeed{this, "forceTrackOnSeed", true, "only seed hits are candidates on seed surfaces, with the normal chi2 cuts"};
 
 
     // Ambiguity resolution
