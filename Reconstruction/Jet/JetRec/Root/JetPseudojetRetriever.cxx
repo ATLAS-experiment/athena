@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // JetPseudojetRetriever.cxx
@@ -32,7 +32,7 @@ pseudojet(const xAOD::Jet& jet) const {
   const fastjet::PseudoJet* ppj = nullptr;
   ppj = jet.getPseudoJet();
   if ( ppj != nullptr ) return ppj;
-  PseudoJetMap* ppjmap;
+  PseudoJetMap* ppjmap = nullptr;
   std::string pjmapname = label();
   if ( evtStore()->contains<PseudoJetMap>(pjmapname) ) {
     if ( evtStore()->retrieve(ppjmap, pjmapname).isSuccess() ) {
