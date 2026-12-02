@@ -89,7 +89,7 @@ ITkStripsRawContByteStreamTool::convert(const SCT_RDO_Container* itkStripsRDOCon
     }
   }  // End loop over collections
 
-  RawEventWrite* re = m_byteStreamEventAccess->getRawEvent();
+  RawEventWrite* re = m_byteStreamEventAccess->getRawEvent(ctx);
   if (re == nullptr) {
     ATH_MSG_ERROR("RawEventWrite is null");
     return StatusCode::FAILURE;
