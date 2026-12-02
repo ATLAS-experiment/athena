@@ -16,8 +16,10 @@
 #include <ColumnarCore/ObjectRange.h>
 #include <ColumnarCore/ContainerId.h>
 #include <ColumnarInterfaces/ColumnInfo.h>
+#include <CxxUtils/checker_macros.h>
 #include <span>
 #include <type_traits>
+#include <utility>
 
 namespace columnar
 {
@@ -170,40 +172,53 @@ namespace columnar
 
 
 
-    /// @brief a write-only proxy for output columns that don't have a
-    /// reference view
+    /// @brief a read/write proxy for output and update columns that
+    /// don't have a reference view
     ///
     /// For column types that are converted between the user-visible
     /// type and the type in memory (i.e. `viewIsReference` is false),
-    /// the decorator can't return a reference to the memory.  Instead
-    /// it returns this proxy, which applies the conversion via the
-    /// setter of the @ref MemoryAccessor on assignment.  This allows
-    /// to write `decorator(object) = value` for those columns as well.
+    /// the accessor can't return a reference to the memory.  Instead
+    /// it returns this proxy, which applies the conversions of the @ref
+    /// MemoryAccessor: the setter on assignment, and the viewer on
+    /// conversion to the view type.  This allows to write
+    /// `decorator(object) = value` and to read the value back via
+    /// e.g. `bool(decorator(object))` for those columns as well.
     ///
-    /// TO DO: This currently only allows write access. Read access
-    /// should be supported at some point.
-    template<typename MT,typename Setter>
-    class OutputProxy final
+    /// @par MA the @ref MemoryAccessor of the column
+    template<typename MA>
+    class ConvertProxy final
     {
     public:
-      OutputProxy (MT& memory, Setter setter) noexcept
-        : m_memory (memory), m_setter (std::move (setter))
+      using MemoryType = typename MA::MemoryType;
+      using ViewType = decltype (MA::makeViewer (std::declval<void**>()) (std::declval<const MemoryType&>()));
+
+      ConvertProxy (MemoryType& memory, void **dataArea) noexcept
+        : m_memory (memory), m_dataArea (dataArea)
       {}
 
-      OutputProxy (const OutputProxy&) = delete;
-      OutputProxy& operator = (const OutputProxy&) = delete;
+      ConvertProxy (const ConvertProxy&) = delete;
+      ConvertProxy& operator = (const ConvertProxy&) = delete;
 
       template<typename T>
-        requires requires (const Setter setter, MT& memory, T&& value) {setter (memory, std::forward<T>(value));}
-      const OutputProxy& operator = (T&& value) const
+        requires requires (MemoryType& memory, T&& value) {MA::makeSetter (std::declval<void**>()) (memory, std::forward<T>(value));}
+      const ConvertProxy& operator = (T&& value) const
       {
-        m_setter (m_memory, std::forward<T>(value));
+        // the proxy is only a handle to the column, its constness says
+        // nothing about the constness of the data area
+        void **dataArea ATLAS_THREAD_SAFE = m_dataArea;
+        MA::makeSetter (dataArea) (m_memory, std::forward<T>(value));
         return *this;
       }
 
+      [[nodiscard]] operator ViewType () const
+      {
+        void **dataArea ATLAS_THREAD_SAFE = m_dataArea;
+        return MA::makeViewer (dataArea) (std::as_const (m_memory));
+      }
+
     private:
-      MT& m_memory;
-      [[no_unique_address]] Setter m_setter;
+      MemoryType& m_memory;
+      void **m_dataArea = nullptr;
     };
   }
 

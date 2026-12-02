@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /// @author Nils Krumnack
@@ -12,6 +12,8 @@
 #include <TruthUtils/ParticleConstants.h>
 #include <xAODBase/ObjectType.h>
 #include <Math/Vector4D.h>
+#include <Math/GenVector/eta.h>
+#include <cmath>
 #include <stdexcept>
 
 namespace columnar
@@ -49,6 +51,12 @@ namespace columnar
   /// full momentum support, e.g. MET and some of the calibration tools.
   /// Should it become more widely used, we may consider cleaning up the
   /// underlying implementation.
+  ///
+  /// The cartesian components (px, py, pz) are part of the virtual
+  /// interface as well, so that they only need a single virtual call,
+  /// and so that representations that store them natively (e.g. truth
+  /// particles, which store px, py, pz, e) can return them directly
+  /// instead of converting them back and forth.
   ///
   /// The general design is that there is a `MomentumAccessors` class
   /// that can interface with the different underlying momentum
@@ -108,6 +116,20 @@ namespace columnar
         return object.getXAODObject().e();}
       double rapidity (ObjectId<CI,CM> object) const {
         return object.getXAODObject().rapidity();}
+      // `xAOD::IParticle` has no px/py/pz, so calculate them the same
+      // way a PtEtaPhiM four-vector would
+      double px (ObjectId<CI,CM> object) const {
+        const auto& xaod = object.getXAODObject();
+        return xaod.pt() * std::cos (xaod.phi());}
+      double py (ObjectId<CI,CM> object) const {
+        const auto& xaod = object.getXAODObject();
+        return xaod.pt() * std::sin (xaod.phi());}
+      double pz (ObjectId<CI,CM> object) const {
+        const auto& xaod = object.getXAODObject();
+        return xaod.pt() * std::sinh (xaod.eta());}
+      ROOT::Math::PtEtaPhiMVector jetP4 (ObjectId<CI,CM> object) const {
+        const auto& xaod = object.getXAODObject();
+        return ROOT::Math::PtEtaPhiMVector (xaod.pt(), xaod.eta(), xaod.phi(), xaod.m());}
       bool isAvailable (ObjectId<CI,CM> /*object*/) const noexcept {
         return true;}
     };
@@ -155,6 +177,75 @@ namespace columnar
         const ROOT::Math::LorentzVector<ROOT::Math::PtEtaPhiM4D<double>> myP4 {myPt, myEta, 0, myM};
         return myP4.Rapidity();
       }
+
+      /// the cartesian components, calculated the same way as `Px()` etc.
+      /// of a PtEtaPhiM four-vector
+      double px (ObjectId<CI,CM> object) const {
+        return this->pt (object) * std::cos (this->phi (object)); }
+      double py (ObjectId<CI,CM> object) const {
+        return this->pt (object) * std::sin (this->phi (object)); }
+      double pz (ObjectId<CI,CM> object) const {
+        return this->pt (object) * std::sinh (this->eta (object)); }
+
+      /// the full four-momentum, as a PtEtaPhiM four-vector
+      ROOT::Math::PtEtaPhiMVector jetP4 (ObjectId<CI,CM> object) const {
+        return ROOT::Math::PtEtaPhiMVector (this->pt (object), this->eta (object), this->phi (object), this->m (object)); }
+    };
+
+
+
+    /// generic columnar momentum accessors that use a px, py, pz, e
+    /// representation underneath
+    ///
+    /// This is the equivalent of @ref FullMomentumAccessorsPtEtaPhiM for
+    /// particles that store their momentum in cartesian coordinates
+    /// (e.g. truth particles).  The derived quantities are calculated
+    /// the same way as in `xAOD::TruthParticle_v1` (bit-identical).  The mass is not
+    /// derived here, it has to be provided by the core accessors (truth
+    /// particles store it separately).
+
+    template<typename CoreAccessors>
+    class FullMomentumAccessorsPxPyPzE : public CoreAccessors
+    {
+    public:
+      using CI = CoreAccessors::CI;
+      using CM = typename CoreAccessors::CM;
+
+      using CoreAccessors::CoreAccessors;
+
+      double pt (ObjectId<CI,CM> object) const
+      {
+        const double myPx = this->px (object);
+        const double myPy = this->py (object);
+        return std::sqrt (myPx * myPx + myPy * myPy);
+      }
+
+      // the following replicate the formulas of the `PxPyPzE4D`
+      // four-vector used by `TruthParticle_v1`, but only read the
+      // components that are actually needed (which matters in xAOD
+      // mode, where each read is a separate aux-store lookup)
+
+      double eta (ObjectId<CI,CM> object) const {
+        return ROOT::Math::Impl::Eta_FromRhoZ (pt (object), double (this->pz (object))); }
+
+      double phi (ObjectId<CI,CM> object) const
+      {
+        const double myPx = this->px (object);
+        const double myPy = this->py (object);
+        return (myPx == 0.0 && myPy == 0.0) ? 0 : std::atan2 (myPy, myPx);
+      }
+
+      double rapidity (ObjectId<CI,CM> object) const
+      {
+        const double myE = this->e (object);
+        const double myPz = this->pz (object);
+        return 0.5 * std::log ((myE + myPz) / (myE - myPz));
+      }
+
+      /// the full four-momentum, converted to a PtEtaPhiM four-vector
+      /// (using the derived pt, eta, phi and the stored mass)
+      ROOT::Math::PtEtaPhiMVector jetP4 (ObjectId<CI,CM> object) const {
+        return ROOT::Math::PtEtaPhiMVector (pt (object), eta (object), phi (object), this->m (object)); }
     };
 
 
@@ -233,6 +324,44 @@ namespace columnar
     };
 
 
+    /// a core momentum accessor that reads px, py, pz, e, and m from
+    /// the file (e.g. for truth particles)
+    template<ContainerIdConcept CIVal,typename CMVal>
+    struct CoreMomentumAccessorsPxPyPzEm
+    {
+      using CI = CIVal;
+      using CM = CMVal;
+
+      ColumnAccessor<CI,RetypeColumn<double,float>,CM> px;
+      ColumnAccessor<CI,RetypeColumn<double,float>,CM> py;
+      ColumnAccessor<CI,RetypeColumn<double,float>,CM> pz;
+      ColumnAccessor<CI,RetypeColumn<double,float>,CM> e;
+      ColumnAccessor<CI,RetypeColumn<double,float>,CM> m;
+
+      CoreMomentumAccessorsPxPyPzEm (ColumnarTool<CM>& columnarTool)
+        : px (columnarTool, "px"), py (columnarTool, "py"), pz (columnarTool, "pz"),
+          e (columnarTool, "e"), m (columnarTool, "m")
+      {}
+
+      /// a constructor that uses a prefix for the variables
+      ///
+      /// The options get applied to each of the columns.  If
+      /// `isOptional` is set, the user has to check @ref isAvailable
+      /// before using them.  Setting `replacesColumn` is not allowed, as
+      /// it can't apply to all columns at once.
+      CoreMomentumAccessorsPxPyPzEm (ColumnarTool<CM>& columnarTool, const std::string& prefix, const ColumnAccessorOptions& options = {})
+        : px (columnarTool, prefix + "px", CoreMomentumAccessorsPtEtaPhi<CI,CM>::checkOptions (options)),
+          py (columnarTool, prefix + "py", ColumnAccessorOptions (options)),
+          pz (columnarTool, prefix + "pz", ColumnAccessorOptions (options)),
+          e (columnarTool, prefix + "e", ColumnAccessorOptions (options)),
+          m (columnarTool, prefix + "m", ColumnAccessorOptions (options))
+      {}
+
+      bool isAvailable (ObjectId<CI,CM> object) const {
+        return px.isAvailable (object) && py.isAvailable (object) && pz.isAvailable (object) && e.isAvailable (object) && m.isAvailable (object); }
+    };
+
+
     /// a virtual interface for columnar momentum accessors
     ///
     /// This needs to be specialized for the different container IDs,
@@ -253,6 +382,10 @@ namespace columnar
       virtual double m (ObjectId<CI,CM> object) const = 0;
       virtual double e (ObjectId<CI,CM> object) const = 0;
       virtual double rapidity (ObjectId<CI,CM> object) const = 0;
+      virtual double px (ObjectId<CI,CM> object) const = 0;
+      virtual double py (ObjectId<CI,CM> object) const = 0;
+      virtual double pz (ObjectId<CI,CM> object) const = 0;
+      virtual ROOT::Math::PtEtaPhiMVector jetP4 (ObjectId<CI,CM> object) const = 0;
 
       /// whether all the underlying columns are available for the
       /// given object (always true unless the accessors were configured
@@ -285,6 +418,14 @@ namespace columnar
         return m_coreAccessors.e (object); }
       virtual double rapidity (ObjectId<CI,CM> object) const override {
         return m_coreAccessors.rapidity (object); }
+      virtual double px (ObjectId<CI,CM> object) const override {
+        return m_coreAccessors.px (object); }
+      virtual double py (ObjectId<CI,CM> object) const override {
+        return m_coreAccessors.py (object); }
+      virtual double pz (ObjectId<CI,CM> object) const override {
+        return m_coreAccessors.pz (object); }
+      virtual ROOT::Math::PtEtaPhiMVector jetP4 (ObjectId<CI,CM> object) const override {
+        return m_coreAccessors.jetP4 (object); }
       virtual bool isAvailable (ObjectId<CI,CM> object) const override {
         return m_coreAccessors.isAvailable (object); }
 
@@ -353,6 +494,34 @@ namespace columnar
     [[nodiscard]] double rapidity (ObjectId<CI,CM> object) const {
       return m_accessors->rapidity (object); }
 
+    /// @brief the full four-momentum as a PtEtaPhiM four-vector
+    ///
+    /// The name and return type follow `xAOD::Jet::jetP4()` (the type
+    /// is the same as `xAOD::JetFourMom_t`), and for jets this gives
+    /// the same result as `jetP4()` for the corresponding scale.  It is
+    /// available for all object types though, and always returns a
+    /// PtEtaPhiM four-vector, independent of the underlying momentum
+    /// representation.
+    [[nodiscard]] ROOT::Math::PtEtaPhiMVector jetP4 (ObjectId<CI,CM> object) const {
+      return m_accessors->jetP4 (object); }
+
+    /// @brief the cartesian momentum components
+    ///
+    /// These come from the underlying momentum representation: for a
+    /// pt, eta, phi representation they are calculated (in double
+    /// precision) the same as `p4().Px()` etc.  would for a PtEtaPhiM
+    /// four-vector, for a px, py, pz, e representation they are read
+    /// directly.  They get returned as float, following the xAOD
+    /// classes that provide them (`Jet_v1` and `TruthParticle_v1`),
+    /// which matters for tools that need to reproduce the xAOD results
+    /// exactly (e.g. the MET tools).
+    [[nodiscard]] float px (ObjectId<CI,CM> object) const {
+      return m_accessors->px (object); }
+    [[nodiscard]] float py (ObjectId<CI,CM> object) const {
+      return m_accessors->py (object); }
+    [[nodiscard]] float pz (ObjectId<CI,CM> object) const {
+      return m_accessors->pz (object); }
+
     /// @brief whether the momentum is available for the given object
     ///
     /// This is always true, unless the accessors were configured with
@@ -385,6 +554,14 @@ namespace columnar
   template<ContainerIdConcept CI, ColumnarModeConcept CM>
   void resetPtEtaPhiFixedM (MomentumAccessors<CI,CM>& accessors, ColumnarTool<CM>& columnarTool, double mValue) {
     accessors.reset (std::in_place_type<Detail::FullMomentumAccessorsPtEtaPhiM<Detail::CoreMomentumAccessorsPtEtaPhiFixedM<CI,CM>>>, columnarTool, mValue); }
+  /// @brief reset to a px, py, pz, e representation (plus a stored
+  /// mass), i.e. the columns with the given prefix
+  ///
+  /// The options get applied to each of the five columns, as for @ref
+  /// resetJetScale.
+  template<ContainerIdConcept CI, ColumnarModeConcept CM>
+  void resetPxPyPzEm (MomentumAccessors<CI,CM>& accessors, ColumnarTool<CM>& columnarTool, const std::string& prefix = "", const ColumnAccessorOptions& options = {}) {
+    accessors.reset (std::in_place_type<Detail::FullMomentumAccessorsPxPyPzE<Detail::CoreMomentumAccessorsPxPyPzEm<CI,CM>>>, columnarTool, prefix, options); }
   template<ContainerIdConcept CI, ColumnarModeConcept CM>
   void resetJet (MomentumAccessors<CI,CM>& accessors, ColumnarTool<CM>& columnarTool) {
     resetPtEtaPhiReadM (accessors, columnarTool); }
@@ -419,6 +596,10 @@ namespace columnar
     resetPtEtaPhiReadM (accessors, columnarTool); }
 
   template<ContainerIdConcept CI, ColumnarModeConcept CM>
+  void resetTruthParticle (MomentumAccessors<CI,CM>& accessors, ColumnarTool<CM>& columnarTool) {
+    resetPxPyPzEm (accessors, columnarTool); }
+
+  template<ContainerIdConcept CI, ColumnarModeConcept CM>
   void resetObjectType (MomentumAccessors<CI,CM>& accessors, ColumnarTool<CM>& columnarTool, xAODType::ObjectType type)
   {
     switch (type)
@@ -437,6 +618,9 @@ namespace columnar
         break;
       case xAODType::ObjectType::Jet:
         resetJet (accessors, columnarTool);
+        break;
+      case xAODType::ObjectType::TruthParticle:
+        resetTruthParticle (accessors, columnarTool);
         break;
       default:
         throw std::runtime_error ("Unknown object type for momentum accessors: " + std::to_string(static_cast<unsigned>(type)));

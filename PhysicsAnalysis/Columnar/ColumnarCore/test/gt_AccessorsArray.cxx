@@ -209,6 +209,58 @@ namespace columnar
     selDecorator.set (ParticleId {data.data(), 2}, false);
     selDecorator.set (ParticleId {data.data(), 3}, true);
     EXPECT_EQ (sel, (std::vector<char>{1, 0, 0, 1}));
+
+    // the proxy also allows to read back the values
+    EXPECT_TRUE (selDecorator (ParticleId {data.data(), 0}));
+    EXPECT_FALSE (selDecorator (ParticleId {data.data(), 1}));
+    EXPECT_FALSE (selDecorator (ParticleId {data.data(), 2}));
+    EXPECT_TRUE (selDecorator (ParticleId {data.data(), 3}));
+  }
+
+
+  TEST (AccessorTest, selectionUpdater)
+  {
+    ColumnarTool<> tool;
+    ParticleAccessor<ObjectColumn> objectAccessor {tool, "particles"};
+    AccessorTemplate<ParticleDef,SelectionColumn,ColumnAccessMode::update> selUpdater {tool, "selection"};
+    ASSERT_SUCCESS (tool.initializeColumns());
+    {
+      auto columns = tool.getColumnInfo();
+      EXPECT_EQ (columns.size(), 3);
+      auto& column = columns[2];
+      EXPECT_EQ (column.name, "particles.selection");
+      EXPECT_EQ (column.type, &typeid (char));
+      EXPECT_EQ (column.typeCategory, ColumnTypeCategory::boolean);
+      EXPECT_EQ (column.accessMode, ColumnAccessMode::update);
+      EXPECT_EQ (column.offsetName, "particles");
+    }
+    tool.setColumnIndex ("particles", 1);
+    tool.setColumnIndex ("particles.selection", 2);
+    std::vector<void*> data (3, nullptr);
+    std::vector<ColumnarOffsetType> particles = {0, 1, 4};
+    data[1] = particles.data();
+    std::vector<char> sel = {1, 0, 2, 1};
+    data[2] = sel.data();
+
+    ParticleId id0 {data.data(), 0};
+    ParticleId id1 {data.data(), 1};
+    ParticleId id2 {data.data(), 2};
+    ParticleId id3 {data.data(), 3};
+    EXPECT_TRUE (selUpdater.isAvailable (id0));
+    // any non-zero value reads as true
+    EXPECT_TRUE (selUpdater (id0));
+    EXPECT_FALSE (selUpdater (id1));
+    EXPECT_TRUE (selUpdater (id2));
+    EXPECT_TRUE (selUpdater (id3));
+
+    // writing only ever stores 0 or 1
+    selUpdater (id0) = false;
+    selUpdater (id1) = true;
+    selUpdater (id2) = true;
+    selUpdater.set (id3, false);
+    EXPECT_EQ (sel, (std::vector<char>{0, 1, 1, 0}));
+    EXPECT_FALSE (selUpdater (id0));
+    EXPECT_TRUE (selUpdater (id1));
   }
 
 
@@ -795,6 +847,19 @@ namespace columnar
       EXPECT_FLOAT_EQ (scaleAcc.pt (jet0), 100e3);
       EXPECT_FLOAT_EQ (scaleAcc.m (jet1), 5e3);
       EXPECT_FLOAT_EQ (scaleAcc.phi (jet1), -2);
+
+      // the cartesian components are calculated in double precision and
+      // then truncated to float, as for Jet_v1::px() etc.
+      EXPECT_EQ (scaleAcc.px (jet1), float (double (pt[1]) * std::cos (double (phi[1]))));
+      EXPECT_EQ (scaleAcc.py (jet1), float (double (pt[1]) * std::sin (double (phi[1]))));
+      EXPECT_EQ (scaleAcc.pz (jet1), float (double (pt[1]) * std::sinh (double (eta[1]))));
+      const ROOT::Math::PtEtaPhiMVector p4 {pt[0], eta[0], phi[0], m[0]};
+      EXPECT_EQ (scaleAcc.px (jet0), float (p4.Px()));
+      EXPECT_EQ (scaleAcc.py (jet0), float (p4.Py()));
+      EXPECT_EQ (scaleAcc.pz (jet0), float (p4.Pz()));
+
+      // the full four-vector is the same as Jet_v1::jetP4()
+      EXPECT_EQ (scaleAcc.jetP4 (jet0), p4);
     }
 
     // no scale columns connected
@@ -820,6 +885,75 @@ namespace columnar
       data[5] = m.data();
       JetId jet0 {data.data(), 0};
       EXPECT_FALSE (scaleAcc.isAvailable (jet0));
+    }
+  }
+
+
+
+  TEST (MomentumAccessorTest, pxPyPzE)
+  {
+    ColumnarTool<> tool;
+    ParticleAccessor<ObjectColumn> particlesAccessor {tool, "particles"};
+    MomentumAccessors<ParticleDef> momAcc;
+    resetTruthParticle (momAcc, tool);
+    ASSERT_SUCCESS (tool.initializeColumns());
+
+    const std::vector<std::string> varNames {"px", "py", "pz", "e", "m"};
+    {
+      auto columns = tool.getColumnInfo();
+      for (const auto& var : varNames)
+      {
+        auto column = std::find_if (columns.begin(), columns.end(), [&] (const ColumnInfo& info) {return info.name == "particles." + var;});
+        ASSERT_NE (column, columns.end()) << "missing column particles." << var;
+        EXPECT_FALSE (column->isOptional);
+        EXPECT_EQ (column->accessMode, ColumnAccessMode::input);
+        EXPECT_EQ (column->offsetName, "particles");
+      }
+    }
+    tool.setColumnIndex ("particles", 1);
+    for (std::size_t index = 0; index < varNames.size(); ++index)
+      tool.setColumnIndex ("particles." + varNames[index], 2 + index);
+
+    std::vector<ColumnarOffsetType> particles = {0, 2};
+    std::vector<float> px = {30e3, -20e3};
+    std::vector<float> py = {40e3, 15e3};
+    std::vector<float> pz = {-60e3, 100e3};
+    std::vector<float> e = {80e3, 104e3};
+    std::vector<float> m = {10e3, 5e3};
+
+    std::vector<void*> data (7, nullptr);
+    data[1] = particles.data();
+    data[2] = px.data();
+    data[3] = py.data();
+    data[4] = pz.data();
+    data[5] = e.data();
+    data[6] = m.data();
+    for (std::size_t index = 0; index < particles.back(); ++index)
+    {
+      ParticleId particle {data.data(), index};
+      EXPECT_TRUE (momAcc.isAvailable (particle));
+
+      // the stored values are returned as they are
+      EXPECT_EQ (momAcc.px (particle), px[index]);
+      EXPECT_EQ (momAcc.py (particle), py[index]);
+      EXPECT_EQ (momAcc.pz (particle), pz[index]);
+      EXPECT_EQ (momAcc.e (particle), e[index]);
+      EXPECT_EQ (momAcc.m (particle), m[index]);
+
+      // the derived values are calculated as in TruthParticle_v1
+      const ROOT::Math::PxPyPzEVector p4 {px[index], py[index], pz[index], e[index]};
+      EXPECT_EQ (momAcc.pt (particle), std::sqrt (double (px[index]) * px[index] + double (py[index]) * py[index]));
+      EXPECT_EQ (momAcc.eta (particle), p4.Eta());
+      EXPECT_EQ (momAcc.phi (particle), p4.Phi());
+      EXPECT_EQ (momAcc.rapidity (particle), p4.Rapidity());
+
+      // the full four-vector is built from the derived pt, eta, phi
+      // and the stored mass
+      const ROOT::Math::PtEtaPhiMVector jetP4 = momAcc.jetP4 (particle);
+      EXPECT_EQ (jetP4.Pt(), momAcc.pt (particle));
+      EXPECT_EQ (jetP4.Eta(), momAcc.eta (particle));
+      EXPECT_EQ (jetP4.Phi(), momAcc.phi (particle));
+      EXPECT_EQ (jetP4.M(), m[index]);
     }
   }
 }

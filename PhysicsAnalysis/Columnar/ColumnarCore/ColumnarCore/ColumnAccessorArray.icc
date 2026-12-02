@@ -38,7 +38,7 @@ namespace columnar
 
       static constexpr bool isDefined = true;
       static constexpr bool viewIsReference = MemoryAccessor<CT,CM>::viewIsReference;
-      static constexpr bool useSetter = !viewIsReference && CAM == ColumnAccessMode::output && MemoryAccessor<CT,CM>::hasSetter;
+      static constexpr bool useSetter = !viewIsReference && CAM != ColumnAccessMode::input && MemoryAccessor<CT,CM>::hasSetter;
       static constexpr unsigned internalOffsetColumns = 0;
 
       ContainerFreeAccessor () noexcept = default;
@@ -109,7 +109,7 @@ namespace columnar
         requires (useSetter)
       {
         auto *data = static_cast<ColumnType*>(dataArea[m_dataIndex]);
-        return OutputProxy (data[index], MemoryAccessor<CT,CM>::makeSetter (dataArea));
+        return ConvertProxy<MemoryAccessor<CT,CM>> (data[index], dataArea);
       }
 
       template<typename T>

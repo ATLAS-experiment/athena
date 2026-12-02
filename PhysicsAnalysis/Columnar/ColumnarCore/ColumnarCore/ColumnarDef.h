@@ -53,6 +53,13 @@ namespace columnar
     /// This is very obscure, but can be queried if it avoids copying over
     /// the input column in the tool first.
     static constexpr bool inPlaceReplace = true;
+
+    /// The output value to use if there is no valid scale factor, e.g.
+    /// for objects failing the preselection. This is a function instead
+    /// of a constant to allow redirection to a value set at runtime.
+    /// The -1 value matches `CP::invalidScaleFactor()` from
+    /// SystematicsHandles.
+    static constexpr float invalidScaleFactor () {return -1;}
   };
 
 
@@ -97,6 +104,13 @@ namespace columnar
     /// This is very obscure, but can be queried if it avoids copying over
     /// the input column in the tool first.
     static constexpr bool inPlaceReplace = false;
+
+    /// The output value to use if there is no valid scale factor, e.g.
+    /// for objects failing the preselection. This is a function instead
+    /// of a constant to allow redirection to a value set at runtime.
+    /// The -1 value matches `CP::invalidScaleFactor()` from
+    /// SystematicsHandles.
+    static constexpr float invalidScaleFactor () {return -1;}
 
 
     /// Element Link Definition
@@ -177,6 +191,13 @@ namespace columnar
     /// This is very obscure, but can be queried if it avoids copying over
     /// the input column in the tool first.
     static constexpr bool inPlaceReplace = true;
+
+    /// The output value to use if there is no valid scale factor, e.g.
+    /// for objects failing the preselection. This is a function instead
+    /// of a constant to allow redirection to a value set at runtime.
+    /// The -1 value matches `CP::invalidScaleFactor()` from
+    /// SystematicsHandles.
+    static constexpr float invalidScaleFactor () {return -1;}
   };
 
   template<typename Mode>
