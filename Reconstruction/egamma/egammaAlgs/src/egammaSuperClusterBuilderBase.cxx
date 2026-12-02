@@ -341,11 +341,11 @@ egammaSuperClusterBuilderBase::createNewCluster(
     newCluster->setEta0(cp0.etaEC);
     newCluster->setPhi0(cp0.phiEC);
   }
-
   // Actually fill the cluster here
-  if (fillClusterConstrained(*newCluster, clusters, cp0).isFailure()) {
+  if (fillClusterConstrained(*newCluster, clusters, cp0, mgr).isFailure()) {
     return nullptr;
   }
+
   // Apply SW-style summation of TileGap3 cells (if necessary).
   float eta0 = std::abs(newCluster->eta0());
   // In Run2, we did not impose restriction to include TG3 cells at this level.
@@ -439,7 +439,8 @@ StatusCode
 egammaSuperClusterBuilderBase::fillClusterConstrained(
   xAOD::CaloCluster& tofill,
   const std::vector<const xAOD::CaloCluster*>& clusters,
-  const CookieCutterHelpers::CentralPosition& cp0) const
+  const CookieCutterHelpers::CentralPosition& cp0,
+  const CaloDetDescrManager& mgr) const
 {
   const float addCellsWindowEtaBarrel = m_addCellsWindowEtaBarrel;
   const float addCellsWindowEtaEndcap = m_addCellsWindowEtaEndcap;
@@ -599,7 +600,7 @@ egammaSuperClusterBuilderBase::fillClusterConstrained(
       info.phimax = cp0.phiEC;
     }
     ATH_MSG_VERBOSE("seed eta, phi = " << info.etamax << " " << info.phimax);
-    if (m_egammaCellRecoveryTool->execute(tofill,info).isFailure()) {
+    if (m_egammaCellRecoveryTool->execute(tofill,info,&mgr).isFailure()) {
       ATH_MSG_WARNING("Issue trying to recover cells");
     }
 

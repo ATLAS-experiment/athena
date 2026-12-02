@@ -67,6 +67,10 @@ struct Funcs;
  * version are used.
  **/
 
+#ifndef XAOD_ANALYSIS
+class CaloDetDescrManager;
+#endif
+
 class egammaMVACalibTool : public asg::AsgTool, virtual public IegammaMVACalibTool{
   ASG_TOOL_CLASS(egammaMVACalibTool, IegammaMVACalibTool)
 public:
@@ -91,6 +95,14 @@ public:
                   const xAOD::Egamma* eg,
 		  const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo())
     const override final;
+
+#ifndef XAOD_ANALYSIS
+  float getEnergyDetManager(
+     const xAOD::CaloCluster& clus,
+     const xAOD::Egamma* eg,
+     const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo(),
+     const CaloDetDescrManager *mgr = nullptr) const override final;
+#endif
 
 private:
   Gaudi::Property<int> m_particleType {this,

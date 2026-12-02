@@ -11,6 +11,10 @@
 #include "xAODEgamma/EgammaxAODHelpers.h"
 #include "PathResolver/PathResolver.h"
 
+#ifndef XAOD_ANALYSIS
+#include "CaloDetDescr/CaloDetDescrManager.h"
+#endif
+
 #include <TFile.h>
 #include <TObjString.h>
 
@@ -105,7 +109,7 @@ bool egammaMVASvc::isConvCalib(const xAOD::Photon& ph) const
 StatusCode egammaMVASvc::getEnergy(const xAOD::CaloCluster& cluster,
                                    const xAOD::Egamma& eg,
                                    double& mvaE,
-				                           const egammaMVACalib::GlobalEventInfo& gei) const
+				   const egammaMVACalib::GlobalEventInfo& gei) const
 {
 
   ATH_MSG_DEBUG("calling egammaMVASvc::getEnergy with cluster and eg");
@@ -153,10 +157,64 @@ StatusCode egammaMVASvc::getEnergy(const xAOD::CaloCluster& cluster,
   return StatusCode::SUCCESS;
 }
 
+#ifndef XAOD_ANALYSIS
+StatusCode egammaMVASvc::getEnergyDetManager(const xAOD::CaloCluster& cluster,
+					     const xAOD::Egamma& eg,
+					     double& mvaE,
+					     const egammaMVACalib::GlobalEventInfo& gei,
+					     const CaloDetDescrManager *mgr) const
+{
+
+  ATH_MSG_DEBUG("calling egammaMVASvc::getEnergyDetManager with cluster and eg");
+
+  mvaE = 0.;
+
+  if (xAOD::EgammaHelpers::isElectron(&eg)) {
+    if (!m_mvaElectron.empty()) {
+      mvaE = m_mvaElectron->getEnergyDetManager(cluster, &eg, gei, mgr);
+    } else {
+      ATH_MSG_FATAL("Trying to calibrate an electron, but disabled");
+      return StatusCode::FAILURE;
+    }
+  } else if (xAOD::EgammaHelpers::isFwdElectron(&eg)) {
+    if (!m_mvaFwdElectron.empty()) {
+      mvaE = m_mvaFwdElectron->getEnergyDetManager(cluster, &eg, gei, mgr);
+    } else {
+      ATH_MSG_FATAL("Trying to calibrate a forward electron, but disabled");
+      return StatusCode::FAILURE;
+    }
+  } else if (xAOD::EgammaHelpers::isPhoton(&eg)) {
+    const xAOD::Photon* ph = static_cast<const xAOD::Photon*>(&eg);
+    const bool is_conv_calib = isConvCalib(*ph);
+    if (is_conv_calib) {
+      if (!m_mvaConvertedPhoton.empty()) {
+        mvaE = m_mvaConvertedPhoton->getEnergyDetManager(cluster, &eg, gei, mgr);
+      } else {
+        ATH_MSG_FATAL("Trying to calibrate a converted photon, but disabled");
+        return StatusCode::FAILURE;
+      }
+    } else {
+      if (!m_mvaUnconvertedPhoton.empty()) {
+        mvaE = m_mvaUnconvertedPhoton->getEnergyDetManager(cluster, &eg, gei, mgr);
+      } else {
+        ATH_MSG_FATAL("Trying to calibrate an unconverted photon, but disabled");
+        return StatusCode::FAILURE;
+      }
+    }
+  } else {
+    ATH_MSG_FATAL("Egamma object is of unsupported type");
+    return StatusCode::FAILURE;
+  }
+
+  ATH_MSG_DEBUG( "Calculated MVA calibrated energy = " << mvaE );
+  return StatusCode::SUCCESS;
+}
+#endif
+
 StatusCode egammaMVASvc::getEnergy(const xAOD::CaloCluster& cluster,
                                    const xAOD::EgammaParameters::EgammaType egType,
                                    double& mvaE,
-		                        		   const egammaMVACalib::GlobalEventInfo& gei) const
+		                   const egammaMVACalib::GlobalEventInfo& gei) const
 {
 
   ATH_MSG_DEBUG("calling egammaMVASvc::getEnergy with cluster and egType (" << egType <<")");
@@ -201,10 +259,11 @@ StatusCode egammaMVASvc::getEnergy(const xAOD::CaloCluster& cluster,
 
 StatusCode egammaMVASvc::execute(xAOD::CaloCluster& cluster,
                                  const xAOD::Egamma& eg,
-		                         		 const egammaMVACalib::GlobalEventInfo& gei) const
+		                 const egammaMVACalib::GlobalEventInfo& gei) const
 {
   double mvaE = 0.;
 
+  ATH_MSG_DEBUG("egammaMVASvc execute with eg");
   ATH_CHECK(getEnergy(cluster, eg, mvaE, gei));
 
   if (mvaE > eg.m()) {
@@ -225,6 +284,7 @@ StatusCode egammaMVASvc::execute(xAOD::CaloCluster& cluster,
 
   double mvaE = 0.;
 
+  ATH_MSG_DEBUG("egammaMVASvc execute with egType " << int(egType));
   ATH_CHECK(getEnergy(cluster, egType, mvaE, gei));
 
   if (mvaE > 0) {

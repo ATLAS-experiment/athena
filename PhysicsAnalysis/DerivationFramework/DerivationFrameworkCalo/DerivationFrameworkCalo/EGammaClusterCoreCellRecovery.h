@@ -13,6 +13,7 @@
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "DerivationFrameworkInterfaces/IAugmentationTool.h"
 
+#include "CaloDetDescr/CaloDetDescrManager.h"
 #include "StoreGate/ReadHandleKey.h"
 #include "StoreGate/WriteDecorHandleKeyArray.h"
 #include "xAODEgamma/EgammaContainer.h"
@@ -65,9 +66,11 @@ namespace DerivationFramework {
     };
 
 
-    IegammaCellRecoveryTool::Info decorateObject(const xAOD::Egamma*& egamma) const;
-    StatusCode findMaxECell(const xAOD::CaloCluster *clus,
-                            double &etamax, double &phimax) const;
+    IegammaCellRecoveryTool::Info decorateObject(
+      const xAOD::Egamma*& egamma, const EventContext& ctx) const;
+    StatusCode findMaxECell(
+      const xAOD::CaloCluster *clus,
+      double &etamax, double &phimax) const;
 
     /** @brief Pointer to the egammaCellRecoveryTool*/
     ToolHandle<IegammaCellRecoveryTool> m_egammaCellRecoveryTool{
@@ -76,6 +79,13 @@ namespace DerivationFramework {
       "egammaCellRecoveryTool/egammaCellRecoveryTool",
       "Optional tool that adds cells in L2 or L3 "
       "that could have been rejected by timing cut"
+    };
+
+    /** @brief Key for calo detector description manager */
+    SG::ReadCondHandleKey<CaloDetDescrManager> m_caloDetDescrMgrKey {this,
+	"CaloDetDescrManager",
+	"CaloDetDescrManager",
+	"SG Key for CaloDetDescrManager in the Condition Store"
     };
 
   };

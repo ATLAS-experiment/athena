@@ -237,7 +237,8 @@ private:
   StatusCode fillClusterConstrained(
     xAOD::CaloCluster& tofill,
     const std::vector<const xAOD::CaloCluster*>& clusters,
-    const CookieCutterHelpers::CentralPosition& cp0) const;
+    const CookieCutterHelpers::CentralPosition& cp0,
+    const CaloDetDescrManager& mgr) const;
 
   /** add all tile Gap 3 cells in a window.
    * All the cells in the TileGap3 layer which are in a eta x phi window 0.2,
@@ -395,7 +396,6 @@ private:
     "Optional tool that adds cells in L2 or L3 "
     "that could have been rejected by timing cut"
   };
-
 };
 
 #endif

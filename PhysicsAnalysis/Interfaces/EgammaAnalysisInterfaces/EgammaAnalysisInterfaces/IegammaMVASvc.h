@@ -17,6 +17,9 @@
 
 #include "GlobalEventInfo.h"
 
+#ifndef XAOD_ANALYSIS
+class CaloDetDescrManager;
+#endif
 
 class IegammaMVASvc : virtual public asg::IAsgService {
 public:
@@ -35,6 +38,15 @@ public:
                                const xAOD::EgammaParameters::EgammaType egType,
                                double& energy,
 			       const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo()) const = 0;
+
+#ifndef XAOD_ANALYSIS
+    /** Compute the calibrated energy **/
+  virtual StatusCode getEnergyDetManager(const xAOD::CaloCluster& cluster,
+					 const xAOD::Egamma& eg,
+					 double& energy,
+					 const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo(),
+					 const CaloDetDescrManager *mgr = nullptr) const = 0;
+#endif
 
 
   /// Standard execute when you have both cluster and eg object

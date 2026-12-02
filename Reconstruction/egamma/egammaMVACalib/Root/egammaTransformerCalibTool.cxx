@@ -14,6 +14,8 @@
 #include "xAODEgamma/EgammaxAODHelpers.h"
 #include "xAODCaloEvent/CaloCluster.h"
 
+#include "CaloDetDescr/CaloDetDescrManager.h"
+
 #include "PathResolver/PathResolver.h"
 #include "CxxUtils/checker_macros.h"
 
@@ -169,9 +171,19 @@ StatusCode egammaTransformerCalibTool::setupTransformerModel(const std::string& 
   return StatusCode::SUCCESS;
 }
 
-float egammaTransformerCalibTool::getEnergy(const xAOD::CaloCluster& clus,
-                                            const xAOD::Egamma* eg,
-                                            const egammaMVACalib::GlobalEventInfo& gei) const
+float egammaTransformerCalibTool::getEnergy(
+ const xAOD::CaloCluster& /*clus*/,
+ const xAOD::Egamma* /*eg*/,
+ const egammaMVACalib::GlobalEventInfo& /*gei*/) const {
+  ATH_MSG_WARNING("Not implemented");
+  return 0.0f;
+}
+
+float egammaTransformerCalibTool::getEnergyDetManager(
+ const xAOD::CaloCluster& clus,
+ const xAOD::Egamma* eg,
+ const egammaMVACalib::GlobalEventInfo& gei,
+ const CaloDetDescrManager *mgr) const
 {
     // 0. Safety Checks
     if (!m_saltModel || !eg) {
@@ -195,7 +207,7 @@ float egammaTransformerCalibTool::getEnergy(const xAOD::CaloCluster& clus,
       } else {
 	recoveryInfo.etamax = maxECell.etaCell;
 	recoveryInfo.phimax = maxECell.phiCell;
-	if (m_egammaCellRecoveryTool->execute(clus, recoveryInfo).isFailure()) {
+	if (m_egammaCellRecoveryTool->execute(clus, recoveryInfo, mgr).isFailure()) {
 	  ATH_MSG_WARNING("Cell Recovery Tool failed. Proceeding without recovered cells.");
 	  recoverySucceeded = false;
 	}

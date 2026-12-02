@@ -22,6 +22,7 @@
 #ifndef XAOD_ANALYSIS
 #include "GaudiKernel/SystemOfUnits.h"
 using Gaudi::Units::GeV;
+#include "CaloDetDescr/CaloDetDescrManager.h"
 #else
 #define GeV 1000
 #endif
@@ -237,9 +238,19 @@ const TString& egammaMVACalibTool::getString(TObject* obj)
   return objS->GetString();
 }
 
+#ifndef XAOD_ANALYSIS
+float egammaMVACalibTool::getEnergyDetManager(const xAOD::CaloCluster& clus,
+					      const xAOD::Egamma* eg,
+					      const egammaMVACalib::GlobalEventInfo& gei,
+					      const CaloDetDescrManager */*mgr*/ ) const {
+  return getEnergy(clus,eg,gei);
+}
+#endif
+
+
 float egammaMVACalibTool::getEnergy(const xAOD::CaloCluster& clus,
                                     const xAOD::Egamma* eg,
-				                            const egammaMVACalib::GlobalEventInfo& gei) const
+				    const egammaMVACalib::GlobalEventInfo& gei) const
 {
 
   ATH_MSG_DEBUG("calling getEnergy with cluster index " << clus.index());
