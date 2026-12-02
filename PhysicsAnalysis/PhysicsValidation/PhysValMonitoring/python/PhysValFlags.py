@@ -34,7 +34,7 @@ def createPhysValConfigFlags():
     icf.addFlag("PhysVal.TopoCluster.useLegacy", True)
     icf.addFlag("PhysVal.Zee.useLegacy", True)
     icf.addFlag("PhysVal.PFlow.useLegacy", True)
-    icf.addFlag("PhysVal.Muon.useLegacy", True)
+    icf.addFlag("PhysVal.Muon.useLegacy", lambda pcf: not pcf.Muon.scheduleActsReco)
     icf.addFlag("PhysVal.LRTMuon.useLegacy", True)
     icf.addFlag("PhysVal.LLPSecVtx.useLegacy", True)
 
