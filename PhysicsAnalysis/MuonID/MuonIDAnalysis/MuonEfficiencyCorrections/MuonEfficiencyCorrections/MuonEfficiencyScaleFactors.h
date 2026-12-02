@@ -1,5 +1,5 @@
 /*
- Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+ Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 #ifndef MUONEFFICIENCYSCALEFACTORS_H_
@@ -39,8 +39,10 @@ namespace ADD_CMODE(CP) {
             virtual StatusCode initialize() override;
 
             /// Retrieve the Scale factor and decorate the muon
+            // cppcheck-suppress uselessAssignmentPtrArg; false positive
             virtual CP::CorrectionCode getEfficiencyScaleFactor(const xAOD::Muon& mu, float& sf, const xAOD::EventInfo* info = 0) const override;
             CP::CorrectionCode getEfficiencyScaleFactor(columnar::MuonId mu, float& sf, columnar::EventInfoId info) const;
+            // cppcheck-suppress uselessAssignmentPtrArg; false positive
             virtual CP::CorrectionCode applyEfficiencyScaleFactor(const xAOD::Muon& mu, const xAOD::EventInfo* info = 0) const override;
             /// replica generation
             virtual CP::CorrectionCode getEfficiencyScaleFactorReplicas(const xAOD::Muon& mu, std::vector<float> & sf_err, const xAOD::EventInfo* info = 0) const override;
@@ -58,14 +60,18 @@ namespace ADD_CMODE(CP) {
             virtual StatusCode applySystematicVariation(const CP::SystematicSet& systConfig) override;
 
             /// Obtain the muon efficiency measured using the data
+            // cppcheck-suppress uselessAssignmentPtrArg; false positive
             virtual CP::CorrectionCode getDataEfficiency(const xAOD::Muon& mu, float& eff, const xAOD::EventInfo* info = 0) const override;
+            // cppcheck-suppress uselessAssignmentPtrArg; false positive
             virtual CP::CorrectionCode applyDataEfficiency(const xAOD::Muon& mu, const xAOD::EventInfo* info = 0) const override;
 
             virtual CP::CorrectionCode getDataEfficiencyReplicas(const xAOD::Muon& mu, std::vector<float> & sf_err, const xAOD::EventInfo* info = 0) const;
             virtual CP::CorrectionCode applyDataEfficiencyReplicas(const xAOD::Muon& mu, int nreplicas = 50, const xAOD::EventInfo* info = 0) const;
 
             /// Obtain the muon efficiency measured using the MC
+            // cppcheck-suppress uselessAssignmentPtrArg; false positive
             virtual CP::CorrectionCode getMCEfficiency(const xAOD::Muon& mu, float& eff, const xAOD::EventInfo* info = 0) const override;
+            // cppcheck-suppress uselessAssignmentPtrArg; false positive
             virtual CP::CorrectionCode applyMCEfficiency(const xAOD::Muon& mu, const xAOD::EventInfo* info = 0) const override;
 
             virtual CP::CorrectionCode getMCEfficiencyReplicas(const xAOD::Muon& mu, std::vector<float> & sf_err, const xAOD::EventInfo* info = 0) const;

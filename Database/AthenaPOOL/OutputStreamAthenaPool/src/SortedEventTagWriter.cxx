@@ -60,6 +60,7 @@ StatusCode SortedEventTagWriter::finalize() {
   auto sortAs = [&]<typename T>() {
     if (sortType != typeid(T)) return false;
     std::stable_sort(m_rows.begin(), m_rows.end(), [&](const auto& lhs, const auto& rhs) {
+      // cppcheck-suppress internalAstError; avoid cppcheck parse warning
       return (*lhs)[sortKey].template data<T>() < (*rhs)[sortKey].template data<T>();
     });
     return true;
