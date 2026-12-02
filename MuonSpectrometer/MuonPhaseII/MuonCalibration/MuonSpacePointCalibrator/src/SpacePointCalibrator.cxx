@@ -65,7 +65,7 @@ namespace MuonR4{
         std::vector<int> signs = SeedingAux::strawSigns(trackPos, trackDir,
                                                         hitsToCalib);
         for (const auto [spIdx, sp]: Acts::enumerate(hitsToCalib)) {
-            sp->setDriftRadius(sp->driftRadius() * signs[spIdx]);
+            sp->setDriftRadius(std::abs(sp->driftRadius()) * signs[spIdx]);
         }
     }
     CalibSpacePointPtr SpacePointCalibrator::calibrate(const EventContext& ctx,
