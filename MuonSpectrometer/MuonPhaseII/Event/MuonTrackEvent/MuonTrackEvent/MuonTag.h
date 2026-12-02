@@ -6,7 +6,6 @@
 
 
 #include "xAODMuon/Muon.h"
-#include "MuonTrackEvent/HitSummary.h"
 #include "AthContainers/DataVector.h"
 
 #include "Acts/EventData/BoundTrackParameters.hpp"
@@ -94,10 +93,6 @@ namespace MuonR4 {
         void setParameter(const ParamDef par, ParamData_t data);
         /** @brief Set the muon's author */
         void setAuthor(const Author author);
-        /** @brief Set the muon track summary  */
-        void setSummary(HitSummary&& summary);
-        /** @brief Returns the pointer to the hit summary */
-        const HitSummary* summary() const;
     private:
         using ParamMap_t = std::unordered_map<ParamDef, ParamData_t>;
         /** @brief Storage of extra parameters */
@@ -108,8 +103,6 @@ namespace MuonR4 {
         ExtTpMap_t m_idTrkPars{};
         /** @brief List of associated segments */
         std::vector<const xAOD::MuonSegment*> m_segments{};
-        /** @brief Pointer to the muon track summary */
-        std::unique_ptr<HitSummary> m_summary{};
         /** @brief The Pointer to the ID track particle */
         const xAOD::TrackParticle* m_idTrack{nullptr};
         /** @brief The pointer to the MS track particle */

@@ -36,7 +36,6 @@ namespace MuonCombinedR4{
         ATH_CHECK(m_ctxProvider.initialize(m_extrapolateToIP));
         
         ATH_CHECK(m_tagKey.initialize());
-        ATH_CHECK(m_summaryTool.retrieve());
         return StatusCode::SUCCESS;
     }
 
@@ -119,7 +118,6 @@ namespace MuonCombinedR4{
                     continue;
                 }
             }
-            msTag->setSummary(m_summaryTool->makeSummary(ctx, *track));
             msTag->setSegments((*track).component<std::vector<const xAOD::MuonSegment*>>("muonSegLinks"));
             dataShip.outMuonTags->push_back(std::move(msTag));
 
@@ -141,7 +139,6 @@ namespace MuonCombinedR4{
                 const ActsTrk::TrackContainer::ConstTrackProxy convMe = writeHandle->getTrack(trk);
                 xAOD::TrackParticle* convTo = dataShip.msTracksAtIP->at(trk);
                 ATH_CHECK(m_cnvTool->convert(*convTo, ctx, convMe, convMe.referenceSurface()));
-                m_summaryTool->copySummary(m_summaryTool->makeSummary(ctx, convMe), *convTo);
                 dec_trackLink(*convTo) = ElementLink<ActsTrk::TrackContainer>(*writeHandle, convMe.index(), ctx);
             }
         }

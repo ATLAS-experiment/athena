@@ -11,7 +11,6 @@
 #include "StoreGate/WriteHandleKey.h"
 #include "StoreGate/WriteDecorHandleKey.h" 
 
-#include "MuonRecToolInterfacesR4/ITrackSummaryTool.h"
 
 #include "xAODMuonViews/FillContainer.h"
 #include "xAODTracking/TrackParticleContainer.h"
@@ -109,8 +108,6 @@ namespace MuonCombinedR4{
                                                                                           m_trackPartAtIpKey, "actsTrack"};
             /** @brief Key to the output track container */
             SG::WriteHandleKey<ActsTrk::TrackContainer> m_trackAtIpKey{this, "TrackAtIpKey", "MuonMsAtIpTracks"};
-            /** @brief Handle to the muon summary tool */
-            ToolHandle<MuonR4::ITrackSummaryTool> m_summaryTool{this, "TrackSummaryTool" , ""};
             /** @brief Track fitting tool */
             ToolHandle<ActsTrk::IFitterTool> m_trackFitTool{this, "FittingTool", ""};
             /** @brief Track extrapolation tool */

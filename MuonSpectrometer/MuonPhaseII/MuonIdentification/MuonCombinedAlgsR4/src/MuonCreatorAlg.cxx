@@ -4,6 +4,8 @@
 #include "MuonCreatorAlg.h"
 
 #include "MuonTrackEvent/AuthorHierachy.h"
+#include "MuonTrackEvent/HitSummary.h"
+#include "ActsEvent/Decoration.h"
 #include "GaudiKernel/SystemOfUnits.h"
 #include "Acts/Utilities/Enumerate.hpp"
 #include "AthContainers/Accessor.h"
@@ -207,8 +209,20 @@ void MuonCreatorAlg::createMuon(const EventContext& ctx,
             newMuon->setCharge(pTrk->charge());
             newMuon->setAuthor(tag->author());
         }
-        if (!summarySet && tag->summary()) {
-            m_summaryTool->copySummary(*tag->summary(), *newMuon);
+        if (!summarySet) {
+            if(tag->author() == xAOD::Muon::Author::MuTagIMO) {
+                auto summary = m_summaryTool->makeSummary(ctx, tag->segments());
+                m_summaryTool->copySummary(summary, *newMuon);
+            } else if (tag->author() == xAOD::Muon::Author::STACO) {
+                auto summary = m_summaryTool->makeSummary(ctx, *ActsTrk::getActsTrack(*tag->msTrack()));
+                m_summaryTool->copySummary(summary, *newMuon);
+            } else if (tag->cbTrack()){
+                auto summary = m_summaryTool->makeSummary(ctx, *ActsTrk::getActsTrack(*tag->cbTrack()));
+                m_summaryTool->copySummary(summary, *newMuon);
+            } else if (tag->author() == xAOD::Muon::Author::MuidSA) {
+                auto summary = m_summaryTool->makeSummary(ctx, *ActsTrk::getActsTrack(tag->meTrack()? *tag->meTrack() : *tag->msTrack()));
+                m_summaryTool->copySummary(summary, *newMuon);
+            }
             summarySet = true;
         }
         using Trk_t = xAOD::Muon::TrackParticleType;

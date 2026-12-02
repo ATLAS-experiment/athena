@@ -226,10 +226,6 @@ def MuonCombinedReconstructionConfigR4(flags):
     result.merge(MuidSaTagMakerAlgCfg(flags,
                                       CombinedTags="MuonTagsSTACO" if flags.Reco.EnableTracking else ""))
 
-    if flags.Muon.buildMETrack:
-        from MuonTrackFindingAlgs.TrackFindingConfig import TrackSummaryLockCfg  
-        result.merge(TrackSummaryLockCfg(flags, inContainer="MuonMsAtIpTrackParticles"))
-    
     #### create the xAOD muons
     result.merge(MuonCreatorAlgCfg(flags, name = "MuonActsCreatorAlg",
                                           TagKeys=MuonTags))
