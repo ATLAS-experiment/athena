@@ -1240,12 +1240,6 @@ TauJetsAuxDyn.ClustersMeanPresamplerFrac
 TauJetsAuxDyn.ClustersMeanSecondLambda
 TauJetsAuxDyn.EMFracFixed
 TauJetsAuxDyn.LeadClusterFrac
-TauJetsAuxDyn.NNDecayMode
-TauJetsAuxDyn.NNDecayModeProb_1p0n
-TauJetsAuxDyn.NNDecayModeProb_1p1n
-TauJetsAuxDyn.NNDecayModeProb_1pXn
-TauJetsAuxDyn.NNDecayModeProb_3p0n
-TauJetsAuxDyn.NNDecayModeProb_3pXn
 TauJetsAuxDyn.PFOEngRelDiff
 TauJetsAuxDyn.PanTau_DecayModeExtended
 TauJetsAuxDyn.UpsilonCluster
