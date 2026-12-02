@@ -30,7 +30,7 @@
 #include <type_traits>
 #include <utility> //std::pair
 #include <algorithm> //std::clamp
-#include <limits> 
+#include <limits>
 #include <system_error> //std::errc
 #include <functional> //std::function
 #include <charconv> //std::from_chars
