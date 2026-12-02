@@ -303,6 +303,7 @@ StatusCode EventInfoByteStreamAuxCnv::createRep(DataObject* /*pObj*/, IOpaqueAdd
   // For MC ByteStream files, create the MC EventInfo ROB fragment
   if (m_isSimulation && m_mcEventInfoTool.isEnabled()) {
     ATH_MSG_DEBUG("Creating MC EventInfo ROB fragment for simulation");
+    const EventContext& ctx = Gaudi::Hive::currentContext();
 
     // Get RawEventWrite via ByteStreamCnvSvc
     SmartIF<IByteStreamEventAccess> byteStreamCnvSvc(service("ByteStreamCnvSvc"));
@@ -310,7 +311,8 @@ StatusCode EventInfoByteStreamAuxCnv::createRep(DataObject* /*pObj*/, IOpaqueAdd
       ATH_MSG_ERROR("Failed to retrieve ByteStreamCnvSvc");
       return StatusCode::FAILURE;
     }
-    RawEventWrite* re = byteStreamCnvSvc->getRawEvent();
+
+    RawEventWrite* re = byteStreamCnvSvc->getRawEvent(ctx);
     if (!re) {
       ATH_MSG_ERROR("Failed to get RawEventWrite");
       return StatusCode::FAILURE;
