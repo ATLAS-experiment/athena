@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /*-----------------------------Hepvis---------------------------------------*/
@@ -19,6 +19,7 @@
 #include <cmath>
 #include <Inventor/SbBox.h>
 #include <Inventor/actions/SoAction.h>
+#include <Inventor/actions/SoGLRenderAction.h>
 #include <Inventor/misc/SoChildList.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoIndexedFaceSet.h>
@@ -128,6 +129,10 @@ shapeVertex(&pv);
     return;
   }
   
+  // No GL calls during picking or callback traversal. Avoid state readback
+  // per segment, including when outlines are disabled, on remote GLX.
+  const bool drawEdges = drawEdgeLines.getValue() &&
+    action->isOfType(SoGLRenderAction::getClassTypeId());
   for (int p=0;p<nSeg;p++) {
     
     double rMin1= fRmin[p];
@@ -156,8 +161,6 @@ shapeVertex(&pv);
     double cosPhi;
     
     const bool noPhiCutout=fabs(fDPhi.getValue())==0.F || fabs(fabs(fDPhi.getValue())-2.0*M_PI)<0.01; // FIXME - better way to do this?
-    const bool disableLighting(glIsEnabled(GL_LIGHTING));
-    const bool transparencyOn(glIsEnabled(GL_BLEND));
     
     
     //
@@ -180,9 +183,10 @@ shapeVertex(&pv);
     }
     endShape();
     
-    if (drawEdgeLines.getValue()) {      
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
+    if (drawEdges) {
+      glPushAttrib(GL_ENABLE_BIT);
+      glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
       glBegin(GL_LINE_STRIP);      
       sinPhi=sinPhi0;
       cosPhi=cosPhi0;
@@ -193,8 +197,7 @@ shapeVertex(&pv);
       }
       if (!noPhiCutout && p==0) glVertex3f(rMin1*cosPhi1,rMin1*sinPhi1,zMin); // only draw if phi range
       glEnd();
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
+      glPopAttrib();
     }
     
     //}
@@ -219,9 +222,10 @@ shapeVertex(&pv);
     }
     endShape();
     
-    if (drawEdgeLines.getValue()) {      
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
+    if (drawEdges) {
+      glPushAttrib(GL_ENABLE_BIT);
+      glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
       glBegin(GL_LINE_STRIP);      
       sinPhi=sinPhi0;
       cosPhi=cosPhi0;
@@ -232,8 +236,7 @@ shapeVertex(&pv);
       }
 //      if (!noPhiCutout) glVertex3f(rMin1*cosPhi1,rMin1*sinPhi1,zMin); // only draw if phi range
       glEnd();
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
+      glPopAttrib();
     }
     
     //    }
@@ -263,9 +266,10 @@ shapeVertex(&pv);
         GEN_VERTEX(pv,rMin1*cosPhi,rMin1*sinPhi, zMin,0.0,1.0,-sinPhi,+cosPhi,0);
         endShape();
         
-        if (drawEdgeLines.getValue()) {
-          if (disableLighting) glDisable(GL_LIGHTING);
-          if (transparencyOn) glDisable(GL_BLEND);
+        if (drawEdges) {
+          glPushAttrib(GL_ENABLE_BIT);
+          glDisable(GL_LIGHTING);
+          glDisable(GL_BLEND);
           
           glBegin(GL_LINES);
           glVertex3f(rMax2*cosPhi0,rMax2*sinPhi0, zMax);
@@ -277,8 +281,7 @@ shapeVertex(&pv);
           glVertex3f(rMin2*cosPhi1,rMin2*sinPhi1, zMax);
           glVertex3f(rMin1*cosPhi1,rMin1*sinPhi1, zMin);
           glEnd();
-          if (disableLighting) glEnable(GL_LIGHTING);
-          if (transparencyOn) glEnable(GL_BLEND);
+          glPopAttrib();
         }
         
       }
@@ -297,9 +300,10 @@ shapeVertex(&pv);
       }
       endShape();
       
-      if (drawEdgeLines.getValue()) {      
-        if (disableLighting) glDisable(GL_LIGHTING);
-        if (transparencyOn) glDisable(GL_BLEND);
+      if (drawEdges) {
+        glPushAttrib(GL_ENABLE_BIT);
+        glDisable(GL_LIGHTING);
+        glDisable(GL_BLEND);
         glBegin(GL_LINE_STRIP);      
         sinPhi=sinPhi0;
         cosPhi=cosPhi0;
@@ -310,8 +314,7 @@ shapeVertex(&pv);
         }
         if (!noPhiCutout) glVertex3f(rMin1*cosPhi1,rMin1*sinPhi1,zMax); // only draw if phi range
         glEnd();
-        if (disableLighting) glEnable(GL_LIGHTING);
-        if (transparencyOn) glEnable(GL_BLEND);
+        glPopAttrib();
       }
       
     }

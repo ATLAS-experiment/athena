@@ -125,14 +125,11 @@ void SoGenericBox::generatePrimitives(SoAction *action) {
 
       SbColor outlineColour;
       const bool customColour = SoOutlineColour::get(state, outlineColour);
-      // Preserve Coin's colour/material state, including GL_COLOR_MATERIAL.
-      if (customColour)
-        glPushAttrib(GL_CURRENT_BIT | GL_LIGHTING_BIT);
-      const bool disableLighting((customColour || forceEdgeLinesInBaseColour.getValue()) && glIsEnabled(GL_LIGHTING));
-      const bool transparencyOn = glIsEnabled(GL_BLEND);
-
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
+      // Avoid synchronous state queries for every outline on remote GLX.
+      // Push/pop also restores the execution-time state in display lists.
+      glPushAttrib(GL_ENABLE_BIT | (customColour ? GL_CURRENT_BIT | GL_LIGHTING_BIT : 0));
+      if (customColour || forceEdgeLinesInBaseColour.getValue()) glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
       if (customColour)
         glColor3fv(outlineColour.getValue());
 #define trdV(i) glVertex3fv(static_cast<const GLfloat*>(&m_points[i*3]));
@@ -146,10 +143,7 @@ void SoGenericBox::generatePrimitives(SoAction *action) {
       trdV(5)trdV(1)
       glEnd();
 
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
-      if (customColour)
-        glPopAttrib();
+      glPopAttrib();
     }
   }
 

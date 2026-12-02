@@ -23,7 +23,7 @@
 
 #include <Inventor/SbBox.h>
 #include <Inventor/actions/SoAction.h>
-#include <Inventor/actions/SoPickAction.h>
+#include <Inventor/actions/SoGLRenderAction.h>
 #include <Inventor/SoPrimitiveVertex.h>
 #include <Inventor/elements/SoTextureCoordinateElement.h>
 #include <Inventor/elements/SoGLCacheContextElement.h>
@@ -154,33 +154,21 @@ void SoPolyhedron::generatePrimitives(
   shapeVertex(&pv);
   //----------------------------------------
   //////////////////////////////////////////
-   /////////////////////////////////////////////////////////////
-   // For pick action use old method, for for see selected lines
-   /////////////////////////////////////////////////////////////
-   if ( aAction->getTypeId().isDerivedFrom(SoPickAction::getClassTypeId()) ){  //comment this line to return on old method
-    // Assume all facets are convex quadrilaterals :
-    bool notLastFace;
-    do {
-      HVNormal3D unitNormal;
-      notLastFace = m_polyhedron->GetNextUnitNormal(unitNormal);
-
-      beginShape(aAction,POLYGON);
-      bool notLastEdge;
-      int edgeFlag = 1;
-      do {
-        HVPoint3D vertex;
-        notLastEdge = m_polyhedron->GetNextVertex(vertex,edgeFlag);
-        GEN_VERTEX(pv,
-                   vertex[0],
-                   vertex[1],
-                   vertex[2],
-                   0.0,0.0,
-                   unitNormal[0],
-                   unitNormal[1],
-                   unitNormal[2]);
-      } while (notLastEdge);
+   // Non-render actions need Coin primitives, not raw OpenGL. This includes
+   // picking, triangle callbacks and exact primitive counting.
+   if (!aAction->isOfType(SoGLRenderAction::getClassTypeId())) {
+    // Use the same triangulation and normals as the GL array renderer.
+    // POLYGON emission requires shape-hint state that primitive-count actions
+    // do not provide in Coin; TRIANGLES works for all these traversals.
+    if (m_vertices) {
+      beginShape(aAction, TRIANGLES);
+      for (long i = 0; i < m_vcount; ++i) {
+        const Vertex& vertex = m_vertices[i];
+        GEN_VERTEX(pv, vertex.pos[0], vertex.pos[1], vertex.pos[2], 0.0, 0.0,
+                   vertex.nor[0], vertex.nor[1], vertex.nor[2]);
+      }
       endShape();
-    } while (notLastFace);  ///*  Activate this comment if u gona return to old method
+    }
    }
    else
    {
