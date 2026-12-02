@@ -7,7 +7,6 @@
 
 // Local includes
 #include "TrigKernel/EventLoopUtils.h"
-#include "TrigSORFromPtreeHelper.h"
 
 // Trigger includes
 #include "TrigKernel/ITrigEventLoopMgr.h"
@@ -40,7 +39,8 @@
 #include "GaudiKernel/SmartIF.h"
 #include "Gaudi/Interfaces/IOptionsSvc.h"
 
-// TBB includes
+// Boost/TBB includes
+#include "boost/property_tree/ptree.hpp"
 #include "tbb/concurrent_queue.h"
 #include "tbb/task_group.h"
 
@@ -51,7 +51,6 @@
 #include <memory>
 
 // Forward declarations
-class CondAttrListCollection;
 class IAlgorithm;
 class IIncidentSvc;
 class StoreGateSvc;
@@ -155,20 +154,14 @@ private:
   /// Read DataFlow configuration properties
   void updateDFProps();
 
-  // Update internally kept data from new sor
-  void updateMetadataStore(const coral::AttributeList & sor_attrlist) const;
+  /// Update ByteStreamMetaData
+  StatusCode updateMetadataStore(const boost::property_tree::ptree& rparams) const;
 
   /// Set magnetic field currents from ptree
   StatusCode updateMagField(const boost::property_tree::ptree& pt) const;
 
   /// Clear per-event stores
   StatusCode clearTemporaryStores();
-
-  /// Extract the single attr list off the SOR CondAttrListCollection
-  const coral::AttributeList& getSorAttrList() const;
-
-  /// Print the SOR record
-  void printSORAttrList(const coral::AttributeList& atr) const;
 
   /// Execute optional algs/sequences
   StatusCode execAtStart(const EventContext& ctx) const;
@@ -226,8 +219,6 @@ private:
   SmartIF<IAlgExecStateSvc> m_aess;
   SmartIF<IScheduler> m_schedulerSvc;
 
-  std::unique_ptr<TrigSORFromPtreeHelper> m_sorHelper;
-
   // ------------------------- Other properties --------------------------------------
   Gaudi::Property<std::string> m_schedulerName{
     this, "SchedulerSvc", "AvalancheSchedulerSvc", "Name of the scheduler"};
@@ -278,9 +269,6 @@ private:
   Gaudi::Property<std::string> m_truncationDebugStreamName{
     this, "TruncationDebugStreamName", "TruncatedHLTResult",
     "Debug stream name for events with HLT result truncation"};
-
-  Gaudi::Property<std::string> m_sorPath{
-    this, "SORPath", "/TDAQ/RunCtrl/SOR_Params", "Path to StartOfRun parameters in detector store"};
 
   Gaudi::Property<std::vector<std::string>> m_execAtStart{
     this, "execAtStart", {}, "List of algorithms/sequences to execute during prepareForRun"};

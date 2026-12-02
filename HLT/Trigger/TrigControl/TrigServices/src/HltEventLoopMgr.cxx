@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Local includes
@@ -30,6 +30,7 @@
 #include "GaudiKernel/ThreadLocalContext.h"
 
 // TDAQ includes
+#include "eformat/DetectorMask.h"
 #include "eformat/StreamTag.h"
 
 // ROOT includes
@@ -112,7 +113,6 @@ StatusCode HltEventLoopMgr::initialize()
   ATH_MSG_INFO(" ---> AlgErrorDebugStreamName   = " << m_algErrorDebugStreamName.value());
   ATH_MSG_INFO(" ---> TimeoutDebugStreamName    = " << m_timeoutDebugStreamName.value());
   ATH_MSG_INFO(" ---> TruncationDebugStreamName = " << m_truncationDebugStreamName.value());
-  ATH_MSG_INFO(" ---> SORPath                   = " << m_sorPath.value());
   ATH_MSG_INFO(" ---> setMagFieldFromPtree      = " << m_setMagFieldFromPtree.value());
   ATH_MSG_INFO(" ---> execAtStart               = " << m_execAtStart.value());
   ATH_MSG_INFO(" ---> forceRunNumber            = " << m_forceRunNumber.value());
@@ -279,27 +279,45 @@ StatusCode HltEventLoopMgr::finalize()
 // =============================================================================
 StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
 {
-  try {
-    const auto& rparams = pt.get_child("RunParams");
-    m_sorHelper = std::make_unique<TrigSORFromPtreeHelper>(msgSvc(), m_detectorStore, m_sorPath, rparams);
+  const auto& rparams = pt.get_child("RunParams");
+  EventIDBase eid;
+
+  // Set run number
+  if (m_forceRunNumber > 0) {
+    ATH_MSG_WARNING("Run number overwrite:" << m_forceRunNumber);
+    eid.set_run_number( m_forceRunNumber );
   }
-  catch(ptree_bad_path& e) {
-    ATH_MSG_ERROR("Bad ptree path: \"" << e.path<ptree::path_type>().dump() << "\" - " << e.what());
-    return StatusCode::FAILURE;
+  else {
+    eid.set_run_number( rparams.get<unsigned int>("run_number") );
   }
 
-  // Override run/timestamp if needed
-  if (m_forceRunNumber > 0) {
-    m_sorHelper->setRunNumber(m_forceRunNumber);
-    ATH_MSG_WARNING("Run number overwrite:" << m_forceRunNumber);
-  }
+  // Set SOR timestamp
+  unsigned long long sorTime_ns{0};
   if (m_forceSOR_ns > 0) {
-    m_sorHelper->setSORtime_ns(m_forceSOR_ns);
     ATH_MSG_WARNING("SOR time overwrite:" << m_forceSOR_ns);
+    sorTime_ns = m_forceSOR_ns;
   }
+  else {
+    std::istringstream ss(rparams.get<std::string>("timeSOR"));
+    std::tm t{};
+    t.tm_isdst = -1; // auto-detect daylight savings time
+    unsigned int microseconds = 0;
+
+    // Format: 08/05/24 22:14:38.000000 (see OWLTime in tdaq)
+    ss >> std::get_time(&t, "%d/%m/%y %H:%M:%S.") >> microseconds;
+    if (ss.fail()) {
+      ATH_MSG_ERROR("Cannot parse timeSOR: " << ss.str());
+      return StatusCode::FAILURE;
+    }
+    sorTime_ns = std::mktime(&t)*std::nano::den + microseconds*1000;
+  }
+
+  eid.set_time_stamp( sorTime_ns / std::nano::den );
+  eid.set_time_stamp_ns_offset( sorTime_ns % std::nano::den );
+  eid.set_lumi_block(0);  // for the run context we always use LB 0
 
   // Set our "run context"
-  m_currentRunCtx.setEventID( m_sorHelper->eventID() );
+  m_currentRunCtx.setEventID( eid );
   m_currentRunCtx.setExtension(Atlas::ExtendedEventContext(m_evtStore->hiveProxyDict(),
                                                            m_currentRunCtx.eventID().run_number()));
 
@@ -307,18 +325,21 @@ StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
   ATH_MSG_DEBUG("Setting context for start transition: " << m_currentRunCtx.eventID());
   Gaudi::Hive::setCurrentContext(m_currentRunCtx);
 
-  try {
-    ATH_CHECK( clearTemporaryStores() );                 // do the necessary resets
-    ATH_CHECK( m_sorHelper->fillSOR(m_currentRunCtx) );  // update SOR in det store
+  ATH_CHECK( clearTemporaryStores() );                 // do the necessary resets
 
-    const auto& soral = getSorAttrList();
-    updateMetadataStore(soral);  // update metadata store
-  }
-  catch(const std::exception& e) {
-    ATH_MSG_ERROR("Exception: " << e.what());
+  ServiceHandle<IIOVDbSvc> iovdbsvc("IOVDbSvc", name());
+  ATH_CHECK( iovdbsvc.retrieve() );
+
+  // Signal BeginRun directly to IOVDbSvc to set complete IOV start time
+  IOVTime currentIOVTime(m_currentRunCtx.eventID());
+  if ( iovdbsvc->signalBeginRun(currentIOVTime, m_currentRunCtx).isFailure() ) {
+    ATH_MSG_ERROR("Unable to signal begin run IOVTime to IOVDbSvc. IOVTime = " << currentIOVTime);
+  } else {
+    ATH_MSG_DEBUG("Set start of run time to IOVTime = " << currentIOVTime);
   }
 
-  ATH_CHECK( updateMagField(pt) );  // update magnetic field
+  ATH_CHECK( updateMetadataStore(rparams) );  // update metadata store
+  ATH_CHECK( updateMagField(pt) );            // update magnetic field
 
   return StatusCode::SUCCESS;
 }
@@ -636,32 +657,49 @@ void HltEventLoopMgr::updateDFProps()
 }
 
 // =============================================================================
-void HltEventLoopMgr::updateMetadataStore(const coral::AttributeList & sor_attrlist) const
+StatusCode HltEventLoopMgr::updateMetadataStore(const ptree& rparams) const
 {
-  auto metadatacont = std::make_unique<ByteStreamMetadataContainer>();
-  metadatacont->push_back(std::make_unique<ByteStreamMetadata>(
-    sor_attrlist["RunNumber"].data<unsigned int>(),
-    0,
-    0,
-    sor_attrlist["RecordingEnabled"].data<bool>(),
-    0,
-    sor_attrlist["DetectorMaskSnd"].data<unsigned long long>(),
-    sor_attrlist["DetectorMaskFst"].data<unsigned long long>(),
-    0,
-    0,
-    "",
-    "",
-    "",
-    0,
+  const auto& [dm_mostSig, dm_leastSig] =
+    eformat::helper::DetectorMask(rparams.get<std::string>("det_mask")).serialize();
+
+  auto metadata = std::make_unique<ByteStreamMetadata>(
+    m_currentRunCtx.eventID().run_number(),   // takes into account override
+    /*numEvents*/   0,
+    /*maxEvents*/   0,
+    rparams.get<bool>("recording_enabled"),
+    rparams.get<unsigned int>("trigger_type"),
+    dm_leastSig,
+    dm_mostSig,
+    rparams.get<unsigned int>("beam_type"),
+    rparams.get<unsigned int>("beam_energy"),
+    /*guid*/        "",
+    /*stream*/      "",
+    rparams.get<std::string>("T0_project_tag"),
+    /*lumiBlock*/   0,
     std::vector<std::string>()
-  ));
+  );
+
+  // Human readable format of SOR time
+  time_t sorTime_sec = m_currentRunCtx.eventID().time_stamp();
+  struct tm buf;
+
+  ATH_MSG_INFO("SOR parameters:");
+  ATH_MSG_INFO("   RunNumber        = " << metadata->getRunNumber());
+  ATH_MSG_INFO("   SORTime [ns]     = "
+               << sorTime_sec*std::nano::den + m_currentRunCtx.eventID().time_stamp_ns_offset()
+               << " (" << std::put_time(localtime_r(&sorTime_sec, &buf), "%F %T") << ") ");
+
+  ATH_MSG_INFO("   DetectorMask     = 0x" << std::format("{:016x}", metadata->getDetectorMask2())
+                                          << std::format("{:016x}", metadata->getDetectorMask()));
+  ATH_MSG_INFO("   RunType          = " << rparams.get<std::string>("run_type"));
+  ATH_MSG_INFO("   RecordingEnabled = " << (metadata->getRecEnable() ? "true" : "false"));
+
   // Record ByteStreamMetadataContainer in MetaData Store
-  if(m_inputMetaDataStore->record(std::move(metadatacont),"ByteStreamMetadata").isFailure()) {
-    ATH_MSG_WARNING("Unable to record MetaData in InputMetaDataStore");
-  }
-  else {
-    ATH_MSG_DEBUG("Recorded MetaData in InputMetaDataStore");
-  }
+  auto metadatacont = std::make_unique<ByteStreamMetadataContainer>();
+  metadatacont->push_back( std::move(metadata) );
+
+  ATH_CHECK( m_inputMetaDataStore->record(std::move(metadatacont),"ByteStreamMetadata") );
+  return StatusCode::SUCCESS;
 }
 
 //=========================================================================
@@ -714,52 +752,6 @@ StatusCode HltEventLoopMgr::clearTemporaryStores()
   ATH_MSG_DEBUG("Cleared the InputMetaDataStore");
 
   return StatusCode::SUCCESS;
-}
-
-// =============================================================================
-const coral::AttributeList& HltEventLoopMgr::getSorAttrList() const
-{
-  auto sor = m_detectorStore->retrieve<const TrigSORFromPtreeHelper::SOR>(m_sorPath);
-  if (sor==nullptr) {
-    throw std::runtime_error("Cannot retrieve " + m_sorPath);
-  }
-  if(sor->size() != 1)
-  {
-    // This branch should never be entered (the CondAttrListCollection
-    // corresponding to the SOR should contain one single AttrList). Since
-    // that's required by code ahead but not checked at compile time, we
-    // explicitly guard against any potential future mistake with this check
-    throw std::runtime_error("SOR record should have one and one only attribute list, but it has " + std::to_string(sor->size()));
-  }
-
-  const auto & soral = sor->begin()->second;
-  printSORAttrList(soral);
-  return soral;
-}
-
-// =============================================================================
-void HltEventLoopMgr::printSORAttrList(const coral::AttributeList& atr) const
-{
-  unsigned long long sorTime_ns(atr["SORTime"].data<unsigned long long>());
-
-  // Human readable format of SOR time
-  time_t sorTime_sec = sorTime_ns / std::nano::den;
-  struct tm buf;
-
-  ATH_MSG_INFO("SOR parameters:");
-  ATH_MSG_INFO("   RunNumber             = " << atr["RunNumber"].data<unsigned int>());
-  ATH_MSG_INFO("   SORTime [ns]          = " << sorTime_ns <<
-               " (" << std::put_time(localtime_r(&sorTime_sec, &buf), "%F %T") << ") ");
-
-  auto dmfst = atr["DetectorMaskFst"].data<unsigned long long>();
-  auto dmsnd = atr["DetectorMaskSnd"].data<unsigned long long>();
-  ATH_MSG_INFO("   DetectorMaskFst       = 0x" << std::format("{:016x}", dmfst));
-  ATH_MSG_INFO("   DetectorMaskSnd       = 0x" << std::format("{:016x}", dmsnd));
-  ATH_MSG_INFO("   Complete DetectorMask = 0x" << std::format("{:016x}", dmfst)
-                                               << std::format("{:016x}", dmsnd));
-
-  ATH_MSG_INFO("   RunType               = " << atr["RunType"].data<std::string>());
-  ATH_MSG_INFO("   RecordingEnabled      = " << (atr["RecordingEnabled"].data<bool>() ? "true" : "false"));
 }
 
 // =============================================================================
