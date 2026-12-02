@@ -122,6 +122,9 @@ def PHYSVALCfg(flags):
                                            "JetETMissChargedParticleFlowObjects", "JetETMissNeutralParticleFlowObjects"]
 
 
+    if flags.Muon.scheduleActsReco:
+        PHYSVALSlimmingHelper.AllVariables += ["MsSegments"]
+
     # TODO: for now we don't have a ConfigFlag for this so it is set to False
     AddPseudoTracks = False
     if AddPseudoTracks:
