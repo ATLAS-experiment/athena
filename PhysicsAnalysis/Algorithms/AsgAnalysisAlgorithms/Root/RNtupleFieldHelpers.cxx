@@ -106,6 +106,7 @@ namespace {
         if ( type_info == typeid(PtEtaPhiMVector) ) return makeScalarField<PtEtaPhiMVector>(model, fieldName, rawPtr);
         if ( type_info == typeid(PxPyPzEVector) ) return makeScalarField<PxPyPzEVector>(model, fieldName, rawPtr);
         if ( type_info == typeid(PxPyPzMVector) ) return makeScalarField<PxPyPzMVector>(model, fieldName, rawPtr);
+        if ( type_info == typeid(std::vector<std::pair<unsigned char, unsigned char>>) ) return makeScalarField<std::vector<std::pair<unsigned char, unsigned char>>>(model, fieldName, rawPtr);
 
 
         // Vector types
