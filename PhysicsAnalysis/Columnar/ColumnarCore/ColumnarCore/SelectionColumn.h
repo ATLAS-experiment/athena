@@ -41,6 +41,9 @@ namespace columnar
   /// preselection should not be processed by the tool and instead be
   /// given a default output value. If the column is not present, all
   /// objects are processed.
+  ///
+  /// For scale factor outputs the default value should be
+  /// `invalidScaleFactor()` from the columnar mode (see `ColumnarDef.h`).
   inline constexpr const char *preselectionName = "preselection";
 
 

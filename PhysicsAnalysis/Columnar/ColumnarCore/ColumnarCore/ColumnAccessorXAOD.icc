@@ -28,7 +28,7 @@ namespace columnar
       static constexpr bool isDefined = true;
       static constexpr bool viewIsReference = MemoryAccessor<CT,ColumnarModeXAOD>::viewIsReference;
       static constexpr bool allowRead = true;
-      static constexpr bool useSetter = !viewIsReference && CAM == ColumnAccessMode::output && MemoryAccessor<CT,CM>::hasSetter;
+      static constexpr bool useSetter = !viewIsReference && CAM != ColumnAccessMode::input && MemoryAccessor<CT,CM>::hasSetter;
 
       static_assert (!std::is_const_v<CT>, "CT must not be const");
 
@@ -117,16 +117,32 @@ namespace columnar
         return detail::VectorConvertView (MemoryAccessor<CT,CM>::makeViewer(dataPtr), std::span (mySpan));
       }
 
+      // for converted columns writing goes through a proxy. like for
+      // the reference views above, decorations work on const elements
+      // while updates need a mutable element.
       [[nodiscard]] auto operator () (const SG::AuxElement& element) const
-        requires (useSetter)
+        requires (useSetter && CAM != ColumnAccessMode::update)
       {
-        void **dataPtr = nullptr;
-        return OutputProxy (m_accessor(element), MemoryAccessor<CT,CM>::makeSetter(dataPtr));
+        return ConvertProxy<MemoryAccessor<CT,CM>> (m_accessor(element), nullptr);
+      }
+
+      [[nodiscard]] auto operator () (SG::AuxElement& element) const
+        requires (useSetter && CAM == ColumnAccessMode::update)
+      {
+        return ConvertProxy<MemoryAccessor<CT,CM>> (m_accessor(element), nullptr);
       }
 
       template<typename T>
-        requires (useSetter)
+        requires (useSetter && CAM != ColumnAccessMode::update)
       void set (const SG::AuxElement& element, T&& value) const
+      {
+        void **dataPtr = nullptr;
+        MemoryAccessor<CT,CM>::makeSetter(dataPtr)(m_accessor(element), std::forward<T>(value));
+      }
+
+      template<typename T>
+        requires (useSetter && CAM == ColumnAccessMode::update)
+      void set (SG::AuxElement& element, T&& value) const
       {
         void **dataPtr = nullptr;
         MemoryAccessor<CT,CM>::makeSetter(dataPtr)(m_accessor(element), std::forward<T>(value));
@@ -183,7 +199,7 @@ namespace columnar
     }
 
     template<typename T>
-      requires requires(T value) {std::declval<detail::ContainerFreeAccessor<CT,CAM,CM>>().set (std::declval<SG::AuxElement>(), value);}
+      requires requires(T value) {std::declval<const detail::ContainerFreeAccessor<CT,CAM,CM>&>().set (std::declval<ObjectId<CI,CM>>().getXAODObjectNoexcept(), value);}
     void set (ObjectId<CI,CM> id, T&& value) const 
     {
       m_accessor.set (id.getXAODObjectNoexcept(), std::forward<T>(value));
