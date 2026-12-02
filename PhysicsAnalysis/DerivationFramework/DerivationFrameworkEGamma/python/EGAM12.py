@@ -164,9 +164,6 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
         )
         acc.addEventAlgo(eventCleanAlg)
 
-    # EGAM12 augmentations
-    augmentationTools = []
-
     # ====================================================================
     # Common calo decoration tools
     # ====================================================================
@@ -175,8 +172,21 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
             CaloDecoratorKernelCfg)
         acc.merge(CaloDecoratorKernelCfg(flags))
 
-    # thinning tools
+    # EGAM12 augmentations
+    augmentationTools = []
+
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.getPrimaryAndMerge(EGAM12SkimmingToolCfg(flags))]
+
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
     thinningTools = []
+
     streamName = kwargs["StreamName"]
 
     # Track thinning
@@ -197,7 +207,7 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
 
         # Tracks associated with Electrons
         if TrackThinningKeepElectronTracks:
-            EGAM12ElectronTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM12ElectronTPThinningTool",
                     StreamName=streamName,
@@ -208,14 +218,12 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.3,
                 )
-            )
-            acc.addPublicTool(EGAM12ElectronTPThinningTool)
-            thinningTools.append(EGAM12ElectronTPThinningTool)
+            ))
 
         # Tracks associated with Electrons (all tracks, large cone, for track
         # isolation studies of the selected electrons)
         if TrackThinningKeepAllElectronTracks:
-            EGAM12ElectronTPThinningTool2 = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM12ElectronTPThinningTool2",
                     StreamName=streamName,
@@ -226,13 +234,11 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
                     BestMatchOnly=False,
                     ConeSize=0.6,
                 )
-            )
-            acc.addPublicTool(EGAM12ElectronTPThinningTool2)
-            thinningTools.append(EGAM12ElectronTPThinningTool2)
+            ))
 
         # Tracks associated with Photons
         if TrackThinningKeepPhotonTracks:
-            EGAM12PhotonTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM12PhotonTPThinningTool",
                     StreamName=streamName,
@@ -244,26 +250,22 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.3,
                 )
-            )
-            acc.addPublicTool(EGAM12PhotonTPThinningTool)
-            thinningTools.append(EGAM12PhotonTPThinningTool)
+            ))
 
         # Tracks associated with Jets
         if TrackThinningKeepJetTracks:
-            EGAM12JetTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.JetTrackParticleThinning(
                     name="EGAM12JetTPThinningTool",
                     StreamName=streamName,
                     JetKey=JetKey,
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            acc.addPublicTool(EGAM12JetTPThinningTool)
-            thinningTools.append(EGAM12JetTPThinningTool)
+            ))
 
         # Tracks associated with Muons
         if TrackThinningKeepMuonTracks:
-            EGAM12MuonTPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 MuonTrackParticleThinningCfg(
                     flags,
                     name="EGAM12MuonTPThinningTool",
@@ -271,12 +273,11 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
                     MuonKey="Muons",
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            thinningTools.append(EGAM12MuonTPThinningTool)
+            ))
 
         # Tracks associated with Taus
         if TrackThinningKeepTauTracks:
-            EGAM12TauTPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 TauTrackParticleThinningCfg(
                     flags,
                     name="EGAM12TauTPThinningTool",
@@ -287,8 +288,7 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
                     DoTauTracksThinning=True,
                     TauTracksKey="TauTracks",
                 )
-            )
-            thinningTools.append(EGAM12TauTPThinningTool)
+            ))
 
         # Tracks from primary vertex
         thinning_expression = " && ".join(
@@ -299,7 +299,7 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
             ]
         )
         if TrackThinningKeepPVTracks:
-            EGAM12TPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 TrackParticleThinningCfg(
                     flags,
                     name="EGAM12TPThinningTool",
@@ -307,8 +307,7 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
                     SelectionString=thinning_expression,
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            thinningTools.append(EGAM12TPThinningTool)
+            ))
 
     # truth thinning
     if flags.Input.isMC:
@@ -343,26 +342,23 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
         )
         print("EGAM12 truth thinning expression: ", truth_expression)
 
-        EGAM12TruthThinningTool = CompFactory.DerivationFramework.GenericTruthThinning(
-            name="EGAM12TruthThinningTool",
-            StreamName=streamName,
-            ParticleSelectionString=truth_expression,
-            PreserveDescendants=False,
-            PreserveGeneratorDescendants=True,
-            PreserveAncestors=True,
-        )
-        acc.addPublicTool(EGAM12TruthThinningTool)
-        thinningTools.append(EGAM12TruthThinningTool)
-
-    # skimming
-    skimmingTool = acc.getPrimaryAndMerge(EGAM12SkimmingToolCfg(flags))
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(
+                name="EGAM12TruthThinningTool",
+                StreamName=streamName,
+                ParticleSelectionString=truth_expression,
+                PreserveDescendants=False,
+                PreserveGeneratorDescendants=True,
+                PreserveAncestors=True,
+            )
+        ))
 
     # setup the kernel
     acc.addEventAlgo(
         CompFactory.DerivationFramework.DerivationKernel(
             name,
-            SkimmingTools=[skimmingTool],
             AugmentationTools=augmentationTools,
+            SkimmingTools=skimmingTools,
             ThinningTools=thinningTools,
         )
     )
@@ -386,7 +382,10 @@ def EGAM12Cfg(flags):
         )
     )
 
-    # configure slimming
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper

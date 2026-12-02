@@ -33,6 +33,7 @@ photonRequirements = " && ".join(
     ["(DFCommonPhotons_et >= 15*GeV)", "(abs(DFCommonPhotons_eta) < 2.5)"]
 )
 
+
 def EGAM10SkimmingToolCfg(flags):
     """Configure the EGAM10 skimming tool"""
     acc = ComponentAccumulator()
@@ -94,9 +95,6 @@ def EGAM10KernelCfg(flags, name="EGAM10Kernel", **kwargs):
         )
     )
 
-    # EGAM10 augmentations
-    augmentationTools = []
-
     # ====================================================================
     # PhotonVertexSelectionWrapper decoration tool - needs PhotonPointing tool
     # ====================================================================
@@ -112,8 +110,21 @@ def EGAM10KernelCfg(flags, name="EGAM10Kernel", **kwargs):
     )
     acc.merge(CaloDecoratorKernelCfg(flags))
 
-    # thinning tools
+    # EGAM10 augmentations
+    augmentationTools = []
+
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.getPrimaryAndMerge(EGAM10SkimmingToolCfg(flags))]
+
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
     thinningTools = []
+
     streamName = kwargs["StreamName"]
 
     # Track thinning
@@ -124,7 +135,7 @@ def EGAM10KernelCfg(flags, name="EGAM10Kernel", **kwargs):
 
         # Tracks associated with high-pT Electrons (deltaR=0.6)
         if TrackThinningKeepElectronTracks:
-            EGAM10ElectronTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM10ElectronTPThinningTool",
                     StreamName=streamName,
@@ -135,13 +146,11 @@ def EGAM10KernelCfg(flags, name="EGAM10Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.6,
                 )
-            )
-            acc.addPublicTool(EGAM10ElectronTPThinningTool)
-            thinningTools.append(EGAM10ElectronTPThinningTool)
+            ))
 
         # Tracks associated with Photons
         if TrackThinningKeepPhotonTracks:
-            EGAM10PhotonTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM10PhotonTPThinningTool",
                     StreamName=streamName,
@@ -153,13 +162,11 @@ def EGAM10KernelCfg(flags, name="EGAM10Kernel", **kwargs):
                     BestMatchOnly=False,
                     ConeSize=0.6,
                 )
-            )
-            acc.addPublicTool(EGAM10PhotonTPThinningTool)
-            thinningTools.append(EGAM10PhotonTPThinningTool)
+            ))
 
         # Tracks associated with all Electrons (for ambiguity resolver tool)
         if TrackThinningKeepAllElectronTracks:
-            EGAM10ElectronTPThinningToolAR = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM10ElectronTPThinningToolAR",
                     StreamName=streamName,
@@ -169,19 +176,14 @@ def EGAM10KernelCfg(flags, name="EGAM10Kernel", **kwargs):
                     SelectionString=electronRequirements,
                     BestMatchOnly=True,
                 )
-            )
-            acc.addPublicTool(EGAM10ElectronTPThinningToolAR)
-            thinningTools.append(EGAM10ElectronTPThinningToolAR)
-
-    # skimming
-    skimmingTool = acc.getPrimaryAndMerge(EGAM10SkimmingToolCfg(flags))
+            ))
 
     # setup the kernel
     acc.addEventAlgo(
         CompFactory.DerivationFramework.DerivationKernel(
             name,
-            SkimmingTools=[skimmingTool],
             AugmentationTools=augmentationTools,
+            SkimmingTools=skimmingTools,
             ThinningTools=thinningTools,
         )
     )
@@ -213,7 +215,10 @@ def EGAM10Cfg(flags):
         )
     )
 
-    # configure slimming
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
@@ -396,9 +401,9 @@ def EGAM10Cfg(flags):
     # Run 2
     if flags.Trigger.EDMVersion == 2:
         from DerivationFrameworkPhys.TriggerMatchingCommonConfig import AddRun2TriggerMatchingToSlimmingHelper
-        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper = EGAM10SlimmingHelper, 
-                                               OutputContainerPrefix = "TrigMatch_",
-                                               TriggerList = EGAM10TriggerListsHelper.Run2TriggerNamesNoTau)
+        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper=EGAM10SlimmingHelper,
+                                               OutputContainerPrefix="TrigMatch_",
+                                               TriggerList=EGAM10TriggerListsHelper.Run2TriggerNamesNoTau)
     # Run 3, or Run 2 with navigation conversion
     if flags.Trigger.EDMVersion == 3 or (flags.Trigger.EDMVersion == 2 and flags.Trigger.doEDMVersionConversion):
         from TrigNavSlimmingMT.TrigNavSlimmingMTConfig import AddRun3TrigNavSlimmingCollectionsToSlimmingHelper

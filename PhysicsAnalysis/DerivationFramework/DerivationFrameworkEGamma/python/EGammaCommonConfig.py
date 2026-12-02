@@ -210,7 +210,7 @@ def EGammaCommonCfg(flags):
                     name="ElectronLHSelectorVeryLoose",
                     quality=LikeEnum.VeryLoose,
                     menu=lhMenu,
-                    primaryVertexContainer = "PrimaryVertices"
+                    primaryVertexContainer="PrimaryVertices"
                 )),
             CutType="",
             StoreGateEntryName="DFCommonElectronsLHVeryLoose",
@@ -230,7 +230,7 @@ def EGammaCommonCfg(flags):
                     name="ElectronLHSelectorLoose",
                     quality=LikeEnum.Loose,
                     menu=lhMenu,
-                    primaryVertexContainer = "PrimaryVertices"
+                    primaryVertexContainer="PrimaryVertices"
                 )),
             CutType="",
             StoreGateEntryName="DFCommonElectronsLHLoose",
@@ -250,7 +250,7 @@ def EGammaCommonCfg(flags):
                     name="ElectronLHSelectorLooseBL",
                     quality=LikeEnum.LooseBL,
                     menu=lhMenu,
-                    primaryVertexContainer = "PrimaryVertices"
+                    primaryVertexContainer="PrimaryVertices"
                 )),
             CutType="",
             StoreGateEntryName="DFCommonElectronsLHLooseBL",
@@ -270,7 +270,7 @@ def EGammaCommonCfg(flags):
                     name="ElectronLHSelectorMedium",
                     quality=LikeEnum.Medium,
                     menu=lhMenu,
-                    primaryVertexContainer = "PrimaryVertices"
+                    primaryVertexContainer="PrimaryVertices"
                 )),
             CutType="",
             StoreGateEntryName="DFCommonElectronsLHMedium",
@@ -290,7 +290,7 @@ def EGammaCommonCfg(flags):
                     name="ElectronLHSelectorTight",
                     quality=LikeEnum.Tight,
                     menu=lhMenu,
-                    primaryVertexContainer = "PrimaryVertices"
+                    primaryVertexContainer="PrimaryVertices"
                 )),
             CutType="",
             StoreGateEntryName="DFCommonElectronsLHTight",
@@ -544,7 +544,7 @@ def EGammaCommonCfg(flags):
             CutType="",
             StoreGateEntryName="DFCommonPhotonsIsEMTightNF",
             ContainerName="Photons",
-            FudgedContainerName= "NFFudgedPhotons" if (isMC and isRun2orRun3) else ""
+            FudgedContainerName="NFFudgedPhotons" if (isMC and isRun2orRun3) else ""
         ) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211)
     )))
 
@@ -573,7 +573,7 @@ def EGammaCommonCfg(flags):
                 )),
             StoreGateEntryName="DFCommonPhotonsBDT",
             ContainerName="Photons",
-            FudgedContainerName= "FudgedPhotons" if isFullSim else ""
+            FudgedContainerName="FudgedPhotons" if isFullSim else ""
         ) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211)
     )))
 
@@ -594,7 +594,7 @@ def EGammaCommonCfg(flags):
             StoreGateEntryName="DFCommonPhotonsBDT",
             WorkingPointName="Tight",
             ContainerName="Photons",
-            FudgedContainerName= "FudgedPhotons" if isFullSim else ""
+            FudgedContainerName="FudgedPhotons" if isFullSim else ""
         ) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211)
     )))
 
@@ -612,7 +612,7 @@ def EGammaCommonCfg(flags):
                     useNFs=True)),
             StoreGateEntryName="DFCommonPhotonsNFBDT",
             ContainerName="Photons",
-            FudgedContainerName= "NFFudgedPhotons" if (isMC and isRun2orRun3) else ""
+            FudgedContainerName="NFFudgedPhotons" if (isMC and isRun2orRun3) else ""
         ) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211)
     )))
 
@@ -625,7 +625,7 @@ def EGammaCommonCfg(flags):
                     flags,
                     name="PhotonBDTSelectorTightNF",
                     ScoreDecoration="DFCommonPhotonsNFBDTScore",
-                    WorkingPoint=photonIDBDTWP+"_NFs",
+                    WorkingPoint=photonIDBDTWP + "_NFs",
                     useNFs=True,
                     SuppressInputDependence=True
                 )),
@@ -633,10 +633,9 @@ def EGammaCommonCfg(flags):
             StoreGateEntryName="DFCommonPhotonsNFBDT",
             WorkingPointName="Tight",
             ContainerName="Photons",
-            FudgedContainerName= "NFFudgedPhotons" if (isMC and isRun2orRun3) else ""
+            FudgedContainerName="NFFudgedPhotons" if (isMC and isRun2orRun3) else ""
         ) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211)
     )))
-
 
     # decorate photons with the photon cleaning flags
     # on MC, fudge the shower shapes used to compute the flags
@@ -647,7 +646,7 @@ def EGammaCommonCfg(flags):
             name="PhotonPassCleaning",
             StoreGateEntryName="DFCommonPhotonsCleaning",
             ContainerName="Photons",
-            FudgedContainerName= "FudgedPhotons" if isFullSim else ""
+            FudgedContainerName="FudgedPhotons" if isFullSim else ""
         ) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211)
     )))
 
@@ -679,8 +678,8 @@ def EGammaCommonCfg(flags):
                 EGammaElectronLikelihoodTool=acc.popToolsAndMerge(
                     AsgElectronChargeIDSelectorToolCfg(
                         flags, name="ElectronChargeIDSelectorLoose",
-                        primaryVertexContainer = "PrimaryVertices",
-                        TrainingFile = ("ElectronPhotonSelectorTools/ChargeID/ECIDS_20180731rel21Summer2018.root")
+                        primaryVertexContainer="PrimaryVertices",
+                        TrainingFile=("ElectronPhotonSelectorTools/ChargeID/ECIDS_20180731rel21Summer2018.root")
                     )),
                 CutType="",
                 StoreGateEntryName="DFCommonElectronsECIDS",
@@ -750,7 +749,7 @@ def EGammaCommonCfg(flags):
     from egammaAlgs.egammaAODFixesConfig import runAODFix
     _, fixes = runAODFix(flags)
     # the topoIso fix already provides the decorations that this tool creates
-    if not('egammatopoIsoFix' in fixes):
+    if not ('egammatopoIsoFix' in fixes):
         if flags.Derivation.Egamma.addMissingCellInfo:
             from DerivationFrameworkCalo.DerivationFrameworkCaloConfig import (
                 EgammaCoreCellRecoveryCfg,

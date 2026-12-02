@@ -47,8 +47,8 @@ def EGAM4SkimmingToolCfg(flags):
 
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    return xAODStringSkimmingToolCfg(flags, name = "EGAM4SkimmingTool",
-                                     expression = expression)
+    return xAODStringSkimmingToolCfg(flags, name="EGAM4SkimmingTool",
+                                     expression=expression)
 
 
 def EGAM4mumuMassToolCfg(flags):
@@ -97,16 +97,6 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
         )
     )
 
-    # EGAM4 augmentations
-    augmentationTools = []
-
-    # ====================================================================
-    # ee and egamma invariant masses
-    # ====================================================================
-    EGAM4mumuMassTool = acc.popToolsAndMerge(EGAM4mumuMassToolCfg(flags))
-    acc.addPublicTool(EGAM4mumuMassTool)
-    augmentationTools.append(EGAM4mumuMassTool)
-
     # ====================================================================
     # Common calo decoration tools
     # ====================================================================
@@ -114,8 +104,28 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
         CaloDecoratorKernelCfg)
     acc.merge(CaloDecoratorKernelCfg(flags))
 
-    # thinning tools
+    # EGAM4 augmentations
+    augmentationTools = []
+
+    # ====================================================================
+    # ee and egamma invariant masses
+    # ====================================================================
+    augmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+        EGAM4mumuMassToolCfg(flags)
+    )))
+
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.getPrimaryAndMerge(EGAM4SkimmingToolCfg(flags))]
+
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
     thinningTools = []
+
     streamName = kwargs["StreamName"]
 
     # Track thinning
@@ -137,7 +147,7 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
 
         # Tracks associated with Electrons
         if TrackThinningKeepElectronTracks:
-            EGAM4ElectronTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM4ElectronTPThinningTool",
                     StreamName=streamName,
@@ -148,14 +158,12 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.3,
                 )
-            )
-            acc.addPublicTool(EGAM4ElectronTPThinningTool)
-            thinningTools.append(EGAM4ElectronTPThinningTool)
+            ))
 
         # Tracks associated with Electrons (all tracks, large cone, for track
         # isolation studies of the selected electrons)
         if TrackThinningKeepAllElectronTracks:
-            EGAM4ElectronTPThinningTool2 = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM4ElectronTPThinningTool2",
                     StreamName=streamName,
@@ -166,13 +174,11 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     BestMatchOnly=False,
                     ConeSize=0.6,
                 )
-            )
-            acc.addPublicTool(EGAM4ElectronTPThinningTool2)
-            thinningTools.append(EGAM4ElectronTPThinningTool2)
+            ))
 
         # Tracks associated with Photons
         if TrackThinningKeepPhotonTracks:
-            EGAM4PhotonTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM4PhotonTPThinningTool",
                     StreamName=streamName,
@@ -184,14 +190,12 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.3,
                 )
-            )
-            acc.addPublicTool(EGAM4PhotonTPThinningTool)
-            thinningTools.append(EGAM4PhotonTPThinningTool)
+            ))
 
         # Tracks associated with Photons (all tracks, large cone,
         # for track isolation studies of the selected photons)
         if TrackThinningKeepAllPhotonTracks:
-            EGAM4PhotonTPThinningTool2 = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM4PhotonTPThinningTool2",
                     StreamName=streamName,
@@ -203,26 +207,22 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     BestMatchOnly=False,
                     ConeSize=0.6,
                 )
-            )
-            acc.addPublicTool(EGAM4PhotonTPThinningTool2)
-            thinningTools.append(EGAM4PhotonTPThinningTool2)
+            ))
 
         # Tracks associated with Jets
         if TrackThinningKeepJetTracks:
-            EGAM4JetTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.JetTrackParticleThinning(
                     name="EGAM4JetTPThinningTool",
                     StreamName=streamName,
                     JetKey="AntiKt4EMPFlowJets",
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            acc.addPublicTool(EGAM4JetTPThinningTool)
-            thinningTools.append(EGAM4JetTPThinningTool)
+            ))
 
         # Tracks associated with Muons
         if TrackThinningKeepMuonTracks:
-            EGAM4MuonTPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 MuonTrackParticleThinningCfg(
                     flags,
                     name="EGAM4MuonTPThinningTool",
@@ -230,12 +230,11 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     MuonKey="Muons",
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            thinningTools.append(EGAM4MuonTPThinningTool)
+            ))
 
         # Tracks associated with Taus
         if TrackThinningKeepTauTracks:
-            EGAM4TauTPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 TauTrackParticleThinningCfg(
                     flags,
                     name="EGAM4TauTPThinningTool",
@@ -246,8 +245,7 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     DoTauTracksThinning=True,
                     TauTracksKey="TauTracks",
                 )
-            )
-            thinningTools.append(EGAM4TauTPThinningTool)
+            ))
 
         # Tracks from primary vertex
         thinning_expression = " && ".join(
@@ -258,7 +256,7 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
             ]
         )
         if TrackThinningKeepPVTracks:
-            EGAM4TPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 TrackParticleThinningCfg(
                     flags,
                     name="EGAM4TPThinningTool",
@@ -266,18 +264,14 @@ def EGAM4KernelCfg(flags, name="EGAM4Kernel", **kwargs):
                     SelectionString=thinning_expression,
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            thinningTools.append(EGAM4TPThinningTool)
-
-    # skimming
-    skimmingTool = acc.getPrimaryAndMerge(EGAM4SkimmingToolCfg(flags))
+            ))
 
     # setup the kernel
     acc.addEventAlgo(
         CompFactory.DerivationFramework.DerivationKernel(
             name,
-            SkimmingTools=[skimmingTool],
             AugmentationTools=augmentationTools,
+            SkimmingTools=skimmingTools,
             ThinningTools=thinningTools,
         )
     )
@@ -317,7 +311,10 @@ def EGAM4Cfg(flags):
         )
     )
 
-    # configure slimming
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
@@ -457,9 +454,9 @@ def EGAM4Cfg(flags):
     # Run 2
     if flags.Trigger.EDMVersion == 2:
         from DerivationFrameworkPhys.TriggerMatchingCommonConfig import AddRun2TriggerMatchingToSlimmingHelper
-        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper = EGAM4SlimmingHelper, 
-                                               OutputContainerPrefix = "TrigMatch_",
-                                               TriggerList = EGAM4TriggerListsHelper.Run2TriggerNamesNoTau)
+        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper=EGAM4SlimmingHelper,
+                                               OutputContainerPrefix="TrigMatch_",
+                                               TriggerList=EGAM4TriggerListsHelper.Run2TriggerNamesNoTau)
     # Run 3, or Run 2 with navigation conversion
     if flags.Trigger.EDMVersion == 3 or (flags.Trigger.EDMVersion == 2 and flags.Trigger.doEDMVersionConversion):
         from TrigNavSlimmingMT.TrigNavSlimmingMTConfig import AddRun3TrigNavSlimmingCollectionsToSlimmingHelper

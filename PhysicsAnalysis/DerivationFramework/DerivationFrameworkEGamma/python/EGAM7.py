@@ -38,7 +38,7 @@ def EGAM7SkimmingToolCfg(flags):
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
     EGAM7_OfflineSkimmingTool = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name = "EGAM7_OfflineSkimmingTool", expression = expression))
+        flags, name="EGAM7_OfflineSkimmingTool", expression=expression))
     skimmingTools += [EGAM7_OfflineSkimmingTool]
 
     # trigger-based selection
@@ -93,9 +93,6 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
         )
     )
 
-    # EGAM7 augmentations
-    augmentationTools = []
-
     # ====================================================================
     # Common calo decoration tools
     # ====================================================================
@@ -103,7 +100,19 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
         CaloDecoratorKernelCfg)
     acc.merge(CaloDecoratorKernelCfg(flags))
 
-    # thinning tools
+    # EGAM7 augmentations
+    augmentationTools = []
+
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.getPrimaryAndMerge(EGAM7SkimmingToolCfg(flags))]
+
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
     thinningTools = []
 
     streamName = kwargs["StreamName"]
@@ -126,7 +135,7 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
 
         # Tracks associated with Electrons
         if TrackThinningKeepElectronTracks:
-            EGAM7ElectronTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM7ElectronTPThinningTool",
                     StreamName=streamName,
@@ -137,14 +146,12 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.3,
                 )
-            )
-            acc.addPublicTool(EGAM7ElectronTPThinningTool)
-            thinningTools.append(EGAM7ElectronTPThinningTool)
+            ))
 
         # Tracks associated with Electrons (all tracks, large cone, for track
         # isolation studies of the selected electrons)
         if TrackThinningKeepAllElectronTracks:
-            EGAM7ElectronTPThinningTool2 = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM7ElectronTPThinningTool2",
                     StreamName=streamName,
@@ -155,13 +162,11 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
                     BestMatchOnly=False,
                     ConeSize=0.6,
                 )
-            )
-            acc.addPublicTool(EGAM7ElectronTPThinningTool2)
-            thinningTools.append(EGAM7ElectronTPThinningTool2)
+            ))
 
         # Tracks associated with Photons
         if TrackThinningKeepPhotonTracks:
-            EGAM7PhotonTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.EgammaTrackParticleThinning(
                     name="EGAM7PhotonTPThinningTool",
                     StreamName=streamName,
@@ -173,26 +178,22 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
                     BestMatchOnly=True,
                     ConeSize=0.3,
                 )
-            )
-            acc.addPublicTool(EGAM7PhotonTPThinningTool)
-            thinningTools.append(EGAM7PhotonTPThinningTool)
+            ))
 
         # Tracks associated with Jets
         if TrackThinningKeepJetTracks:
-            EGAM7JetTPThinningTool = (
+            thinningTools.append(acc.addPublicTool(
                 CompFactory.DerivationFramework.JetTrackParticleThinning(
                     name="EGAM7JetTPThinningTool",
                     StreamName=streamName,
                     JetKey="AntiKt4EMPFlowJets",
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            acc.addPublicTool(EGAM7JetTPThinningTool)
-            thinningTools.append(EGAM7JetTPThinningTool)
+            ))
 
         # Tracks associated with Muons
         if TrackThinningKeepMuonTracks:
-            EGAM7MuonTPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 MuonTrackParticleThinningCfg(
                     flags,
                     name="EGAM7MuonTPThinningTool",
@@ -200,12 +201,11 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
                     MuonKey="Muons",
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            thinningTools.append(EGAM7MuonTPThinningTool)
+            ))
 
         # Tracks associated with Taus
         if TrackThinningKeepTauTracks:
-            EGAM7TauTPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 TauTrackParticleThinningCfg(
                     flags,
                     name="EGAM7TauTPThinningTool",
@@ -216,8 +216,7 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
                     DoTauTracksThinning=True,
                     TauTracksKey="TauTracks",
                 )
-            )
-            thinningTools.append(EGAM7TauTPThinningTool)
+            ))
 
         # Tracks from primary vertex
         thinning_expression = " && ".join(
@@ -228,7 +227,7 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
             ]
         )
         if TrackThinningKeepPVTracks:
-            EGAM7TPThinningTool = acc.getPrimaryAndMerge(
+            thinningTools.append(acc.getPrimaryAndMerge(
                 TrackParticleThinningCfg(
                     flags,
                     name="EGAM7TPThinningTool",
@@ -236,8 +235,7 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
                     SelectionString=thinning_expression,
                     InDetTrackParticlesKey="InDetTrackParticles",
                 )
-            )
-            thinningTools.append(EGAM7TPThinningTool)
+            ))
 
     # truth thinning
     if flags.Input.isMC:
@@ -272,16 +270,16 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
         )
         print("EGAM7 truth thinning expression: ", truth_expression)
 
-        EGAM7TruthThinningTool = CompFactory.DerivationFramework.GenericTruthThinning(
-            name="EGAM7TruthThinningTool",
-            StreamName=streamName,
-            ParticleSelectionString=truth_expression,
-            PreserveDescendants=False,
-            PreserveGeneratorDescendants=True,
-            PreserveAncestors=True,
-        )
-        acc.addPublicTool(EGAM7TruthThinningTool)
-        thinningTools.append(EGAM7TruthThinningTool)
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(
+                name="EGAM7TruthThinningTool",
+                StreamName=streamName,
+                ParticleSelectionString=truth_expression,
+                PreserveDescendants=False,
+                PreserveGeneratorDescendants=True,
+                PreserveAncestors=True,
+            )
+        ))
 
     # Keep only calo cells associated with the egammaClusters collection
     if thinCells:
@@ -297,15 +295,12 @@ def EGAM7KernelCfg(flags, name="EGAM7Kernel", **kwargs):
             )
         )
 
-    # skimming
-    skimmingTool = acc.getPrimaryAndMerge(EGAM7SkimmingToolCfg(flags))
-
     # setup the kernel
     acc.addEventAlgo(
         CompFactory.DerivationFramework.DerivationKernel(
             name,
-            SkimmingTools=[skimmingTool],
             AugmentationTools=augmentationTools,
+            SkimmingTools=skimmingTools,
             ThinningTools=thinningTools,
         )
     )
@@ -337,7 +332,10 @@ def EGAM7Cfg(flags):
         )
     )
 
-    # configure slimming
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
@@ -476,9 +474,9 @@ def EGAM7Cfg(flags):
     # Run 2
     if flags.Trigger.EDMVersion == 2:
         from DerivationFrameworkPhys.TriggerMatchingCommonConfig import AddRun2TriggerMatchingToSlimmingHelper
-        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper = EGAM7SlimmingHelper, 
-                                               OutputContainerPrefix = "TrigMatch_",
-                                               TriggerList = EGAM7TriggerListsHelper.Run2TriggerNamesNoTau)
+        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper=EGAM7SlimmingHelper,
+                                               OutputContainerPrefix="TrigMatch_",
+                                               TriggerList=EGAM7TriggerListsHelper.Run2TriggerNamesNoTau)
     # Run 3, or Run 2 with navigation conversion
     if flags.Trigger.EDMVersion == 3 or (flags.Trigger.EDMVersion == 2 and flags.Trigger.doEDMVersionConversion):
         from TrigNavSlimmingMT.TrigNavSlimmingMTConfig import AddRun3TrigNavSlimmingCollectionsToSlimmingHelper
@@ -500,11 +498,11 @@ def EGAM7Cfg(flags):
     if flags.Derivation.Egamma.addPLITInputs:
         from LeptonTaggers.LeptonTaggersConfig import DecorateImprovedPromptLeptonAlgsCfg, GetExtraImprovedPromptVariablesForDxAOD
         acc.merge(DecorateImprovedPromptLeptonAlgsCfg(flags))
-        EGAM7SlimmingHelper.ExtraVariables += [ item for item in GetExtraImprovedPromptVariablesForDxAOD() if item.startswith("Electrons")]
+        EGAM7SlimmingHelper.ExtraVariables += [item for item in GetExtraImprovedPromptVariablesForDxAOD() if item.startswith("Electrons")]
     if flags.Derivation.Egamma.addPLITOutputs:
         from LeptonTaggers.LeptonTaggersConfig import DecoratePLITAlgsCfg, GetExtraPLITVariablesForDxAOD
         acc.merge(DecoratePLITAlgsCfg(flags))
-        EGAM7SlimmingHelper.ExtraVariables += [ item for item in GetExtraPLITVariablesForDxAOD() if item.startswith("Electrons")]
+        EGAM7SlimmingHelper.ExtraVariables += [item for item in GetExtraPLITVariablesForDxAOD() if item.startswith("Electrons")]
 
     EGAM7ItemList = EGAM7SlimmingHelper.GetItemList()
     acc.merge(
