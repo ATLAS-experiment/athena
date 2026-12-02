@@ -1,5 +1,5 @@
 #!/bin/env python
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentFactory import CompFactory
 
@@ -61,6 +61,7 @@ if __name__=='__main__':
             "MINBIAS":"MinBias",
             "BCID":"PileupAverage",
             "PHYSAC":"PhysAutoCorr",    
+            "NOISE":"Noise",
           }
 
   objects=set()
@@ -72,7 +73,7 @@ if __name__=='__main__':
       sys.exit(0)
 
     objects.add(objTable[objU])
-    if all(txt not in obj.upper() for txt in ["OFCCALI", "WAVE", "DSP", "MINBIAS", "BCID"]) and not args.offline:
+    if all(txt not in obj.upper() for txt in ["OFCCALI", "WAVE", "DSP", "MINBIAS", "BCID", "NOISE"]) and not args.offline:
        objectsOnl.add(objTable[objU])
     
   flds=set()
@@ -103,13 +104,13 @@ if __name__=='__main__':
     flags.GeoModel.Run=LHCPeriod.Run1 
     flags.IOVDb.DatabaseInstance="OFLP200" if flags.Input.isMC else "COMP200" 
   else:
-    flags.GeoModel.Run=LHCPeriod.Run2
+    flags.GeoModel.Run=LHCPeriod.Run3
     flags.IOVDb.DatabaseInstance="OFLP200" if flags.Input.isMC else "CONDBR2"
 
   if args.dbtag:
     flags.IOVDb.GlobalTag=args.dbtag
   elif flags.Input.isMC:
-    flags.IOVDb.GlobalTag="OFLCOND-MC16-SDR-20"
+    flags.IOVDb.GlobalTag="OFLCOND-MC23-SDR-RUN3-11"
   elif flags.IOVDb.DatabaseInstance == "COMP200":
     flags.IOVDb.GlobalTag="COMCOND-BLKPA-RUN1-09"
   elif args.offline:  
@@ -120,6 +121,7 @@ if __name__=='__main__':
   flags.Exec.OutputLevel=args.olevel
   flags.Debug.DumpCondStore=True
   flags.Debug.DumpDetStore=True
+  flags.LAr.doAlign=True
 
   if (args.sqlite):
     flags.IOVDb.SqliteInput=args.sqlite
@@ -172,7 +174,7 @@ if __name__=='__main__':
        cfg.merge(LArElecCalibDBCfg(flags,objectsOnl))
   
   from LArBadChannelTool.LArBadChannelConfig import LArBadChannelCfg
-  bchtag = "LARBadChannelsBadChannelsSC-RUN3-UPD1-00" if flags.LArCalib.isSC else None
+  bchtag = "LARBadChannelsBadChannelsSC-RUN3-UPD1-00" if flags.LArCalib.isSC and not flags.Input.isMC else None
   cfg.merge(LArBadChannelCfg(flags, tag=bchtag, isSC=flags.LArCalib.isSC))
 
   bcKey = "LArBadChannelSC" if flags.LArCalib.isSC else "LArBadChannel"
@@ -189,19 +191,24 @@ if __name__=='__main__':
   if "AutoCorr" in objects:
     from IOVDbSvc.IOVDbSvcConfig import addFolders
     if flags.LArCalib.isSC:
-       cfg.merge(addFolders(flags,'/LAR/ElecCalibOflSC/AutoCorrs/AutoCorr',modifiers='<key>LArAutoCorrSC</key>',className='LArAutoCorrComplete'))
+       if flags.Input.isMC:
+          cfg.merge(addFolders(flags,'/LAR/ElecCalibMCSC/AutoCorr',detDb="LAR_OFL",className='CondAttrListCollection'))
+          larACSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArAutoCorrSC>")   
+          cfg.addCondAlgo(larACSCCondAlg(ReadKey="/LAR/ElecCalibMCSC/AutoCorr", WriteKey="LArAutoCorrSC"))
+       else:
+          cfg.merge(addFolders(flags,'/LAR/ElecCalibOflSC/AutoCorrs/AutoCorr',modifiers='<key>LArAutoCorrSC</key>',className='LArAutoCorrComplete'))
     else:   
        if args.ftag:
           cfg.merge(addFolders(flags,'/LAR/ElecCalibOfl/AutoCorrs/AutoCorr',tag="".join('/LAR/ElecCalibOfl/AutoCorrs/AutoCorr'.split('/')) + args.ftag))
        else:
           cfg.merge(addFolders(flags,'/LAR/ElecCalibOfl/AutoCorrs/AutoCorr',className='LArAutoCorrComplete'))
     ckey="LArAutoCorrSC" if flags.LArCalib.isSC else "LArAutoCorr"
-    cfg.addEventAlgo(CompFactory.LArAutoCorr2Ntuple(ContainerKey = "LArAutoCorrSym" if flags.Input.isMC else ckey,
+    cfg.addEventAlgo(CompFactory.LArAutoCorr2Ntuple(ContainerKey = "LArAutoCorrSym" if flags.Input.isMC and not flags.LArCalib.isSC else ckey,
                                                     AddFEBTempInfo = False, 
-                                                    AddCalib = True,
+                                                    AddCalib = False if flags.Input.isMC else True,
                                                     isSC = flags.LArCalib.isSC,
-                                                    ApplyCorrection = True,
-                                                    AddCorrUndo = True,
+                                                    ApplyCorrection = False if flags.Input.isMC else True,
+                                                    AddCorrUndo = False if flags.Input.isMC else True,
                                                     BadChanKey = bcKey,
 
                                                   ))
@@ -297,6 +304,7 @@ if __name__=='__main__':
 
 
   if "Shape" in objects:
+    print("DBinstance Shape: ",cfg.getService("IOVDbSvc").DBInstance)   
     if args.offline: 
        from IOVDbSvc.IOVDbSvcConfig import addFolders
        for fld in flds:
@@ -310,12 +318,24 @@ if __name__=='__main__':
              break
     else:         
        ckey = "LArShapeSC" if flags.LArCalib.isSC else "LArShape"
-    if flags.Input.isMC:
-       ckey="LArShapeSym"
 
+    if flags.Input.isMC:
+       fld="/LAR/ElecCalibMCSC/Shape" if flags.LArCalib.isSC else "/LAR/ElecCalibMC/Shape"
+       if args.ftag:
+          cfg.merge(addFolders(flags,fld,'LAR_OFL','CondAttrListCollection',tag="".join(fld.split('/')) + args.ftag, db="OFLP200"))
+       else:
+          cfg.merge(addFolders(flags,fld, 'LAR_OFL', 'CondAttrListCollection',db="OFLP200"))
+       if flags.LArCalib.isSC:
+          ckey="LArShapeSC"
+          LArShapeSCCondAlg =  CompFactory.getComp("LArFlatConditionsAlg<LArShapeSC>")
+          cfg.addCondAlgo(LArShapeSCCondAlg(ReadKey=fld,WriteKey=ckey))
+       else:   
+          ckey="LArShapeSym"
+
+    print("Folders Shape: ",cfg.getService("IOVDbSvc").Folders)   
     cfg.addEventAlgo(CompFactory.LArShape2Ntuple(ContainerKey=ckey,
                                                  AddFEBTempInfo   = False,   
-                                                 AddCalib = True,
+                                                 AddCalib = False if flags.LArCalib.isSC else True,
                                                  isSC = flags.LArCalib.isSC,
                                                  BadChanKey = bcKey
                
@@ -486,6 +506,37 @@ if __name__=='__main__':
         cfg.addCondAlgo(LArMinBiasAverageSymAlg(ReadKey="LArMinBiasAverage",WriteKey="LArSymMinBiasAverage"))
         cfg.addEventAlgo(CompFactory.LArMinBias2Ntuple(ContainerKey="LArSymMinBias",ContainerKeyAv="LArSymMinBiasAverage"))
   
+  if "Noise" in objects:
+     # onlyfor MC
+     from IOVDbSvc.IOVDbSvcConfig import addFolders
+     mydb="LAR_OFL"
+     if not flags.Input.isMC:
+        print("Noise available only for MC")
+     elif flags.LArCalib.isSC:
+        myfld="/LAR/ElecCalibMCSC/Noise"
+        if args.ftag:
+           cfg.merge(addFolders(flags,myfld,detDb=mydb,className="CondAttrListCollection",tag="".join(myfld.split('/')) + args.ftag))  
+        else:
+           cfg.merge(addFolders(flags,myfld,detDb=mydb,className="CondAttrListCollection"))  
+
+        larNoiseSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArNoiseSC>")   
+        cfg.addCondAlgo(larNoiseSCCondAlg(ReadKey=myfld, WriteKey="LArNoiseSC"))
+        bchkey="LArBadChannelSC"
+
+     else:
+        myfld="/LAR/ElecCalibMC/Noise"
+        if args.ftag:
+           cfg.merge(addFolders(flags,myfld,detDb=mydb,className="LArNoiseMC",tag="".join(myfld.split('/')) + args.ftag))  
+        else:
+           cfg.merge(addFolders(flags,myfld,detDb=mydb,className="LArNoiseMC"))  
+        LArNoiseSymAlg =  CompFactory.getComp("LArSymConditionsAlg<LArNoiseMC, LArNoiseSym>")    
+        LArMCSymCondAlg=CompFactory.LArMCSymCondAlg
+        cfg.addCondAlgo(LArMCSymCondAlg(ReadKey="LArOnOffIdMap"))
+        cfg.addCondAlgo(LArNoiseSymAlg(ReadKey="LArNoise",WriteKey="LArSymNoise"))
+        bchkey="LArBadChannel"
+
+     cfg.addEventAlgo(CompFactory.LArNoise2Ntuple(ContainerKey="LArNoiseSC" if flags.LArCalib.isSC else "LArSymNoise", isSC=flags.LArCalib.isSC, BadChanKey=bchkey, OffId=True, RealGeometry=True))
+        
   rootfile=args.out
   if os.path.exists(rootfile):
     os.remove(rootfile)
@@ -497,6 +548,8 @@ if __name__=='__main__':
     
   if args.poolcat:
      cfg.getService("PoolSvc").ReadCatalog+=["xmlcatalog_file:%s"%args.poolcat,]  
+
+  print("DBinstance: ",cfg.getService("IOVDbSvc").DBInstance)   
 
   cfg.run(1)
   sys.exit(0)

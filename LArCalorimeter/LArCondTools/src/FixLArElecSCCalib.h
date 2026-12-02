@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef FIXLARELECSCCALIB_H
@@ -12,6 +12,7 @@
 #include "LArCabling/LArOnOffIdMapping.h"
 #include "LArRecConditions/LArCalibLineMapping.h"
 #include "LArRawConditions/LArMCSym.h"
+#include "LArCOOLConditions/LArNoiseSC.h"
 
 #include <string>
 
@@ -40,6 +41,7 @@ class FixLArElecSCCalib : public AthAlgorithm
   StatusCode fix1();  
   StatusCode fix2(const LArOnOffIdMapping *cabling, const LArCalibLineMapping *cl);  
   StatusCode fix3(const LArOnOffIdMapping *cabling, const LArMCSym *sym);  
+  StatusCode fix4();  
 
  private: 
 
@@ -47,6 +49,7 @@ class FixLArElecSCCalib : public AthAlgorithm
   SG::ReadCondHandleKey<LArCalibLineMapping>  m_CLKeySC{this, "SCCalibLineKey", "LArCalibLineMapSC", "SG calib line key"};
   SG::ReadCondHandleKey<LArMCSym> m_mcSymKey
   { this, "MCSymKey", "LArMCSym", "SG Key of LArMCSym object" };
+  SG::ReadCondHandleKey<LArNoiseSC> m_noiseKey { this, "NoiseKey", "LArNoiseSC", "SG Key of noise" };
 
 
   DoubleProperty   m_fixFactor{this, "FixFactor",  0.0, "which factor to apply"};

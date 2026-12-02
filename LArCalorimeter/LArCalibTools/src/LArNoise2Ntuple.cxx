@@ -1,39 +1,51 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCalibTools/LArNoise2Ntuple.h"
-#include "LArRawConditions/LArNoiseComplete.h"
-#include "LArRawConditions/LArNoiseMC.h"
 #include "CaloIdentifier/CaloGain.h"
 
 
 LArNoise2Ntuple::LArNoise2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
   LArCond2NtupleBase(name, pSvcLocator) { 
-  declareProperty("ContainerKey",m_contKey);
-
   m_ntTitle="Noise";
-  m_ntpath="/NTUPLES/FILE1/NOISE";
-
 }
 
 LArNoise2Ntuple::~LArNoise2Ntuple() 
 = default;
 
+StatusCode LArNoise2Ntuple::initialize() {
+
+  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName.value();
+  ATH_CHECK(m_contKey.initialize());
+  return LArCond2NtupleBase::initialize();
+}
+
 StatusCode LArNoise2Ntuple::stop() {
-  const ILArNoise* larNoise = nullptr;
-  StatusCode sc;
-  sc=detStore()->retrieve(larNoise,m_contKey);
-  if (sc!=StatusCode::SUCCESS) {
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+
+  SG::ReadCondHandle<ILArNoise> noiseHdl{m_contKey, ctx};
+  const ILArNoise* larNoise(*noiseHdl);
+  if (!larNoise) {
      ATH_MSG_ERROR( "Unable to retrieve ILArNoise with key " 
-               << m_contKey << " from DetectorStore" );
+               << m_contKey.key() << " from CondStore" );
      return StatusCode::FAILURE;
   }
 
+ const LArOnOffIdMapping *cabling=nullptr;
+ SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey, ctx};
+ cabling=*cablingHdl;
+
+ if(!cabling) {
+    ATH_MSG_WARNING( "Do not have cabling object LArOnOffIdMapping" );
+    return StatusCode::FAILURE;
+ }
+
  NTuple::Item<long> cellIndex,gain;
  NTuple::Item<float> noise;
+ StatusCode sc;
 
- sc=m_nt->addItem("icell",cellIndex,0,2000);
+ sc=m_nt->addItem("icell",cellIndex,0,200000);
  if (sc!=StatusCode::SUCCESS)
    {ATH_MSG_ERROR( "addItem 'Cell Index' failed" );
     return StatusCode::FAILURE;
@@ -52,15 +64,9 @@ StatusCode LArNoise2Ntuple::stop() {
     return StatusCode::FAILURE;
    }
 
- SG::ReadCondHandle<LArOnOffIdMapping> cablingHdl{m_cablingKey};
- const LArOnOffIdMapping* cabling=*cablingHdl;
- if(!cabling) {
-     ATH_MSG_WARNING( "Do not have cabling object LArOnOffIdMapping" );
-     return StatusCode::FAILURE;
- }
-
  unsigned cellCounter=0;
- for(long igain=CaloGain::LARHIGHGAIN; igain<m_NGains.value(); igain++) {
+ long maxgain= m_isSC ? CaloGain::LARMEDIUMGAIN : CaloGain::LARNGAIN;
+ for(long igain=CaloGain::LARHIGHGAIN; igain<maxgain; igain++) {
   for (const HWIdentifier hwid: m_onlineId->channel_range()) {
      if ( cabling->isOnlineConnected(hwid)) {
 	 fillFromIdentifier(hwid);       
@@ -77,7 +83,7 @@ StatusCode LArNoise2Ntuple::stop() {
   }//end loop over online ID
  } // ovr gains
 
- ATH_MSG_INFO( "LArNoise2Ntuple has finished." );
+ ATH_MSG_INFO( "LArNoise2Ntuple has finished, " << cellCounter << " cells written");
  return StatusCode::SUCCESS;
 }// end finalize-method.
    

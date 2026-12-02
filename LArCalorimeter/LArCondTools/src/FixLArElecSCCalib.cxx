@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -16,6 +16,10 @@
 	scale values for Pedestals and Ramps by factor
    2. Flag = 2
 	create calib. line mapping for SC
+   3. Flag = 3
+	create MinBias for SC from ntuple
+   4. Flag = 4
+	scale values for Noise by factor
  
  
 **/ 
@@ -34,6 +38,7 @@
 
 #include "LArCOOLConditions/LArPedestalSC.h"
 #include "LArCOOLConditions/LArRampSC.h"
+#include "LArCOOLConditions/LArNoiseSC.h"
 
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
@@ -62,8 +67,9 @@ StatusCode FixLArElecSCCalib::initialize() {
   ATH_CHECK( detStore()->retrieve(m_scell_idhelper) );
 
   ATH_CHECK( m_cablingKeySC.initialize() );
-  ATH_CHECK( m_CLKeySC.initialize() );
-  ATH_CHECK( m_mcSymKey.initialize() );
+  ATH_CHECK( m_CLKeySC.initialize(m_fixFlag!=4) );
+  ATH_CHECK( m_mcSymKey.initialize(m_fixFlag!=4) );
+  ATH_CHECK( m_noiseKey.initialize(m_fixFlag==4) );
 
   return StatusCode::SUCCESS;
 }
@@ -110,6 +116,7 @@ StatusCode FixLArElecSCCalib::stop() {
                   }
                   return fix3(cabling,sym);
                }
+       case 4: return fix4();
        default: return StatusCode::SUCCESS;
     }        
 }
@@ -429,6 +436,60 @@ StatusCode FixLArElecSCCalib::fix3(const LArOnOffIdMapping *cabling, const LArMC
    auto szav = collav->size();
    ATH_CHECK(detStore()->record(collav,"/LAR/ElecCalibMCSC/MinBiasAverage"));
    ATH_MSG_DEBUG("Stored coll with size "<<szav<<" into /LAR/ElecCalibMCSC/MinBiasAverage");
+
+   return StatusCode::SUCCESS;
+}
+
+StatusCode FixLArElecSCCalib::fix4() {
+
+   ATH_MSG_INFO ( " in fix4() " );
+
+   // Fix1 is for scaling the Noise 
+
+   SG::ReadCondHandle<LArNoiseSC> noiseHdl{m_noiseKey};
+   const LArNoiseSC* scnoise{*noiseHdl};
+   if(!scnoise) {
+       ATH_MSG_ERROR( "Do not have noise from key " << m_noiseKey.key() );
+       return StatusCode::FAILURE;
+   }
+
+  coral::AttributeListSpecification* spec = new coral::AttributeListSpecification();
+  spec->extend("Noise", "blob");
+  spec->extend<unsigned>("version");
+
+  CondAttrListCollection* collNoise=new CondAttrListCollection(true);
+
+  unsigned gain=0;
+  unsigned ncell=0;
+  unsigned hashMax=m_sonline_idhelper->channelHashMax();
+  ATH_MSG_DEBUG("Looping over "<< hashMax <<" SCs");
+    coral::AttributeList* attrList = new coral::AttributeList(*spec);               
+    (*attrList)["version"].setValue(0U);                               
+    coral::Blob& blobNoise=(*attrList)["Noise"].data<coral::Blob>();
+    blobNoise.resize(hashMax*sizeof(float));
+    float* pblobNoise=static_cast<float*>(blobNoise.startingAddress());
+
+    for (unsigned hs=0;hs<hashMax;++hs) {
+      const HWIdentifier chid=m_sonline_idhelper->channel_Id(hs);
+      float n=scnoise->noise(chid,gain);
+
+      pblobNoise[hs]=n*m_fixFactor;
+
+      ATH_MSG_DEBUG("Old noise: "<<n<<" new noise: "<<pblobNoise[hs]);
+      ++ncell; 
+    }//end loop over hash ids
+    collNoise->add(gain,*attrList);
+   
+  StatusCode sc=detStore()->record(collNoise,"/LAR/ElecCalibMCSC/Noise_new");
+  if (sc.isFailure()) {
+    ATH_MSG_ERROR( "Failed to record CondAttrListCollection for noise "  );
+    return sc;
+  } else {
+    ATH_MSG_DEBUG( "Recorded CondAttrListCollection for noise with key /LAR/ElecCalibMCSC/Noise_new"  );
+  }
+
+   ATH_MSG_DEBUG("  Number of entries changes in noise =  " <<ncell );
+
 
    return StatusCode::SUCCESS;
 }
