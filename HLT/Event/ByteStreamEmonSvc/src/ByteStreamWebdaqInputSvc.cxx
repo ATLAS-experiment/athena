@@ -29,17 +29,9 @@
 #include <string>
 #include <unistd.h>
 
-// when the slot specific state is destroyed, we unsubscribe from
-// the sampler
-ByteStreamWebdaqInputSvc::State::~State() {
-  if (!m_subscription.empty() && !m_partition.empty()) {
-      // ignore errors, nothing we can do on our side
-      webdaq::emon::unsubscribe(m_partition, m_subscription);
-  }
-}
 
 ByteStreamWebdaqInputSvc::ByteStreamWebdaqInputSvc(const std::string& name,
-                                                       ISvcLocator* svcloc)
+                                                   ISvcLocator* svcloc)
     : base_class(name, svcloc),
       m_inputMetaDataStore("StoreGateSvc/InputMetaDataStore", name),
       m_sgSvc("StoreGateSvc", name),
@@ -79,15 +71,15 @@ StatusCode ByteStreamWebdaqInputSvc::initialize() {
   }
 
   // Convert the criteria into JSON and add the other arguments
-  m_subscribe_criteria = nlohmann::json::parse(m_criteria, nullptr, false);
-  if(m_subscribe_criteria.is_discarded()) {
+  auto subscribe_criteria = nlohmann::json::parse(m_criteria, nullptr, false);
+  if(subscribe_criteria.is_discarded()) {
     ATH_MSG_ERROR("Subscription criteria cannot be parsed as JSON");
     return StatusCode::FAILURE;
   }
 
-  m_subscribe_criteria["sampler_type"] = m_sampler_type;
-  m_subscribe_criteria["group_id"] = m_group_id;
-  m_subscribe_criteria["sampler_keys"] = nlohmann::json(m_sampler_names.value());
+  subscribe_criteria["sampler_type"] = m_sampler_type;
+  subscribe_criteria["group_id"] = m_group_id;
+  subscribe_criteria["sampler_keys"] = nlohmann::json(m_sampler_names.value());
 
   //-------------------------------------------------------------------------
   // Setup the InputMetaDataStore
@@ -95,61 +87,50 @@ StatusCode ByteStreamWebdaqInputSvc::initialize() {
   ATH_CHECK(m_inputMetaDataStore.retrieve());
   ATH_CHECK(m_robProvider.retrieve());
 
-  ATH_MSG_INFO("Initialized for partition: " << m_partition);
-
-  return StatusCode::SUCCESS;
-}
-
-bool ByteStreamWebdaqInputSvc::subscribe(State& state) {
   nlohmann::json runParams;
   while (!webdaq::is::get(m_partition, "RunParams", "RunParams", runParams)) {
     if (m_signal_received) {
-      return false;
+      return StatusCode::FAILURE;
     }
-    ATH_MSG_INFO("No such partition (yet?): " << m_partition
-                                              << " -> waiting...");
+    ATH_MSG_INFO("Cannot find RunParams for partition " << m_partition << " - waiting...");
     sleep(10);
   }
 
-  // Only the first slot to subscribe records the metadata
-  {
-    std::unique_lock lock(m_mutex);
-    if (!m_metadata_done) {
-      // IS publishes the 128 bit detector mask as hex string
-      eformat::helper::DetectorMask mask(runParams["det_mask"].get<std::string>());
-
-      auto metadatacont = std::make_unique<ByteStreamMetadataContainer>();
-      metadatacont->push_back(std::make_unique<ByteStreamMetadata>(
-                                                                   runParams["run_number"], 0, 0, runParams["recording_enabled"],
-                                                                   runParams["trigger_type"], mask.serialize().second,
-                                                                   runParams["beam_type"], runParams["beam_energy"], "", "",
-                                                                   runParams["T0_project_tag"], 0, std::vector<std::string>()));
-
-      // Record ByteStreamMetadataContainer in MetaData Store
-      if (m_inputMetaDataStore
-          ->record(std::move(metadatacont), "ByteStreamMetadata")
-          .isFailure()) {
-        ATH_MSG_WARNING("Unable to record MetaData in InputMetaDataStore");
-      } else {
-        ATH_MSG_DEBUG("Recorded MetaData in InputMetaDataStore");
-      }
-      m_metadata_done = true;
-    }
-  }
-
-  ATH_MSG_INFO("Ssubscribing to webdaq with: " << m_subscribe_criteria);
+  ATH_MSG_INFO("Subscribing to webdaq with criteria " << subscribe_criteria);
   while (!m_signal_received) {
-    state.m_subscription = webdaq::emon::subscribe(m_partition, m_subscribe_criteria);
-    if (!state.m_subscription.empty()) {
-      state.m_partition = m_partition;
+    m_subscription = webdaq::emon::subscribe(m_partition, subscribe_criteria);
+    if (!m_subscription.empty()) {
       ATH_MSG_INFO("Subscribed successfully to webdaq");
-      return true;
+      break;
     } else {
       ATH_MSG_INFO("Cannot subscribe to webdaq (will wait 20s and retry)");
       sleep(20);
     }
   }
-  return false;
+
+  // IS publishes the 128 bit detector mask as hex string
+  eformat::helper::DetectorMask mask(runParams["det_mask"].get<std::string>());
+
+  auto metadatacont = std::make_unique<ByteStreamMetadataContainer>();
+  metadatacont->push_back(std::make_unique<ByteStreamMetadata>(
+                                                               runParams["run_number"], 0, 0, runParams["recording_enabled"],
+                                                               runParams["trigger_type"], mask.serialize().second,
+                                                               runParams["beam_type"], runParams["beam_energy"], "", "",
+                                                               runParams["T0_project_tag"], 0, std::vector<std::string>()));
+
+  // Record ByteStreamMetadataContainer in MetaData Store
+  if (m_inputMetaDataStore
+      ->record(std::move(metadatacont), "ByteStreamMetadata")
+      .isFailure()) {
+      ATH_MSG_WARNING("Unable to record MetaData in InputMetaDataStore");
+  } else {
+      ATH_MSG_DEBUG("Recorded MetaData in InputMetaDataStore");
+  }
+
+
+  ATH_MSG_INFO("Initialized for partition: " << m_partition);
+
+  return StatusCode::SUCCESS;
 }
 
 // Read previous event should not be called for this version of input svc
@@ -164,17 +145,6 @@ const RawEvent* ByteStreamWebdaqInputSvc::previousEvent() {
 const RawEvent* ByteStreamWebdaqInputSvc::nextEvent() {
   State& state = *m_slot_specific_data;
 
-  // We only subscribe at the first event, otherwise we block in initialize()
-  // the rest of athena
-  if (state.m_subscription.empty()) {
-    if (!subscribe(state)) {
-      if (!m_signal_received) {
-        ATH_MSG_ERROR("Cannot subscribe");
-      }
-      return nullptr;
-    }
-  }
-
   // Delete previous event, if any
   // We do this explicitly to avoid a situation where m_re and m_raw are
   // inconsistent later in case of errors when we are halfway through
@@ -186,7 +156,7 @@ const RawEvent* ByteStreamWebdaqInputSvc::nextEvent() {
     std::unique_ptr<uint32_t[]> raw_data;
     size_t length = 0;
 
-    if (!webdaq::emon::nextEvent(m_partition, state.m_subscription, raw_data,
+    if (!webdaq::emon::nextEvent(m_partition, m_subscription, raw_data,
                                  length, std::chrono::seconds(m_timeout))) {
       if (m_signal_received) {
         return nullptr;
@@ -282,6 +252,9 @@ StatusCode ByteStreamWebdaqInputSvc::finalize() {
   m_inputMetaDataStore.release().ignore();
   m_robProvider.release().ignore();
   m_sgSvc.release().ignore();
+  if(!m_subscription.empty()) {
+    webdaq::emon::unsubscribe(m_partition, m_subscription);
+  }
   return StatusCode::SUCCESS;
 }
 

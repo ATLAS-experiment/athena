@@ -22,7 +22,7 @@ set -eo pipefail
 
 cleanup()
 {
-    for pid in "${pids[@]}"; do
+    for pid in $(echo "${pids[@]}" | tr ' ' '\n' | tac | tr '\n' ' '); do
         if kill -0 "$pid" 2>/dev/null; then
             kill "$pid"
         fi
@@ -50,13 +50,13 @@ do
   sleep 1
 done
 pids+=($!)
-is_server -p ${PARTITION} -n Monitoring &
+is_server -p ${PARTITION} -n Monitoring -t -1 &
 while ! test_is_server -p ${PARTITION} -n Monitoring
 do
   sleep 1
 done
 pids+=($!)
-is_server -p ${PARTITION} -n RunParams &
+is_server -p ${PARTITION} -n RunParams -t -1 &
 while ! test_is_server -p ${PARTITION} -n RunParams
 do
   sleep 1
