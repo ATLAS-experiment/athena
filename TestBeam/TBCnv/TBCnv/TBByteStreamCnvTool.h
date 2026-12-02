@@ -60,7 +60,7 @@ public:
 
 
 
-  StatusCode WriteFragment();
+  StatusCode WriteFragment(const EventContext& ctx);
   StatusCode ReadFragment(int unrec_code);
   StatusCode ReadFragment(TBTDC*& tdc,const std::string& key);
   StatusCode ReadFragment(TBTDCRawCont*& tdcrawCont,const std::string& key);

@@ -119,7 +119,7 @@ StatusCode TBByteStreamCnvTool::finalize()
 
 ------------------------------------------------------------------------*/
 
-StatusCode TBByteStreamCnvTool::WriteFragment()
+StatusCode TBByteStreamCnvTool::WriteFragment(const EventContext& ctx)
 {
   /** This creates the fragment for beam detectors
       calling BuildRodBlock method   **/
@@ -143,7 +143,7 @@ StatusCode TBByteStreamCnvTool::WriteFragment()
      m_lastEventID=*thisEvent;
 
    // Get the already existing part of the RawEvent 
-   RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(); 
+   RawEventWrite* re = m_ByteStreamEventAccess->getRawEvent(ctx);
 
    // delete previous fragments
    if (m_theRodBlock) delete m_theRodBlock;
