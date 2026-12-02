@@ -26,8 +26,6 @@ def BPHY21JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("combOnly", True)
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY21")
 
@@ -86,7 +84,6 @@ def BPHY21Cfg(flags):
                        OutputVtxContainerName="BPHY21_JpsiCandidates",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        DoVertexType=1)
     )))
@@ -109,31 +106,43 @@ def BPHY21Cfg(flags):
         AugOriginalCountsCfg(flags, name="BPHY21_AugOriginalCounts")
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
     if not isSimulation:  # Only Skim Data
-        BPHY21_TriggerSkim = CompFactory.DerivationFramework.TriggerSkimmingTool(
-            name="BPHY21_TriggerSkim",
-            TriggerListOR=BPHY21_triggerList)
-        acc.addPublicTool(BPHY21_TriggerSkim)
+        filterList = []
+
+        filterList.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.TriggerSkimmingTool(
+                name="BPHY21_TriggerSkim",
+                TriggerListOR=BPHY21_triggerList)
+        ))
 
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
-        BPHY21_SelectJpsiEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-            flags, name="BPHY21_SelectJpsiEvent",
-            expression="count(BPHY21_JpsiCandidates.passed_Jpsi) > 0"))
+        filterList.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(
+                flags, name="BPHY21_SelectJpsiEvent",
+                expression="count(BPHY21_JpsiCandidates.passed_Jpsi) > 0")
+        ))
 
-        BPHY21_SkimmingOR = CompFactory.DerivationFramework.FilterCombinationOR(
-            "BPHY21_SkimmingOR",
-            FilterList=[BPHY21_TriggerSkim, BPHY21_SelectJpsiEvent])
-        acc.addPublicTool(BPHY21_SkimmingOR)
+        skimmingTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.FilterCombinationOR(
+                "BPHY21_SkimmingOR",
+                FilterList=filterList)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY21Kernel",
                                                                       AugmentationTools=augTools,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=[BPHY21_SkimmingOR] if not isSimulation else [],
-                                                                      ThinningTools=[]))
+                                                                      SkimmingTools=skimmingTools))
+
     # ====================================================================
     # Slimming
     # ====================================================================
+
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg

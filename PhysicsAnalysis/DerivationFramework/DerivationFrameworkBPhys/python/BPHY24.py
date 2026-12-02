@@ -27,8 +27,6 @@ def BPHY24JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("allChargeCombinations", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY24")
 
@@ -38,10 +36,11 @@ def BPHY24JpsiFinderCfg(flags, name, **kwargs):
 
 def BPHY24Cfg(flags):
 
+    from AthenaCommon.Logging import logging
+    log = logging.getLogger(BPHYDerivationName)
+
     # Lists for better code organization
     augsList = []  # List of active augmentation tools
-    skimList = []  # List of active skimming algorithms
-    thinList = []  # List of active thinning algorithms
     outVtxList = []  # List of reconstructed candidates to store
     outRePVList = []  # List of candidates holding refitted primary vertices
     thinTrkVtxList = []  # List of reconstructed candidates to use for the thinning of tracks from vertices
@@ -56,20 +55,17 @@ def BPHY24Cfg(flags):
     acc = ComponentAccumulator()
     isSimulation = flags.Input.isMC
 
+    if isSimulation:
+        # Decorate Truth Particles with track parameters
+        from InDetPhysValMonitoring.InDetPhysValDecorationConfig import InDetPhysValTruthDecoratorAlgCfg
+        acc.merge(InDetPhysValTruthDecoratorAlgCfg(flags, BPHYDerivationName))
+
     # Configure common Public Tools
     V0Tools = acc.addPublicTool(acc.popToolsAndMerge(BPHY_V0ToolCfg(flags, BPHYDerivationName)))
     vkalvrt = acc.addPublicTool(acc.popToolsAndMerge(BPHY_TrkVKalVrtFitterCfg(flags, BPHYDerivationName)))   # VKalVrt vertex fitter
     trackselect = acc.addPublicTool(acc.popToolsAndMerge(BPHY_InDetDetailedTrackSelectorToolCfg(flags, BPHYDerivationName)))
     vpest = acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, BPHYDerivationName)))
     PVrefit = acc.addPublicTool(acc.popToolsAndMerge(PrimaryVertexRefittingToolCfg(flags)))
-
-    bSkim = "(count(BPHY24JpsimmKshortCascadeSV1.Bd_mass) + count(BPHY24JpsieeKshortCascadeSV1.Bd_mass)) > 0"
-
-    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
-        xAODStringSkimmingToolCfg)
-    BPHY24_Skim_Bcandidates = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name="BPHY24_Skim_Bcandidates", expression=bSkim))
-    skimList += [BPHY24_Skim_Bcandidates]
 
     augsList.append(acc.addPublicTool(acc.popToolsAndMerge(
         AugOriginalCountsCfg(flags, name="BPHY24_AugOriginalCounts")
@@ -96,7 +92,6 @@ def BPHY24Cfg(flags):
                      V0Tools=V0Tools,
                      PVRefitter=PVrefit,
                      OutputVtxContainerName="BPHY24_DiMuon_Candidates",
-                     PVContainerName="PrimaryVertices",
                      RefPVContainerName="SHOULDNOTBEUSED",  # The container would be created if PV refit was requested (not needed at this point)
                      DoVertexType=7)  # Vertex type marking our own reconstruced secondary candidates
     )))
@@ -375,6 +370,20 @@ def BPHY24Cfg(flags):
                                 IncludeV0=False)
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []  # List of active skimming algorithms
+
+    bSkim = "(count(BPHY24JpsimmKshortCascadeSV1.Bd_mass) + count(BPHY24JpsieeKshortCascadeSV1.Bd_mass)) > 0"
+    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
+        xAODStringSkimmingToolCfg)
+    skimmingTools.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name="BPHY24_Skim_Bcandidates", expression=bSkim)
+    ))
+
     if flags.Trigger.EDMVersion >= 0:
         trigger_list = [  # Pure muon triggers
             "HLT_mu11_mu6_bDimu",
@@ -426,67 +435,75 @@ def BPHY24Cfg(flags):
             "HLT_e9_lhvloose_nod0_e5_lhvloose_nod0_bBeexM6000_mu6_nomucomb_L1BPH-0M9-EM7-EM5_MU6",  # 677,340
         ]
 
-        BPHY24TrigSkimmingTool = CompFactory.DerivationFramework.TriggerSkimmingTool(
-            name="BPHY24TrigSkimmingTool",
-            TriggerListOR=trigger_list,
-            TriggerListORHLTOnly=["HLT_2e5_lhvloose_nod0_bBeexM6000t", "HLT_e5_lhvloose_nod0_bBeexM6000t"])
-        acc.addPublicTool(BPHY24TrigSkimmingTool)
-        skimList += [BPHY24TrigSkimmingTool]
+        skimmingTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.TriggerSkimmingTool(
+                name="BPHY24TrigSkimmingTool",
+                TriggerListOR=trigger_list,
+                TriggerListORHLTOnly=["HLT_2e5_lhvloose_nod0_bBeexM6000t", "HLT_e5_lhvloose_nod0_bBeexM6000t"])
+        ))
+
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
+    thinningTools = []  # List of active thinning algorithms
 
     # ID tracks
-    BPHY24_Thin_VtxTracks = CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY24_Thin_VtxTracks",
-                                                                        StreamName=streamName,
-                                                                        TrackParticleContainerName="InDetTrackParticles",
-                                                                        VertexContainerNames=finalCandidateList,
-                                                                        IgnoreFlags=True)
-    # PassFlags                  = thinPassFlagsList )
-    thinList += [BPHY24_Thin_VtxTracks]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY24_Thin_VtxTracks",
+                                                    StreamName=streamName,
+                                                    TrackParticleContainerName="InDetTrackParticles",
+                                                    VertexContainerNames=finalCandidateList,
+                                                    IgnoreFlags=True)
+        # PassFlags = thinPassFlagsList )
+    ))
 
     # LRT ID tracks
     if flags.Tracking.doLargeD0:
-        BPHY24_Thin_VtxTracks_LRT = CompFactory.DerivationFramework.Thin_vtxTrk(
-            name="BPHY24_Thin_VtxTracks_LRT",
-            StreamName=streamName,
-            TrackParticleContainerName="InDetLargeD0TrackParticles",
-            VertexContainerNames=finalCandidateList,
-            IgnoreFlags=True)
-        thinList += [BPHY24_Thin_VtxTracks_LRT]
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.Thin_vtxTrk(
+                name="BPHY24_Thin_VtxTracks_LRT",
+                StreamName=streamName,
+                TrackParticleContainerName="InDetLargeD0TrackParticles",
+                VertexContainerNames=finalCandidateList,
+                IgnoreFlags=True)
+        ))
 
     # GSF tracks
-    BPHY24_Thin_VtxTracks_GSF = CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY24_Thin_VtxTracks_GSF",
-                                                                            StreamName=streamName,
-                                                                            TrackParticleContainerName="GSFTrackParticles",
-                                                                            VertexContainerNames=finalCandidateList,
-                                                                            IgnoreFlags=True)
-    thinList += [BPHY24_Thin_VtxTracks_GSF]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY24_Thin_VtxTracks_GSF",
+                                                    StreamName=streamName,
+                                                    TrackParticleContainerName="GSFTrackParticles",
+                                                    VertexContainerNames=finalCandidateList,
+                                                    IgnoreFlags=True)
+    ))
 
     # Muons (TODO: thinning not used muons or something else ?)
-    BPHY24_Thin_Muons = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY24_Thin_Muons",
-                                                                                  MuonKey="Muons",
-                                                                                  StreamName=streamName,
-                                                                                  InDetTrackParticlesKey="InDetTrackParticles")
-    thinList += [BPHY24_Thin_Muons]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY24_Thin_Muons",
+                                                                  MuonKey="Muons",
+                                                                  StreamName=streamName,
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
 
     # Electrons
-    BPHY24_Thin_Egamma = CompFactory.DerivationFramework.EgammaTrackParticleThinning(
-        name="BPHY24_Thin_Egamma",
-        SGKey="Electrons",
-        StreamName=streamName,
-        InDetTrackParticlesKey=mainIDInput)
-    thinList += [BPHY24_Thin_Egamma]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.EgammaTrackParticleThinning(
+            name="BPHY24_Thin_Egamma",
+            SGKey="Electrons",
+            StreamName=streamName,
+            InDetTrackParticlesKey=mainIDInput)
+    ))
 
     # Primary vertices
-    BPHY24_Thin_PV = CompFactory.DerivationFramework.BPhysPVThinningTool(name="BPHY24_Thin_PV",
-                                                                         CandidateCollections=finalCandidateList,
-                                                                         StreamName=streamName,
-                                                                         KeepPVTracks=True)
-    thinList += [BPHY24_Thin_PV]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.BPhysPVThinningTool(name="BPHY24_Thin_PV",
+                                                            CandidateCollections=finalCandidateList,
+                                                            StreamName=streamName,
+                                                            KeepPVTracks=True)
+    ))
 
     if isSimulation:
-
-        # Decorate Truth Particles with track parameters
-        from InDetPhysValMonitoring.InDetPhysValDecorationConfig import InDetPhysValTruthDecoratorAlgCfg
-        acc.merge(InDetPhysValTruthDecoratorAlgCfg(flags, BPHYDerivationName))
 
         # Keep all muons and electrons
         keepParticles = ('TruthParticles.isElectron || '  # e
@@ -498,30 +515,34 @@ def BPHY24Cfg(flags):
                           'abs(TruthParticles.pdgId) == 513 || '  # B0*
                           'abs(TruthParticles.pdgId) == 515')    # B0**
 
-        BPHY24_Thin_TruthHadrons = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY24_Thin_TruthHadrons",
-                                                                                        ParticleSelectionString=keepParticles,
-                                                                                        PreserveDescendants=True,
-                                                                                        StreamName=streamName,
-                                                                                        PreserveAncestors=True)
-        thinList += [BPHY24_Thin_TruthHadrons]
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY24_Thin_TruthHadrons",
+                                                                 ParticleSelectionString=keepParticles,
+                                                                 PreserveDescendants=True,
+                                                                 StreamName=streamName,
+                                                                 PreserveAncestors=True)
+        ))
 
         # Save also neutrinos and b-quarks, without their decay trees
-        BPHY24_Thin_TruthQuarks = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY24_Thin_TruthQuarks",
-                                                                                       ParticleSelectionString=('abs(TruthParticles.pdgId) ==  5 || '
-                                                                                                                'abs(TruthParticles.pdgId) == 12 || abs(TruthParticles.pdgId) == 14'),
-                                                                                       PreserveDescendants=False,
-                                                                                       StreamName=streamName,
-                                                                                       PreserveAncestors=False)
-        thinList += [BPHY24_Thin_TruthQuarks]
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY24_Thin_TruthQuarks",
+                                                                 ParticleSelectionString=('abs(TruthParticles.pdgId) ==  5 || '
+                                                                                          'abs(TruthParticles.pdgId) == 12 || abs(TruthParticles.pdgId) == 14'),
+                                                                 PreserveDescendants=False,
+                                                                 StreamName=streamName,
+                                                                 PreserveAncestors=False)
+        ))
 
-    for t in skimList + thinList:
-        acc.addPublicTool(t)
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY24Kernel",
                                                                       AugmentationTools=augsList,
                                                                       # OutputLevel = DEBUG,
-                                                                      # Only skim if not MC
-                                                                      SkimmingTools=skimList,
-                                                                      ThinningTools=thinList))
+                                                                      # Only skim if not MC - TODO Comment is incorrect - check intended behaviour
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
@@ -559,18 +580,18 @@ def BPHY24Cfg(flags):
 
     # Include primary vertices
     AllVariables += ["PrimaryVertices"]
-    print("BPHY24: List of refitted-PV output: ", outRePVList)
+    log.info("List of refitted-PV output: ", outRePVList)
     for i in outRePVList:
         StaticContent += ["xAOD::VertexContainer#%s" % i]
         StaticContent += ["xAOD::VertexAuxContainer#%sAux." % i]
 
     # B-vertexing output
-    print("BPHY24: List of B-vertexing output: ", outVtxList)
+    log.info("List of B-vertexing output: ", outVtxList)
     for i in outVtxList:
         StaticContent += ["xAOD::VertexContainer#%s" % i]
         StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % i]
 
-    print("BPHY24: Full list of B-augmentation: ", StaticContent)
+    log.info("Full list of B-augmentation: ", StaticContent)
 
     # Truth information for MC only
     if isSimulation:

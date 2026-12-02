@@ -25,8 +25,6 @@ def BPHY2JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("combOnly", True)
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY2")
 
@@ -61,7 +59,6 @@ def BPHY2Cfg(flags):
                                               TrackSelectorTool=trackselect,
                                               VertexPointEstimator=vpest)),
                        OutputVtxContainerName="BPHY2JpsiCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
@@ -92,7 +89,6 @@ def BPHY2Cfg(flags):
         Reco_VertexCfg(flags, name="BPHY2BsKKSelectAndWrite",
                        VertexSearchTool=BPHY2BsJpsiKK,
                        OutputVtxContainerName="BPHY2BsJpsiKKCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY2RefittedPrimaryVertices",
                        RefitPV=True,
                        V0Tools=V0Tools,
@@ -143,57 +139,79 @@ def BPHY2Cfg(flags):
         AugOriginalCountsCfg(flags, name="BPHY2_AugOriginalCounts")
     )))
 
-    # Thinning tools
+    # ====================================================================
+    # Skimming
+    # ====================================================================
 
-    BPHY2_thinningTool_Tracks = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY2_thinningTool_Tracks",
-        TrackParticleContainerName="InDetTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BPHY2BsJpsiKKCandidates"],
-        PassFlags=["passed_Bs"])
-
-    BPHY2_thinningTool_TracksPsi = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY2_thinningTool_TracksPsi",
-        TrackParticleContainerName="InDetTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BPHY2JpsiCandidates"],
-        PassFlags=["passed_Psi", "passed_Jpsi"])
-
-    BPHY2_thinningTool_PV = CompFactory.DerivationFramework.BPhysPVThinningTool(
-        name="BPHY2_thinningTool_PV",
-        CandidateCollections=["BPHY2BsJpsiKKCandidates"],
-        StreamName=streamName,
-        KeepPVTracks=True)
-
-    BPHY2MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY2MuonTPThinningTool",
-                                                                                        MuonKey="Muons",
-                                                                                        StreamName=streamName,
-                                                                                        InDetTrackParticlesKey="InDetTrackParticles")
+    skimmingTools = []
 
     if not isSimulation:  # Only Skim Data
+        filterList = []
+
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
-        BPHY2_SelectBsJpsiKKEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-            flags, name="BPHY2_SelectBsJpsiKKEvent",
-            expression="count(BPHY2BsJpsiKKCandidates.passed_Bs > 0) > 0"))
-
+        filterList.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(
+                flags, name="BPHY2_SelectBsJpsiKKEvent",
+                expression="count(BPHY2BsJpsiKKCandidates.passed_Bs > 0) > 0")
+        ))
         # ====================================================================
         # Make event selection based on an OR of the input skimming tools
         # ====================================================================
-        BPHY2SkimmingOR = CompFactory.DerivationFramework.FilterCombinationOR(
-            "BPHY2SkimmingOR",
-            FilterList=[BPHY2_SelectBsJpsiKKEvent])
-        acc.addPublicTool(BPHY2SkimmingOR)
+        skimmingTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.FilterCombinationOR(
+                "BPHY2SkimmingOR",
+                FilterList=filterList)  # TODO Why are we using and OR here with only one item in the FilterList??
+        ))
 
-    thiningCollection = [BPHY2_thinningTool_Tracks, BPHY2_thinningTool_TracksPsi, BPHY2_thinningTool_PV, BPHY2MuonTPThinningTool]
-    for t in thiningCollection:
-        acc.addPublicTool(t)
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
+    thinningTools = []
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY2_thinningTool_Tracks",
+            TrackParticleContainerName="InDetTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BPHY2BsJpsiKKCandidates"],
+            PassFlags=["passed_Bs"])
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY2_thinningTool_TracksPsi",
+            TrackParticleContainerName="InDetTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BPHY2JpsiCandidates"],
+            PassFlags=["passed_Psi", "passed_Jpsi"])
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.BPhysPVThinningTool(
+            name="BPHY2_thinningTool_PV",
+            CandidateCollections=["BPHY2BsJpsiKKCandidates"],
+            StreamName=streamName,
+            KeepPVTracks=True)
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY2MuonTPThinningTool",
+                                                                  MuonKey="Muons",
+                                                                  StreamName=streamName,
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY2Kernel",
                                                                       AugmentationTools=augCollection,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=[BPHY2SkimmingOR] if not isSimulation else [],
-                                                                      ThinningTools=thiningCollection))
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

@@ -25,8 +25,6 @@ def BPHY23JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY23")
 
@@ -89,7 +87,6 @@ def BPHY23Cfg(flags):
                                                VertexPointEstimator=acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, BPHYDerivationName)))  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY23OniaCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -122,7 +119,6 @@ def BPHY23Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=False),
                        OutputVtxContainerName="BPHY23FourTrack_PsiX3872",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
                        RefitPV=False,
@@ -155,7 +151,6 @@ def BPHY23Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=False),
                        OutputVtxContainerName="BPHY23FourTrack_Bs0",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
                        RefitPV=False,
@@ -188,7 +183,6 @@ def BPHY23Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=False),
                        OutputVtxContainerName="BPHY23FourTrack_B0",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
                        RefitPV=False,
@@ -218,7 +212,6 @@ def BPHY23Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=False),
                        OutputVtxContainerName="BPHY23ThreeTrack_Zc3900",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
                        RefitPV=False,
@@ -248,7 +241,6 @@ def BPHY23Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=False),
                        OutputVtxContainerName="BPHY23ThreeTrack_Bpm",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
                        RefitPV=False,
@@ -1113,11 +1105,23 @@ def BPHY23Cfg(flags):
         RefPVAuxContainers += ["xAOD::VertexAuxContainer#BPHY23_" + hypo + "_RefPrimaryVerticesAux."]
         passedCandidates += ["BPHY23_" + hypo + "_MainVtx"]
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.addPublicTool(
+        CompFactory.DerivationFramework.AnyVertexSkimmingTool(name="BPHY23_SelectEvent", VertexContainerNames=passedCandidates)
+    )]
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         "BPHY23Kernel",
         AugmentationTools=augmentation_tools,
-        SkimmingTools=[acc.addPublicTool(CompFactory.DerivationFramework.AnyVertexSkimmingTool(name="BPHY23_SelectEvent", VertexContainerNames=passedCandidates))]
+        SkimmingTools=skimmingTools
     ))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

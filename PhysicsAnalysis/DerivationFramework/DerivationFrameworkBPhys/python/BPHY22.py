@@ -18,8 +18,6 @@ def BPHY22JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("muAndMu", False)
     kwargs.setdefault("assumeDiMuons", False)    # If true, will assume dimu hypothesis and use PDG value for mu mass
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY22")
 
@@ -70,7 +68,6 @@ def BPHY22Cfg(flags):
                        OutputVtxContainerName="BPHY22MuPiCandidates",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED")
     )))
 
@@ -94,7 +91,6 @@ def BPHY22Cfg(flags):
                                                track1Mass=139.571,  # Not very important, only used to calculate inv. mass cut, leave it loose here
                                                track2Mass=139.571)),
                        OutputVtxContainerName="BPHY22DiTrkCandidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -131,7 +127,6 @@ def BPHY22Cfg(flags):
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        OutputVtxContainerName="BPHY22Dh3Candidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        MaxPVrefit=1000)
     )))
@@ -255,25 +250,38 @@ def BPHY22Cfg(flags):
         AugOriginalCountsCfg(flags, name="BPHY22_AugOriginalCounts")
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     if not isSimulation:  # Only Skim Data
-        BPHY22_SelectBMuDxEvent = CompFactory.DerivationFramework.AnyVertexSkimmingTool("BPHY22_AnyVertexSkimmingTool",
-                                                                                        VertexContainerNames=CascadeCollections)
-        acc.addPublicTool(BPHY22_SelectBMuDxEvent)
+        filterList = []
+
+        filterList.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.AnyVertexSkimmingTool("BPHY22_AnyVertexSkimmingTool",
+                                                                  VertexContainerNames=CascadeCollections)
+        ))
 
         # ====================================================================
         # Make event selection based on an OR of the input skimming tools
         # ====================================================================
 
-        BPHY22SkimmingOR = CompFactory.DerivationFramework.FilterCombinationOR(
-            "BPHY22SkimmingOR",
-            FilterList=[BPHY22_SelectBMuDxEvent])
-        acc.addPublicTool(BPHY22SkimmingOR)
+        skimmingTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.FilterCombinationOR(
+                "BPHY22SkimmingOR",
+                FilterList=filterList)  # TODO Why is an OR filter used when there is only one skimmingTool in the filterList?
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY22Kernel",
                                                                       AugmentationTools=augTools,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=[BPHY22SkimmingOR] if not isSimulation else [],
-                                                                      ThinningTools=[]))
+                                                                      SkimmingTools=skimmingTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

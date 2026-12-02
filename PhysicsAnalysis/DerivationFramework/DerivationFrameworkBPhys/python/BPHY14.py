@@ -27,7 +27,6 @@ def BPHY14JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("combOnly", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY14")
 
@@ -36,6 +35,10 @@ def BPHY14JpsiFinderCfg(flags, name, **kwargs):
 
 
 def BPHY14Cfg(flags):
+
+    from AthenaCommon.Logging import logging
+    log = logging.getLogger(BPHYDerivationName)
+
     from DerivationFrameworkBPhys.CommonBPhysMethodsConfig import (
         BPHY_V0ToolCfg, BPHY_InDetDetailedTrackSelectorToolCfg,
         BPHY_VertexPointEstimatorCfg, BPHY_TrkVKalVrtFitterCfg,
@@ -45,7 +48,7 @@ def BPHY14Cfg(flags):
     isSimulation = flags.Input.isMC
     doLRT = flags.Tracking.doLargeD0
     if not doLRT:
-        print("BPHY14: LRT tracks disabled")
+        log.info("LRT tracks disabled")
     mainMuonInput = "StdWithLRTMuons" if doLRT else "Muons"
     mainIDInput = "InDetWithLRTTrackParticles" if doLRT else "InDetTrackParticles"
     if doLRT:
@@ -84,7 +87,6 @@ def BPHY14Cfg(flags):
                                                VertexPointEstimator=vpest
                                                )),
                        OutputVtxContainerName="BPHY14OniaCandidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RelinkTracks=toRelink,
@@ -139,53 +141,75 @@ def BPHY14Cfg(flags):
     )))
 
     acc.merge(EGammaCommonCfg(flags))
+
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     photonRequirements = 'Photons.Tight'
     expression = "(count(BPHY14OniaCandidates.passed_Jpsi) > 0 || count(BPHY14OniaCandidates.passed_Psi) > 0 || count(BPHY14OniaCandidates.passed_Upsi) > 0) && count(" + photonRequirements + ") >0"
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
-    BPHY14_SelectEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(flags, name="BPHY14_SelectEvent",
-                                                                          expression=expression))
+    skimmingTools.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(flags, name="BPHY14_SelectEvent",
+                                  expression=expression)
+    ))
 
-    BPHY14ThinningTools = []
-    BPHY14Thin_vtxTrk = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY14Thin_vtxTrk",
-        StreamName=streamName,
-        TrackParticleContainerName=mainIDInput,
-        VertexContainerNames=["BPHY14OniaCandidates"],
-        PassFlags=["passed_Jpsi", "passed_Psi", "passed_Upsi"])
+    # ====================================================================
+    # Thinning
+    # ====================================================================
 
-    BPHY14MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY14MuonTPThinningTool",
-                                                                                         StreamName=streamName,
-                                                                                         MuonKey="Muons",
-                                                                                         InDetTrackParticlesKey=mainIDInput)
-    BPHY14ThinningTools.append(BPHY14MuonTPThinningTool)
+    thinningTools = []
 
-    BPHY14PhotonTPThinningTool = CompFactory.DerivationFramework.EgammaTrackParticleThinning(name="BPHY14PhotonTPThinningTool",
-                                                                                             StreamName=streamName,
-                                                                                             SGKey="Photons",
-                                                                                             GSFTrackParticlesKey="GSFTrackParticles",
-                                                                                             GSFConversionVerticesKey="GSFConversionVertices",
-                                                                                             InDetTrackParticlesKey=mainIDInput,
-                                                                                             SelectionString=photonRequirements,
-                                                                                             BestMatchOnly=False,
-                                                                                             ConeSize=0.6,
-                                                                                             # ApplyAnd               = False Has been removed?
-                                                                                             )
-    BPHY14ThinningTools.append(BPHY14PhotonTPThinningTool)
-    BPHY14TruthThinTool = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY14TruthThinTool",
-                                                                               StreamName=streamName,
-                                                                               ParticleSelectionString="TruthParticles.isPhoton || TruthParticles.pdgId == 443 || TruthParticles.pdgId == 100443 || TruthParticles.pdgId == 553 || TruthParticles.pdgId == 100553 || TruthParticles.pdgId == 200553",
-                                                                               PreserveDescendants=True,
-                                                                               PreserveAncestors=True)
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY14MuonTPThinningTool",
+                                                                  StreamName=streamName,
+                                                                  MuonKey="Muons",
+                                                                  InDetTrackParticlesKey=mainIDInput)
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.EgammaTrackParticleThinning(name="BPHY14PhotonTPThinningTool",
+                                                                    StreamName=streamName,
+                                                                    SGKey="Photons",
+                                                                    GSFTrackParticlesKey="GSFTrackParticles",
+                                                                    GSFConversionVerticesKey="GSFConversionVertices",
+                                                                    InDetTrackParticlesKey=mainIDInput,
+                                                                    SelectionString=photonRequirements,
+                                                                    BestMatchOnly=False,
+                                                                    ConeSize=0.6,
+                                                                    )
+    ))
+
     if isSimulation:
-        BPHY14ThinningTools.append(BPHY14TruthThinTool)
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY14TruthThinTool",
+                                                                 StreamName=streamName,
+                                                                 ParticleSelectionString="TruthParticles.isPhoton || TruthParticles.pdgId == 443 || TruthParticles.pdgId == 100443 || TruthParticles.pdgId == 553 || TruthParticles.pdgId == 100553 || TruthParticles.pdgId == 200553",
+                                                                 PreserveDescendants=True,
+                                                                 PreserveAncestors=True)
+        ))
 
-    BPHY14ThinningTools += [BPHY14PhotonTPThinningTool, BPHY14MuonTPThinningTool, BPHY14Thin_vtxTrk]
-    from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
-    BPHY14SlimTools = [BPHY14_SelectEvent]
-    for t in BPHY14ThinningTools + BPHY14SlimTools:
-        acc.addPublicTool(t)
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY14Thin_vtxTrk",
+            StreamName=streamName,
+            TrackParticleContainerName=mainIDInput,
+            VertexContainerNames=["BPHY14OniaCandidates"],
+            PassFlags=["passed_Jpsi", "passed_Psi", "passed_Upsi"])
+    ))
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY14Kernel",
-                                                                      AugmentationTools=BPHY14AugTools, SkimmingTools=BPHY14SlimTools, ThinningTools=BPHY14ThinningTools))
+                                                                      AugmentationTools=BPHY14AugTools,
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
+    from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     BPHY14SlimmingHelper = SlimmingHelper("BPHY14SlimmingHelper", NamesAndTypes=flags.Input.TypedCollections, flags=flags)

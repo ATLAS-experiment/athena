@@ -24,8 +24,6 @@ def BPHY16JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY16")
 
@@ -58,7 +56,6 @@ def BPHY16Cfg(flags):
                                                TrackSelectorTool=trackselect,
                                                VertexPointEstimator=vpest)),
                        OutputVtxContainerName="BPHY16OniaCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY16RefittedPrimaryVertices1",
                        RefitPV=True,
                        V0Tools=V0Tools,
@@ -104,7 +101,6 @@ def BPHY16Cfg(flags):
         Reco_VertexCfg(flags, name="BPHY16FourTrackSelectAndWrite",
                        VertexSearchTool=BPHY16Plus2Tracks,
                        OutputVtxContainerName="BPHY16FourTrack",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY16RefittedPrimaryVertices2",
                        RefitPV=True,
                        V0Tools=V0Tools,
@@ -149,20 +145,24 @@ def BPHY16Cfg(flags):
                             Chi2Max=90)
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    BPHY16_SelectEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name="BPHY16_SelectEvent",
-        expression="count(BPHY16FourTrack.passed_FourTracks) > 0"))
+    skimmingTools.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name="BPHY16_SelectEvent",
+            expression="count(BPHY16FourTrack.passed_FourTracks) > 0")
+    ))
 
-    skimTools = [BPHY16_SelectEvent]
-    for t in skimTools:
-        acc.addPublicTool(t)
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY16Kernel",
                                                                       AugmentationTools=augTools,
-                                                                      # Only skim if not MC
-                                                                      SkimmingTools=skimTools,
-                                                                      ThinningTools=[]))
+                                                                      # Only skim if not MC - TODO comment is incorrect - check intended behaviour
+                                                                      SkimmingTools=skimmingTools))
 
     # ====================================================================
     # Slimming

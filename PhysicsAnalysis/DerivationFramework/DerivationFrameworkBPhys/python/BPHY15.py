@@ -19,8 +19,6 @@ def BPHY15JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY15")
 
@@ -69,7 +67,6 @@ def BPHY15Cfg(flags):
                        OutputVtxContainerName="BPHY15JpsiCandidates",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        DoVertexType=1)
     )))
@@ -114,7 +111,6 @@ def BPHY15Cfg(flags):
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        OutputVtxContainerName="BPHY15BcJpsipiCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY15RefittedPrimaryVertices1",
                        RefitPV=True,
                        MaxPVrefit=1000)
@@ -162,7 +158,6 @@ def BPHY15Cfg(flags):
                        PVRefitter=PVrefit,
                        V0Tools=V0Tools,
                        OutputVtxContainerName="BPHY15JpsipiCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        MaxPVrefit=1000)
     )))
@@ -201,7 +196,6 @@ def BPHY15Cfg(flags):
                                                track1Mass=139.571,  # Not very important, only used to calculate inv. mass cut, leave it loose here
                                                track2Mass=139.571)),
                        OutputVtxContainerName="BPHY15DiTrkCandidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -268,7 +262,6 @@ def BPHY15Cfg(flags):
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        OutputVtxContainerName="BPHY15Dh3Candidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        MaxPVrefit=1000)
     )))
@@ -423,7 +416,6 @@ def BPHY15Cfg(flags):
                                                track1Mass=139.571,  # Not very important, only used to calculate inv. mass cut, leave it loose here
                                                track2Mass=139.571)),
                        OutputVtxContainerName="BPHY15K0Candidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
@@ -494,32 +486,45 @@ def BPHY15Cfg(flags):
         AugOriginalCountsCfg(flags, name="BPHY15_AugOriginalCounts")
     )))
 
-    # --------------------------------------------------------------------
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     if not isSimulation:  # Only Skim Data
+        filterList = []
+
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
-        BPHY15_SelectBcJpsipiEvent = acc.getPrimaryAndMerge(
+        filterList.append(acc.getPrimaryAndMerge(
             xAODStringSkimmingToolCfg(
                 flags, name="BPHY15_SelectBcJpsipiEvent",
-                expression="( count(BPHY15BcJpsipiCandidates.passed_Bc) > 0)"))
+                expression="( count(BPHY15BcJpsipiCandidates.passed_Bc) > 0)")
+        ))
 
-        BPHY15_AnyVertexSkimmingTool = CompFactory.DerivationFramework.AnyVertexSkimmingTool("BPHY15_AnyVertexSkimmingTool",
-                                                                                             VertexContainerNames=CascadeCollections)
-        acc.addPublicTool(BPHY15_AnyVertexSkimmingTool)
+        filterList.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.AnyVertexSkimmingTool("BPHY15_AnyVertexSkimmingTool",
+                                                                  VertexContainerNames=CascadeCollections)
+        ))
         # ====================================================================
         # Make event selection based on an OR of the input skimming tools
         # ====================================================================
 
-        BPHY15SkimmingOR = CompFactory.DerivationFramework.FilterCombinationOR(
-            "BPHY15SkimmingOR",
-            FilterList=[BPHY15_SelectBcJpsipiEvent, BPHY15_AnyVertexSkimmingTool])
-        acc.addPublicTool(BPHY15SkimmingOR)
+        skimmingTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.FilterCombinationOR(
+                "BPHY15SkimmingOR",
+                FilterList=filterList)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY15Kernel",
                                                                       AugmentationTools=augTools,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=[BPHY15SkimmingOR] if not isSimulation else [],
-                                                                      ThinningTools=[]))
+                                                                      SkimmingTools=skimmingTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

@@ -33,12 +33,17 @@ def BPHY5JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
     kwargs.setdefault("BPHYDerivationName", "BPHY5")
+    kwargs.setdefault("useMCPCuts", False)
 
     from JpsiUpsilonTools.JpsiUpsilonToolsConfig import JpsiFinderCfg
     return JpsiFinderCfg(flags, name, **kwargs)
 
 
 def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
+
+    from AthenaCommon.Logging import logging
+    log = logging.getLogger(BPHYDerivationName)
+
     from DerivationFrameworkBPhys.CommonBPhysMethodsConfig import (
         BPHY_V0ToolCfg, BPHY_InDetDetailedTrackSelectorToolCfg,
         BPHY_VertexPointEstimatorCfg, BPHY_TrkVKalVrtFitterCfg,
@@ -49,7 +54,7 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
 
     doLRT = flags.Tracking.doLargeD0
     if not doLRT:
-        print("BPHY5: LRT tracks disabled")
+        log.info("LRT tracks disabled")
     mainMuonInput = "StdWithLRTMuons" if doLRT else "Muons"
     mainIDInput = "InDetWithLRTTrackParticles" if doLRT else "InDetTrackParticles"
     if doLRT:
@@ -85,9 +90,8 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                                               TrackSelectorTool=trackselect,  # PublicToolHandle
                                               VertexPointEstimator=acc.addPublicTool(acc.popToolsAndMerge(
                                                   BPHY_VertexPointEstimatorCfg(flags, BPHYDerivationName))),  # PublicToolHandle
-                                              useMCPCuts=False)),
+                                              )),
                        OutputVtxContainerName=JpsiContainerName,
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -138,7 +142,6 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                                TrackSelectorTool=trackselect,  # PublicToolHandle
                                UseMassConstraint=True),
                            OutputVtxContainerName=BsJpsiPhiContainerName,
-                           PVContainerName="PrimaryVertices",
                            V0Tools=V0Tools,  # PublicToolHandle
                            PVRefitter=PVrefit,  # PublicToolHandle
                            RefPVContainerName="BPHY5RefittedPrimaryVertices",
@@ -213,7 +216,6 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                                ExcludeCrossJpsiTracks=False,
                                ExcludeJpsiMuonsOnly=True),
                            OutputVtxContainerName=BPlusContainerName,
-                           PVContainerName="PrimaryVertices",
                            V0Tools=V0Tools,  # PublicToolHandle
                            PVRefitter=PVrefit,  # PublicToolHandle
                            RefPVContainerName="BPHY5RefBplJpsiKplPrimaryVertices",
@@ -276,7 +278,6 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                            OutputVtxContainerName=BdJpsiKstContainerName,
                            V0Tools=V0Tools,  # PublicToolHandle
                            PVRefitter=PVrefit,  # PublicToolHandle
-                           PVContainerName="PrimaryVertices",
                            RefPVContainerName="BPHY5RefittedKstPrimaryVertices",
                            RefitPV=True,
                            RelinkTracks=toRelink,
@@ -377,7 +378,6 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                                ExcludeCrossJpsiTracks=False,
                                ExcludeJpsiMuonsOnly=True),
                            OutputVtxContainerName=BpipiContainerName,
-                           PVContainerName="PrimaryVertices",
                            V0Tools=V0Tools,  # PublicToolHandle
                            PVRefitter=PVrefit,  # PublicToolHandle
                            RefPVContainerName="BPHY5RefittedBPipiPrimaryVertices",
@@ -400,8 +400,15 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                                 Chi2Max=200)
         )))
 
-    filterlist = []
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     if not isSimulation:  # Only Skim Data
+        filterlist = []
+
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
 
@@ -426,16 +433,18 @@ def BPHY5Kernel(flags, Decays="BsB+BdKstBpipiX"):
                 flags, name="BPHY5_SelectBdKstarEventBdbar",
                 expression=f"count({BdJpsiKstContainerName}.passed_Bdbar>0) > 0")))
 
-        # ====================================================================
-        # Make event selection based on an OR of the input skimming tools
-        # ====================================================================
+            # ====================================================================
+            # Make event selection based on an OR of the input skimming tools
+            # ====================================================================
+            skimmingTools.append(acc.addPublicTool(
+                CompFactory.DerivationFramework.FilterCombinationOR(
+                    "BPHY5SkimmingOR", FilterList=filterlist)
+            ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY5Kernel",
                                                                       AugmentationTools=augTools,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=[acc.addPublicTool(CompFactory.DerivationFramework.FilterCombinationOR(
-                                                                          "BPHY5SkimmingOR", FilterList=filterlist))] if not isSimulation else [],
-                                                                      ThinningTools=[]))
+                                                                      SkimmingTools=skimmingTools))
     return acc
 
 
@@ -443,6 +452,11 @@ def BPHY5Cfg(flags):
     doLRT = flags.Tracking.doLargeD0
     isSimulation = flags.Input.isMC
     acc = BPHY5Kernel(flags)
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg

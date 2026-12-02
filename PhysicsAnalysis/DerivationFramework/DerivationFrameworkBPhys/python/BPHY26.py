@@ -25,8 +25,6 @@ def BPHY26JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY26")
 
@@ -74,7 +72,6 @@ def BPHY26KernelCfg(flags, **kwargs):
                                                TrackSelectorTool=trackselect,
                                                VertexPointEstimator=vpest)),
                        OutputVtxContainerName="BPHY26OniaCandidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,
                        RefitPV=True,
@@ -110,7 +107,6 @@ def BPHY26KernelCfg(flags, **kwargs):
                        name="BPHY26ThreeTrackSelectAndWrite",
                        VertexSearchTool=BPHY26Plus1Track,
                        OutputVtxContainerName="BPHY26ThreeTrack",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY26RefPrimaryVertices1",
                        RefitPV=True,
                        V0Tools=V0Tools,
@@ -255,17 +251,21 @@ def BPHY26KernelCfg(flags, **kwargs):
         TriggerListsHelper=BPHY26TriggerListsHelper
     ))
 
-    expression = "( count(BPHY26ThreeTrack.passed_ThreeTracks) > 0 && ( count(BPHY26Revtx_Jpsipi.passed_Jpsipi) + count(BPHY26Revtx_Upsipi.passed_Upsipi) + count(BPHY26Revtx_phipi.passed_phipi) ) > 0)"
-    BPHY26_SelectEvent = CompFactory.DerivationFramework.xAODStringSkimmingTool(name="BPHY26_SelectEvent", expression=expression)
+    # ====================================================================
+    # Skimming
+    # ====================================================================
 
-    skimTools = [BPHY26_SelectEvent]
-    for t in skimTools:
-        acc.addPublicTool(t)
+    skimmingTools = []
+
+    expression = "( count(BPHY26ThreeTrack.passed_ThreeTracks) > 0 && ( count(BPHY26Revtx_Jpsipi.passed_Jpsipi) + count(BPHY26Revtx_Upsipi.passed_Upsipi) + count(BPHY26Revtx_phipi.passed_phipi) ) > 0)"
+    skimmingTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.xAODStringSkimmingTool(name="BPHY26_SelectEvent", expression=expression)
+    ))
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY26Kernel",
                                                                       AugmentationTools=augTools,
-                                                                      # Only skim if not MC
-                                                                      SkimmingTools=skimTools,
-                                                                      ThinningTools=[]))
+                                                                      # Only skim if not MC - TODO Comment is incorrect - check intended behaviour
+                                                                      SkimmingTools=skimmingTools))
 
     from IsolationAlgs.DerivationTrackIsoConfig import DerivationTrackIsoCfg
     acc.merge(DerivationTrackIsoCfg(flags, object_types=("Muons")))
@@ -281,6 +281,10 @@ def BPHY26KernelCfg(flags, **kwargs):
     # FTAG augmentations - run b-tagging on PFlow jets
     from BTagging.FlavorTaggingConfig import FlavorTaggingCfg
     acc.merge(FlavorTaggingCfg(flags, "AntiKt4EMPFlowJets"), sequenceName="BPHY26Sequence")
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
