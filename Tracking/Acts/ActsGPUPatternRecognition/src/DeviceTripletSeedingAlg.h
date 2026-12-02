@@ -110,6 +110,36 @@ private:
         "maximum number of seeds per middle spacepoint"};
     Gaudi::Property<int> m_phiBinDeflectionCoverage{this, "phiBinDeflectionCoverage", 1,
         "sets of consecutive phi bins to cover full deflection of minimum pT particle"};
+    Gaudi::Property<float> m_deltaRMinBottomSP{this, "deltaRMinBottomSP", -1.f,
+        "minimum distance in r between middle and bottom SP [mm], deltaRMin if negative"};
+    Gaudi::Property<float> m_deltaRMaxBottomSP{this, "deltaRMaxBottomSP", -1.f,
+        "maximum distance in r between middle and bottom SP [mm], deltaRMax if negative"};
+    Gaudi::Property<float> m_deltaRMinTopSP{this, "deltaRMinTopSP", -1.f,
+        "minimum distance in r between middle and top SP [mm], deltaRMin if negative"};
+    Gaudi::Property<float> m_deltaRMaxTopSP{this, "deltaRMaxTopSP", -1.f,
+        "maximum distance in r between middle and top SP [mm], deltaRMax if negative"};
+    Gaudi::Property<float> m_rMinMiddle{this, "rMinMiddle", 0.f,
+        "minimum radius of the middle SP [mm]"};
+    Gaudi::Property<float> m_rMaxMiddle{this, "rMaxMiddle", 1.e9f,
+        "maximum radius of the middle SP [mm]"};
+    Gaudi::Property<float> m_zMinMiddle{this, "zMinMiddle", -1.e9f,
+        "minimum z of the middle SP [mm]"};
+    Gaudi::Property<float> m_zMaxMiddle{this, "zMaxMiddle", 1.e9f,
+        "maximum z of the middle SP [mm]"};
+    Gaudi::Property<bool> m_interactionPointCut{this, "interactionPointCut", true,
+        "apply the collision region and impact parameter cuts to the doublets"};
+    Gaudi::Property<bool> m_doubletDPhiCut{this, "doubletDPhiCut", false,
+        "apply the doublet delta phi cut"};
+    Gaudi::Property<float> m_doubletDPhiD0Max{this, "doubletDPhiD0Max", -1.f,
+        "maximum d0 assumed by the doublet delta phi cut [mm], impactMax if negative"};
+    Gaudi::Property<float> m_doubletDPhiConst{this, "doubletDPhiConst", 0.015f,
+        "constant term of the doublet delta phi cut"};
+    Gaudi::Property<float> m_doubletDPhiSlope{this, "doubletDPhiSlope", 2.0e-4f,
+        "slope of the doublet delta phi cut [1/mm]"};
+    Gaudi::Property<float> m_doubletDPhiCap{this, "doubletDPhiCap", 10.f,
+        "cap of the doublet delta phi cut"};
+    Gaudi::Property<float> m_cotThetaDiffMax{this, "cotThetaDiffMax", 1.e9f,
+        "maximum difference in cot(theta) between the bottom and top doublet"};
     /// @}
 
     /// @name Spacepoint grid properties
