@@ -250,7 +250,7 @@ def ITkActsDeviceTrackRecoCfg(flags, *, previousExtension=None):
                 OutputMeasToPixelSP="ITkTracccMeasToPixelSP",
                 OutputMeasToStripCl="ITkTracccMeasToStripCl",
                 OutputStripClusters="ITkStripClusters",
-                GeoIdMapping="TracccGeoIdMapping",
+                GeoIdMapping="TracccGeometryIdMapping",
             ))
 
         from ActsGPUEventCnv.ActsGPUEventCnvConfig import TracccTrackConverterAlgCfg, TracccMeasurementConverterAlgCfg
@@ -647,6 +647,7 @@ def ITkActsDeviceSecondaryPassTrackRecoCfg(flags, *, previousExtension=None):
         InputTracccMeasurements=measurements,
         InputTracccSeeds=seeds,
         InputTracccMagField="TracccMagneticField",
+        InputTracccDetectorGeometry="TracccDeviceDetectorGeometry",
         OutputTracccTrackParameters=trackParameters,
     ))
 
@@ -671,7 +672,6 @@ def ITkActsDeviceSecondaryPassTrackRecoCfg(flags, *, previousExtension=None):
         InputMeasToStripCl=measToStripCluster,
         InputTracks=tracccTracks,
         OutputTracks=f"{extension}Tracks",
-        GeoIdMapping="TracccGeometryIdMapping",
         HostDetectorName="TracccHostDetectorGeometry",
     ))
 
