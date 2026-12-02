@@ -42,33 +42,6 @@ using ROOT::Math::PxPyPzMVector;
 
 namespace {
 
-
-class TempInterface
-  : public SG::AuxVectorData
-{
-public:
-  TempInterface (size_t size) : m_size (size) {}
-  TempInterface (size_t size, SG::auxid_t auxid, void* ptr) :
-    m_size (size)
-  {
-    setCache (auxid, ptr);
-  }
-
-  using AuxVectorData::setStore;
-
-  size_t size_v() const override { return m_size; }
-  size_t capacity_v() const override { return m_size; }
-
-private:
-  size_t m_size;
-};
-
-
-} // anonymous namespace
-
-
-namespace {
-
 #ifdef XAOD_STANDALONE
 
    /// Get an xAOD container from the event store
@@ -735,7 +708,7 @@ namespace CP
 
     StatusCode
     ElementBranchProcessor::
-    process( const SG::AuxElement& element, MsgStream& msg ) {
+    process( const SG::AuxElement& element, TempInterface& dstIface, MsgStream& msg ) {
 
       // A security check.
       if( ( ! m_acc ) || ( ! m_factory ) || ( ! m_data ) ) {
@@ -744,8 +717,8 @@ namespace CP
       }
 
       // Copy it into the output variable.
-      TempInterface dstiface (m_data->size(), m_acc->auxid(), m_data->toPtr());
-      m_factory->copy( m_acc->auxid(), dstiface, 0,
+      dstIface.set (m_data->size(), m_acc->auxid(), m_data->toPtr());
+      m_factory->copy( m_acc->auxid(), dstIface, 0,
                       *element.container(), element.index(), 1 );
 
       // Return gracefully.
@@ -826,7 +799,7 @@ namespace CP
     }
 
     StatusCode ContainerBranchProcessor::
-    process( const SG::AuxElement& element, size_t index, MsgStream& msg ) {
+    process( const SG::AuxElement& element, size_t index, TempInterface& dstIface, MsgStream& msg ) {
 
       // A security check.
       if( ( ! m_acc ) || ( ! m_factory ) || ( ! m_data ) ) {
@@ -835,8 +808,8 @@ namespace CP
       }
 
       // Copy it into the output variable.
-      TempInterface dstiface (m_data->size(), m_acc->auxid(), m_data->toPtr());
-      m_factory->copy( m_acc->auxid(), dstiface, index,
+      dstIface.set (m_data->size(), m_acc->auxid(), m_data->toPtr());
+      m_factory->copy( m_acc->auxid(), dstIface, index,
                       *element.container(), element.index(), 1 );
 
       // Return gracefully.
@@ -858,7 +831,7 @@ namespace CP
     }
 
     StatusCode ElementProcessorRegular::
-    retrieveProcess( StoreType& evtStore ) {
+    retrieveProcess( StoreType& evtStore, TempInterface& dstIface ) {
 
       // Retrieve the object:
       static const bool ALLOW_MISSING = false;
@@ -874,7 +847,7 @@ namespace CP
 
       // Process all branches.
       for( auto& p : m_branches ) {
-        ATH_CHECK( p->process( element, msg() ) );
+        ATH_CHECK( p->process( element, dstIface, msg() ) );
       }
 
       // Return gracefully.
@@ -905,7 +878,7 @@ namespace CP
     }
 
     StatusCode ContainerProcessorRegular::
-    retrieveProcess( StoreType& evtStore ) {
+    retrieveProcess( StoreType& evtStore, TempInterface& dstIface ) {
 
       // Retrieve the container:
       static const bool ALLOW_MISSING = false;
@@ -973,7 +946,7 @@ namespace CP
 
         // Execute all branch processors on this element.
         for( auto& p : m_branches ) {
-            ATH_CHECK( p->process( *element, i, msg() ) );
+            ATH_CHECK( p->process( *element, i, dstIface, msg() ) );
         }
       }
 
@@ -1006,7 +979,7 @@ namespace CP
     }
 
     StatusCode ElementProcessorMet::
-    retrieveProcess( StoreType& evtStore ) {
+    retrieveProcess( StoreType& evtStore, TempInterface& dstIface ) {
 
         const xAOD::MissingETContainer *met = nullptr;
         ANA_CHECK (evtStore.retrieve (met, m_sgName));
@@ -1018,7 +991,7 @@ namespace CP
         const SG::AuxElement& element = *term;
         // Process all branches.
         for( auto& p : m_branches ) {
-          ATH_CHECK( p->process( element, msg() ) );
+          ATH_CHECK( p->process( element, dstIface, msg() ) );
         }
 
         // Return gracefully.
@@ -1164,7 +1137,7 @@ namespace CP
       for( auto& [name, processor] : m_processors )
       {
          // Process it:
-         ATH_CHECK (processor->retrieveProcess (evtStore));
+         ATH_CHECK (processor->retrieveProcess (evtStore, m_dstIface));
       }
       return StatusCode::SUCCESS;
     }

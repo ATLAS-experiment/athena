@@ -66,7 +66,7 @@ namespace CP {
                            OutputBranchData& outputData,
                            MsgStream& msg ) override;
 
-         StatusCode process( const SG::AuxElement& element, MsgStream& msg );
+         StatusCode process( const SG::AuxElement& element, TreeBranchHelpers::TempInterface& dstIface, MsgStream& msg );
          virtual StatusCode setup ( TTree& /* tree */, 
                             const BranchConfig& /* branchConfig */, 
                             OutputBranchData& /* outputData */, 
@@ -98,7 +98,7 @@ namespace CP {
 
          StatusCode resize( size_t size, MsgStream& msg );
 
-         StatusCode process( const SG::AuxElement& element, size_t index, MsgStream& msg );
+         StatusCode process( const SG::AuxElement& element, size_t index, TreeBranchHelpers::TempInterface& dstIface, MsgStream& msg );
          
          void* getData() const { return m_ops.getData ? m_ops.getData() : nullptr; }
 
@@ -127,7 +127,7 @@ namespace CP {
          ElementProcessor( const ElementProcessor& ) = delete;
          ElementProcessor& operator=( const ElementProcessor& ) = delete;
 
-         virtual StatusCode retrieveProcess( StoreType& evtStore ) override;
+         virtual StatusCode retrieveProcess( StoreType& evtStore, TreeBranchHelpers::TempInterface& dstIface ) override;
 
          virtual StatusCode addBranch( ROOT::RNTupleModel& model,
                                const BranchConfig& branchConfig,
@@ -150,7 +150,7 @@ namespace CP {
          ContainerProcessor( const ContainerProcessor& ) = delete;
          ContainerProcessor& operator=( const ContainerProcessor& ) = delete;
 
-         virtual StatusCode retrieveProcess( StoreType& evtStore ) override;
+         virtual StatusCode retrieveProcess( StoreType& evtStore, TreeBranchHelpers::TempInterface& dstIface ) override;
 
          virtual StatusCode addBranch( ROOT::RNTupleModel& model,
                                const BranchConfig& branchConfig,
@@ -173,7 +173,7 @@ namespace CP {
          virtual ~ElementProcessorMet() = default;
          ElementProcessorMet( const ElementProcessorMet& ) = delete;
          ElementProcessorMet& operator=( const ElementProcessorMet& ) = delete;
-         virtual StatusCode retrieveProcess( StoreType& evtStore ) override;
+         virtual StatusCode retrieveProcess( StoreType& evtStore, TreeBranchHelpers::TempInterface& dstIface ) override;
       private:
          std::string m_termName;
       };
@@ -199,6 +199,8 @@ namespace CP {
          TreeBranchHelpers::IObjectProcessor& getObjectProcessor( const BranchConfig& branchConfig, const std::string& sgName );
          std::unordered_set<std::string> m_nonContainers;
          std::unordered_map< std::string, std::unique_ptr<TreeBranchHelpers::IObjectProcessor> > m_processors;
+         /// Destination interface shared by all fields
+         TreeBranchHelpers::TempInterface m_dstIface;
       };
 
    } // namespace RNtupleFieldHelpers
