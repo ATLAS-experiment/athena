@@ -20,8 +20,6 @@ def BPHY6JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY6")
 
@@ -64,7 +62,6 @@ def BPHY6Cfg(flags):
                        OutputVtxContainerName="BPHY6OniaCandidates",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY6RefittedPrimaryVertices")
     )))
 
@@ -144,53 +141,74 @@ def BPHY6Cfg(flags):
         MuonExtrapolationCfg(flags, name="BPHY6_Extrapolation")
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
     skimmingTools = []
+    filterList = []
 
     if flags.Trigger.EDMVersion >= 0:
         trigger_list = [r'HLT_\d?mu\d+']
-        BPHY6TrigSkimmingTool = CompFactory.DerivationFramework.TriggerSkimmingTool(
-            name="BPHY6TrigSkimmingTool",
-            TriggerListOR=trigger_list)
-        skimmingTools += [BPHY6TrigSkimmingTool]
+        filterList.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.TriggerSkimmingTool(
+                name="BPHY6TrigSkimmingTool",
+                TriggerListOR=trigger_list)
+        ))
 
     expression = "count(BPHY6OniaCandidates.passed_Onia) > 0 "
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    BPHY6_SelectEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name="BPHY6_SelectEvent", expression=expression))
-    skimmingTools += [BPHY6_SelectEvent]
+    filterList.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name="BPHY6_SelectEvent", expression=expression)  # TODO This should return a private tool
+    ))
 
-    BPHY6Thin_vtxTrk = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY6Thin_vtxTrk",
-        TrackParticleContainerName="InDetTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BPHY6OniaCandidates"],
-        PassFlags=["passed_Onia"], )
-    BPHY6MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY6MuonTPThinningTool",
-                                                                                        MuonKey="Muons",
-                                                                                        StreamName=streamName,
-                                                                                        InDetTrackParticlesKey="InDetTrackParticles")
+    skimmingTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.FilterCombinationOR(
+            "BPHY6SkimmingOR",
+            FilterList=filterList)
+    ))
 
-    BPHY6ThinningTools = [BPHY6Thin_vtxTrk, BPHY6MuonTPThinningTool]
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
+    thinningTools = []
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY6Thin_vtxTrk",
+            TrackParticleContainerName="InDetTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BPHY6OniaCandidates"],
+            PassFlags=["passed_Onia"], )
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY6MuonTPThinningTool",
+                                                                  MuonKey="Muons",
+                                                                  StreamName=streamName,
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
     if isSimulation:
-        BPHY6TruthThinTool = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY6TruthThinTool",
-                                                                                  ParticleSelectionString="TruthParticles.pdgId == 443 || TruthParticles.pdgId == 100443 || TruthParticles.pdgId == 553 || TruthParticles.pdgId == 100553 || TruthParticles.pdgId == 200553 || TruthParticles.isW || TruthParticles.pdgId == 531 || TruthParticles.pdgId == 511 || TruthParticles.pdgId == 521 || TruthParticles.pdgId == 541",
-                                                                                  PreserveDescendants=True,
-                                                                                  StreamName=streamName,
-                                                                                  PreserveAncestors=True)
-        BPHY6ThinningTools.append(BPHY6TruthThinTool)
-
-    SkimmingORTool = CompFactory.DerivationFramework.FilterCombinationOR(
-        "BPHY6SkimmingOR",
-        FilterList=skimmingTools)
-
-    for t in BPHY6ThinningTools + [SkimmingORTool] + skimmingTools:
-        acc.addPublicTool(t)
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY6TruthThinTool",
+                                                                 ParticleSelectionString="TruthParticles.pdgId == 443 || TruthParticles.pdgId == 100443 || TruthParticles.pdgId == 553 || TruthParticles.pdgId == 100553 || TruthParticles.pdgId == 200553 || TruthParticles.isW || TruthParticles.pdgId == 531 || TruthParticles.pdgId == 511 || TruthParticles.pdgId == 521 || TruthParticles.pdgId == 541",
+                                                                 PreserveDescendants=True,
+                                                                 StreamName=streamName,
+                                                                 PreserveAncestors=True)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY6Kernel",
                                                                       AugmentationTools=augTools,
-                                                                      SkimmingTools=[SkimmingORTool],
-                                                                      ThinningTools=BPHY6ThinningTools))
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

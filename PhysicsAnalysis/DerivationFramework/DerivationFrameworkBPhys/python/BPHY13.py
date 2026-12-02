@@ -22,8 +22,6 @@ def BPHY13JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("Chi2Cut", 50)
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY13")
 
@@ -80,7 +78,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY13Phimumu",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -103,7 +100,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY13Jpsimumu",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -126,7 +122,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY13Psimumu",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -149,7 +144,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY13Upsimumu",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -172,7 +166,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY13Dimumumu",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -195,7 +188,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                doTagAndProbe=True)),
                        OutputVtxContainerName="BPHY13Phimutrk",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -219,7 +211,6 @@ def BPHY13Cfg(flags):
                                                useMCPCuts=False,
                                                doTagAndProbe=True)),
                        OutputVtxContainerName="BPHY13Jpsimutrk",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -242,7 +233,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                doTagAndProbe=True)),
                        OutputVtxContainerName="BPHY13Psimutrk",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -265,7 +255,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                doTagAndProbe=True)),
                        OutputVtxContainerName="BPHY13Upsimutrk",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -288,7 +277,6 @@ def BPHY13Cfg(flags):
                                                VertexPointEstimator=vpest,  # PublicToolHandle
                                                doTagAndProbe=True)),
                        OutputVtxContainerName="BPHY13Dimumutrk",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="SHOULDNOTBEUSED",
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=PVrefit,  # PublicToolHandle
@@ -598,10 +586,18 @@ def BPHY13Cfg(flags):
         RefPVAuxContainers += ["xAOD::VertexAuxContainer#BPHY13_" + hypo + "_RefPrimaryVerticesAux."]
         passedCandidates += ["BPHY13_" + hypo + "_MainVtx"]
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.addPublicTool(
+        CompFactory.DerivationFramework.AnyVertexSkimmingTool(name="BPHY13_SelectEvent", VertexContainerNames=passedCandidates)
+    )]
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         "BPHY13Kernel",
         AugmentationTools=augmentation_tools,
-        SkimmingTools=[acc.addPublicTool(CompFactory.DerivationFramework.AnyVertexSkimmingTool(name="BPHY13_SelectEvent", VertexContainerNames=passedCandidates))]
+        SkimmingTools=skimmingTools
     ))
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper

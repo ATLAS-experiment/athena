@@ -28,22 +28,6 @@ def BPHY18Cfg(flags):
     vpest = acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, BPHYDerivationName)))
     PVrefit = acc.addPublicTool(acc.popToolsAndMerge(PrimaryVertexRefittingToolCfg(flags)))
 
-    skimmingTools = []
-
-    if flags.Trigger.EDMVersion >= 0:
-        BPHY18TriggerSkim = CompFactory.DerivationFramework.TriggerSkimmingTool(
-            name="BPHY18TriggerSkim",
-            TriggerListOR=[
-                "HLT_e5_lhvloose_e3_lhvloose_bBeeM6000_L1BKeePrimary",
-                "HLT_2e5_bBeeM6000_L1BKeePrimary",
-                "HLT_e5_lhvloose_bBeeM6000_L1BKeePrimary",
-                "HLT_e5_lhvloose_e3_lhvloose_bBeeM6000_L1BKeePrescaled",
-                "HLT_2e5_bBeeM6000_L1BKeePrescaled",
-                "HLT_e5_lhvloose_bBeeM6000_L1BKeePrescaled"
-            ]
-        )
-        skimmingTools += [BPHY18TriggerSkim]
-
     augTools = []
 
     ElectronLHSelectorLHvloose_nod0 = CompFactory.AsgElectronLikelihoodTool("ElectronLHSelectorLHvloosenod0",
@@ -82,13 +66,12 @@ def BPHY18Cfg(flags):
         VertexPointEstimator=vpest,
         ElectronSelection="d0_or_nod0"
     )
-    extraTools = [BPHY18DiElectronFinder]
+
     augTools.append(acc.addPublicTool(acc.popToolsAndMerge(
         Reco_VertexCfg(flags,
                        name="BPHY18DiElectronSelectAndWrite",
                        VertexSearchTool=BPHY18DiElectronFinder,
                        OutputVtxContainerName="BPHY18DiElectronCandidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -213,80 +196,112 @@ def BPHY18Cfg(flags):
                             Chi2Max=100.0)
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+    filterList = []
+
+    if flags.Trigger.EDMVersion >= 0:
+        filterList.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.TriggerSkimmingTool(
+                name="BPHY18TriggerSkim",
+                TriggerListOR=[
+                    "HLT_e5_lhvloose_e3_lhvloose_bBeeM6000_L1BKeePrimary",
+                    "HLT_2e5_bBeeM6000_L1BKeePrimary",
+                    "HLT_e5_lhvloose_bBeeM6000_L1BKeePrimary",
+                    "HLT_e5_lhvloose_e3_lhvloose_bBeeM6000_L1BKeePrescaled",
+                    "HLT_2e5_bBeeM6000_L1BKeePrescaled",
+                    "HLT_e5_lhvloose_bBeeM6000_L1BKeePrescaled"
+                ]
+            )
+        ))
+
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    BPHY18_SelectBeeKstEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name="BPHY18_SelectBeeKstEvent",
-        expression="(count(BeeKstCandidates.passed_Bd > 0) + count(BeeKstCandidates.passed_Bdbar > 0)) > 0"))
-    skimmingTools += [BPHY18_SelectBeeKstEvent]
+    filterList.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name="BPHY18_SelectBeeKstEvent",
+            expression="(count(BeeKstCandidates.passed_Bd > 0) + count(BeeKstCandidates.passed_Bdbar > 0)) > 0")
+    ))
 
-    BPHY18SkimmingAND = CompFactory.DerivationFramework.FilterCombinationAND(
-        "BPHY18SkimmingAND", FilterList=skimmingTools)
+    skimmingTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.FilterCombinationAND(
+            "BPHY18SkimmingAND", FilterList=filterList)
+    ))
 
-    BPHY18_thinningTool_Tracks = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY18_thinningTool_Tracks",
-        TrackParticleContainerName="InDetTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BeeKstCandidates"],
-        PassFlags=["passed_Bd", "passed_Bdbar"])
+    # ====================================================================
+    # Thinning
+    # ====================================================================
 
-    BPHY18_thinningTool_GSFTracks = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY18_thinningTool_GSFTracks",
-        TrackParticleContainerName="GSFTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BeeKstCandidates"],
-        PassFlags=["passed_Bd", "passed_Bdbar"])
+    thinningTools = []
 
-    BPHY18_thinningTool_PV = CompFactory.DerivationFramework.BPhysPVThinningTool(
-        name="BPHY18_thinningTool_PV",
-        StreamName=streamName,
-        CandidateCollections=["BeeKstCandidates"],
-        KeepPVTracks=True
-    )
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY18_thinningTool_Tracks",
+            TrackParticleContainerName="InDetTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BeeKstCandidates"],
+            PassFlags=["passed_Bd", "passed_Bdbar"])
+    ))
 
-    BPHY18MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(
-        name="BPHY18MuonTPThinningTool",
-        StreamName=streamName,
-        MuonKey="Muons",
-        InDetTrackParticlesKey="InDetTrackParticles")
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY18_thinningTool_GSFTracks",
+            TrackParticleContainerName="GSFTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BeeKstCandidates"],
+            PassFlags=["passed_Bd", "passed_Bdbar"])
+    ))
 
-    BPHY18EgammaTPThinningTool = CompFactory.DerivationFramework.EgammaTrackParticleThinning(
-        name="BPHY18EgammaTPThinningTool",
-        StreamName=streamName,
-        SGKey="Electrons",
-        InDetTrackParticlesKey="InDetTrackParticles")
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.BPhysPVThinningTool(
+            name="BPHY18_thinningTool_PV",
+            StreamName=streamName,
+            CandidateCollections=["BeeKstCandidates"],
+            KeepPVTracks=True
+        )
+    ))
 
-    BPHY18TruthThinTool = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY18TruthThinTool",
-                                                                               ParticleSelectionString="TruthParticles.isElectron || TruthParticles.isMuon || abs(TruthParticles.pdgId) == 10311 || abs(TruthParticles.pdgId) == 521 || abs(TruthParticles.pdgId) == 523 || abs(TruthParticles.pdgId) == 511 || abs(TruthParticles.pdgId) == 513",
-                                                                               PreserveDescendants=True,
-                                                                               StreamName=streamName,
-                                                                               PreserveAncestors=True)
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.EgammaTrackParticleThinning(
+            name="BPHY18EgammaTPThinningTool",
+            StreamName=streamName,
+            SGKey="Electrons",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
 
-    BPHY18TruthThinNoChainTool = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY18TruthThinNoChainTool",
-                                                                                      ParticleSelectionString="abs(TruthParticles.pdgId) == 5 || abs(TruthParticles.pdgId) == 12 || abs(TruthParticles.pdgId) == 14",
-                                                                                      PreserveDescendants=False,
-                                                                                      StreamName=streamName,
-                                                                                      PreserveAncestors=False)
-
-    thinningCollection = [BPHY18_thinningTool_Tracks, BPHY18_thinningTool_GSFTracks,
-                          BPHY18_thinningTool_PV,  # BPHY18_thinningTool_PV_GSF,
-                          BPHY18EgammaTPThinningTool, BPHY18MuonTPThinningTool
-                          ]
-
-    skimTools = [BPHY18SkimmingAND]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(
+            name="BPHY18MuonTPThinningTool",
+            StreamName=streamName,
+            MuonKey="Muons",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
 
     if isSimulation:
-        thinningCollection += [BPHY18TruthThinTool, BPHY18TruthThinNoChainTool]
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY18TruthThinTool",
+                                                                 ParticleSelectionString="TruthParticles.isElectron || TruthParticles.isMuon || abs(TruthParticles.pdgId) == 10311 || abs(TruthParticles.pdgId) == 521 || abs(TruthParticles.pdgId) == 523 || abs(TruthParticles.pdgId) == 511 || abs(TruthParticles.pdgId) == 513",
+                                                                 PreserveDescendants=True,
+                                                                 StreamName=streamName,
+                                                                 PreserveAncestors=True)
+        ))
 
-    for t in (skimTools + skimmingTools + thinningCollection +
-              extraTools):
-        acc.addPublicTool(t)
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY18TruthThinNoChainTool",
+                                                                 ParticleSelectionString="abs(TruthParticles.pdgId) == 5 || abs(TruthParticles.pdgId) == 12 || abs(TruthParticles.pdgId) == 14",
+                                                                 PreserveDescendants=False,
+                                                                 StreamName=streamName,
+                                                                 PreserveAncestors=False)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY18Kernel",
                                                                       AugmentationTools=augTools,
-                                                                      # Only skim if not MC
-                                                                      SkimmingTools=skimTools,
-                                                                      ThinningTools=thinningCollection))
+                                                                      # Only skim if not MC - TODO Comment is incorrect - check intended behaviour
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
 
     from IsolationAlgs.DerivationTrackIsoConfig import DerivationTrackIsoCfg
     acc.merge(DerivationTrackIsoCfg(flags, object_types=("Electrons", "Muons")))

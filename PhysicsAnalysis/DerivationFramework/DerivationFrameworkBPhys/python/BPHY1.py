@@ -84,7 +84,6 @@ def BPHY1Kernel(flags):
                                               VertexPointEstimator=vpest,
                                               useMCPCuts=False)),
                        OutputVtxContainerName=OniaContainerName,
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY1RefittedPrimaryVertices",
                        RefitPV=True,
                        MaxPVrefit=100000,
@@ -134,44 +133,67 @@ def BPHY1Kernel(flags):
                             DoVertexType=7)
     )))
 
-    BPHY1Thin_vtxTrk = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY1Thin_vtxTrk",
-        TrackParticleContainerName="InDetTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BPHY1OniaCandidates"],
-        PassFlags=["passed_Jpsi", "passed_Psi", "passed_Upsi"])
-    BPHY1MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY1MuonTPThinningTool",
-                                                                                        MuonKey="Muons",
-                                                                                        StreamName=streamName,
-                                                                                        InDetTrackParticlesKey="InDetTrackParticles")
-    BPHY1ThinningTools = [BPHY1Thin_vtxTrk, BPHY1MuonTPThinningTool]
-    if flags.Input.isMC:
-        TruthSelection = "TruthParticles.pdgId == 443 || TruthParticles.pdgId == 100443 || TruthParticles.pdgId == 553 || TruthParticles.pdgId == 100553 || TruthParticles.pdgId == 200553"
-        BPHY1TruthThinTool = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY1TruthThinTool",
-                                                                                  StreamName=streamName,
-                                                                                  ParticleSelectionString=TruthSelection,
-                                                                                  PreserveDescendants=True,
-                                                                                  PreserveAncestors=True)
-        BPHY1ThinningTools.append(BPHY1TruthThinTool)
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
 
     SelectExpression = "count(BPHY1OniaCandidates.passed_Jpsi) > 0 || count(BPHY1OniaCandidates.passed_Psi) > 0 || count(BPHY1OniaCandidates.passed_Upsi) > 0"
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    BPHY1_SelectEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name="BPHY1_SelectEvent", expression=SelectExpression))
+    skimmingTools.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name="BPHY1_SelectEvent", expression=SelectExpression)  # TODO This should return a private tool
+    ))
+
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
+    thinningTools = []
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY1Thin_vtxTrk",
+            TrackParticleContainerName="InDetTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BPHY1OniaCandidates"],
+            PassFlags=["passed_Jpsi", "passed_Psi", "passed_Upsi"])
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY1MuonTPThinningTool",
+                                                                  MuonKey="Muons",
+                                                                  StreamName=streamName,
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+    if flags.Input.isMC:
+        TruthSelection = "TruthParticles.pdgId == 443 || TruthParticles.pdgId == 100443 || TruthParticles.pdgId == 553 || TruthParticles.pdgId == 100553 || TruthParticles.pdgId == 200553"
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY1TruthThinTool",
+                                                                 StreamName=streamName,
+                                                                 ParticleSelectionString=TruthSelection,
+                                                                 PreserveDescendants=True,
+                                                                 PreserveAncestors=True)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY1Kernel",
-                                                                      SkimmingTools=[BPHY1_SelectEvent],
-                                                                      ThinningTools=BPHY1ThinningTools,
-                                                                      AugmentationTools=augTools))
-    for tool in BPHY1ThinningTools:
-        acc.addPublicTool(tool)
+                                                                      AugmentationTools=augTools,
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
+
     return acc
 
 
 def BPHY1Cfg(flags):
     doLRT = flags.Tracking.doLargeD0
     acc = BPHY1Kernel(flags)
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper

@@ -38,10 +38,11 @@ def BPHY28JpsiFinderCfg(flags, name, **kwargs):
 
 def BPHY28Kernel(flags):
 
+    from AthenaCommon.Logging import logging
+    log = logging.getLogger(BPHYDerivationName)
+
     # Lists for better code organization
     augList = []  # List of active augmentation tools
-    skimList = []  # List of active skimming algorithms
-    thinList = []  # List of active thinning algorithms
     thinTrkVtxList = []  # List of reconstructed candidates to use for the thinning of tracks from vertices
 
     from DerivationFrameworkBPhys.CommonBPhysMethodsConfig import (
@@ -62,7 +63,7 @@ def BPHY28Kernel(flags):
     # LRT
     doLRT = flags.Tracking.doLargeD0
     if not doLRT:
-        print("BPHY28: LRT tracks disabled")
+        log.info("LRT tracks disabled")
     mainMuonInput = "StdWithLRTMuons" if doLRT else "Muons"
     mainIDInput = "InDetWithLRTTrackParticles" if doLRT else "InDetTrackParticles"
     if doLRT:
@@ -94,7 +95,6 @@ def BPHY28Kernel(flags):
                                                TrackSelectorTool=trackselect,
                                                VertexPointEstimator=vpest)),
                        OutputVtxContainerName=MuMuContainerName,
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -142,7 +142,6 @@ def BPHY28Kernel(flags):
         Reco_VertexCfg(flags, name="BPHY28BsKKSelectAndWrite",
                        VertexSearchTool=BPHY28BsKKMuMu,
                        OutputVtxContainerName=BsPhiMuMuContainerName,
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="BPHY28RefittedPrimaryVertices",
@@ -165,41 +164,53 @@ def BPHY28Kernel(flags):
                             Chi2Max=50)  # this is chi2 cut
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []  # List of active skimming algorithms
+
     if not isSimulation:  # Only Skim Data
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
-        BPHY28_SelectBsKKMuMuEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-            flags, name="BPHY28_SelectBsKKMuMuEvent",
-            expression="count(BPHY28BsKKMuMuCandidates.passed_Bs) > 0"))
-        skimList += [BPHY28_SelectBsKKMuMuEvent]
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(
+                flags, name="BPHY28_SelectBsKKMuMuEvent",
+                expression="count(BPHY28BsKKMuMuCandidates.passed_Bs) > 0")
+        ))
 
+    # ====================================================================
     # Thinning
+    # ====================================================================
+
+    thinningTools = []  # List of active thinning algorithms
+
     # ID tracks
-    BPHY28_Thin_VtxTracks = CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY28_Thin_VtxTracks",
-                                                                        StreamName=streamName,
-                                                                        TrackParticleContainerName="InDetTrackParticles",
-                                                                        VertexContainerNames=thinTrkVtxList,
-                                                                        AcceptanceRadius=1.0,
-                                                                        IgnoreFlags=True)
-    thinList += [BPHY28_Thin_VtxTracks]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY28_Thin_VtxTracks",
+                                                    StreamName=streamName,
+                                                    TrackParticleContainerName="InDetTrackParticles",
+                                                    VertexContainerNames=thinTrkVtxList,
+                                                    AcceptanceRadius=1.0,
+                                                    IgnoreFlags=True)
+    ))
 
     # LRT ID tracks
     if doLRT:
-        BPHY28_Thin_VtxTracks_LRT = CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY28_Thin_VtxTracks_LRT",
-                                                                                StreamName=streamName,
-                                                                                TrackParticleContainerName="InDetLargeD0TrackParticles",
-                                                                                VertexContainerNames=thinTrkVtxList,
-                                                                                AcceptanceRadius=1.0,
-                                                                                IgnoreFlags=True)
-        thinList += [BPHY28_Thin_VtxTracks_LRT]
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.Thin_vtxTrk(name="BPHY28_Thin_VtxTracks_LRT",
+                                                        StreamName=streamName,
+                                                        TrackParticleContainerName="InDetLargeD0TrackParticles",
+                                                        VertexContainerNames=thinTrkVtxList,
+                                                        AcceptanceRadius=1.0,
+                                                        IgnoreFlags=True)
+        ))
 
-    for t in skimList + thinList:
-        acc.addPublicTool(t)
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY28Kernel",
                                                                       AugmentationTools=augList,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=skimList,
-                                                                      ThinningTools=thinList))
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
 
     return acc
 
@@ -208,6 +219,11 @@ def BPHY28Cfg(flags):
     doLRT = flags.Tracking.doLargeD0
     isSimulation = flags.Input.isMC
     acc = BPHY28Kernel(flags)
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg

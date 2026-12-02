@@ -25,8 +25,6 @@ def BPHY25JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY25")
 
@@ -116,7 +114,6 @@ def BPHY25Cfg(flags):
                                                VertexPointEstimator=acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, BPHYDerivationName)))  # PublicToolHandle
                                                )),
                        OutputVtxContainerName="BPHY25OniaCandidates",
-                       PVContainerName="PrimaryVertices",
                        RelinkTracks=TrkToRelink,
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=pvrefitter,  # PublicToolHandle
@@ -156,7 +153,6 @@ def BPHY25Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=True),
                        OutputVtxContainerName="BPHY25FourTrack_B0",
-                       PVContainerName="PrimaryVertices",
                        RelinkTracks=TrkToRelink,
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=pvrefitter,  # PublicToolHandle
@@ -191,7 +187,6 @@ def BPHY25Cfg(flags):
                            TrackSelectorTool=trackselect,  # PublicToolHandle
                            UseMassConstraint=True),
                        OutputVtxContainerName="BPHY25ThreeTrack_Bpm",
-                       PVContainerName="PrimaryVertices",
                        RelinkTracks=TrkToRelink,
                        V0Tools=V0Tools,  # PublicToolHandle
                        PVRefitter=pvrefitter,  # PublicToolHandle
@@ -690,11 +685,23 @@ def BPHY25Cfg(flags):
         "xAOD::VertexAuxContainer#BPHY25_B0RefittedPrimaryVerticesAux."
     ]
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = [acc.addPublicTool(
+        CompFactory.DerivationFramework.AnyVertexSkimmingTool(name="BPHY25_SelectEvent", VertexContainerNames=passedCandidates)
+    )]
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         "BPHY25Kernel",
         AugmentationTools=augmentation_tools,
-        SkimmingTools=[acc.addPublicTool(CompFactory.DerivationFramework.AnyVertexSkimmingTool(name="BPHY25_SelectEvent", VertexContainerNames=passedCandidates))]
+        SkimmingTools=skimmingTools
     ))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

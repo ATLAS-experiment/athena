@@ -25,8 +25,6 @@ def BPHY10JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("combOnly", True)
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY10")
 
@@ -63,7 +61,6 @@ def BPHY10Cfg(flags):
                                                TrackSelectorTool=trackselect,
                                                VertexPointEstimator=vpest)),
                        OutputVtxContainerName="BPHY10JpsiCandidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -115,7 +112,6 @@ def BPHY10Cfg(flags):
                        name="BPHY10BdKstSelectAndWrite",
                        VertexSearchTool=BPHY10BdJpsiKst,
                        OutputVtxContainerName="BPHY10BdJpsiKstCandidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="BPHY10RefittedPrimaryVertices1",
@@ -237,29 +233,45 @@ def BPHY10Cfg(flags):
         AugOriginalCountsCfg(flags, name="BPHY10_AugOriginalCounts")
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     if not isSimulation:  # Only Skim Data
+        filterList = []
+        filterList.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.AnyVertexSkimmingTool(
+                "BPHY10_AnyVertexSkimmingTool",
+                VertexContainerNames=CascadeCollections)
+        ))
+
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
-        BPHY10_SelectBdJpsiKstEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-            flags, name="BPHY10_SelectBdJpsiKstEvent",
-            expression="(count(BPHY10BdJpsiKstCandidates.passed_Bd > 0) + count(BPHY10BdJpsiKstCandidates.passed_Bdbar > 0)) >0"))
+        filterList.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(
+                flags, name="BPHY10_SelectBdJpsiKstEvent",
+                expression="(count(BPHY10BdJpsiKstCandidates.passed_Bd > 0) + count(BPHY10BdJpsiKstCandidates.passed_Bdbar > 0)) >0")
+        ))
 
-        BPHY10_cascadeCheck = CompFactory.DerivationFramework.AnyVertexSkimmingTool(
-            "BPHY10_AnyVertexSkimmingTool",
-            VertexContainerNames=CascadeCollections)
-        BPHY10SkimmingOR = CompFactory.DerivationFramework.FilterCombinationOR(
-            "BPHY10SkimmingOR",
-            FilterList=[BPHY10_cascadeCheck, BPHY10_SelectBdJpsiKstEvent])
-        acc.addPublicTool(BPHY10_cascadeCheck)
-        acc.addPublicTool(BPHY10SkimmingOR)
+        skimmingTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.FilterCombinationOR(
+                "BPHY10SkimmingOR",
+                FilterList=filterList)
+        ))
 
     # from AthenaCommon.Constants import DEBUG
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY10Kernel",
                                                                       AugmentationTools=augTools,
                                                                       # OutputLevel = DEBUG,
                                                                       # Only skim if not MC
-                                                                      SkimmingTools=[BPHY10SkimmingOR] if not isSimulation else [],
-                                                                      ThinningTools=[]))
+                                                                      SkimmingTools=skimmingTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg

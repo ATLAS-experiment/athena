@@ -48,29 +48,50 @@ def BPHY4Cfg(flags):
                     DoVertexType=7)
     )))
 
-    BPHY4MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY4MuonTPThinningTool",
-                                                                                        MuonKey="Muons",
-                                                                                        StreamName=streamName,
-                                                                                        InDetTrackParticlesKey="InDetTrackParticles")
-    BPHY4ElectronTPThinningTool = CompFactory.DerivationFramework.EgammaTrackParticleThinning(name="BPHY4ElectronTPThinningTool",
-                                                                                              SGKey="Electrons",
-                                                                                              GSFTrackParticlesKey="GSFTrackParticles",
-                                                                                              StreamName=streamName,
-                                                                                              InDetTrackParticlesKey="InDetTrackParticles")
+    # ====================================================================
+    # Skimming
+    # ====================================================================
 
     # Skim events accepted by the muon selection
+    skimmingTools = []
+
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    BPHY4_SelectEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name='BPHY4_SelectEvent',
-        expression='(count(Muons.BPHY4MuonIndex>=0)>0)'))
+    skimmingTools.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name='BPHY4_SelectEvent',
+            expression='(count(Muons.BPHY4MuonIndex>=0)>0)')
+    ))
 
-    BPHY4ThinningTools = [BPHY4MuonTPThinningTool, BPHY4ElectronTPThinningTool]
-    BPHY4SlimTools = [BPHY4_SelectEvent]
-    for t in BPHY4ThinningTools + BPHY4SlimTools:
-        acc.addPublicTool(t)
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
+    thinningTools = []
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY4MuonTPThinningTool",
+                                                                  MuonKey="Muons",
+                                                                  StreamName=streamName,
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.EgammaTrackParticleThinning(name="BPHY4ElectronTPThinningTool",
+                                                                    SGKey="Electrons",
+                                                                    GSFTrackParticlesKey="GSFTrackParticles",
+                                                                    StreamName=streamName,
+                                                                    InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("BPHY4Kernel",
-                                                                      AugmentationTools=BPHY4AugTools, SkimmingTools=BPHY4SlimTools, ThinningTools=BPHY4ThinningTools))
+                                                                      AugmentationTools=BPHY4AugTools,
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools))
+
+    # ====================================================================
+    # Slimming
+    # ====================================================================
 
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg

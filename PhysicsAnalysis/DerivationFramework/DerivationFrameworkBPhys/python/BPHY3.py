@@ -23,8 +23,6 @@ def BPHY3JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("oppChargesOnly", True)
     kwargs.setdefault("atLeastOneComb", False)
     kwargs.setdefault("useCombinedMeasurement", False)  # Only takes effect if combOnly=True
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("track1Mass", 139.57)  # Not very important, only used to calculate inv. mass cut, leave it loose here
     kwargs.setdefault("track2Mass", 139.57)
@@ -60,7 +58,6 @@ def BPHY3Cfg(flags):
                        OutputVtxContainerName="BPHY3VertexCandidates",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY3RefittedPrimaryVertices")
     )))
 
@@ -129,28 +126,45 @@ def BPHY3Cfg(flags):
                             Chi2Max=1)
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     expression = "count(BPHY3VertexCandidates.passed_PiPi) > 0 || count(BPHY3VertexCandidates.passed_KPi) > 0 || count(BPHY3VertexCandidates.passed_PiK) > 0 || count(BPHY3VertexCandidates.passed_KK) > 0 || count(BPHY3VertexCandidates.passed_PP) > 0"
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    BPHY3_SelectEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name="BPHY3_SelectEvent", expression=expression))
+    skimmingTools.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags, name="BPHY3_SelectEvent", expression=expression)
+    ))
 
-    BPHY3Thin_vtxTrk = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY3Thin_vtxTrk",
-        TrackParticleContainerName="InDetTrackParticles",
-        VertexContainerNames=["BPHY3VertexCandidates"],
-        StreamName=streamName,
-        PassFlags=["passed_PiPi", "passed_KPi", "passed_PiK", "passed_KK", "passed_PP"])
-    skimCollections = [BPHY3_SelectEvent]
-    BPHY3ThinningTools = [BPHY3Thin_vtxTrk]
+    # ====================================================================
+    # Thinning
+    # ====================================================================
+
+    thinningTools = []
+
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY3Thin_vtxTrk",
+            TrackParticleContainerName="InDetTrackParticles",
+            VertexContainerNames=["BPHY3VertexCandidates"],
+            StreamName=streamName,
+            PassFlags=["passed_PiPi", "passed_KPi", "passed_PiK", "passed_KK", "passed_PP"])
+    ))
+
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         "BPHY3Kernel",
                      AugmentationTools=augCollections,
-                     SkimmingTools=skimCollections,
-                     ThinningTools=BPHY3ThinningTools))
+                     SkimmingTools=skimmingTools,
+                     ThinningTools=thinningTools))
 
-    for t in augCollections + BPHY3ThinningTools + skimCollections:
-        acc.addPublicTool(t)
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg

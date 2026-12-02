@@ -34,8 +34,6 @@ def BPHY12JpsiFinderCfg(flags, name, **kwargs):
     kwargs.setdefault("allChargeCombinations", True)
     kwargs.setdefault("atLeastOneComb", True)
     kwargs.setdefault("useCombinedMeasurement", False)
-    kwargs.setdefault("muonCollectionKey", "Muons")
-    kwargs.setdefault("TrackParticleCollection", "InDetTrackParticles")
     kwargs.setdefault("useMCPCuts", False)
     kwargs.setdefault("BPHYDerivationName", "BPHY12")
 
@@ -68,7 +66,6 @@ def BPHY12Cfg(flags):
                                                TrackSelectorTool=trackselect,
                                                VertexPointEstimator=vpest)),
                        OutputVtxContainerName="BPHY12_DiMuon_Candidates",
-                       PVContainerName="PrimaryVertices",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
                        RefPVContainerName="SHOULDNOTBEUSED",
@@ -121,7 +118,6 @@ def BPHY12Cfg(flags):
                        name="BPHY12_SelectAndWrite_BdKstarKpiMuMu",
                        VertexSearchTool=BPHY12_Finder_BdKstarKpiMuMu,
                        OutputVtxContainerName="BPHY12_BdKstarKpiMuMu_Candidates",
-                       PVContainerName="PrimaryVertices",
                        RefPVContainerName="BPHY12_BdKstarKpiMuMu_refitPV",
                        V0Tools=V0Tools,
                        PVRefitter=PVrefit,
@@ -193,52 +189,71 @@ def BPHY12Cfg(flags):
                             Chi2Max=1000.)
     )))
 
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     if skimTruth or not isSimulation:  # Only Skim Data
         from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
             xAODStringSkimmingToolCfg)
-        BPHY12_SelectBmumuKstEvent = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-            flags, name="BPHY12_SelectBmumuKstEvent",
-            expression="(count(BPHY12_BdKstarKpiMuMu_Candidates.passed_Bd > 0) + count(BPHY12_BdKstarKpiMuMu_Candidates.passed_Bdbar > 0)) > 0"))
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(
+                flags, name="BPHY12_SelectBmumuKstEvent",
+                expression="(count(BPHY12_BdKstarKpiMuMu_Candidates.passed_Bd > 0) + count(BPHY12_BdKstarKpiMuMu_Candidates.passed_Bdbar > 0)) > 0")
+        ))
 
-    BPHY12Thin_vtxTrk = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name="BPHY12Thin_vtxTrk",
-        TrackParticleContainerName="InDetTrackParticles",
-        StreamName=streamName,
-        VertexContainerNames=["BPHY12_BdKstarKpiMuMu_Candidates"],
-        PassFlags=["passed_Bd", "passed_Bdbar"])
+    # ====================================================================
+    # Thinning
+    # ====================================================================
 
-    BPHY12MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY12MuonTPThinningTool",
-                                                                                         StreamName=streamName,
-                                                                                         MuonKey="Muons",
-                                                                                         InDetTrackParticlesKey="InDetTrackParticles")
+    thinningTools = []
 
-    BPHY12_thinningTool_PV = CompFactory.DerivationFramework.BPhysPVThinningTool(
-        name="BPHY12_thinningTool_PV",
-        StreamName=streamName,
-        CandidateCollections=["BPHY12_BdKstarKpiMuMu_Candidates"],
-        KeepPVTracks=True
-    )
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="BPHY12Thin_vtxTrk",
+            TrackParticleContainerName="InDetTrackParticles",
+            StreamName=streamName,
+            VertexContainerNames=["BPHY12_BdKstarKpiMuMu_Candidates"],
+            PassFlags=["passed_Bd", "passed_Bdbar"])
+    ))
 
-    BPHY12TruthThinTool = CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY12TruthThinTool",
-                                                                               ParticleSelectionString="TruthParticles.pdgId == 511 || TruthParticles.pdgId == -511 || TruthParticles.pdgId == 531 || TruthParticles.pdgId == -531",
-                                                                               PreserveDescendants=True,
-                                                                               PreserveAncestors=True)
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.BPhysPVThinningTool(
+            name="BPHY12_thinningTool_PV",
+            StreamName=streamName,
+            CandidateCollections=["BPHY12_BdKstarKpiMuMu_Candidates"],
+            KeepPVTracks=True)
+    ))
 
-    BPHY12ThinningTools = [BPHY12Thin_vtxTrk, BPHY12_thinningTool_PV, BPHY12MuonTPThinningTool]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="BPHY12MuonTPThinningTool",
+                                                                  StreamName=streamName,
+                                                                  MuonKey="Muons",
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
     if isSimulation:
-        BPHY12ThinningTools.append(BPHY12TruthThinTool)
-
-    skimTools = [BPHY12_SelectBmumuKstEvent] if skimTruth or not isSimulation else []
+        thinningTools.append(acc.addPublicTool(
+            CompFactory.DerivationFramework.GenericTruthThinning(name="BPHY12TruthThinTool",
+                                                                 ParticleSelectionString="TruthParticles.pdgId == 511 || TruthParticles.pdgId == -511 || TruthParticles.pdgId == 531 || TruthParticles.pdgId == -531",
+                                                                 PreserveDescendants=True,
+                                                                 PreserveAncestors=True)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         "BPHY12Kernel",
         AugmentationTools=augTools,
-        SkimmingTools=skimTools,
-        ThinningTools=BPHY12ThinningTools
+        # Only skim if not MC
+        SkimmingTools=skimmingTools,
+        ThinningTools=thinningTools
     ))
 
-    for t in skimTools + BPHY12ThinningTools:
-        acc.addPublicTool(t)
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
