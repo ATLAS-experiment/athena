@@ -6,7 +6,7 @@ atlas_subdir( MuonCalibStreamCnvSvc )
 # External dependencies:
 find_package( CORAL COMPONENTS CoralBase CoralKernel RelationalAccess )
 find_package( ROOT COMPONENTS Core Tree MathCore Hist RIO )
-find_package( tdaq-common COMPONENTS MuCalDecode EventStorage )
+find_package( tdaq-common COMPONENTS DataReader )
 
 # Component(s) in the package:
 atlas_add_library( MuonCalibStreamCnvSvcLib
@@ -14,7 +14,7 @@ atlas_add_library( MuonCalibStreamCnvSvcLib
                    PUBLIC_HEADERS MuonCalibStreamCnvSvc
                    INCLUDE_DIRS ${ROOT_INCLUDE_DIRS} ${CORAL_INCLUDE_DIRS} ${TDAQ-COMMON_INCLUDE_DIRS}
                    LINK_LIBRARIES ${ROOT_LIBRARIES} ${CORAL_LIBRARIES} ${TDAQ-COMMON_LIBRARIES}
-                   AthenaBaseComps AthenaKernel GaudiKernel
+                   AthenaBaseComps AthenaKernel GaudiKernel MuCalDecode
                    PRIVATE_LINK_LIBRARIES SGTools xAODEventInfo )
 
 atlas_add_component( MuonCalibStreamCnvSvc
