@@ -35,7 +35,6 @@ def EGammaLRTCfg(flags):
     # decorate electrons with the output of LH very loose
     # TODO same as above, update with central ID
 
-
     # list of all the decorators so far
     LRTEGAugmentationTools = []
 
@@ -68,9 +67,9 @@ def EGammaLRTCfg(flags):
                 EGammaElectronLikelihoodTool=acc.popToolsAndMerge(
                     AsgElectronChargeIDSelectorToolCfg(
                         flags, name="ElectronChargeIDSelectorLoose",
-                        primaryVertexContainer = "PrimaryVertices",
-                        TrainingFile = ("ElectronPhotonSelectorTools/ChargeID/"
-                                    + "ECIDS_20180731rel21Summer2018.root")
+                        primaryVertexContainer="PrimaryVertices",
+                        TrainingFile=("ElectronPhotonSelectorTools/ChargeID/"
+                                      + "ECIDS_20180731rel21Summer2018.root")
                     )),
                 CutType="",
                 StoreGateEntryName="DFCommonElectronsECIDS",
@@ -86,9 +85,9 @@ def EGammaLRTCfg(flags):
 
         LRTEGAugmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
             EgammaCoreCellRecoveryCfg(flags,
-                                      name            = "LRTCoreCellRecoveryTool",
-                                      SGKey_photons   = "",
-                                      SGKey_electrons = "LRTElectrons")
+                                      name="LRTCoreCellRecoveryTool",
+                                      SGKey_photons="",
+                                      SGKey_electrons="LRTElectrons")
         )))
 
     # ==================================================

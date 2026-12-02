@@ -359,13 +359,13 @@ WTnPTriggers["Run2"] = [
     # L1Topo W T&P
     "HLT_e13_etcut_trkcut",
     "HLT_e18_etcut_trkcut",
-    ## # Non-L1Topo W TP commissioning triggers ==> in MC, in 50 ns data
+    # Non-L1Topo W TP commissioning triggers ==> in MC, in 50 ns data
     "HLT_e13_etcut_trkcut_xs15",
     "HLT_e18_etcut_trkcut_xs20",
-    ## W T&P triggers ==> not in MC, in 50 ns data
+    # W T&P triggers ==> not in MC, in 50 ns data
     "HLT_e13_etcut_trkcut_xs15_mt25",
     "HLT_e18_etcut_trkcut_xs20_mt35",
-    ###W T&P triggers ==> not in MC, not in 50 ns data, will be in 25 ns data
+    # W T&P triggers ==> not in MC, not in 50 ns data, will be in 25 ns data
     "HLT_e13_etcut_trkcut_xs15_j20_perf_xe15_2dphi05",
     "HLT_e13_etcut_trkcut_xs15_j20_perf_xe15_2dphi05_mt25",
     "HLT_e13_etcut_trkcut_j20_perf_xe15_2dphi05_mt25",

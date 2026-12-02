@@ -51,6 +51,7 @@ def EGElectronLikelihoodToolWrapperCfg(flags, name, **kwargs):
     acc.setPrivateTools(CompFactory.DerivationFramework.EGElectronLikelihoodToolWrapper(name, **kwargs))
     return acc
 
+
 # Photon BDT decrotation tool
 def EGPhotonBDTToolDecoratorCfg(flags, name, **kwargs):
     """Configure the E-gamma selection tool decorator"""
@@ -62,6 +63,7 @@ def EGPhotonBDTToolDecoratorCfg(flags, name, **kwargs):
     acc.setPrivateTools(CompFactory.DerivationFramework.EGPhotonBDTToolDecorator(name, **kwargs))
     return acc
 
+
 # Photon BDT selection tool wrapper
 def EGPhotonBDTToolWrapperCfg(flags, name, **kwargs):
     """Configure the E-gamma selection tool wrapper"""
@@ -72,10 +74,11 @@ def EGPhotonBDTToolWrapperCfg(flags, name, **kwargs):
     wpName = kwargs.pop("WorkingPointName", "")
     if not wpName:
         raise AttributeError("WorkingPointName not set")
-    kwargs.setdefault("decoratorPass", sgName+wpName)
-    kwargs.setdefault("decoratorIsEM", sgName+wpName + "IsEMValue")
+    kwargs.setdefault("decoratorPass", sgName + wpName)
+    kwargs.setdefault("decoratorIsEM", sgName + wpName + "IsEMValue")
     acc.setPrivateTools(CompFactory.DerivationFramework.EGPhotonBDTToolWrapper(name, **kwargs))
     return acc
+
 
 # Photon cleaning tool wrapper
 def EGPhotonCleaningWrapperCfg(flags, name, **kwargs):
@@ -122,7 +125,8 @@ def PhotonVertexSelectionWrapperCfg(
         flags, name="PhotonVertexSelectionWrapper", **kwargs):
     acc = ComponentAccumulator()
     prefix = kwargs.pop("DecorationPrefix", "")
-    if prefix: prefix += "_"
+    if prefix:
+        prefix += "_"
     kwargs.setdefault("pt", prefix + "pt")
     kwargs.setdefault("eta", prefix + "eta")
     kwargs.setdefault("phi", prefix + "phi")
@@ -145,9 +149,9 @@ def PhotonVertexSelectionWrapperKernelCfg(
         flags, name="PhotonVertexSelectionWrapperKernel", VertexContainer="PrimaryVertices", **kwargs):
     acc = ComponentAccumulator()
 
-    augmentationTools = [
-        acc.addPublicTool(acc.popToolsAndMerge(PhotonVertexSelectionWrapperCfg(flags, VertexContainer=VertexContainer)))
-    ]
+    augmentationTools = [acc.addPublicTool(acc.popToolsAndMerge(
+        PhotonVertexSelectionWrapperCfg(flags, VertexContainer=VertexContainer)
+    ))]
     kwargs.setdefault("AugmentationTools", augmentationTools)
 
     acc.addEventAlgo(
@@ -155,7 +159,7 @@ def PhotonVertexSelectionWrapperKernelCfg(
     return acc
 
 
-def EGammaCookieCutClusterToolCfg(flags, name = 'EGCookieCutTool', **kwargs):
+def EGammaCookieCutClusterToolCfg(flags, name='EGCookieCutTool', **kwargs):
     acc = ComponentAccumulator()
     # needed for reading cells, do not rely on other config to do that
     from LArGeoAlgsNV.LArGMConfig import LArGMCfg
@@ -165,7 +169,7 @@ def EGammaCookieCutClusterToolCfg(flags, name = 'EGCookieCutTool', **kwargs):
 
     clusterKey = kwargs.setdefault("ClusterContainerName", "ForwardElectronCookieCutClusters")
     kwargs.setdefault("ClusterContainerLinksName", clusterKey + "_links")
-    #These two properties need to be in sync
+    # These two properties need to be in sync
     if kwargs["ClusterContainerLinksName"] != (clusterKey + "_links"):
         raise AttributeError("ClusterContainerLinksName ({}) is not syncrhonised with ClusterContainerName ({})".format(kwargs["ClusterContainerLinksName"], clusterKey))
     kwargs.setdefault('StoreCookedMoments', False)
@@ -174,30 +178,31 @@ def EGammaCookieCutClusterToolCfg(flags, name = 'EGCookieCutTool', **kwargs):
     momentNames = [
         "CENTER_X", "CENTER_Y", "CENTER_Z",
         "SECOND_LAMBDA", "LATERAL", "LONGITUDINAL", "ENG_FRAC_MAX",
-        "SECOND_R", "CENTER_LAMBDA", "SECOND_ENG_DENS", "SIGNIFICANCE" ]
+        "SECOND_R", "CENTER_LAMBDA", "SECOND_ENG_DENS", "SIGNIFICANCE"]
     import ROOT
     moments = [
         ROOT.xAOD.CaloCluster.CENTER_X, ROOT.xAOD.CaloCluster.CENTER_Y, ROOT.xAOD.CaloCluster.CENTER_Z,
         ROOT.xAOD.CaloCluster.SECOND_LAMBDA, ROOT.xAOD.CaloCluster.LATERAL, ROOT.xAOD.CaloCluster.LONGITUDINAL, ROOT.xAOD.CaloCluster.ENG_FRAC_MAX,
-        ROOT.xAOD.CaloCluster.SECOND_R, ROOT.xAOD.CaloCluster.CENTER_LAMBDA, ROOT.xAOD.CaloCluster.SECOND_ENG_DENS, ROOT.xAOD.CaloCluster.SIGNIFICANCE ]
+        ROOT.xAOD.CaloCluster.SECOND_R, ROOT.xAOD.CaloCluster.CENTER_LAMBDA, ROOT.xAOD.CaloCluster.SECOND_ENG_DENS, ROOT.xAOD.CaloCluster.SIGNIFICANCE]
     kwargs.setdefault("MomentNames", momentNames)
     kwargs.setdefault("Moments", moments)
-    cookedMoments = [ "cookiecut" + moment for moment in momentNames] if kwargs['StoreCookedMoments'] else []
-    originalMoments = [ "original" + moment for moment in momentNames] if kwargs['StoreInputMoments'] else []
+    cookedMoments = ["cookiecut" + moment for moment in momentNames] if kwargs['StoreCookedMoments'] else []
+    originalMoments = ["original" + moment for moment in momentNames] if kwargs['StoreInputMoments'] else []
     electronDecorations = [i for sublist in zip(cookedMoments, originalMoments) for i in sublist]
     electronDecorations += ["cookiecutClusterLink"]
     kwargs.setdefault("SGKey_electrons_decorations", electronDecorations)
 
     from CaloTools.CaloNoiseCondAlgConfig import CaloNoiseCondAlgCfg
-    acc.merge(CaloNoiseCondAlgCfg(flags,"totalNoise"))
+    acc.merge(CaloNoiseCondAlgCfg(flags, "totalNoise"))
     from CaloRec.CaloTopoClusterConfig import getTopoMoments
     momentsMaker = acc.popToolsAndMerge(getTopoMoments(flags))
-    kwargs.setdefault("ClusterMomentMaker",[momentsMaker])
+    kwargs.setdefault("ClusterMomentMaker", [momentsMaker])
 
     acc.setPrivateTools(
         CompFactory.DerivationFramework.EGammaCookieCutClusterTool(
             name, **kwargs))
     return acc
+
 
 def EGammaEnergyCalibrationWrapperCfg(
         flags,
@@ -222,6 +227,7 @@ def EGammaEnergyCalibrationWrapperCfg(
 # AF3 is tuned to FullSim, so same FFs can be used for AF3 and FS
 # ====================================================================
 
+
 def ElectronFudgeAlgorithmCfg(flags, name="ElectronFudgeAlgorithm", **kwargs):
     acc = ComponentAccumulator()
 
@@ -239,6 +245,7 @@ def ElectronFudgeAlgorithmCfg(flags, name="ElectronFudgeAlgorithm", **kwargs):
 
     acc.addEventAlgo(CompFactory.DerivationFramework.EGammaFudgeAlgorithm(name, **kwargs))
     return acc
+
 
 def PhotonFudgeAlgorithmCfg(flags, name="PhotonFudgeAlgorithm", **kwargs):
     acc = ComponentAccumulator()
@@ -258,6 +265,7 @@ def PhotonFudgeAlgorithmCfg(flags, name="PhotonFudgeAlgorithm", **kwargs):
     acc.addEventAlgo(CompFactory.DerivationFramework.EGammaFudgeAlgorithm(name, **kwargs))
     return acc
 
+
 def PhotonNFFudgeAlgorithmCfg(flags, name="PhotonNFFudgeAlgorithm", **kwargs):
     acc = ComponentAccumulator()
 
@@ -266,8 +274,8 @@ def PhotonNFFudgeAlgorithmCfg(flags, name="PhotonNFFudgeAlgorithm", **kwargs):
         from EGammaVariableCorrection.EGammaVariableCorrectionConfig import (
             ElectronPhotonVariableNFCorrectionToolCfg)
         PhotonVariableNFCorrectionTool = acc.popToolsAndMerge(
-                ElectronPhotonVariableNFCorrectionToolCfg(flags, nFolds=nFoldsNF)
-            )
+            ElectronPhotonVariableNFCorrectionToolCfg(flags, nFolds=nFoldsNF)
+        )
         acc.addPublicTool(PhotonVariableNFCorrectionTool)
         kwargs.setdefault("EGammaFudgeTool", PhotonVariableNFCorrectionTool)
 
