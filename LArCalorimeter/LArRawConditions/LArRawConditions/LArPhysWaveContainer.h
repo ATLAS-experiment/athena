@@ -31,6 +31,7 @@ class LArPhysWaveContainer : public LArConditionsContainer<LArPhysWave>
 };
 
 CLASS_DEF(LArPhysWaveContainer,1097891863,0)
+CLASS_DEF(CondCont<LArPhysWaveContainer>,1078735845,0)
 
 // inline methods
 
