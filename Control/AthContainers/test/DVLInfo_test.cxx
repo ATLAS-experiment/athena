@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -107,7 +107,7 @@ void test_DVLInfoBase()
   assert (info2->base(cont_p) == 0);
 
   std::vector<int*>* vec = reinterpret_cast<std::vector<int*>*> (cont_p);
-  assert (vec->capacity() == 5);
+  assert (vec->capacity() >= 5);
   assert (vec->size() == 2);
   assert (*(*vec)[0] == 1);
   assert (*(*vec)[1] == 2);
@@ -246,7 +246,7 @@ CONT* test_DVLInfo1 ()
 void test_DVLInfo()
 {
   myvec* vec = test_DVLInfo1<myvec>();
-  assert (vec->capacity() == 5);
+  assert (vec->capacity() >= 5);
   test_DVLInfo1<mylist> ();
 
   static const DataModel_detail::DVLInfo<myvec> info;

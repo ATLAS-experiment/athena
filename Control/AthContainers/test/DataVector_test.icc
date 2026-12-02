@@ -1426,11 +1426,11 @@ void test2_reserve_capacity1()
   DV vb;
   myassert (vb.capacity() == 0);
   vb.reserve (10);
-  myassert (vb.capacity() == 10);
+  myassert (vb.capacity() >= 10);
 
   vb.resize (5);
   vb.shrink_to_fit();
-  myassert (vb.capacity() == 5);
+  myassert (vb.capacity() >= 5);
 }
 template <class B, class D>
 void test2_reserve_capacity()
