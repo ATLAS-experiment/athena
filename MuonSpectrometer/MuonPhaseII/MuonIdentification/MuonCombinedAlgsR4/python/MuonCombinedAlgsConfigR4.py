@@ -18,8 +18,6 @@ def MuidSaTagMakerAlgCfg(flags, name="MuonMuidTagSaAlg", **kwargs):
     kwargs.setdefault("ExtrapolateToIP", flags.Muon.buildMETrack )
     kwargs.setdefault("RefitWithBeamSpot", flags.Muon.buildMETrack )
     kwargs.setdefault("CombinedTags", "MuonTagsMuidCo")
-    from MuonTrackFindingAlgs.TrackFindingConfig import TrackSummaryToolCfg
-    kwargs.setdefault("TrackSummaryTool", result.popToolsAndMerge(TrackSummaryToolCfg(flags)))
     from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
     result.merge(ActsTrackingGeometrySvcCfg(flags))
     if kwargs["ExtrapolateToIP"]:

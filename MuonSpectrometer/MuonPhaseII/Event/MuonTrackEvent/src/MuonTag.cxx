@@ -18,7 +18,6 @@ namespace MuonR4 {
     const xAOD::TrackParticle* MuonTag::cbTrack() const { return m_cbTrack; }
     const xAOD::TrackParticle* MuonTag::msTrack() const { return m_msTrack; }
     const xAOD::TrackParticle* MuonTag::meTrack() const { return m_meTrack; }
-    const HitSummary* MuonTag::summary() const { return m_summary.get(); }
     void MuonTag::copyParameters(xAOD::Muon& muon) const {
         for (const auto& [par, data] : m_params) {
             std::visit([par, &muon](const auto& d) {
@@ -65,9 +64,6 @@ namespace MuonR4 {
     void MuonTag::setAuthor(const Author author) {
         m_author = author;
     }
-    void MuonTag::setSummary(HitSummary&& summary) {
-        m_summary = std::make_unique<HitSummary>(std::move(summary));
-    } 
     bool MuonTag::setExtrapolatedParsID(const Acts::HashedString& parName,
                                         Acts::BoundTrackParameters&& pars) {
         return m_idTrkPars.emplace(std::make_pair(parName, std::move(pars))).second;
