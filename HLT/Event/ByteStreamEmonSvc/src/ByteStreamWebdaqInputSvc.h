@@ -49,14 +49,9 @@ class ByteStreamWebdaqInputSvc
  private:
   // our per slot state
   struct State {
-     ~State();
-     std::unique_ptr<RawEvent> m_re{nullptr};  // current event
-     std::unique_ptr<uint32_t[]> m_raw;        // raw data
-     std::string m_subscription{};  // an opaque string representing our subscription
-    std::string m_partition{};      // copy of partition name, needed in destructore
+    std::unique_ptr<RawEvent> m_re{nullptr};  // current event
+    std::unique_ptr<uint32_t[]> m_raw;        // raw data
   };
-
-  bool subscribe(State& state);
 
   // Properties
   Gaudi::Property<std::string> m_partition{
@@ -94,7 +89,9 @@ class ByteStreamWebdaqInputSvc
   ServiceHandle<StoreGateSvc> m_inputMetaDataStore;
   ServiceHandle<StoreGateSvc> m_sgSvc;
   ServiceHandle<IROBDataProviderSvc> m_robProvider;
-  nlohmann::json m_subscribe_criteria;
+
+  // The  subscription identifier, shared by all threads
+  std::string m_subscription;
 
   // Set by stop() to make blocking loops in nextEvent()/subscribe() return,
   std::atomic<bool> m_signal_received;
