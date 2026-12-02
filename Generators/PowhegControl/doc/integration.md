@@ -7,7 +7,7 @@
 Using the default settings, the **approximate** time taken to generate
 5000 events (including the integration, event generation and
 hadronisation steps) is given below. As described in
-[PowhegControl/doc#re-using-integration-files](https://gitlab.cern.ch/jkretz/athena/-/tree/jk_update/Generators/PowhegControl/doc#re-using-integration-files),
+[Re-using integration files](README.md#re-using-integration-files),
 the integration step can be skipped by re-using the integration grids.
 If the integration step is takes longer than **1 hour**, this
 should be considered the default. If integration takes longer than 

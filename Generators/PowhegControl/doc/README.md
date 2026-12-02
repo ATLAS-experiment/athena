@@ -8,11 +8,11 @@ This means that the Powheg binaries referenced by `$POWHEGPATH` are managed thro
 
 This file contains the most relevant documentation for users. Further documentation of various advanced aspects is organised into additional files:
 
-* [Systematic variations (PDF, QCD scales, and beyond)](Generators/PowhegControl/doc/variations.md)
-* [Phase space integration parameters and event generation times](Generators/PowhegControl/doc/integration.md)
-* [Advanced physics features: MiNLO, MiNNLO, NNLOPS, MadSpin](Generators/PowhegControl/doc/beyond_vanilla.md)
-* [Non-standard ways of using PowhegControl](Generators/PowhegControl/doc/experimental.md)
-* [Legacy documentation for old ATLAS software releases](Generators/PowhegControl/doc/legacy.md)
+* [Systematic variations (PDF, QCD scales, and beyond)](variations.md)
+* [Phase space integration parameters and event generation times](integration.md)
+* [Advanced physics features: MiNLO, MiNNLO, NNLOPS, MadSpin](beyond_vanilla.md)
+* [Non-standard ways of using PowhegControl](experimental.md)
+* [Legacy documentation for old ATLAS software releases](legacy.md)
 
 Contents of this file:
 
