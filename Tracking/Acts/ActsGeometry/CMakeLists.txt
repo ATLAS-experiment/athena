@@ -56,6 +56,8 @@ atlas_add_library( ActsGeometryLib
                    PRIVATE_LINK_LIBRARIES
                    TrkGeometry
                    BeamPipeGeoModelLib
+                   # DetraySurfaceGridPolicy, attached to the ITk layers
+                   Acts::PluginDetray
                    )
 
 atlas_add_component( ActsGeometry
