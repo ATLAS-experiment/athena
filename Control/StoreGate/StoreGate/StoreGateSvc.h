@@ -642,7 +642,8 @@ public:
                         DataObject*& refpObject) override;
 
   /// The current store is becoming the active store.  Switch the
-  /// allocation arena, and call SG::CurrentEventStore::setStore
+  /// allocation arena, and update the IProxyDict pointer in the
+  /// current EventContext.
   /// NOTE: No longer only intended to be called by ActiveStoreSvc.
   void makeCurrent();
 

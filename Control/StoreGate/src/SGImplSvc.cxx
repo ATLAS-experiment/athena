@@ -36,7 +36,6 @@
 #include "GaudiKernel/MsgStream.h"
 #include "GaudiKernel/StatusCode.h"
 #include "GaudiKernel/DataHistory.h"
-#include "SGTools/CurrentEventStore.h"
 #include "AthenaKernel/DataBucketBase.h"
 #include "SGTools/DataProxy.h"
 #include "SGTools/DataStore.h"
@@ -164,7 +163,6 @@ StatusCode SGImplSvc::initialize()    {
   // our arena as the default for memory allocations.
   if (this->storeID() == StoreID::EVENT_STORE) {
     m_arena.makeCurrent();
-    SG::CurrentEventStore::setStore (this);
     Atlas::setProxyDictInEventContext (this);
   }
   // set up the incident service:
@@ -1503,12 +1501,11 @@ SGImplSvc::unboundHandle (IResetable* handle)
 
 
 /// The current store is becoming the active store.  Switch the
-/// allocation arena, if needed, and call SG::CurrentEventStore::setStore.
+/// allocation arena, if needed, and set the store in the EventContext.
 void SGImplSvc::makeCurrent()
 {
   lock_t lock (m_mutex);
   m_arena.makeCurrent();
-  SG::CurrentEventStore::setStore (this);
 }
 
 
