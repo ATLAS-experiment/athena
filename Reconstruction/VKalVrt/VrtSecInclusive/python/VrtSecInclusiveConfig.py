@@ -44,7 +44,6 @@ def VrtSecInclusiveCfg(flags, name="VrtSecInclusive", **kwargs):
 
     kwargs.setdefault("do_d0Cut"                               , False)
     kwargs.setdefault("do_z0Cut"                               , False)
-    kwargs.setdefault("doTRTPixCut"                            , True)
     kwargs.setdefault("CheckHitPatternStrategy"                , 'ExtrapolationAssist') # Either 'Classical', 'Extrapolation' or 'ExtrapolationAssist'
     kwargs.setdefault("doReassembleVertices"                   , True)
     kwargs.setdefault("doMergeByShuffling"                     , True)
@@ -69,6 +68,12 @@ def VrtSecInclusiveCfg(flags, name="VrtSecInclusive", **kwargs):
     kwargs.setdefault("mergeByShufflingAllowance"              , 10.)
     kwargs.setdefault("associatePtCut"                         , 1000.)
     kwargs.setdefault("associateMinDistanceToPV"               , 2.)
+
+    if flags.Detector.GeometryITk:
+        kwargs.setdefault("RemoveFake2TrkVrt", False)
+        kwargs.setdefault("CutTightTRTHits", 0)
+    else:
+        kwargs.setdefault("doTRTPixCut", True)
 
     if flags.Concurrency.NumThreads > 0:
         # Needed as VrtSecInclusive is not currently reentrant
