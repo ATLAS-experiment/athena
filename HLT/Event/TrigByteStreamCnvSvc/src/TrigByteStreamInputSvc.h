@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRIGBYTESTREAMINPUTSVC_H
@@ -18,7 +18,7 @@
 class StoreGateSvc;
 
 /** @class TrigByteStreamInputSvc
- *  @brief A ByteStreamInputSvc implementation for online use, reading events from hltinterface::DataCollector
+ *  @brief A ByteStreamInputSvc implementation for online use
  *
  *  The layout and implementation are based on ByteStreamEventStorageInputSvc
  **/
@@ -63,7 +63,6 @@ private:
 
   SG::SlotSpecificObj<EventCache> m_eventsCache; //!< Cache of RawEvent pointer per event slot
   uint16_t m_maxLB{0}; //!< Maximum lumi block number seen so far, used for monitoring
-  bool m_hasEFInterface{false}; //! Flag to select use of legacy or EF interface
 };
 
 #endif // TRIGBYTESTREAMINPUTSVC_H

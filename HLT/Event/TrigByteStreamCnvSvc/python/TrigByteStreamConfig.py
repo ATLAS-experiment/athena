@@ -24,10 +24,10 @@ def getTrigByteStreamInputSvc(flags, name='ByteStreamInputSvc'):
                                 title='Source of ROBs in input;;Total number of ROBs',
                                 xbins=100, xmin=0, xmax=100)
     svc.MonTool.defineHistogram('TIME_getNext', path='EXPERT', type='TH1F',
-                                title='Time of DataCollector::getNext() calls;Time [ms];Calls',
+                                title='Time for getNext() event calls;Time [ms];Calls',
                                 xbins=400, xmin=0, xmax=200)
     svc.MonTool.defineHistogram('TIME_getNext;TIME_getNext_extRange', path='EXPERT', type='TH1F',
-                                title='Time of DataCollector::getNext() calls;Time [ms];Calls',
+                                title='Time for getNext() event calls;Time [ms];Calls',
                                 xbins=400, xmin=0, xmax=2000, opt='kCanRebin')
     svc.MonTool.defineHistogram('getNext_LBN,getNext_noEvent;NoEventFraction', path='EXPERT', type='TProfile',
                                 title='Fraction of getNext calls returning NO_EVENT;Lumi Block;Event fraction',
@@ -38,10 +38,10 @@ def getTrigByteStreamCnvSvc(flags, name='ByteStreamCnvSvc'):
     svc = CompFactory.TrigByteStreamCnvSvc(name)
     svc.MonTool = GenericMonitoringTool(flags, 'MonTool', HistPath='HLTFramework/'+name)
     svc.MonTool.defineHistogram('TIME_eventDone', path='EXPERT', type='TH1F',
-                                title='Time of DataCollector::eventDone() calls;Time [ms];Calls',
+                                title='Time for eventDone() calls;Time [ms];Calls',
                                 xbins=400, xmin=0, xmax=2)
     svc.MonTool.defineHistogram('TIME_eventDone;TIME_eventDone_extRange', path='EXPERT', type='TH1F',
-                                title='Time of DataCollector::eventDone() calls;Time [ms];Calls',
+                                title='Time for eventDone() calls;Time [ms];Calls',
                                 xbins=400, xmin=0, xmax=200, opt='kCanRebin')
     svc.MonTool.defineHistogram('StreamTags', path='EXPERT', type='TH1F',
                                 title='Stream Tags produced by HLT;;Events',

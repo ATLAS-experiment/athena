@@ -18,12 +18,12 @@
 #include <memory>
 
 /** @class EFInterfaceSvc
- *  @brief A service managing all the communication with the df_ef interface, for online use
+ *  @brief A service managing all the communication with the df_ef interface, for online use.
  *
- *  This service replaces the use of hltinterface::DataCollector in the online HLT
- *  dynamically loads proper implementation library
+ *  This service replaces the use of daq::df_ef_interface in the EF,
+ *  dynamically loads the proper implementation library,
  *  calls interface methods for event retrieval or accept/reject decision
- *  manages the pTree for configuring the interface
+ *  and manages the pTree for configuring the interface.
  **/
 class EFInterfaceSvc: public extends <AthService, IIncidentListener>
 { 
