@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /*-----------------------------HEPVis---------------------------------------*/
@@ -126,8 +126,10 @@ void SoTubs::generatePrimitives(SoAction *action) {
   double cosPhi1=cos(phi1), sinPhi1=sin(phi1);
   double cosDeltaPhi=cos(deltaPhi),sinDeltaPhi=sin(deltaPhi);
   const bool noPhiCutout=fabs(pDPhi.getValue())==0.F || fabs(fabs(pDPhi.getValue())-2.0*M_PI)<0.01; // FIXME - better way to do this?
-  const bool disableLighting(glIsEnabled(GL_LIGHTING));
-  const bool transparencyOn(glIsEnabled(GL_BLEND));
+  // State queries force remote GLX round trips even when outlines are off.
+  // Primitive generation is also used for picking, without a GL context.
+  const bool drawEdges = drawEdgeLines.getValue() &&
+    action->isOfType(SoGLRenderAction::getClassTypeId());
   
   //
   // The outer surface!
@@ -151,8 +153,9 @@ void SoTubs::generatePrimitives(SoAction *action) {
     sinPhi=sinPhi0;
     cosPhi=cosPhi0;
     for (i = 0; i<=NPHI; i++) {
-      GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMax,0.0,0.0,-cosPhi,-sinPhi,0);
+      // Reverse the strip relative to the outer wall: this face points inward.
       GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMin,1.0,1.0,-cosPhi,-sinPhi,0);
+      GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMax,0.0,0.0,-cosPhi,-sinPhi,0);
       inc(sinPhi, cosPhi, sinDeltaPhi, cosDeltaPhi);
     }
     endShape();
@@ -170,10 +173,11 @@ void SoTubs::generatePrimitives(SoAction *action) {
     beginShape(action,TRIANGLE_STRIP);
     sinPhi=sinPhi0;
     cosPhi=cosPhi0;
-    GEN_VERTEX(pv,rMax*cosPhi,rMax*sinPhi,zMax,0.0,0.0,sinPhi,-cosPhi,0);
+    // The starting sector face points opposite to the increasing-phi direction.
     GEN_VERTEX(pv,rMax*cosPhi,rMax*sinPhi,zMin,1.0,1.0,sinPhi,-cosPhi,0);
-    GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMax,1.0,0.0,sinPhi,-cosPhi,0);
+    GEN_VERTEX(pv,rMax*cosPhi,rMax*sinPhi,zMax,0.0,0.0,sinPhi,-cosPhi,0);
     GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMin,0.0,1.0,sinPhi,-cosPhi,0);
+    GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMax,1.0,0.0,sinPhi,-cosPhi,0);
     endShape();
     //
     // The other end
@@ -187,9 +191,10 @@ void SoTubs::generatePrimitives(SoAction *action) {
     GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi, zMin,0.0,1.0,-sinPhi,+cosPhi,0);
     endShape();
     
-    if (drawEdgeLines.getValue()) {
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
+    if (drawEdges) {
+      glPushAttrib(GL_ENABLE_BIT);
+      glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
       
       glBegin(GL_LINES);
       glVertex3f(rMax*cosPhi0,rMax*sinPhi0, zMax);
@@ -201,8 +206,7 @@ void SoTubs::generatePrimitives(SoAction *action) {
       glVertex3f(rMin*cosPhi1,rMin*sinPhi1, zMax);
       glVertex3f(rMin*cosPhi1,rMin*sinPhi1, zMin);
       glEnd();
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
+      glPopAttrib();
     }
     
   }
@@ -223,19 +227,21 @@ void SoTubs::generatePrimitives(SoAction *action) {
     // The outer surface at z=-PDZ
     //
     beginShape(action,TRIANGLE_FAN);
-    sinPhi=sinPhi0;
-    cosPhi=cosPhi0;
+    // Traverse the bottom fan backwards so its winding faces negative Z.
+    sinPhi=sinPhi1;
+    cosPhi=cosPhi1;
     GEN_VERTEX(pv,0,0,zMin,0.0,0.0,0,0,-1);
     for (i = 0; i<=NPHI; i++) {
       GEN_VERTEX(pv,rMax*cosPhi,rMax*sinPhi,zMin,1.0,1.0,0,0,-1);
-      inc(sinPhi, cosPhi, sinDeltaPhi, cosDeltaPhi);
+      inc(sinPhi, cosPhi, -sinDeltaPhi, cosDeltaPhi);
     }
     endShape();
     
     
-    if (drawEdgeLines.getValue()) {
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
+    if (drawEdges) {
+      glPushAttrib(GL_ENABLE_BIT);
+      glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
       glBegin(GL_LINE_STRIP);      
       sinPhi=sinPhi0;
       cosPhi=cosPhi0;
@@ -260,8 +266,7 @@ void SoTubs::generatePrimitives(SoAction *action) {
       
       glEnd();
       
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
+      glPopAttrib();
     }
     
   } else {
@@ -281,15 +286,17 @@ void SoTubs::generatePrimitives(SoAction *action) {
     sinPhi=sinPhi0;
     cosPhi=cosPhi0;
     for (i = 0; i<=NPHI; i++) {
-      GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMin,0.0,0.0,0,0,-1);
+      // Swap the radial pair to face negative Z, opposite to the top cap.
       GEN_VERTEX(pv,rMax*cosPhi,rMax*sinPhi,zMin,1.0,1.0,0,0,-1);
+      GEN_VERTEX(pv,rMin*cosPhi,rMin*sinPhi,zMin,0.0,0.0,0,0,-1);
       inc(sinPhi, cosPhi, sinDeltaPhi, cosDeltaPhi);
     }
     endShape();
     
-    if (drawEdgeLines.getValue()) {      
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
+    if (drawEdges) {
+      glPushAttrib(GL_ENABLE_BIT);
+      glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
       glBegin(GL_LINE_STRIP);      
       sinPhi=sinPhi0;
       cosPhi=cosPhi0;
@@ -330,8 +337,7 @@ void SoTubs::generatePrimitives(SoAction *action) {
       }
       glEnd();
       
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
+      glPopAttrib();
     }
     
   }

@@ -1,17 +1,19 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "VP1HEPVis/nodes/SoTessellated.h"
 
 #include <Inventor/SbBox.h>
-#include <Inventor/actions/SoPickAction.h>
+#include <Inventor/actions/SoGLRenderAction.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoIndexedFaceSet.h>
 #include <Inventor/nodes/SoIndexedLineSet.h>
 #include <Inventor/SoPrimitiveVertex.h>
 #include <Inventor/C/glue/gl.h>
 #include <Inventor/elements/SoGLCacheContextElement.h>
+#include <set>
+#include <utility>
 
 SO_NODE_SOURCE(SoTessellated)
 
@@ -41,6 +43,16 @@ SoTessellated::~SoTessellated()
 
 //____________________________________________________________________
 void SoTessellated::addTriangularFacet(double x1, double y1, double z1,
+                                     double x2, double y2, double z2,
+                                     double x3, double y3, double z3)
+{
+  appendTriangle(x1, y1, z1, x2, y2, z2, x3, y3, z3);
+  m_facetVertexCounts.push_back(3);
+  invalidateOutlineEdges();
+}
+
+//____________________________________________________________________
+void SoTessellated::appendTriangle(double x1, double y1, double z1,
 				       double x2, double y2, double z2,
 				       double x3, double y3, double z3)
 {
@@ -73,8 +85,46 @@ void SoTessellated::addQuadrangularFacet(double x1, double y1, double z1,
 					 double x3, double y3, double z3,
 					 double x4, double y4, double z4)
 {
-  addTriangularFacet(x1,y1,z1,x2,y2,z2,x3,y3,z3);
-  addTriangularFacet(x3,y3,z3,x4,y4,z4,x1,y1,z1);
+  appendTriangle(x1,y1,z1,x2,y2,z2,x3,y3,z3);
+  appendTriangle(x3,y3,z3,x4,y4,z4,x1,y1,z1);
+  m_facetVertexCounts.push_back(4);
+  invalidateOutlineEdges();
+}
+
+//____________________________________________________________________
+void SoTessellated::invalidateOutlineEdges()
+{
+  m_outlineEdgesDirty = true;
+  // An exporter must not reuse a representation built before a facet was added.
+  clearAlternateRep();
+}
+
+//____________________________________________________________________
+void SoTessellated::updateOutlineEdges()
+{
+  if (!m_outlineEdgesDirty)
+    return;
+
+  m_outlineEdges.clear();
+  std::set<std::array<float, 6>> unique;
+  std::size_t first = 0;
+  for (const auto count : m_facetVertexCounts) {
+    // The second triangle of a quadrangle stores C,D,A; D starts at first+12.
+    const std::array<std::size_t, 4> boundary{first, first + 3, first + 6, first + 12};
+    for (unsigned i = 0; i < count; ++i) {
+      const std::array<std::size_t, 2> edge{boundary[i], boundary[(i + 1) % count]};
+      std::array<float, 3> a{m_points[edge[0]], m_points[edge[0] + 1], m_points[edge[0] + 2]};
+      std::array<float, 3> b{m_points[edge[1]], m_points[edge[1] + 1], m_points[edge[1] + 2]};
+      // Compare the rendered coordinates exactly, independent of edge direction.
+      // No tolerance: nearby but distinct edges must remain distinct.
+      if (b < a)
+        std::swap(a, b);
+      if (unique.insert({a[0], a[1], a[2], b[0], b[1], b[2]}).second)
+        m_outlineEdges.push_back(edge);
+    }
+    first += count == 4 ? 18 : 9;
+  }
+  m_outlineEdgesDirty = false;
 }
 
 //____________________________________________________________________
@@ -113,9 +163,9 @@ void SoTessellated::generatePrimitives(SoAction *action)
   // Access the state from the action
   SoState *state = action->getState();
 
-  if(action->getTypeId().isDerivedFrom(SoPickAction::getClassTypeId())) {
+  if (!action->isOfType(SoGLRenderAction::getClassTypeId())) {
 
-    //For picking:
+    // Picking and callback traversal emit primitives without touching GL.
     SoPrimitiveVertex vertex;
     beginShape(action,TRIANGLES);
     for(size_t i=0;i<m_points.size();i+=3) {
@@ -136,30 +186,23 @@ void SoTessellated::generatePrimitives(SoAction *action)
     }
     glEnd();
 
-    // Draw edges if required
-    // 
-    // -- ToDo: this can be optimizid. We are currently drawing edges twice 
-    // -- and we could also eliminate 'diagonal' lines coming from
-    // -- quadrangular shapes
-    //
+    // Draw each original facet boundary once, without quadrangle diagonals.
     if(drawEdgeLines.getValue()){
-      const bool disableLighting(forceEdgeLinesInBaseColour.getValue()&&glIsEnabled(GL_LIGHTING));
-      const bool transparencyOn = glIsEnabled(GL_BLEND);
+      updateOutlineEdges();
+      // Preserve execution-time state, including in display lists, without
+      // synchronous GL queries over a remote display connection.
+      glPushAttrib(GL_ENABLE_BIT);
+      if (forceEdgeLinesInBaseColour.getValue()) glDisable(GL_LIGHTING);
+      glDisable(GL_BLEND);
 
-      if (disableLighting) glDisable(GL_LIGHTING);
-      if (transparencyOn) glDisable(GL_BLEND);
-
-      for(size_t i=0;i<m_points.size()-9;i+=9) {
-	glBegin(GL_LINE_STRIP);
-	glVertex3fv(static_cast<const GLfloat*>(&m_points[i]));
-	glVertex3fv(static_cast<const GLfloat*>(&m_points[i+3]));
-	glVertex3fv(static_cast<const GLfloat*>(&m_points[i+6]));
-	glVertex3fv(static_cast<const GLfloat*>(&m_points[i]));
-	glEnd();
+      glBegin(GL_LINES);
+      for (const auto& edge : m_outlineEdges) {
+        glVertex3fv(&m_points[edge[0]]);
+        glVertex3fv(&m_points[edge[1]]);
       }
+      glEnd();
 
-      if (disableLighting) glEnable(GL_LIGHTING);
-      if (transparencyOn) glEnable(GL_BLEND);
+      glPopAttrib();
     }
   }
 
@@ -218,26 +261,18 @@ void SoTessellated::generateAlternateRep()
   faceset->vertexProperty = vertices;
   sep->addChild(faceset);
 
-  // Lineset representing the outline
-  //
-  // -- ToDo: this can be optimizid. We are currently drawing edges twice 
-  // -- and we could also eliminate 'diagonal' lines coming from
-  // -- quadrangular shapes
-  //
+  // Export the same cached, unique boundary segments used for GL rendering.
   if (drawEdgeLines.getValue()) {
+    updateOutlineEdges();
     SoVertexProperty* verticesL = new SoVertexProperty();
     SoIndexedLineSet* lineset = new SoIndexedLineSet;
-    int kk=0, jj=0;
-    for(size_t i=0;i<m_points.size()-9;i+=9) {
-      verticesL->vertex.set1Value(kk,m_points[i],m_points[i+1],m_points[i+2]);
-      lineset->coordIndex.set1Value(jj++,kk++);
-      verticesL->vertex.set1Value(kk,m_points[i+3],m_points[i+4],m_points[i+5]);
-      lineset->coordIndex.set1Value(jj++,kk++);
-      verticesL->vertex.set1Value(kk,m_points[i+6],m_points[i+7],m_points[i+8]);
-      lineset->coordIndex.set1Value(jj++,kk++);
-      verticesL->vertex.set1Value(kk,m_points[i],m_points[i+1],m_points[i+2]);
-      lineset->coordIndex.set1Value(jj++,kk++);
-      lineset->coordIndex.set1Value(jj++,SO_END_LINE_INDEX);
+    int vertex = 0, index = 0;
+    for (const auto& edge : m_outlineEdges) {
+      for (const auto offset : edge) {
+        verticesL->vertex.set1Value(vertex, m_points[offset], m_points[offset + 1], m_points[offset + 2]);
+        lineset->coordIndex.set1Value(index++, vertex++);
+      }
+      lineset->coordIndex.set1Value(index++, SO_END_LINE_INDEX);
     }
     lineset->vertexProperty = verticesL;
     sep->addChild(lineset);

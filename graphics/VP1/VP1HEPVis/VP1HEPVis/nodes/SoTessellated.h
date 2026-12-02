@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef SOTESSELLATED_H
@@ -9,6 +9,8 @@
 #include <Inventor/fields/SoSFNode.h>
 #include <Inventor/fields/SoSFBool.h>
 #include <Inventor/nodes/SoShape.h>
+#include <array>
+#include <cstddef>
 #include <vector>
 
 //**************************************************************//
@@ -68,9 +70,19 @@ class SoTessellated : public SoShape
  private:
 
   void setupDefaultPoints();
+  void appendTriangle(double x1, double y1, double z1,
+                      double x2, double y2, double z2,
+                      double x3, double y3, double z3);
+  void invalidateOutlineEdges();
+  void updateOutlineEdges();
 
   std::vector<float> m_points;
   std::vector<float> m_normals;
+  // Original facet types preserve quadrangle boundaries before triangulation.
+  std::vector<unsigned char> m_facetVertexCounts;
+  // Coordinate offsets into m_points; shared edges occur only once.
+  std::vector<std::array<std::size_t, 2>> m_outlineEdges;
+  bool m_outlineEdgesDirty = true;
   SbBox3f m_bbox; 
   SbVec3f m_center;
 };
