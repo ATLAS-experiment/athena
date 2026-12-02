@@ -268,7 +268,7 @@ namespace Muon {
                                           std::abs(exPars->parameters()[Trk::locR]);
 
             unsigned int hitFlag = 1;
-            if (mdtPrd->adc() < m_adcCut || mdtPrd->status() != MdtStatusDriftTime)
+            if (mdtPrd->adc() < m_adcCut || mdtPrd->status() != MdtDriftCircleStatus::MdtStatusDriftTime)
                 hitFlag = 3;  // noise
             else if (std::abs(pull) < m_associationPullCutEta)
                 hitFlag = 0;  // hit on track

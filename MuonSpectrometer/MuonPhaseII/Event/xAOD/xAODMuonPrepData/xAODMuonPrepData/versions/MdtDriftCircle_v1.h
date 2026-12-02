@@ -5,7 +5,7 @@
 #define XAODMUONPREPDATA_VERSION_MDTDRIFTCIRCLE_V1_H
 
 #include "xAODMuonPrepData/versions/MuonMeasurement_v1.h"
-#include "MuonPrepRawData/MdtDriftCircleStatus.h"
+#include "MdtCalibInterfaces/MdtDriftCircleStatus.h"
 #include "MuonReadoutGeometryR4/MdtReadoutElement.h"
 
 namespace xAOD {

@@ -1,27 +1,16 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
+#ifndef MDTCALIBINTERFACES_MDTPREPDATASTATUS_H
+#define MDTCALIBINTERFACES_MDTPREPDATASTATUS_H
 
-
-///////////////////////////////////////////////////////////////////
-// MdtDriftCirleStatus.h
-//   Header file for class CscClusterStatus
-///////////////////////////////////////////////////////////////////
-// (c) ATLAS Detector software
-///////////////////////////////////////////////////////////////////
-// Class to implement MdtDriftCirleStatus for Muon - MDT
-///////////////////////////////////////////////////////////////////
-// Niels van Eldik
-///////////////////////////////////////////////////////////////////
-
-#ifndef MUONPREPRAWDATA_MDTPREPDATASTATUS_H
-#define MUONPREPRAWDATA_MDTPREPDATASTATUS_H
+#include <ostream>
 
 namespace  Muon {
 
     /** @brief Enum to represent the 'status' of Mdt measurements e.g. whether the tube was masked at the time. 
     See enum values for more details*/
-    enum MdtDriftCircleStatus
+    enum class MdtDriftCircleStatus
     {
         /** A hit during a previous bunch crossing occured which rendered 
         the tube dead for this bunch crossing.  
@@ -42,6 +31,19 @@ namespace  Muon {
         /** Undefined. This shouldn't happen, and almost certainly indicates a problem! */
         MdtStatusUnDefined = 999
     };
+
+    inline  std::ostream& operator<<(std::ostream& ostr, const MdtDriftCircleStatus status){
+        using enum MdtDriftCircleStatus;
+        switch (status){
+            case MdtStatusMasked: return ostr<<"MdtStatusMasked";
+            case MdtStatusDriftTime: return ostr<<"MdtStatusDriftTime";
+            case MdtStatusBeforeSpectrum: return ostr<<"MdtStatusBeforeSpectrum";
+            case MdtStatusAfterSpectrum: return ostr<<"MdtStatusAfterSpectrum";
+            case MdtStatusUnDefined: return ostr<<"MdtStatusUnDefined";
+        }
+        return ostr;
+    }
+    
     
 }
 

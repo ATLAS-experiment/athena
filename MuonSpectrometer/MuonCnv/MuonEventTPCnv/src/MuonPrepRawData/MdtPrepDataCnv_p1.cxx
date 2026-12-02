@@ -35,7 +35,7 @@ transToPers( const Muon::MdtPrepData *transObj, Muon::MdtPrepData_p1 *persObj, M
    persObj->m_prd = baseToPersistent( &m_prdCnv, transObj, log );
    persObj->m_tdc              = transObj->tdc();
    persObj->m_adc              = transObj->adc();
-   persObj->m_status           = transObj->status();
+   persObj->m_status           = static_cast<int>(transObj->status());
 }
 
 

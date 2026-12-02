@@ -13,7 +13,8 @@ atlas_add_library( MuonPrepRawData
                    src/*.cxx
                    PUBLIC_HEADERS MuonPrepRawData
                    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
-                   LINK_LIBRARIES AthContainers AthLinks AthenaKernel CxxUtils GeoPrimitives Identifier EventPrimitives MuonReadoutGeometry TrkSurfaces TrkPrepRawData EventContainers
+                   LINK_LIBRARIES AthContainers AthLinks AthenaKernel CxxUtils GeoPrimitives Identifier 
+                                  MuonReadoutGeometry TrkSurfaces TrkPrepRawData EventContainers MdtCalibInterfacesLib
                    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} GaudiKernel )
 
 atlas_add_dictionary( MuonPrepRawDataDict

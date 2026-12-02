@@ -84,7 +84,7 @@ namespace JiveXML {
        
         // status from: MuonSpectrometer/MuonReconstruction/MuonRecEvent/MuonPrepRawData/MuonPrepRawData/MdtDriftCircleStatus.h
  
-        if ( (data->status() == Muon::MdtStatusMasked) && ( m_obeyMasked )){ 
+        if ( (data->status() == Muon::MdtDriftCircleStatus::MdtStatusMasked) && ( m_obeyMasked )){ 
           notMasked = false; 
         }else{
           notMasked = true;

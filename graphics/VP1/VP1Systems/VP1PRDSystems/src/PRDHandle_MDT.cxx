@@ -107,20 +107,23 @@ QString PRDHandle_MDT::driftCircleStatus() const
 {
   QString status;
   switch (m_driftcircle->status()){
-    case  Muon::MdtStatusMasked:
+    using enum Muon::MdtDriftCircleStatus;
+    case  MdtStatusMasked:
       status+="Masked"; 
       break;
-    case Muon::MdtStatusDriftTime:
+    case MdtStatusDriftTime:
       status+="Drift Time";
       break;
-    case Muon::MdtStatusBeforeSpectrum:
+    case MdtStatusBeforeSpectrum:
       status+="Before Spectrum";
       break;    
-    case Muon::MdtStatusAfterSpectrum:
+    case MdtStatusAfterSpectrum:
       status+="After Spectrum";
       break;
     default:
-      status+=QString((" Unknown with value = "+std::to_string(m_driftcircle->status())).c_str());
+      std::stringstream sstr{};
+      sstr<<" Unknown with value = "<<m_driftcircle->status();
+      status+=QString(sstr.str().c_str());
   }
   return status;
 }

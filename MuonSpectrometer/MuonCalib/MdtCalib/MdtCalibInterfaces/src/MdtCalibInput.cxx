@@ -6,17 +6,14 @@
 #include "GaudiKernel/PhysicalConstants.h"
 #include "GeoPrimitives/GeoPrimitivesToStringConverter.h"
 
-#include <MuonReadoutGeometry/MdtReadoutElement.h>
-#include <MuonReadoutGeometry/MuonDetectorManager.h>
+#include "MuonReadoutGeometry/MdtReadoutElement.h"
+#include "MuonReadoutGeometry/MuonDetectorManager.h"
 ///
-#include <MuonReadoutGeometryR4/MdtReadoutElement.h>
-#include <MuonReadoutGeometryR4/MuonDetectorManager.h>
+#include "MuonReadoutGeometryR4/MdtReadoutElement.h"
+#include "MuonReadoutGeometryR4/MuonDetectorManager.h"
 ///
-#include <xAODMuonPrepData/MdtDriftCircle.h>
-#include <MuonDigitContainer/MdtDigit.h>
-#include <MuonPrepRawData/MdtPrepData.h>
-#include <TrkSurfaces/StraightLineSurface.h>
-#include <GeoModelKernel/throwExcept.h>
+#include "TrkSurfaces/StraightLineSurface.h"
+#include "GeoModelKernel/throwExcept.h"
 
 #include <cassert>
 
@@ -40,60 +37,22 @@ void MdtCalibInput::print(std::ostream& ostr) const {
 }
 MdtCalibInput::~MdtCalibInput() = default;
 MdtCalibInput::MdtCalibInput(const Identifier& id,
-                             const int16_t adc,
-                             const int16_t tdc,
+                             const std::int16_t adc,
+                             const std::int16_t tdc,
                              const MuonGMR4::MdtReadoutElement* reEle,
                              const ActsTrk::GeometryContext& gctx):
-   m_id{id},
-   m_adc{adc},
-   m_tdc{tdc},
-   m_gctx{&gctx},
-   m_RE{reEle},
+   m_id{id}, m_adc{adc}, m_tdc{tdc}, m_gctx{&gctx}, m_RE{reEle},
    m_hash{reEle->measurementHash(m_id)}  {}
-
-MdtCalibInput::MdtCalibInput(const MdtDigit& digit,
-                             const MuonGMR4::MuonDetectorManager& detMgr,
-                             const ActsTrk::GeometryContext& gctx):
-   MdtCalibInput{digit.identify(), digit.adc(), digit.tdc(), 
-                 detMgr.getMdtReadoutElement(digit.identify()), gctx} {}
  
 MdtCalibInput::MdtCalibInput(const Identifier& id,
-                             const int16_t adc,
-                             const int16_t tdc,
+                             const std::int16_t adc,
+                             const std::int16_t tdc,
                              const MuonGM::MdtReadoutElement* reEle):
-   m_id{id},
-   m_adc{adc},
-   m_tdc{tdc},
-   m_RE{reEle} {}
-
-MdtCalibInput::MdtCalibInput(const MdtDigit& digit,
-                             const MuonGM::MuonDetectorManager& detMgr):
-   MdtCalibInput{digit.identify(), digit.adc(), digit.tdc(), 
-                 detMgr.getMdtReadoutElement(digit.identify())} {}
-
-
-MdtCalibInput::MdtCalibInput(const xAOD::MdtDriftCircle& prd,
-                             const ActsTrk::GeometryContext& gctx):
-   m_id{prd.identify()},
-   m_adc{prd.adc()},
-   m_tdc{prd.tdc()},
-   m_gctx{&gctx},
-   m_RE{prd.readoutElement()},
-   m_hash{prd.measurementHash()},  
-   m_approach{localToGlobal()* prd.localMeasurementPos()} {}
-   
-   
-MdtCalibInput::MdtCalibInput(const Muon::MdtPrepData& prd):
-   m_id{prd.identify()},
-   m_adc{static_cast<int16_t>(prd.adc())},
-   m_tdc{static_cast<int16_t>(prd.tdc())},
-   m_RE{prd.detectorElement()},  
-   m_approach{prd.globalPosition()} {
-}
+   m_id{id}, m_adc{adc}, m_tdc{tdc}, m_RE{reEle} {}
 
 const Identifier& MdtCalibInput::identify() const { return m_id; }
-int16_t MdtCalibInput::tdc() const{ return m_tdc; }
-int16_t MdtCalibInput::adc() const{ return m_adc; }
+std::int16_t MdtCalibInput::tdc() const{ return m_tdc; }
+std::int16_t MdtCalibInput::adc() const{ return m_adc; }
 const MuonGM::MdtReadoutElement* MdtCalibInput::legacyDescriptor() const { 
    if (std::holds_alternative<const MuonGM::MdtReadoutElement*>(m_RE)) {
       return std::get<const MuonGM::MdtReadoutElement*>(m_RE);
@@ -211,4 +170,15 @@ Amg::Transform3D MdtCalibInput::localToGlobal() const {
             return re->localToGlobalTransf(identify());
          }
    }, m_RE);
+}
+
+const MuonGM::MdtReadoutElement* 
+   MdtCalibInput::getElement(const Identifier& id,
+                             const MuonGM::MuonDetectorManager& detMgr) {
+      return detMgr.getMdtReadoutElement(id);
+}
+const MuonGMR4::MdtReadoutElement* 
+   MdtCalibInput::getElement(const Identifier& id,
+                             const MuonGMR4::MuonDetectorManager& detMgr) {
+      return detMgr.getMdtReadoutElement(id);
 }

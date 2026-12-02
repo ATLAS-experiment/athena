@@ -54,7 +54,7 @@ transToPers( const Muon::MdtPrepData *transObj, Muon::MdtPrepData_p2 *persObj, M
     persObj->m_errorMat         = transObj->localCovariance()(0,0);
     persObj->m_tdc              = transObj->tdc();
     persObj->m_adc              = transObj->adc();
-    persObj->m_status           = transObj->status();
+    persObj->m_status           = static_cast<int>(transObj->status());
 }
 
 

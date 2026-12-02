@@ -114,7 +114,7 @@ makeclusts (const MuonGM::MuonDetectorManager& muo_dd)
          muo_dd.getMdtReadoutElement (clusId),
          4.5 + offs,
          5.5 + offs,
-         Muon::MdtStatusDriftTime);
+         Muon::MdtDriftCircleStatus::MdtStatusDriftTime);
       coll->push_back (std::move (cl));
     }
     assert(cont->addCollection (coll.release(), hash));

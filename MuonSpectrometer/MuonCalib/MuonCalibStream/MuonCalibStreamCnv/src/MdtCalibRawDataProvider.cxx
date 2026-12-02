@@ -111,7 +111,7 @@ StatusCode MdtCalibRawDataProvider::decodeImpl(Muon::MdtPrepDataContainer *mdtPr
         WordIntoMdtId(tubeData.id(), StationName, StationEta, StationPhi, MultiLayer, TubeLayer, Tube);
 
         // convert the tube hit info to an MdtPrepData object
-        Muon::MdtDriftCircleStatus digitStatus = Muon::MdtStatusDriftTime;
+        Muon::MdtDriftCircleStatus digitStatus = Muon::MdtDriftCircleStatus::MdtStatusDriftTime;
         Identifier channelId = idHelper.channelID(StationName, StationEta, StationPhi, MultiLayer, TubeLayer, Tube);
 
         // give a fix radius and err here since the precise radius will be calculated later when MdtDriftCircleOnTrack is created

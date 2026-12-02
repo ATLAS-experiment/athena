@@ -71,7 +71,7 @@ void test1 ATLAS_NOT_THREAD_SAFE ()
                             nullptr, // detEl,
                             4,
                             5,
-                            Muon::MdtStatusDriftTime);
+                            Muon::MdtDriftCircleStatus::MdtStatusDriftTime);
                             
   testit (trans1);
 }

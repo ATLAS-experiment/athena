@@ -210,7 +210,7 @@ MdtCalibOutput MdtCalibrationTool::calibrate(const EventContext& ctx,
   double r{0.}, reso{0.};
   double t = calibResult.driftTime();
   double t_inrange = t;
-  Muon::MdtDriftCircleStatus timeStatus = driftTimeStatus(t, *rtRelation);
+  MdtDriftCircleStatus timeStatus = driftTimeStatus(t, *rtRelation);
   
   assert(rtRelation->rt() != nullptr);
   r = rtRelation->rt()->radius(t);
@@ -225,7 +225,7 @@ MdtCalibOutput MdtCalibrationTool::calibrate(const EventContext& ctx,
     double rmin = rtRelation->rt()->radius( t_inrange );
     double drdt = rtRelation->rt()->driftVelocity( t_inrange);
     /// now check whether we are outside the time window
-    if (timeStatus == Muon::MdtStatusBeforeSpectrum) {
+    if (timeStatus == MdtDriftCircleStatus::MdtStatusBeforeSpectrum) {
       t = rtRelation->rt()->tLower() - m_timeWindowLowerBound;
     }
     /// Try an analytic continuation of the rt relation
@@ -235,7 +235,7 @@ MdtCalibOutput MdtCalibrationTool::calibrate(const EventContext& ctx,
     double rmax = rtRelation->rt()->radius( t_inrange );
     double drdt = rtRelation->rt()->driftVelocity(t_inrange);
     // now check whether we are outside the time window
-    if ( timeStatus == Muon::MdtStatusAfterSpectrum ) {
+    if ( timeStatus == MdtDriftCircleStatus::MdtStatusAfterSpectrum ) {
       t = rtRelation->rt()->tUpper() + m_timeWindowUpperBound;
     }
     /// Linearly expand the r-t relation
@@ -247,12 +247,12 @@ MdtCalibOutput MdtCalibrationTool::calibrate(const EventContext& ctx,
   /// Calibrated radius too low
   if (r <m_unphysicalHitRadiusLowerBound){
     ATH_MSG_VERBOSE("Calibrated radius below physical limit "<<r<<" vs. "<<calibIn.innerTubeR());
-    timeStatus = Muon::MdtStatusBeforeSpectrum;
+    timeStatus = MdtDriftCircleStatus::MdtStatusBeforeSpectrum;
     r = m_unphysicalHitRadiusLowerBound;
     reso = std::pow(calibIn.innerTubeR(), 2);
   } else if (r > calibIn.innerTubeR()) {
     ATH_MSG_VERBOSE("Calibrated radius outside tube ."<<r<<" vs. "<<calibIn.innerTubeR());  
-    timeStatus = Muon::MdtStatusAfterSpectrum;
+    timeStatus = MdtDriftCircleStatus::MdtStatusAfterSpectrum;
     r = calibIn.innerTubeR();
     reso = std::pow(calibIn.innerTubeR(), 2);
   } else if (!resolFromRtrack) {
@@ -363,25 +363,25 @@ MdtCalibTwinOutput MdtCalibrationTool::calibrateTwinTubes(const EventContext& ct
   return calibResult;
 } 
 
-Muon::MdtDriftCircleStatus MdtCalibrationTool::driftTimeStatus(double driftTime, 
+MdtDriftCircleStatus MdtCalibrationTool::driftTimeStatus(double driftTime, 
                                                                const MuonCalib::MdtRtRelation& rtRelation ) const {  
   if (rtRelation.rt()) {
     if(driftTime < rtRelation.rt()->tLower() - m_timeWindowLowerBound) {
         ATH_MSG_VERBOSE( " drift time outside time window "
                       << driftTime << ". Mininum time = "
                       << rtRelation.rt()->tLower() - m_timeWindowLowerBound );
-        return Muon::MdtStatusBeforeSpectrum;
+        return MdtDriftCircleStatus::MdtStatusBeforeSpectrum;
     } else if (driftTime > rtRelation.rt()->tUpper() + m_timeWindowUpperBound) {
         ATH_MSG_VERBOSE( " drift time outside time window "
                       << driftTime << ". Maximum time  = "
                       << rtRelation.rt()->tUpper() + m_timeWindowUpperBound);
-        return Muon::MdtStatusAfterSpectrum;
+        return MdtDriftCircleStatus::MdtStatusAfterSpectrum;
     }
   } else {
     ATH_MSG_WARNING( "No valid rt relation supplied for driftTimeStatus method" );
-    return Muon::MdtStatusUnDefined;
+    return MdtDriftCircleStatus::MdtStatusUnDefined;
   }
-  return Muon::MdtStatusDriftTime;
+  return MdtDriftCircleStatus::MdtStatusDriftTime;
 }
 double MdtCalibrationTool::getResolutionFromRt(const EventContext& ctx, const Identifier& moduleID, const double time) const  {
   

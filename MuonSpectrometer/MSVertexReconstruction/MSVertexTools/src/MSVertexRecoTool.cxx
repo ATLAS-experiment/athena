@@ -972,7 +972,7 @@ namespace Muon {
             // loop on the MDT hits in the chamber
             for (const Muon::MdtPrepData* mdt : *MDT_coll){
                 if (mdt->adc() < 50) continue;
-                if (mdt->status() != 1) continue;
+                if (mdt->status() != Muon::MdtDriftCircleStatus::MdtStatusDriftTime) continue;
                 if (mdt->localPosition()[Trk::locR] == 0.) continue;
                 ++nChHits;
                 if (mdt->globalPosition().mag() < msVtxPos.mag()) ++nChHits_inwards;

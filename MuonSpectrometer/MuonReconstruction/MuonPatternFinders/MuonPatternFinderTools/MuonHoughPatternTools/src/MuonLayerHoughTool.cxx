@@ -1490,7 +1490,7 @@ namespace Muon {
         bool barrelLike = (region == DetRegIdx::Barrel || layer == LayerIndex::BarrelExtended);
         unsigned int nmdts(mdts.size()), nmdtsBad{0};
         for (const MdtPrepData* prd : mdts) {
-            if (prd->adc() < 50 || prd->status() != MdtStatusDriftTime) {
+            if (prd->adc() < 50 || prd->status() != MdtDriftCircleStatus::MdtStatusDriftTime) {
                 ++nmdtsBad;
                 continue;
             }

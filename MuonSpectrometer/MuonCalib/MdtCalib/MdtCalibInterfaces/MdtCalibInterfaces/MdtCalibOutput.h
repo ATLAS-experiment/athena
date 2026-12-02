@@ -1,14 +1,15 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef MDTCALIBINTEFACES_MDTCALIBOUTPUT_H
 #define MDTCALIBINTEFACES_MDTCALIBOUTPUT_H
 
-#include <MuonPrepRawData/MdtDriftCircleStatus.h>
+#include "MdtCalibInterfaces/MdtDriftCircleStatus.h"
 #include <iostream>
 
 class MdtCalibOutput {
 public:
+    /// Default constructor
     MdtCalibOutput() = default;
     /// Returns the drift radius of the calibrated object
     double driftRadius() const;
