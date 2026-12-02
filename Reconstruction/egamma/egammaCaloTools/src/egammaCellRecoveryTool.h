@@ -10,6 +10,7 @@
 
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "xAODCaloEvent/CaloClusterFwd.h"
+#include "CaloDetDescr/CaloDetDescrManager.h"
 #include "egammaInterfaces/IegammaCellRecoveryTool.h"
 
 class egammaCellRecoveryTool : public AthAlgTool, virtual public IegammaCellRecoveryTool {
@@ -28,9 +29,10 @@ class egammaCellRecoveryTool : public AthAlgTool, virtual public IegammaCellReco
   StatusCode initialize() override;
   /** @brief finalize method*/
   StatusCode finalize() override { return StatusCode::SUCCESS; }
-  /** @brief  Method to just calculate hadronic leakage*/
+  /** @brief  Method recover missed cells */
   virtual StatusCode execute(const xAOD::CaloCluster& cluster,
-			     Info& info) const override final;
+			     Info& info,
+			     const CaloDetDescrManager* mgr) const override final;
 
  private:
 

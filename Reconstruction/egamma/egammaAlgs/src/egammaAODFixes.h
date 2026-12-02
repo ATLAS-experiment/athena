@@ -153,12 +153,10 @@ private:
 
     void getLayerE(std::vector<const CaloCell*>& cells,
 		   std::vector<float>& lE) const;
-    StatusCode getCorrection(const xAOD::Egamma* eg,
-			     float &aET,
-			     std::vector<float>& lECl) const;
     StatusCode getCorrectionC(const xAOD::Egamma* eg,
 			     float &aET,
-			     IegammaCellRecoveryTool::Info &info) const;
+			     IegammaCellRecoveryTool::Info &info,
+			     const CaloDetDescrManager* mgr) const;
 
     void rebuildLink(xAOD::EgammaContainer *egC,
 		     xAOD::CaloClusterContainer *egclC,

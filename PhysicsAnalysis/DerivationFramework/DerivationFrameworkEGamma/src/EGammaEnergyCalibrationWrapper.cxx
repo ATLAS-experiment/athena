@@ -16,12 +16,20 @@ StatusCode EGammaEnergyCalibrationWrapper::initialize()
   ATH_CHECK(m_electronEnergyDecoKey.initialize());
   ATH_CHECK(m_photonEnergyDecoKey.initialize());
   ATH_CHECK(m_eventInfo_key.initialize());
+  ATH_CHECK(m_caloDetDescrMgrKey.initialize());
   ATH_CHECK(m_MVACalibSvc.retrieve());
   return StatusCode::SUCCESS;
 }
 
 StatusCode EGammaEnergyCalibrationWrapper::addBranches(const EventContext& ctx) const
 {
+
+  // The calo Det Descr manager
+  SG::ReadCondHandle<CaloDetDescrManager> caloDetDescrMgrHandle{
+    m_caloDetDescrMgrKey, ctx };
+  ATH_CHECK(caloDetDescrMgrHandle.isValid());
+  const CaloDetDescrManager* calodetdescrmgr = *caloDetDescrMgrHandle;
+
   // Process electrons
   SG::ReadHandle<xAOD::EgammaContainer> electrons{m_electronContainerKey, ctx};
   if (!electrons.isValid()) {
@@ -51,7 +59,7 @@ StatusCode EGammaEnergyCalibrationWrapper::addBranches(const EventContext& ctx) 
 
     egammaMVACalib::GlobalEventInfo gei;
     gei.eventInfo = evt.cptr();
-    sc = m_MVACalibSvc->getEnergy(*cluster, *eg, calibratedEnergy, gei);
+    sc = m_MVACalibSvc->getEnergyDetManager(*cluster, *eg, calibratedEnergy, gei, calodetdescrmgr);
 
     if (sc.isFailure()) {
       ATH_MSG_WARNING("MVACalibSvc failed for electron at eta=" << cluster->eta()
@@ -85,7 +93,7 @@ StatusCode EGammaEnergyCalibrationWrapper::addBranches(const EventContext& ctx) 
     
     egammaMVACalib::GlobalEventInfo gei;
     gei.eventInfo = evt.cptr();
-    sc = m_MVACalibSvc->getEnergy(*cluster, *eg, calibratedEnergy, gei);
+    sc = m_MVACalibSvc->getEnergyDetManager(*cluster, *eg, calibratedEnergy, gei, calodetdescrmgr);
 
     if (sc.isFailure()) {
       ATH_MSG_WARNING("MVACalibSvc failed for photon at eta=" << cluster->eta()

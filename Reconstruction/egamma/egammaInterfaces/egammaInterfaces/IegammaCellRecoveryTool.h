@@ -19,6 +19,7 @@
 
 #include <vector>
 
+class CaloDetDescrManager;
 class CaloCell;
 
 static const InterfaceID IID_IegammaCellRecoveryTool("IegammaCellRecoveryTool", 1, 0);
@@ -42,7 +43,9 @@ class IegammaCellRecoveryTool : virtual public IAlgTool {
     std::vector<const CaloCell*> addedCells;
   };
   /** @brief  method: Method to get the info from missing cells*/
-  virtual StatusCode execute(const xAOD::CaloCluster& cluster, Info& info) const = 0;
+  virtual StatusCode execute(const xAOD::CaloCluster& cluster,
+			     Info& info,
+			     const CaloDetDescrManager* mgr) const = 0;
 };
 
 inline const InterfaceID& IegammaCellRecoveryTool::interfaceID()

@@ -21,6 +21,8 @@ DerivationFramework::EGammaClusterCoreCellRecovery::initialize()
 {
   ATH_MSG_VERBOSE("initialize() ...");
 
+  ATH_CHECK(m_caloDetDescrMgrKey.initialize());
+
   // The main tool
   ATH_CHECK(m_egammaCellRecoveryTool.retrieve());
 
@@ -82,7 +84,7 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches(const EventConte
 
     // Decorate photons
     for (const auto* photon : *photonContainer.ptr()) {
-      IegammaCellRecoveryTool::Info res = decorateObject(photon);
+      IegammaCellRecoveryTool::Info res = decorateObject(photon, ctx);
       for (int i = 0; i < 2; i++) {
         decon[i](*photon) = res.nCells[i];
         decoE[i](*photon) = res.eCells[i];
@@ -107,7 +109,7 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches(const EventConte
 
     // Decorate electrons
     for (const auto* electron : *electronContainer.ptr()) {
-      IegammaCellRecoveryTool::Info res = decorateObject(electron);
+      IegammaCellRecoveryTool::Info res = decorateObject(electron, ctx);
       for (int i = 0; i < 2; i++) {
         decon[i](*electron) = res.nCells[i];
         decoE[i](*electron) = res.eCells[i];
@@ -120,9 +122,18 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches(const EventConte
 
 IegammaCellRecoveryTool::Info
 DerivationFramework::EGammaClusterCoreCellRecovery::decorateObject(
-                                                                   const xAOD::Egamma*& egamma) const
+  const xAOD::Egamma*& egamma,
+  const EventContext& ctx) const
 {
   IegammaCellRecoveryTool::Info info{};
+
+  SG::ReadCondHandle<CaloDetDescrManager> caloDetDescrMgrHandle{
+    m_caloDetDescrMgrKey, ctx};
+  if (!caloDetDescrMgrHandle.isValid()) {
+    ATH_MSG_FATAL("Could not retrieve calorimeter detector description manager");
+    return info;
+  }
+  const CaloDetDescrManager* mgr = *caloDetDescrMgrHandle;
 
   ATH_MSG_DEBUG("Trying to recover cell for object of type " << egamma->type()
                 << " pT = " << egamma->pt()
@@ -144,15 +155,14 @@ DerivationFramework::EGammaClusterCoreCellRecovery::decorateObject(
 
   info.etamax = etamax;
   info.phimax = phimax;
-  if (m_egammaCellRecoveryTool->execute(*clus,info).isFailure()) {
+  if (m_egammaCellRecoveryTool->execute(*clus,info, mgr).isFailure()) {
     ATH_MSG_WARNING("Issue trying to recover cells");
   }
   return info;
 }
 
-StatusCode
-DerivationFramework::EGammaClusterCoreCellRecovery::findMaxECell(
-                                                                 const xAOD::CaloCluster *clus, double &etamax, double &phimax) const
+StatusCode DerivationFramework::EGammaClusterCoreCellRecovery::findMaxECell(
+  const xAOD::CaloCluster *clus, double &etamax, double &phimax) const
 {
   const CaloClusterCellLink* cellLinks = clus->getCellLinks();
   if (!cellLinks) {

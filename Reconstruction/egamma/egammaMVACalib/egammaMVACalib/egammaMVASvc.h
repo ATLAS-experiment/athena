@@ -19,6 +19,9 @@
 
 #include <string>
 
+#ifndef XAOD_ANALYSIS
+class CaloDetDescrManager;
+#endif
 
 class egammaMVASvc : public extends<asg::AsgService, IegammaMVASvc>
 {
@@ -34,6 +37,14 @@ public:
                        const xAOD::Egamma& eg,
                        double& mvaE,
 		       const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo()) const override final;
+
+#ifndef XAOD_ANALYSIS
+  StatusCode getEnergyDetManager(const xAOD::CaloCluster& cluster,
+				 const xAOD::Egamma& eg,
+				 double& mvaE,
+				 const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo(),
+				 const CaloDetDescrManager *mgr = nullptr) const override final;
+#endif
 
   /** Compute the calibrated energy when the full egamma object is not available **/
   StatusCode getEnergy(const xAOD::CaloCluster& cluster,

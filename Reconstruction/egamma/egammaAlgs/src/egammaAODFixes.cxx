@@ -35,11 +35,11 @@ egammaAODFixes::initialize()
   ATH_CHECK(m_CaloCellsKey.initialize());
   // The main tool
   if (m_tpetcFix) {
+    ATH_CHECK(m_caloDetDescrMgrKey.initialize());
     ATH_CHECK(m_egammaCellRecoveryTool.retrieve());
     if (m_correctCluster) {
       ATH_CHECK(m_egClusOutputKey.initialize());
       ATH_CHECK(m_egClusInputKey.initialize());
-      ATH_CHECK(m_caloDetDescrMgrKey.initialize());
       ATH_CHECK(m_clusterCorrectionTool.retrieve());
       ATH_CHECK(m_MVACalibSvc.retrieve());
       ATH_CHECK(m_IsoLeakCorrectionTool.retrieve());
@@ -67,6 +67,16 @@ egammaAODFixes::execute(const EventContext& ctx) const {
   static const SG::Accessor<float> acce3b("Eadded_Lr3b");
   static const SG::Accessor<float> acce2e("Eadded_Lr2e");
   static const SG::Accessor<float> acce3e("Eadded_Lr3e");
+
+  // The calo Det Descr manager
+  std::optional<const CaloDetDescrManager*> mgr;
+  if (m_tpetcFix) {
+    SG::ReadCondHandle<CaloDetDescrManager> caloDetDescrMgrHandle{
+      m_caloDetDescrMgrKey, ctx};
+    ATH_CHECK(caloDetDescrMgrHandle.isValid());
+    mgr.emplace(*caloDetDescrMgrHandle);
+  }
+  //const CaloDetDescrManager* mgr = *caloDetDescrMgrHandle;
 
   SG::ReadHandle<xAOD::ElectronContainer> el_inputContainer(m_electronInputKey,ctx);
   SG::WriteHandle<xAOD::ElectronContainer> el_outputContainer(m_electronOutputKey,ctx);
@@ -98,7 +108,7 @@ egammaAODFixes::execute(const EventContext& ctx) const {
     if (m_tpetcFix) {
       float aET = 0;
       IegammaCellRecoveryTool::Info info{};
-      if (getCorrectionC(old_el,aET,info).isFailure()) {
+      if (getCorrectionC(old_el,aET,info, *mgr).isFailure()) {
 	ATH_MSG_WARNING("Failed to recover energies for electron "
 			<< old_el->index() << " pT = " << old_el->pt());
       }
@@ -136,7 +146,7 @@ egammaAODFixes::execute(const EventContext& ctx) const {
     if (m_tpetcFix) {
       float aET = 0;
       IegammaCellRecoveryTool::Info info{};
-      if (getCorrectionC(old_ph,aET,info).isFailure()) {
+      if (getCorrectionC(old_ph,aET,info,*mgr).isFailure()) {
 	ATH_MSG_WARNING("Failed to recover energies for photon "
 			<< old_ph->index() << " pT = " << old_ph->pt());
       }
@@ -176,17 +186,6 @@ egammaAODFixes::execute(const EventContext& ctx) const {
   // Correct also layer energies (L2 and L3) and in addition the corresponding
   // cluster energy (raw, alt, cal)
   if (m_correctCluster) {
-
-    // The calo Det Descr manager
-    SG::ReadCondHandle<CaloDetDescrManager> caloDetDescrMgrHandle{
-      m_caloDetDescrMgrKey, ctx
-	};
-    ATH_CHECK(caloDetDescrMgrHandle.isValid());
-    const CaloDetDescrManager* mgr = *caloDetDescrMgrHandle;
-
-    static const std::vector<xAOD::CaloCluster::CaloSample> caloSam{
-      CaloSampling::EMB2, CaloSampling::EMB3,
-      CaloSampling::EME2, CaloSampling::EME3 };
 
     SG::ReadHandle<xAOD::CaloClusterContainer> egcl_inputContainer(m_egClusInputKey,ctx);
 
@@ -267,7 +266,7 @@ egammaAODFixes::execute(const EventContext& ctx) const {
 	}
 	CaloClusterKineHelper::calculateKine(cluster, true, true);
 
-	egammaClusterHelpers::refineEta1Position(cluster, *mgr);
+	egammaClusterHelpers::refineEta1Position(cluster, **mgr);
 	// Save the state before the corrections
 	cluster->setAltE(cluster->e());
 	cluster->setAltEta(cluster->eta());
@@ -286,7 +285,7 @@ egammaAODFixes::execute(const EventContext& ctx) const {
 	cluster->setRawEta(cluster->eta());
 	cluster->setRawPhi(cluster->phi());
 	//
-	egammaClusterHelpers::fillPositionsInCalo(cluster, *mgr);
+	egammaClusterHelpers::fillPositionsInCalo(cluster, **mgr);
 	//
 	if (m_MVACalibSvc->execute(*cluster,
 				   *eg).isFailure()) {
@@ -307,45 +306,11 @@ egammaAODFixes::execute(const EventContext& ctx) const {
   return StatusCode::SUCCESS;
 }
 
-StatusCode egammaAODFixes::getCorrection(
-  const xAOD::Egamma *eg,
-  float& aET,
-  std::vector<float>& lE) const {
-
-  const xAOD::CaloCluster *clus = eg->caloCluster();
-  egammaCellUtils::MaxECell maxECell(clus);
-  if (maxECell.sc == StatusCode::FAILURE) {
-    ATH_MSG_WARNING("Issues in finding maximum energy cell");
-    return maxECell.sc;
-  }
-  IegammaCellRecoveryTool::Info info{};
-  info.etamax = maxECell.etaCell;
-  info.phimax = maxECell.phiCell;
-  if (m_egammaCellRecoveryTool->execute(*clus,info).isFailure()) {
-    ATH_MSG_WARNING("Issue trying to recover cells");
-  }
-  double aE2 = info.eCells[0];
-  double aE3 = info.eCells[1];
-  std::string type = (eg->type() == xAODType::Photon) ? "Photon " :
-    ((eg->type() == xAODType::Electron) ? "Electron " : "Unknown ");
-  ATH_MSG_VERBOSE(type << eg->index()
-		  << " added Energies in Layer 2 " << aE2 << " and 3 " << aE3
-		  << " cluster index = " << clus->index());
-  double iceta = 1./std::cosh(clus->etaBE(2));
-  aET = (aE2+aE3)*iceta;
-  if (m_correctCluster) {
-    getLayerE(info.addedCells, lE);
-    ATH_MSG_VERBOSE("Per layer "
-		    << lE[0] << " " << lE[1] << " "
-		    << lE[2] << " " << lE[3]);
-  }
-  return StatusCode::SUCCESS;
-}
-
 StatusCode egammaAODFixes::getCorrectionC(
   const xAOD::Egamma *eg,
   float& aET,
-  IegammaCellRecoveryTool::Info &info) const {
+  IegammaCellRecoveryTool::Info &info,
+  const CaloDetDescrManager* mgr) const {
 
   const xAOD::CaloCluster *clus = eg->caloCluster();
   egammaCellUtils::MaxECell maxECell(clus);
@@ -355,7 +320,7 @@ StatusCode egammaAODFixes::getCorrectionC(
   }
   info.etamax = maxECell.etaCell;
   info.phimax = maxECell.phiCell;
-  if (m_egammaCellRecoveryTool->execute(*clus,info).isFailure()) {
+  if (m_egammaCellRecoveryTool->execute(*clus,info,mgr).isFailure()) {
     ATH_MSG_WARNING("Issue trying to recover cells");
   }
   double aE2 = info.eCells[0];

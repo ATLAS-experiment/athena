@@ -9,6 +9,7 @@
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "DerivationFrameworkInterfaces/IAugmentationTool.h"
 //
+#include "CaloDetDescr/CaloDetDescrManager.h"
 #include "StoreGate/ReadHandleKey.h"
 #include "GaudiKernel/ServiceHandle.h"
 #include "xAODEgamma/EgammaContainer.h"
@@ -48,6 +49,13 @@ namespace DerivationFramework {
     };
 
     SG::ReadHandleKey<xAOD::EventInfo> m_eventInfo_key{this, "EventInfo", "EventInfo", "Input event information"};
+
+    /** @brief Key for calo detector description manager */
+    SG::ReadCondHandleKey<CaloDetDescrManager> m_caloDetDescrMgrKey {this,
+	"CaloDetDescrManager",
+	"CaloDetDescrManager",
+	"SG Key for CaloDetDescrManager in the Condition Store"
+    };
 
     ServiceHandle<IegammaMVASvc> m_MVACalibSvc{
       this, "TransformerCalibSvc", "", "Calibration service using Transformer model"

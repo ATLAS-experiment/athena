@@ -47,6 +47,8 @@
  * consistency.
  **/
 
+class CaloDetDescrManager;
+
 class egammaTransformerCalibTool : public asg::AsgTool,
                                    virtual public IegammaMVACalibTool {
   ASG_TOOL_CLASS(egammaTransformerCalibTool, IegammaMVACalibTool)
@@ -59,7 +61,11 @@ class egammaTransformerCalibTool : public asg::AsgTool,
   /** returns the calibrated energy **/
   float getEnergy(const xAOD::CaloCluster& clus, const xAOD::Egamma* eg,
                   const egammaMVACalib::GlobalEventInfo& gei =
-                      egammaMVACalib::GlobalEventInfo()) const override final;
+		  egammaMVACalib::GlobalEventInfo()) const override final;
+  float getEnergyDetManager(const xAOD::CaloCluster& clus, const xAOD::Egamma* eg,
+			    const egammaMVACalib::GlobalEventInfo& gei =
+			    egammaMVACalib::GlobalEventInfo(),
+			    const CaloDetDescrManager *mgr = nullptr) const override final;
 
  private:
   Gaudi::Property<int> m_particleType{

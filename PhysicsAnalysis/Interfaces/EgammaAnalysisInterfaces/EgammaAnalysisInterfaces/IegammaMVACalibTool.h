@@ -12,6 +12,10 @@
 
 #include "GlobalEventInfo.h"
 
+#ifndef XAOD_ANALYSIS
+class CaloDetDescrManager;
+#endif
+
 /**
  * @class IegammaMVACalibTool
  * @brief A tool used by the egammaMVASvc to help manage the MVAs.
@@ -26,6 +30,13 @@ public:
 			  const xAOD::Egamma* eg,
 			  const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo()) const = 0;
 
+#ifndef XAOD_ANALYSIS
+  virtual float getEnergyDetManager(
+     const xAOD::CaloCluster& clus,
+     const xAOD::Egamma* eg,
+     const egammaMVACalib::GlobalEventInfo& gei = egammaMVACalib::GlobalEventInfo(),
+     const CaloDetDescrManager *mgr = nullptr) const = 0;
+#endif
 };
 
 #endif

@@ -242,7 +242,7 @@ DerivationFramework::CaloCellDecorator::getDecorations(
     if (maxcell->e() > 0.) {
       timeCutRecoveryInfo.etamax = maxcell->caloDDE()->eta_raw();
       timeCutRecoveryInfo.phimax = maxcell->caloDDE()->phi_raw();
-      if (m_egammaCellRecoveryTool->execute(*cluster, timeCutRecoveryInfo).isFailure()) {
+      if (m_egammaCellRecoveryTool->execute(*cluster, timeCutRecoveryInfo, cmgr).isFailure()) {
         ATH_MSG_WARNING("egammaCellRecoveryTool execution failed");
       }
     } else {
