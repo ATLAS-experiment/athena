@@ -162,7 +162,7 @@ def TauRunnerAlgCfg(flags):
         if flags.GeoModel.Run <= LHCPeriod.Run3:
             tools.append( result.popToolsAndMerge(tauTools.TauEleRNNEvaluatorCfg(flags)) )
             tools.append( result.popToolsAndMerge(tauTools.TauWPDecoratorEleRNNCfg(flags)) )
-        tools.append( result.popToolsAndMerge(tauTools.TauDecayModeNNClassifierCfg(flags)) )
+            tools.append( result.popToolsAndMerge(tauTools.TauDecayModeNNClassifierCfg(flags)) )
         # added for offline tau trigger monitoring at T0, not needed for TauJets_EleRM
         if not flags.Tau.ActiveConfig.inTauEleRM:
             # only compute GNTau for 1p/3p, as this is internally required by the tau trigger monitoring
