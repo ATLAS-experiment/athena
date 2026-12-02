@@ -225,7 +225,7 @@ class RunParams:
                params['detector_mask'] = runparams['det_mask']
             if 'timeSOR' in runparams:
                sor_time = runparams['timeSOR']
-               # Ensure microseconds are present (TrigSORFromPtreeHelper expects format with .%f)
+               # Ensure microseconds are present
                if '.' not in sor_time:
                   sor_time += '.000000'
                params['sor_time'] = sor_time
