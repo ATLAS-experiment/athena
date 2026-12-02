@@ -24,10 +24,12 @@ from ActsGPUEventCnv.ActsGPUEventCnvConfig import (
     TracccCellValidationAlgCfg,
 )
 from PerfMonComps.PerfMonCompsConfig import PerfMonMTSvcCfg
-# from AthenaCommon.Constants import DEBUG
 import sys
 
 if __name__ == "__main__":
+    from AthenaCommon.Constants import INFO
+    output_level = INFO
+
     flags = initConfigFlags()
 
     flags.Input.Files = defaultTestFiles.RDO_RUN4
@@ -43,9 +45,9 @@ if __name__ == "__main__":
     OnlyTrackingPreInclude(flags)
 
     flags.Exec.MaxEvents = 1
-    flags.fillFromArgs()
     flags.PerfMon.doFullMonMT = True
 
+    flags.fillFromArgs()
     flags.lock()
 
     cfg = MainServicesCfg(flags)
@@ -68,21 +70,21 @@ if __name__ == "__main__":
     # Decode BS to Traccc cells on GPU
     cfg.merge(ITkPixelDecodingTracccCellsCUDAAlgCfg(flags,
         TracccCells = monitored_cells,
-        # OutputLevel = DEBUG
+        OutputLevel = output_level
         ))
     # Convert RDOs to Traccc cells to create a reference
     cfg.merge(RDOtoTracccCellConverterAlgCfg(flags,
         TracccCells = reference_cells,
         ConvertStripRDOs = False,
         UsePixelToTForCellActivation = True,
-        # OutputLevel = DEBUG
+        OutputLevel = output_level
         ))
     # Validate by comparing the two produced containers
     cfg.merge(TracccCellValidationAlgCfg(flags,
         ReferenceCells = reference_cells,
         Cells = monitored_cells,
         SortBeforeCompare = True,
-        # OutputLevel = DEBUG
+        OutputLevel = output_level
     ))
 
     cfg.merge(PerfMonMTSvcCfg(flags))

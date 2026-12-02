@@ -10,7 +10,6 @@
 #include "ITkPixelCabling/ITkPixelCablingData.h"
 #include "IRegionSelector/IRegSelTool.h"
 #include "TrigSteeringEvent/TrigRoiDescriptorCollection.h"
-#include <ITkPixelDecodingStreamInfo.h>
 #include <vector>
 #include <cstdint>
 
@@ -70,7 +69,7 @@ private:
   Gaudi::Property<size_t> m_expectedDataSize{this,
     "ExpectedDataSize", 2000000,
     "Expected amount of data [B] to decode per event, used to pre-allocate"};
-  Gaudi::Property<bool> m_FailOnDecodingError{this,
+  Gaudi::Property<bool> m_failOnDecodingError{this,
     "FailOnDecodingError", false,
     "Whether the algortihm should fail on decoding error"};
 

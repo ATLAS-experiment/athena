@@ -5,7 +5,7 @@
 #define ITKPIXEL_DECODINGTRACCCCELLS_CUDA_ALG_H
 
 #include "AthenaBaseComps/AthReentrantAlgorithm.h"
-#include "ITkPixelByteStreamCnv/ITkPixelDecodingTool.h"
+#include "ITkPixelDecodingTool.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "AthDeviceInterfaces/IMemoryResourcesTool.h"
 #include "AthDeviceInterfaces/ICopiesTool.h"

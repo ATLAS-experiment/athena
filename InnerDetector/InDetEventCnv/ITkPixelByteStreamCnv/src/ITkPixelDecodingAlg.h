@@ -15,7 +15,7 @@
 #include "InDetRawData/PixelRDO_Container.h"
 #include "InDetRawData/PixelRDO_Collection.h"
 #include "ITkPixelCabling/ITkPixelCablingData.h"
-#include "ITkPixelByteStreamCnv/ITkPixelDecodingTool.h"
+#include "ITkPixelDecodingTool.h"
 #include "itksw/pix/endec/intf/Errors.hpp"
 #include "itksw/pix/endec/DecStreamDefs.hpp"
 #include <Gaudi/Property.h>
@@ -75,7 +75,9 @@ namespace PixelCallbacks{
     class RDOCallback {
 
         public:
-            explicit RDOCallback(PixelRDO_Container* rdoContainer, const PixelID* idHelper, MsgStream& msg_source) :
+            explicit RDOCallback(PixelRDO_Container* rdoContainer,
+                const PixelID* idHelper, MsgStream& msg_source
+                ) :
             m_rdoContainer(rdoContainer),
             m_idHelper(idHelper),
             m_msg_source(msg_source)
@@ -116,11 +118,18 @@ namespace PixelCallbacks{
 
             inline void add_qcore([[maybe_unused]] uint8_t qcol, [[maybe_unused]] uint8_t qrow, [[maybe_unused]] uint64_t qtot) {};
 
-            inline itksw::pix::endec::intf::ErrorRecoveryStrategy on_error(itksw::pix::endec::intf::EventError error, std::optional<itksw::pix::endec::ErrorContext>) {
-                std::ostringstream oss;
-                oss << "pixel decoding error: " << error.to_string();
-                throw std::runtime_error(oss.str());
-                return itksw::pix::endec::intf::ErrorRecoveryStrategy::CONTINUE_DECODING;
+            inline itksw::pix::endec::intf::ErrorRecoveryStrategy on_error(
+                itksw::pix::endec::intf::EventError error,
+                std::optional<itksw::pix::endec::ErrorContext>)
+            {
+                m_nbErrors += 1;
+                if (m_continueDecodingOnError) {
+                    m_msg_source << MSG::WARNING << "pixel decoding error: " << error.to_string() << endmsg;
+                    return itksw::pix::endec::intf::ErrorRecoveryStrategy::CONTINUE_DECODING;
+                } else {
+                    m_msg_source << MSG::ERROR << "pixel decoding error: " << error.to_string() << endmsg;
+                    return itksw::pix::endec::intf::ErrorRecoveryStrategy::DROP_EVENT;
+                }
             };
             //end of non-negotiable concepts
 
@@ -142,7 +151,9 @@ namespace PixelCallbacks{
             }
 
             uint32_t getNbRDOs() const { return m_n_rdos; }
-        private:
+            uint32_t getNbErrors() const { return m_nbErrors; }
+            void stopDecodingOnError() { m_continueDecodingOnError = false; }
+    private:
             PixelRDO_Container* m_rdoContainer;
             uint32_t m_offlineID = 0;
             uint8_t m_chipID = 0;
@@ -152,6 +163,8 @@ namespace PixelCallbacks{
             uint32_t m_n_rdos = 0;
             const PixelID* m_idHelper{};
             MsgStream& m_msg_source;
+            bool m_continueDecodingOnError{true};
+            uint32_t m_nbErrors{0};
     };
 }
 

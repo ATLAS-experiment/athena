@@ -7,7 +7,6 @@
 # And it checks that the resultins RDOs are the same as the input.
 
 import sys
-from AthenaCommon.Constants import DEBUG, INFO
 from AthenaConfiguration.AllConfigFlags import initConfigFlags
 from AthenaConfiguration.TestDefaults import (
    defaultGeometryTags, defaultConditionsTags, defaultTestFiles)
@@ -18,21 +17,19 @@ from ITkPixelByteStreamCnv.ITkPixelByteStreamCnvConfig import ITkPixelEncodingAl
 from ByteStreamCnvSvc.ByteStreamConfig import ByteStreamToRawEventAlgCfg
 from ITkPixelByteStreamCnv.ITkPixelByteStreamCnvConfig import ITkPixelDecodingAlgCfg
 from ITkPixelByteStreamCnv.ITkPixelByteStreamCnvConfig import PixelRDOValidationAlgCfg
-
-PERFORMANCE_TESTING = False
+from PerfMonComps.PerfMonCompsConfig import PerfMonMTSvcCfg
 
 if __name__=="__main__":
+   from AthenaCommon.Constants import INFO
+   outlevel = INFO
+
    flags = initConfigFlags()
    flags.GeoModel.AtlasVersion = defaultGeometryTags.RUN4
    flags.IOVDb.GlobalTag = defaultConditionsTags.RUN4_MC
    flags.Input.Files = defaultTestFiles.RDO_RUN4
 
    flags.Exec.MaxEvents = 1
-   outlevel = DEBUG
-   if PERFORMANCE_TESTING:
-      flags.PerfMon.doFullMonMT = True
-      flags.Exec.MaxEvents = 100
-      outlevel = INFO
+   flags.PerfMon.doFullMonMT = True
 
    flags.fillFromArgs()
    flags.lock()
@@ -62,9 +59,7 @@ if __name__=="__main__":
       OutputLevel = outlevel
       ))
 
-   if PERFORMANCE_TESTING:
-      from PerfMonComps.PerfMonCompsConfig import PerfMonMTSvcCfg
-      cfg.merge(PerfMonMTSvcCfg(flags))
+   cfg.merge(PerfMonMTSvcCfg(flags))
 
    status = cfg.run()
    sys.exit(0 if status.isSuccess() else 1)

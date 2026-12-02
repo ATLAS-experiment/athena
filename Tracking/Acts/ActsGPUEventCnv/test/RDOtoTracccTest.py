@@ -42,7 +42,7 @@ def RDOtoTracccCellConversionTest(flags, cpu_cell_sorting: bool) -> ComponentAcc
         # Make sure the data are loaded in memory when the real algo starts
         acc.merge(RDOtoTracccCellConverterAlgCfg(flags,
             name="DummyPh1AlgToPreloadData",
-            TracccCells = "DummyCells",
+            TracccCells = "DummyCells1",
             CPUCellSorting = False,
             ))
     acc.merge(RDOtoTracccCellConverterAlgCfg(flags,
@@ -58,7 +58,7 @@ def RDOtoTracccCellConversionTest(flags, cpu_cell_sorting: bool) -> ComponentAcc
         # Make sure the data are loaded in memory when the real algo starts
         acc.merge(PhaseIIRDOtoTracccCellConverterAlgCfg(flags,
             name="DummyPh2AlgToPreloadData",
-            TracccCells = "DummyCells",
+            TracccCells = "DummyCells2",
             CPUCellSorting = False,
             ))
     acc.merge(PhaseIIRDOtoTracccCellConverterAlgCfg(flags,
@@ -90,15 +90,7 @@ if __name__ == "__main__":
     from InDetConfig.ConfigurationHelpers import OnlyTrackingPreInclude
     OnlyTrackingPreInclude(flags)
 
-    if PERFORMANCE_TESTING:
-        flags.Input.Files = [
-            "/eos/atlas/atlasgroupdisk/trig-daq/dq2/rucio/mc21_14TeV/af/f5/RDO.39626672._000001.pool.root.1",
-            "/eos/atlas/atlasgroupdisk/trig-daq/dq2/rucio/mc21_14TeV/2d/fc/RDO.39626672._000003.pool.root.1",
-            "/eos/atlas/atlasgroupdisk/trig-daq/dq2/rucio/mc21_14TeV/95/73/RDO.39626672._000004.pool.root.1",
-            "/eos/atlas/atlasgroupdisk/trig-daq/dq2/rucio/mc21_14TeV/a9/d8/RDO.39626672._000005.pool.root.1",
-        ]
-    else:
-        flags.Input.Files = defaultTestFiles.RDO_RUN4
+    flags.Input.Files = defaultTestFiles.RDO_RUN4
 
     if TESTING:
         flags.Scheduler.ShowDataDeps          = True

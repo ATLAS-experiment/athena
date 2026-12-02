@@ -13,7 +13,7 @@ struct ITkPixelDecodingStreamInfo
 	uint16_t m_dataLength{0};
 	uint32_t m_moduleId{0};
 	uint8_t m_transformType{0};
-	uint8_t m_chipId{0}; 
+	uint8_t m_chipId{0};
 };
 
 #endif // ITKPIXEL_DECODINGSTREAMINFO_H

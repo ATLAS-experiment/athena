@@ -2,25 +2,29 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#ifndef ITKPIXEL_PHASEIIRDOCALLBACK_H
-#define ITKPIXEL_PHASEIIRDOCALLBACK_H
+#ifndef ITKPIXEL_DECODINGCALLBACK_H
+#define ITKPIXEL_DECODINGCALLBACK_H
 
+#include "GaudiKernel/MsgStream.h"
 #include "InDetIdentifier/PixelID.h"
 #include "Identifier/Identifier.h"
 #include "InDetRawData/PhaseIIPixelRawDataContainerMT.h"
 #include "ITkPixelCabling/ITkPixelCablingData.h"
-#include "itksw/pix/endec/intf/Errors.hpp"
-#include "itksw/pix/endec/DecStreamDefs.hpp"
+#include "ActsGPUEvent/TracccSiliconCellCollection.h"
+#include <GaudiKernel/IMessageSvc.h>
+#include <itksw/pix/endec/intf/Errors.hpp>
+#include <itksw/pix/endec/DecStreamDefs.hpp>
 #include <array>
 #include <limits>
 #include <cstdint>
 
-namespace PixelCallbacksPhaseIIRDO {
+namespace ITkPixelDecodingCallback {
 
 //Forms pixel RDOs from the decoded hits & fills them into a container
 class PhaseIIRDOCallback {
     public:
-        explicit PhaseIIRDOCallback(PhaseIIPixelRawDataContainerMT* cont_coll,
+        explicit PhaseIIRDOCallback(MsgStream & logger,
+                PhaseIIPixelRawDataContainerMT* cont_coll,
                 PhaseIIPixelRawDataContainerMT::ContainerPtr rdo_container_dest,
                 const PixelID* idHelper,
                 bool transform_coords = true) :
@@ -29,7 +33,8 @@ class PhaseIIRDOCallback {
             m_dest_range_guard(rdo_container_dest),
             m_currentIdentifierHash(std::numeric_limits<unsigned int>::max()),
             m_idHelper(idHelper),
-            m_transformCoordinates(transform_coords)
+            m_transformCoordinates(transform_coords),
+            m_logger(logger)
             {};
 
         ~PhaseIIRDOCallback() = default;
@@ -85,10 +90,16 @@ class PhaseIIRDOCallback {
                 itksw::pix::endec::intf::EventError error,
                 std::optional<itksw::pix::endec::ErrorContext>)
         {
-            std::ostringstream oss;
-            oss << "pixel decoding error: " << error.to_string();
-            throw std::runtime_error(oss.str());
-            return itksw::pix::endec::intf::ErrorRecoveryStrategy::CONTINUE_DECODING;
+            m_nbErrors += 1;
+            if (m_continueDecodingOnError) {
+                m_logger << MSG::WARNING << "pixel decoding error: "
+                    << error.to_string() << endmsg;
+                return itksw::pix::endec::intf::ErrorRecoveryStrategy::CONTINUE_DECODING;
+            } else {
+                m_logger << MSG::ERROR << "pixel decoding error: "
+                    << error.to_string() << endmsg;
+                return itksw::pix::endec::intf::ErrorRecoveryStrategy::DROP_EVENT;
+            }
         };
         //end of interface-mandated methods
 
@@ -98,12 +109,13 @@ class PhaseIIRDOCallback {
                         m_currentIdentifierHash,
                         m_dest_range_guard.range()))
                 {
-                    std::ostringstream oss;
-                    oss << "pixel decoding error: "
+                    m_nbErrors += 1;
+                    const MSG::Level level = m_continueDecodingOnError ? MSG::WARNING : MSG::ERROR;
+                    m_logger << level << "pixel decoding error: "
                         << "data for this module was already registered, older data were discarded"
-                        << ", module hash: " << m_currentIdentifierHash;
-                    throw std::runtime_error(oss.str());
-                }
+                        << ", module hash: " << m_currentIdentifierHash
+                        << endmsg;
+            }
 
                 m_rdo_container_dest = m_dest_range_guard.ptr();
                 m_n_rdos += m_dest_range_guard.range().size();
@@ -122,7 +134,8 @@ class PhaseIIRDOCallback {
         }
 
         uint32_t getNbRDOs() const { return m_n_rdos; }
-
+        uint32_t getNbErrors() const { return m_nbErrors; }
+        void stopDecodingOnError() { m_continueDecodingOnError = false; }
     private:
         // the RDO (=hits) container
         PhaseIIPixelRawDataContainerMT::ContainerPtr m_rdo_container_dest;
@@ -156,6 +169,11 @@ class PhaseIIRDOCallback {
 
         // Whether the coordinates of hits are transformed according to transform type and chip ID
         const bool m_transformCoordinates;
+
+        MsgStream& m_logger;
+
+        bool m_continueDecodingOnError{true};
+        uint32_t m_nbErrors{0};
 };
 
 //This prints the decoded hits on the screen,
@@ -166,43 +184,131 @@ class TestEventCallback {
         ~TestEventCallback() = default;
 
         inline void evt_init(uint8_t tag) {
-            m_msg_source << MSG::DEBUG << "evt_init(" << tag << ")" << std::endl;
+            m_msg_source << MSG::DEBUG << "evt_init(" << tag << ")" << endmsg;
         }
 
         inline void evt_next(uint8_t tag) {
-            m_msg_source << MSG::DEBUG << "evt_next(" << tag << ")" << std::endl;
+            m_msg_source << MSG::DEBUG << "evt_next(" << tag << ")" << endmsg;
         }
 
         inline void evt_done() {
-            m_msg_source << MSG::DEBUG << "evt_done()" << std::endl;
+            m_msg_source << MSG::DEBUG << "evt_done()" << endmsg;
         }
 
         inline void add_hit(uint16_t col, uint16_t row, uint16_t tot) {
-            m_msg_source << MSG::DEBUG << "add_hit(" << col << "," << row << "," << tot << ")" << std::endl;
+            m_msg_source << MSG::DEBUG << "add_hit(" << col << "," << row << "," << tot << ")" << endmsg;
         }
 
         inline void add_hmap(uint8_t qcol, uint8_t qrow, uint16_t hmap, uint64_t tots) {
             m_msg_source << MSG::DEBUG << "add_hmap(qcol=" << qcol << ",qrow=" << qrow
-                << ",hmap=" << hmap << ",tots=" << tots << ")" << std::endl;
+                << ",hmap=" << hmap << ",tots=" << tots << ")" << endmsg;
         }
 
         inline void add_qcore(uint8_t qcol, uint8_t qrow, uint64_t qtot) {
             m_msg_source << MSG::DEBUG << "add_qcore(qcol=" << qcol << ",qrow=" << qrow
-                << ",qtot=" << qtot << ")" << std::endl;
+                << ",qtot=" << qtot << ")" << endmsg;
         }
 
         inline itksw::pix::endec::intf::ErrorRecoveryStrategy on_error(
                 itksw::pix::endec::intf::EventError error,
                 std::optional<itksw::pix::endec::ErrorContext>)
         {
-            m_msg_source << MSG::DEBUG << "on_error(" << error.to_string() << ")" << std::endl;
+            m_msg_source << MSG::DEBUG << "on_error(" << error.to_string() << ")" << endmsg;
             return itksw::pix::endec::intf::ErrorRecoveryStrategy::CONTINUE_DECODING;
         }
 
         MsgStream& m_msg_source;
-
 };
 
-} // PixelCallbacksPhaseIIRDO namespace
+struct TracccCellCallback {
+    explicit TracccCellCallback(MsgStream & logger
+            , traccc::edm::silicon_cell_collection::host & cells
+            )
+        : m_cells(cells)
+        , m_logger(logger)
+    {};
+    ~TracccCellCallback() = default;
+
+    /// @name Pixel decoding callback interface
+    /// {@
+    inline void evt_init([[maybe_unused]] uint8_t tag) {};
+    inline void evt_next([[maybe_unused]] uint8_t tag) {};
+    inline void evt_done() {};
+
+    inline void add_hit(uint16_t col, uint16_t row, uint16_t tot){
+        // Translate the col, row into module coordinates
+        // after that, row and col are phi_index and eta_index, respectively
+        ITkPixelCabling::chipToModuleTransform(m_transform, m_chipID, col, row);
+
+        static const float timestamp = 0;
+
+        // Pixel ToT is a value in [0;14] (15 is reserved for no data, but
+        // non-activated cells are not encoded) Since a 0 activation value
+        // would simply de-activate this cell in Traccc, for the moment, we
+        // just shift it by one. Maybe some more clever needs to be done.
+        // This is consistent with what's done in
+        // ActsGPUEvenCnv/(PhaseII)RDOtoTracccCellConverterAlg.cxx
+        tot += 1;
+
+        m_cells.push_back({row, col, static_cast<float>(tot), timestamp,
+            m_moduleIndex});
+    };
+
+    inline void add_hmap([[maybe_unused]] uint8_t qcol,
+        [[maybe_unused]] uint8_t qrow,
+        [[maybe_unused]] uint16_t hmap,
+        [[maybe_unused]] uint64_t tots)
+        {};
+
+    inline void add_qcore([[maybe_unused]] uint8_t qcol,
+        [[maybe_unused]] uint8_t qrow,
+        [[maybe_unused]] uint64_t qtot)
+        {};
+
+    inline itksw::pix::endec::intf::ErrorRecoveryStrategy on_error(
+        itksw::pix::endec::intf::EventError error,
+        std::optional<itksw::pix::endec::ErrorContext>)
+    {
+        m_nbErrors += 1;
+        if (m_continueDecodingOnError) {
+            m_logger << MSG::WARNING << "pixel decoding error: "
+                << error.to_string() << endmsg;
+            return itksw::pix::endec::intf::ErrorRecoveryStrategy::CONTINUE_DECODING;
+        } else {
+            m_logger << MSG::ERROR << "pixel decoding error: "
+                << error.to_string() << endmsg;
+            return itksw::pix::endec::intf::ErrorRecoveryStrategy::DROP_EVENT;
+        }
+    };
+    /// @}
+
+    inline void setOfflineID(unsigned int index){
+        m_moduleIndex = index;
+    };
+    inline void setChipID(const uint8_t& chipID){
+        m_chipID = chipID;
+    }
+    inline void setTransformType(const ITkPixelCabling::TransformType& transform){
+        m_transform = transform;
+    }
+    void stopDecodingOnError() { m_continueDecodingOnError = false; }
+    uint32_t getNbErrors() const { return m_nbErrors; }
+private:
+    // The collection to fill with hits
+    traccc::edm::silicon_cell_collection::host & m_cells;
+    // Index (in the GPU detector description) of the current module
+    unsigned int m_moduleIndex{0};
+    // front-end chip ID, from 0 to 4 for merged quads, 0 otherwise
+    uint8_t m_chipID{0};
+    // transform type for cabling package
+    ITkPixelCabling::TransformType m_transform{ITkPixelCabling::TransformType::UndefinedTransform};
+
+    MsgStream& m_logger;
+
+    bool m_continueDecodingOnError{true};
+    uint32_t m_nbErrors{0};
+};
+
+} // PixelDecodingCallback namespace
 
 #endif

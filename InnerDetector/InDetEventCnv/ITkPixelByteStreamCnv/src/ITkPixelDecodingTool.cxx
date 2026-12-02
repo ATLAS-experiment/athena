@@ -1,7 +1,7 @@
 /*
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
-#include "ITkPixelByteStreamCnv/ITkPixelDecodingTool.h"
+#include "ITkPixelDecodingTool.h"
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include <GaudiKernel/EventContext.h>
 #include <GaudiKernel/StatusCode.h>
@@ -162,10 +162,13 @@ StatusCode ITkPixelDecodingTool::aggregateData(
   constexpr itksw::pix::endec::DataFormat DECODING_FORMAT{
     .options = DECODING_OPTIONS};
 
+  if (m_failOnDecodingError) {
+    decoding_cb.stopDecodingOnError();
+  }
   itksw::pix::endec::DecCore<TDecodingCallback> decoder(DECODING_FORMAT, decoding_cb);
 
   uint32_t current_module_id = 0xFFFFFFFF;
-  for (ITkPixelDecodingStreamInfo const & stream_info: streams_info) {
+  for (auto const & stream_info: streams_info) {
 
     // When handling data for a new module, we need to inform the decoding callback
     const uint32_t module_id = stream_info.m_moduleId;
@@ -176,18 +179,14 @@ StatusCode ITkPixelDecodingTool::aggregateData(
     }
     decoding_cb.setChipID(stream_info.m_chipId);
 
-    try {
-      decoder.initialize();
-      decoder.decode({bytestream_data.data() + stream_info.m_dataOffset,
-        stream_info.m_dataLength});
-      decoder.finalize();
-    } catch (std::runtime_error & exc) {
-      if (m_FailOnDecodingError) {
-        ATH_MSG_ERROR(exc.what());
-        return StatusCode::FAILURE;
-      } else {
-        ATH_MSG_WARNING(exc.what());
-      }
+    decoder.initialize();
+    decoder.decode({bytestream_data.data() + stream_info.m_dataOffset,
+      stream_info.m_dataLength});
+    decoder.finalize();
+
+    if (m_failOnDecodingError && decoding_cb.getNbErrors() != 0) {
+      ATH_MSG_ERROR("stopping because of decoding errors");
+      return StatusCode::FAILURE;
     }
   }
 
@@ -198,8 +197,9 @@ StatusCode ITkPixelDecodingTool::aggregateData(
  * Instantiate the required templates
  */
 
+#include "ITkPixelDecodingStreamInfo.h"
 #include "ITkPixelDecodingAlg.h"
-#include "ITkPixelPhaseIIRDOCallback.h"
+#include "ITkPixelDecodingCallback.h"
 
 // Legacy RDO and Phase-II RDO decoders use the same type for stream info
 template StatusCode ITkPixelDecodingTool::aggregateData<> (
@@ -236,5 +236,12 @@ template StatusCode ITkPixelDecodingTool::decodeData<>(
 template StatusCode ITkPixelDecodingTool::decodeData<>(
   std::vector<uint64_t> const & bytestream_data,
   std::vector<ITkPixelDecodingStreamInfo> const & streams_info,
-  PixelCallbacksPhaseIIRDO::PhaseIIRDOCallback & decoding_cb
+  ITkPixelDecodingCallback::PhaseIIRDOCallback & decoding_cb
+  ) const;
+
+// Traccc cells decoder
+template StatusCode ITkPixelDecodingTool::decodeData<>(
+  std::vector<uint64_t> const & bytestream_data,
+  std::vector<ITkPixelDecodingStreamInfo> const & streams_info,
+  ITkPixelDecodingCallback::TracccCellCallback & decoding_cb
   ) const;
