@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /// @author Nils Krumnack
@@ -104,6 +104,13 @@ namespace columnar
 
     /// @brief the name of the offset column (or empty for none)
     std::string offsetName;
+
+    /// @brief the column this column replaces (or empty for none)
+    ///
+    /// This is used for e.g. momentum correction tools to indicate that
+    /// their output pt value is meant to replace the previous pt value
+    /// for downstream users.
+    std::string replacesColumn;
 
     /// @brief whether this is an event-index column
     bool isEventIndex = false;

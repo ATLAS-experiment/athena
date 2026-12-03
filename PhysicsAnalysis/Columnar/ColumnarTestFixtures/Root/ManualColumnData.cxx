@@ -89,6 +89,9 @@ namespace columnar
       } else if (type == typeid(int))
       {
         m_column = castGetAnyColumn<int> (columnName, m_data);
+      } else if (type == typeid(std::int16_t))
+      {
+        m_column = castGetAnyColumn<std::int16_t> (columnName, m_data);
       } else if (type == typeid(std::uint8_t))
       {
         m_column = castGetAnyColumn<std::uint8_t> (columnName, m_data);

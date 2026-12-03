@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /// @author Nils Krumnack
@@ -9,9 +9,12 @@
 #define COLUMNAR_TEST_FIXTURES_CONFIGURATION_H
 
 #include <chrono>
+#include <cstdint>
+#include <map>
 #include <string>
-#include <vector>
 #include <utility>
+#include <variant>
+#include <vector>
 
 namespace asg
 {
@@ -56,6 +59,27 @@ namespace columnar
       /// in the name (`$VAR`, `${VAR}`) are expanded.
       std::string inputFile;
 
+      /// @brief the directory to write the tool output n-tuples to
+      ///
+      /// If empty (the default), no output is written.  Otherwise each
+      /// test writes the columns listed in @ref
+      /// TestDefinition::outputColumns for all events of the first pass
+      /// through the input file into an RNTuple, so that the output of
+      /// the different columnar modes can be compared.  Tests that
+      /// don't set any output columns fail if this is set.  Environment
+      /// variables in the name are expanded.
+      std::string outputNtupleDir;
+
+      /// @brief the directory to write the performance data to
+      ///
+      /// If empty (the default), no performance data is written.
+      /// Otherwise each test writes the raw performance data it
+      /// collected (the numbers in the printed benchmark tables, at
+      /// full precision) into a JSON file, so that it can be processed
+      /// without parsing the log output.  Environment variables in the
+      /// name are expanded.
+      std::string perfDataDir;
+
       /// @brief get the name of the input file to read
       ///
       /// This is @ref inputFile if set (with environment variables
@@ -63,6 +87,22 @@ namespace columnar
       /// `ASG_TEST_FILE_*` environment variable for the chosen input
       /// format.  Throws if neither is available.
       std::string getInputFileName () const;
+
+      /// @brief get the name of the output n-tuple file for the
+      /// current test, or an empty string if no output is configured
+      ///
+      /// The file is placed in @ref outputNtupleDir (which gets
+      /// created if needed), and named after the current gtest test and
+      /// the given mode tag (e.g. `_xaod` or `_array`).
+      std::string getOutputNtupleFileName (const std::string& modeTag) const;
+
+      /// @brief get the name of the performance data file for the
+      /// current test, or an empty string if none is configured
+      ///
+      /// The file is placed in @ref perfDataDir (which gets created if
+      /// needed), and named after the current gtest test and the given
+      /// mode tag (e.g. `_xaod` or `_array`).
+      std::string getPerfDataFileName (const std::string& modeTag) const;
 
       /// @brief load configuration overrides from a JSON file
       ///
@@ -83,6 +123,13 @@ namespace columnar
     class IXAODToolCaller;
 
     /// @brief the general configuration for a single test
+    /// @brief the value of a column in @ref TestDefinition::fixedColumns
+    ///
+    /// The alternative has to be the type of the column, e.g. a column
+    /// of `std::uint16_t` needs the value spelled as
+    /// `std::uint16_t (xAOD::Type::Muon)`.
+    using FixedColumnValue = std::variant<float, char, std::uint16_t, std::uint32_t, std::uint64_t>;
+
     struct TestDefinition final
     {
       /// @brief the tool being tested
@@ -108,9 +155,43 @@ namespace columnar
       /// @brief the MET output term names (if empty, MET output columns are omitted)
       std::vector<std::string> metTermNames = {};
 
+      /// @brief columns not in the input file, filled with a fixed value
+      ///
+      /// The key is `<container>.<column>`, with the container name
+      /// after the renames, i.e. as in the input file.  Per-object
+      /// columns get the value for every object, per-event columns
+      /// once per event.  This is only used in array mode, in xAOD mode
+      /// the objects provide these columns themselves.  Columns no tool
+      /// requests are ignored, so a common set can be used for several
+      /// tools.  It is an error to give a column that is in the input
+      /// file, or to give it a value of a different type than the tool
+      /// expects.
+      std::map<std::string,FixedColumnValue> fixedColumns = {};
+
       /// @brief skip the repeat call even when runToolTwice is enabled
       bool noRepeatCall = false;
+
+      /// @brief the tool output columns to write to the output n-tuple
+      ///
+      /// Each entry has the form `<container>.<decoration>`, with the
+      /// container name as it is in the input file and the decoration
+      /// name as it is in xAOD mode (i.e. `replacesColumn` if the
+      /// column sets it).  In xAOD mode the decoration is read from the
+      /// shallow copy recorded under `<container>Call`.  This only has
+      /// an effect if @ref UserConfiguration::outputNtupleDir is set.
+      std::vector<std::string> outputColumns = {};
     };
+
+    /// @brief the name of the currently running gtest test, as
+    /// `<Suite>.<Test>` (or `unknown` outside of a test)
+    std::string currentTestName ();
+
+    /// @brief the RNTuple field name for an entry in @ref
+    /// TestDefinition::outputColumns
+    std::string outputFieldName (const std::string& outputColumn);
+
+    /// @brief the name of the RNTuple holding the tool output
+    inline constexpr const char *outputNtupleName = "tooloutput";
   }
 }
 

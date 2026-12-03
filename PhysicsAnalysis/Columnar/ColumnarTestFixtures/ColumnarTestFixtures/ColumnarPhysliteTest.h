@@ -50,6 +50,14 @@ namespace columnar
     std::unique_ptr<ROOT::Experimental::RNTupleInspector> inspector;
     columnar::TestUtils::RNTupleBackend* rntbackend = nullptr;
     std::vector<std::shared_ptr<TestUtils::ColumnReader>> knownColumns;
+    /// the number of readers at the start of @ref knownColumns that
+    /// read input columns (and provide container offsets), i.e. that
+    /// come before the event-index and output column readers
+    std::size_t numInputColumnReaders = 0;
+    /// the readers for the fixed columns of the test definitions (see
+    /// @ref TestUtils::TestDefinition::fixedColumns), also in @ref
+    /// knownColumns
+    std::vector<std::shared_ptr<TestUtils::ColumnReader>> fixedColumnReaders;
     std::vector<std::shared_ptr<TestUtils::ColumnReader>> usedColumns;
     std::unordered_map<std::string,const std::vector<ColumnarOffsetType>*> offsetColumns;
 

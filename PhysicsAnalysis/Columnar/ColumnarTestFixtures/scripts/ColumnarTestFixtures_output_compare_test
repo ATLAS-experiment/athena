@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+#
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+#
+# @author Nils Krumnack
+
+"""Run a columnar PHYSLITE test in xAOD and array mode, and compare outputs.
+
+This takes the xAOD mode version of a `gt_ColumnarToolTests` style test
+binary (the array mode version is expected next to it with an `_array`
+suffix), either as a path or, for the tests installed in a release image,
+by name from the `PATH` (e.g. `ElectronEfficiencyCorrection_gt_ColumnarToolTests.exe`),
+runs both with the output n-tuple enabled, and compares the
+tool output written by the two modes. Only the columns listed in
+`TestDefinition::outputColumns` of the tests are written and compared.
+
+All files (configuration, logs, output n-tuples) are placed into a work
+directory, which is kept for inspection.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Arguments after '--' are passed to both test binaries, "
+        "e.g. '-- --gtest_filter=*Muon*'.")
+    parser.add_argument("test", help="the xAOD mode test binary, either a path "
+                        "(e.g. build/.../test-bin/gt_ColumnarToolTests.exe) or "
+                        "the name of an installed test on the PATH (e.g. "
+                        "ElectronEfficiencyCorrection_gt_ColumnarToolTests.exe)")
+    parser.add_argument("--input-file", default=None,
+                        help="the input file to run the tests on (default: "
+                        "`inputFile` from COLUMNAR_TEST_CONFIG if set, else "
+                        "$ASG_TEST_FILE_LITE_MC)")
+    parser.add_argument("--work-dir", default=None,
+                        help="the work directory, which must not exist or be "
+                        "empty (default: a new ./workDir_<unique suffix>)")
+    parser.add_argument("--target-time", type=int, default=0,
+                        help="the targetTime to run each test for in seconds "
+                        "(default: 0, i.e. only the first pass through the "
+                        "file, which is always completed)")
+    parser.add_argument("--rtol", type=float, default=0.,
+                        help="relative tolerance for comparing values "
+                        "(default: 0, i.e. exact equality)")
+    # split off the test arguments by hand: a positional with
+    # `nargs=argparse.REMAINDER` would also swallow our own options if
+    # they are placed after the test binary
+    argv = sys.argv[1:]
+    test_args = []
+    if "--" in argv:
+        split = argv.index("--")
+        argv, test_args = argv[:split], argv[split + 1:]
+    args = parser.parse_args(argv)
+    args.test_args = test_args
+    return args
+
+
+def find_binaries(test):
+    if os.sep not in test:
+        # a bare name is looked up on the PATH (installed tests), the way a
+        # shell would, instead of being taken relative to the current directory
+        test = shutil.which(test) or test
+    xaod = os.path.abspath(test)
+    if not xaod.endswith(".exe"):
+        sys.exit(f"expected a test binary ending in .exe: {test}")
+    if xaod.endswith("_array.exe"):
+        sys.exit(f"please pass the xAOD mode binary, not the array mode one: {test}")
+    array = xaod[:-len(".exe")] + "_array.exe"
+    for binary in (xaod, array):
+        if not os.path.isfile(binary):
+            sys.exit(f"test binary not found: {binary}")
+    return {"xaod": xaod, "array": array}
+
+
+def write_config(work_dir, target_time, input_file=None):
+    config = {}
+    user_config = os.environ.get("COLUMNAR_TEST_CONFIG")
+    if user_config:
+        with open(user_config) as file:
+            config = json.load(file)
+        print(f"using COLUMNAR_TEST_CONFIG as base: {user_config}")
+    if input_file:
+        # the tests run in the work directory, so make local paths absolute
+        # (leave URLs and paths with variables alone, the tests expand those)
+        config["inputFile"] = (os.path.abspath(input_file)
+                               if os.path.exists(input_file) else input_file)
+    config["outputNtupleDir"] = work_dir
+    config["targetTime"] = target_time
+    config_file = os.path.join(work_dir, "config.json")
+    with open(config_file, "w") as file:
+        json.dump(config, file, indent=2)
+    return config_file
+
+
+def run_tests(binaries, work_dir, config_file, test_args):
+    env = dict(os.environ, COLUMNAR_TEST_CONFIG=config_file)
+    results = {}
+    for mode, binary in binaries.items():
+        log_file = os.path.join(work_dir, os.path.basename(binary)[:-len(".exe")] + ".log")
+        print(f"running {mode} mode test: {binary}", flush=True)
+        with open(log_file, "w") as log:
+            rc = subprocess.call([binary] + test_args, cwd=work_dir, env=env,
+                                 stdout=log, stderr=subprocess.STDOUT)
+        failed = []
+        with open(log_file, errors="replace") as log:
+            for line in log:
+                match = re.match(r"^\[  FAILED  \] (\S+) \(", line)
+                if match:
+                    failed.append(match.group(1))
+        results[mode] = {"rc": rc, "failed": failed, "log": log_file}
+    return results
+
+
+def compare_field(name, xaod, array, rtol, max_examples=5):
+    """Compare one field, returning a list of problem descriptions."""
+    import awkward as ak
+    import numpy as np
+
+    problems = []
+    if xaod.ndim > 1 or array.ndim > 1:
+        if xaod.ndim != array.ndim:
+            return [f"{name}: different dimensions ({xaod.ndim} vs {array.ndim})"]
+        counts_xaod = ak.to_numpy(ak.num(xaod))
+        counts_array = ak.to_numpy(ak.num(array))
+        bad_counts = np.flatnonzero(counts_xaod != counts_array)
+        if len(bad_counts):
+            examples = ", ".join(f"event {i}: {counts_xaod[i]} vs {counts_array[i]}"
+                                 for i in bad_counts[:max_examples])
+            return [f"{name}: object counts differ in {len(bad_counts)} events ({examples})"]
+        events = np.repeat(np.arange(len(xaod)), counts_xaod)
+        offsets = np.concatenate([[0], np.cumsum(counts_xaod)])
+        indices = np.arange(len(events)) - offsets[events]
+        def location(i):
+            return f"event {events[i]} [{indices[i]}]"
+        values_xaod = ak.to_numpy(ak.flatten(xaod, axis=None)).astype(np.float64)
+        values_array = ak.to_numpy(ak.flatten(array, axis=None)).astype(np.float64)
+    else:
+        def location(i):
+            return f"event {i}"
+        values_xaod = ak.to_numpy(xaod).astype(np.float64)
+        values_array = ak.to_numpy(array).astype(np.float64)
+    if rtol > 0:
+        same = np.isclose(values_xaod, values_array, rtol=rtol, atol=0, equal_nan=True)
+    else:
+        same = (values_xaod == values_array) | (np.isnan(values_xaod) & np.isnan(values_array))
+    bad = np.flatnonzero(~same)
+    if len(bad):
+        examples = ", ".join(f"{location(i)}: {float(values_xaod[i])!r} vs {float(values_array[i])!r}"
+                             for i in bad[:max_examples])
+        problems.append(f"{name}: {len(bad)} of {len(values_xaod)} values differ, e.g. {examples}")
+    return problems
+
+
+def compare_files(xaod_file, array_file, rtol):
+    """Compare two output files, returning a list of problem descriptions."""
+    import uproot
+
+    xaod = uproot.open(xaod_file)["tooloutput"].arrays()
+    array = uproot.open(array_file)["tooloutput"].arrays()
+    problems = []
+    if len(xaod) != len(array):
+        return [f"different number of events: {len(xaod)} vs {len(array)}"]
+    fields_xaod = set(xaod.fields)
+    fields_array = set(array.fields)
+    for name in sorted(fields_xaod - fields_array):
+        problems.append(f"{name}: only in xAOD mode output")
+    for name in sorted(fields_array - fields_xaod):
+        problems.append(f"{name}: only in array mode output")
+    for name in sorted(fields_xaod & fields_array):
+        problems += compare_field(name, xaod[name], array[name], rtol)
+    return problems
+
+
+def compare_outputs(work_dir, rtol):
+    """Compare all output file pairs, returning {test name: (status, problems)}."""
+    suffixes = {"xaod": "_xaod.root", "array": "_array.root"}
+    files = {}
+    for file_name in sorted(os.listdir(work_dir)):
+        for mode, suffix in suffixes.items():
+            if file_name.endswith(suffix):
+                files.setdefault(file_name[:-len(suffix)], {})[mode] = os.path.join(work_dir, file_name)
+    results = {}
+    for test, modes in files.items():
+        if "xaod" not in modes or "array" not in modes:
+            missing = "array" if "xaod" in modes else "xaod"
+            results[test] = (f"MISSING ({missing})", [])
+            continue
+        problems = compare_files(modes["xaod"], modes["array"], rtol)
+        results[test] = ("DIFFER" if problems else "AGREE", problems)
+    return results
+
+
+def main():
+    args = parse_arguments()
+    binaries = find_binaries(args.test)
+    if args.work_dir:
+        work_dir = os.path.abspath(args.work_dir)
+        if os.path.exists(work_dir) and os.listdir(work_dir):
+            sys.exit(f"work directory is not empty: {work_dir}")
+        os.makedirs(work_dir, exist_ok=True)
+    else:
+        work_dir = tempfile.mkdtemp(prefix="workDir_", dir=os.getcwd())
+    config_file = write_config(work_dir, args.target_time, args.input_file)
+
+    test_results = run_tests(binaries, work_dir, config_file, args.test_args)
+    output_results = compare_outputs(work_dir, args.rtol)
+
+    ok = True
+    print()
+    print("===== test results")
+    for mode, result in test_results.items():
+        if result["rc"] == 0:
+            print(f"{mode}: passed")
+        else:
+            ok = False
+            print(f"{mode}: FAILED (exit code {result['rc']}, log: {result['log']})")
+            for test in result["failed"]:
+                print(f"  FAILED: {test}")
+
+    print()
+    print("===== output comparison")
+    if not output_results:
+        ok = False
+        print("no output files were written, the tests probably don't set "
+              "`outputColumns` in their TestDefinition")
+    for test, (status, problems) in output_results.items():
+        if status != "AGREE":
+            ok = False
+        print(f"{test}: {status}")
+        for problem in problems:
+            print(f"  {problem}")
+
+    print()
+    print(f"work directory: {work_dir}")
+    print("RESULT: " + ("all outputs agree" if ok else "PROBLEMS FOUND"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
