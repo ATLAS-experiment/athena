@@ -21,6 +21,7 @@ rdotrig_ref.input = 'ttbar_pu200_Run4'
 rdotrig_ref.threads = 1
 rdotrig_ref.max_events = nevents
 rdotrig_ref.args = '--outputRDO_TRIGFile=RDO_TRIG.ref.pool.root'
+rdotrig_ref.args += ' --preInclude "Campaigns.MC23PhaseIIPileUp200"'
 rdotrig_ref.flags = [
    'Trigger.triggerMenuSetup=\'Dev_pp_run4\'',
 ]
@@ -49,6 +50,8 @@ ex.job_options = 'TriggerJobOpts/runHLT.py'
 ex.threads = 1 
 ex.input = ''
 ex.args += '--filesInput created.BS'
+# FIXME: need to configure LAr readout (ATR-33161)
+#ex.args += ' --preInclude "Campaigns.MC23PhaseIIPileUp200"'
 ex.flags = ['Trigger.triggerMenuSetup="Dev_pp_run4"', 'Trigger.doLVL1=True', 'Trigger.EDMVersion=4',
             f'IOVDb.GlobalTag="{defaultConditionsTags.RUN4_MC}"',
             f'GeoModel.AtlasVersion="{geotag}"', 'GeoModel.Align.Dynamic=False',
