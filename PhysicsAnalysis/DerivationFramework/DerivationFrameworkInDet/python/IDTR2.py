@@ -78,17 +78,16 @@ def IDTR2Cfg(flags):
         LambdabarContainerName=IDTR2LambdabarContainerName))
 
     from DerivationFrameworkBPhys.V0ToolConfig import BPHY_Reco_V0FinderCfg
-    IDTR2_Reco_V0Finder = acc.popToolsAndMerge(BPHY_Reco_V0FinderCfg(
-        flags, derivation = "IDTR2",
-        V0ContainerName = IDTR2V0ContainerName,
-        KshortContainerName = IDTR2KshortContainerName,
-        LambdaContainerName = IDTR2LambdaContainerName,
-        LambdabarContainerName = IDTR2LambdabarContainerName,
-        CheckVertexContainers = ['PrimaryVertices'],
-        V0FinderTool = V0FinderTool))
-
-    skimmingTools = []
-    augmentationTools = [IDTR2_Reco_V0Finder]
+    augmentationTools = [acc.addPublicTool(acc.popToolsAndMerge(
+        BPHY_Reco_V0FinderCfg(
+            flags, derivation="IDTR2",
+            V0ContainerName=IDTR2V0ContainerName,
+            KshortContainerName=IDTR2KshortContainerName,
+            LambdaContainerName=IDTR2LambdaContainerName,
+            LambdabarContainerName=IDTR2LambdabarContainerName,
+            CheckVertexContainers=['PrimaryVertices'],
+            V0FinderTool=V0FinderTool)
+    ))]
 
     if flags.Derivation.InDet.doTrackSystematics:
         from InDetTrackSystematicsTools.InDetTrackSystematicsToolsConfig import TrackSystematicsAlgCfg
@@ -112,25 +111,21 @@ def IDTR2Cfg(flags):
             LambdaContainerName=IDTR2LambdaContainerName + "Syst",
             LambdabarContainerName=IDTR2LambdabarContainerName + "Syst"))
 
-        IDTR2_Reco_V0FinderSyst = acc.popToolsAndMerge(BPHY_Reco_V0FinderCfg(
-            flags, derivation = "IDTR2", suffix = "_Syst",
-            V0ContainerName = IDTR2V0ContainerName + "Syst",
-            KshortContainerName = IDTR2KshortContainerName + "Syst",
-            LambdaContainerName = IDTR2LambdaContainerName + "Syst",
-            LambdabarContainerName = IDTR2LambdabarContainerName + "Syst",
-            CheckVertexContainers = ['PrimaryVertices'],
-            V0FinderTool = V0FinderToolSyst))
-
-        augmentationTools += [IDTR2_Reco_V0FinderSyst]
-
-    for t in augmentationTools:
-        acc.addPublicTool(t)
+        augmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+            BPHY_Reco_V0FinderCfg(
+                flags, derivation="IDTR2", suffix="_Syst",
+                V0ContainerName=IDTR2V0ContainerName + "Syst",
+                KshortContainerName=IDTR2KshortContainerName + "Syst",
+                LambdaContainerName=IDTR2LambdaContainerName + "Syst",
+                LambdabarContainerName=IDTR2LambdabarContainerName + "Syst",
+                CheckVertexContainers=['PrimaryVertices'],
+                V0FinderTool=V0FinderToolSyst)
+        )))
 
     # Define the main kernel
-    DerivationKernel = CompFactory.DerivationFramework.DerivationKernel
-    acc.addEventAlgo(DerivationKernel("IDTR2Kernel",
-                                      AugmentationTools=augmentationTools,
-                                      SkimmingTools=skimmingTools))
+    acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel("IDTR2Kernel",
+                                                                      AugmentationTools=augmentationTools
+                                                                      ))  # TODO DerivationKernel, but does no skimming (or thinning)??
 
     # ============================
     # Define contents of the format
@@ -180,7 +175,7 @@ def IDTR2Cfg(flags):
                               ItemList=IDTR2ItemList,
                               AcceptAlgs=["IDTR2Kernel"]))
     acc.merge(SetupMetaDataForStreamCfg(flags, "DAOD_IDTR2",
-                                AcceptAlgs=["IDTR2Kernel"],
-                                createMetadata=[MetadataCategory.CutFlowMetaData]))
+                                        AcceptAlgs=["IDTR2Kernel"],
+                                        createMetadata=[MetadataCategory.CutFlowMetaData]))
 
     return acc

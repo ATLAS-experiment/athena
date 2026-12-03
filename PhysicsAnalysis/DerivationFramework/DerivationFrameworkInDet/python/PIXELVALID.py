@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 # ====================================================================
 # PIXELVALID.py
 # Component accumulator version
@@ -15,34 +15,41 @@ from AthenaCommon.Constants import INFO
 
 # Main algorithm config
 
+
 def PIXELVALID_ANDToolCfg(flags, name='PIXELVALID_ANDTool'):
     acc = ComponentAccumulator()
 
-    sel_muon1  = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
-    sel_muon2  = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
+    filterList = []
+
+    sel_muon1 = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
+    sel_muon2 = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
     draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 ) '
-    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (InvariantMassToolCfg,xAODStringSkimmingToolCfg,FilterCombinationANDCfg)
-    PIXELVALID_ZmumuMass = acc.getPrimaryAndMerge(InvariantMassToolCfg(
-        flags, name="PIXELVALID_ZmumuMass",
-        ContainerName            = "Muon",
-        ObjectRequirements       = sel_muon1,
-        SecondObjectRequirements = sel_muon2,
-        MassHypothesis           = 105.66,
-        SecondMassHypothesis     = 105.66,
-        StoreGateEntryName       = "DRZmumuMass",
-        InputDecorNames          = ["Muons.ptcone40"]))
+    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (InvariantMassToolCfg, xAODStringSkimmingToolCfg, FilterCombinationANDCfg)
+    filterList.append(acc.getPrimaryAndMerge(
+        InvariantMassToolCfg(
+            flags, name="PIXELVALID_ZmumuMass",
+            ContainerName="Muon",
+            ObjectRequirements=sel_muon1,
+            SecondObjectRequirements=sel_muon2,
+            MassHypothesis=105.66,
+            SecondMassHypothesis=105.66,
+            StoreGateEntryName="DRZmumuMass",
+            InputDecorNames=["Muons.ptcone40"])
+    ))
 
-    PIXELVALID_SkimmingTool = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags,
-        name="PIXELVALID_SkimmingTool",
-        expression=draw_zmumu))
+    filterList.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(
+            flags,
+            name="PIXELVALID_SkimmingTool",
+            expression=draw_zmumu)
+    ))
 
-    PIXELVALID_ANDTool = acc.getPrimaryAndMerge(FilterCombinationANDCfg(
-        flags, 
-        name,
-        FilterList=[PIXELVALID_ZmumuMass,PIXELVALID_SkimmingTool]))
+    acc.addPublicTool(acc.getPrimaryAndMerge(
+        FilterCombinationANDCfg(flags,
+                                name,
+                                FilterList=filterList)
+    ), primary=True)
 
-    acc.addPublicTool(PIXELVALID_ANDTool, primary=True)
     return acc
 
 
@@ -51,21 +58,22 @@ def PIXELVALID_ZTAUTAUCfg(flags, name='PIXELVALID_ZTAUTAU'):
 
 #    sel_mu = '(Muons.pt > 29*GeV) && Muons.passesIDCuts'
     sel_mu = '(Muons.pt > 10*GeV) && Muons.passesIDCuts'
-    muRequirement = '( count( '+sel_mu+'  ) == 1 )'
+    muRequirement = '( count( ' + sel_mu + '  ) == 1 )'
 #    sel_tau       = '(TauJets.pt > 30.0*GeV) && (TauJets.RNNJetScoreSigTrans>0.55) && ( TauJets.nTracks == 3)'
-    sel_tau       = '(TauJets.pt > 10.0*GeV)'
+    sel_tau = '(TauJets.pt > 10.0*GeV)'
 #    tauRequirement = '( count( '+sel_tau+'  ) == 1 )'
-    tauRequirement = '( count( '+sel_tau+'  ) > 0 )'
-    draw_taumuh =  muRequirement+' && '+tauRequirement
+    tauRequirement = '( count( ' + sel_tau + '  ) > 0 )'
+    draw_taumuh = muRequirement + ' && ' + tauRequirement
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (xAODStringSkimmingToolCfg)
-    PIXELVALID_ZTAUTAU = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(flags, 
-                                                                         name="PIXELVALID_ZTAUTAU",
-                                                                         expression=draw_taumuh))
+    acc.addPublicTool(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(flags,
+                                  name="PIXELVALID_ZTAUTAU",
+                                  expression=draw_taumuh)
+    ), primary=True)
 
-    acc.addPublicTool(PIXELVALID_ZTAUTAU, primary=True)
     return acc
 
-    
+
 def PIXELVALIDKernelCommonCfg(flags, name='PIXELVALIDKernelCommon'):
     acc = ComponentAccumulator()
 
@@ -76,49 +84,54 @@ def PIXELVALIDKernelCommonCfg(flags, name='PIXELVALIDKernelCommon'):
 
     # Add unbiased track parameters to track particles
     from DerivationFrameworkInDet.InDetToolsConfig import (TrackToVertexWrapperCfg)
-    PIXELVALIDTrackToVertexWrapper = acc.getPrimaryAndMerge(TrackToVertexWrapperCfg(
-        flags,
-        name="PIXELVALIDTrackToVertexWrapper",
-        DecorationPrefix="PIXELVALID"))
-    augmentationTools.append(PIXELVALIDTrackToVertexWrapper)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        TrackToVertexWrapperCfg(flags,
+                                name="PIXELVALIDTrackToVertexWrapper",
+                                DecorationPrefix="PIXELVALID")
+    ))
 
     from DerivationFrameworkInDet.InDetToolsConfig import (UsedInVertexFitTrackDecoratorCfg)
-    PIXELVALIDUsedInFitDecorator = acc.getPrimaryAndMerge(UsedInVertexFitTrackDecoratorCfg(flags))
-    augmentationTools.append(PIXELVALIDUsedInFitDecorator)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        UsedInVertexFitTrackDecoratorCfg(flags)
+    ))
 
     # @TODO eventually computed for other extra outputs. Possible to come  up with a solution to use a common Z0AtPV if there is more than one client ?
     from DerivationFrameworkInDet.InDetToolsConfig import TrackParametersAtPVCfg
-    DFCommonZ0AtPV = acc.getPrimaryAndMerge(TrackParametersAtPVCfg(
-        flags, name="PIXELVALID_DFCommonZ0AtPV",
-        Z0SGEntryName="PIXELVALIDInDetTrackZ0AtPV"))
-    augmentationTools.append(DFCommonZ0AtPV)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        TrackParametersAtPVCfg(
+            flags, name="PIXELVALID_DFCommonZ0AtPV",
+            Z0SGEntryName="PIXELVALIDInDetTrackZ0AtPV")
+    ))
 
     from DerivationFrameworkInDet.PixelNtupleMakerConfig import (EventInfoPixelModuleStatusMonitoringCfg)
-    DFEI = acc.getPrimaryAndMerge(EventInfoPixelModuleStatusMonitoringCfg(flags))
-    augmentationTools.append(DFEI)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        EventInfoPixelModuleStatusMonitoringCfg(flags)
+    ))
 
     # ====================================================================
     # SKIMMING TOOLS
     # ====================================================================
-    
-    skimmingTools = []
-    if flags.InDet.DRAWZSelection:
-        PIXELVALID_ANDTool = acc.getPrimaryAndMerge(PIXELVALID_ANDToolCfg(flags))
-        skimmingTools.append(PIXELVALID_ANDTool)
 
-    if flags.InDet.PixelDumpMode==3:
-        PIXELVALID_ZTAUTAU = acc.getPrimaryAndMerge(PIXELVALID_ZTAUTAUCfg(flags))
-        skimmingTools.append(PIXELVALID_ZTAUTAU)
+    skimmingTools = []
+
+    if flags.InDet.DRAWZSelection:
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            PIXELVALID_ANDToolCfg(flags)
+        ))
+
+    if flags.InDet.PixelDumpMode == 3:
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            PIXELVALID_ZTAUTAUCfg(flags)
+        ))
 
     # ====================================================================
     # CREATE THE DERIVATION KERNEL ALGORITHM AND PASS THE ABOVE TOOLS
     # ====================================================================
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         name,
-        AugmentationTools = augmentationTools,
-        SkimmingTools     = skimmingTools,
-        ThinningTools     = [],
-        RunSkimmingFirst  = True))
+        AugmentationTools=augmentationTools,
+        SkimmingTools=skimmingTools,
+        RunSkimmingFirst=True))
 
     return acc
 
@@ -134,25 +147,27 @@ def PIXELVALIDThinningKernelCfg(flags, name="PIXELVALIDThinningKernel", StreamNa
     # MC truth thinning
     if flags.Input.isMC:
         from DerivationFrameworkInDet.InDetToolsConfig import (IDTRKVALIDTruthThinningToolCfg)
-        thinningTools.append(acc.getPrimaryAndMerge(IDTRKVALIDTruthThinningToolCfg(flags, StreamName=StreamName)))
+        thinningTools.append(acc.getPrimaryAndMerge(
+            IDTRKVALIDTruthThinningToolCfg(flags, StreamName=StreamName)
+        ))
         acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
             name,
-            AugmentationTools=[],
             ThinningTools=thinningTools,
             OutputLevel=INFO))
 
     elif flags.InDet.PixelDumpMode == 5:
-        acc.addSequence( seqAND("PixelClusterThinningSequence") )
+        acc.addSequence(seqAND("PixelClusterThinningSequence"))
         acc.getSequence("PixelClusterThinningSequence").ExtraDataForDynamicConsumers = ["xAOD::TrackMeasurementValidationContainer/PixelClusters"]
         acc.getSequence("PixelClusterThinningSequence").ProcessDynamicDataDependencies = True
         from DerivationFrameworkInDet.InDetToolsConfig import (PixelClusterThinningCfg)
-        thinningTools.append(acc.getPrimaryAndMerge(PixelClusterThinningCfg(flags, StreamName=StreamName)))
+        thinningTools.append(acc.getPrimaryAndMerge(
+            PixelClusterThinningCfg(flags, StreamName=StreamName)
+        ))
         acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
             name,
-            AugmentationTools=[],
             ThinningTools=thinningTools,
             OutputLevel=INFO),
-            sequenceName="PixelClusterThinningSequence")        
+            sequenceName="PixelClusterThinningSequence")
 
     return acc
 
@@ -161,13 +176,13 @@ def PIXELVALIDKernelCfg(flags, name="PIXELVALIDKernel", StreamName=""):
     """Configure the derivation framework driving algorithm (kernel) for PIXELVALID"""
     acc = ComponentAccumulator()
 
-    PIXELVALIDSequenceName='PIXELVALIDSequence'
+    PIXELVALIDSequenceName = 'PIXELVALIDSequence'
     acc.addSequence(seqAND(PIXELVALIDSequenceName))
 
-    acc.merge(PIXELVALIDKernelCommonCfg(flags),sequenceName=PIXELVALIDSequenceName)
+    acc.merge(PIXELVALIDKernelCommonCfg(flags), sequenceName=PIXELVALIDSequenceName)
 
     from InDetConfig.InDetPrepRawDataToxAODConfig import InDetPrepDataToxAODCfg
-    acc.merge(InDetPrepDataToxAODCfg(flags),sequenceName=PIXELVALIDSequenceName)
+    acc.merge(InDetPrepDataToxAODCfg(flags), sequenceName=PIXELVALIDSequenceName)
 
     # ====================================================================
     # AUGMENTATION TOOLS
@@ -175,31 +190,33 @@ def PIXELVALIDKernelCfg(flags, name="PIXELVALIDKernel", StreamName=""):
     tsos_augmentationTools = []
 
     from DerivationFrameworkInDet.InDetToolsConfig import DFTrackStateOnSurfaceDecoratorCfg
-    DFTSOS = acc.getPrimaryAndMerge(DFTrackStateOnSurfaceDecoratorCfg(flags))
-    tsos_augmentationTools.append(DFTSOS)
+    tsos_augmentationTools.append(acc.getPrimaryAndMerge(
+        DFTrackStateOnSurfaceDecoratorCfg(flags)
+    ))
 
     PixelStoreMode = flags.InDet.PixelDumpMode
-    if flags.InDet.PixelDumpMode==3:
+    if flags.InDet.PixelDumpMode == 3:
         PixelStoreMode = 1
 
-    ## when using PIXELVALID for ID Lumi, remove this tool which has enormous CPU costs
+    # when using PIXELVALID for ID Lumi, remove this tool which has enormous CPU costs
     if flags.InDet.PixelDumpMode < 4:
         from DerivationFrameworkInDet.PixelNtupleMakerConfig import PixelNtupleMakerCfg
-        PixelMonitoringTool = acc.getPrimaryAndMerge(PixelNtupleMakerCfg(flags,
-                                                                        name          = "PixelMonitoringTool",
-                                                                        StoreMode     = PixelStoreMode))
-        tsos_augmentationTools.append(PixelMonitoringTool)
+        tsos_augmentationTools.append(acc.getPrimaryAndMerge(
+            PixelNtupleMakerCfg(flags,
+                                name="PixelMonitoringTool",
+                                StoreMode=PixelStoreMode)
+        ))
 
     # shared between IDTIDE and PIXELVALID
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         name,
         AugmentationTools=tsos_augmentationTools,
-        ThinningTools=[],
         OutputLevel=INFO))
 
     acc.merge(PIXELVALIDThinningKernelCfg(flags, StreamName=StreamName), sequenceName=PIXELVALIDSequenceName)
 
     return acc
+
 
 # Main config
 def PixelVALIDCfg(flags):
@@ -208,7 +225,7 @@ def PixelVALIDCfg(flags):
 
     # Main algorithm (kernel)
     if flags.Detector.GeometryID:
-        acc.merge(PIXELVALIDKernelCfg(flags, StreamName = 'StreamDAOD_PIXELVALID'))
+        acc.merge(PIXELVALIDKernelCfg(flags, StreamName='StreamDAOD_PIXELVALID'))
 
     # =============================
     # Define contents of the format
@@ -218,8 +235,8 @@ def PixelVALIDCfg(flags):
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     PIXELVALIDSlimmingHelper = SlimmingHelper(
         "PIXELVALIDSlimmingHelper",
-        NamesAndTypes = flags.Input.TypedCollections,
-        flags         = flags)
+        NamesAndTypes=flags.Input.TypedCollections,
+        flags=flags)
 
     AllVariables = []
     StaticContent = []
@@ -227,7 +244,7 @@ def PixelVALIDCfg(flags):
     ExtraVariables = []
 
     PixelStoreMode = flags.InDet.PixelDumpMode
-    if flags.InDet.PixelDumpMode==3:
+    if flags.InDet.PixelDumpMode == 3:
         PixelStoreMode = 1
 
     if flags.InDet.PixelDumpMode == 4:
@@ -236,7 +253,7 @@ def PixelVALIDCfg(flags):
     if flags.InDet.PixelDumpMode == 5:
         PixelStoreMode = 4
 
-    if PixelStoreMode==1:
+    if PixelStoreMode == 1:
         PIXELVALIDSlimmingHelper.AppendToDictionary.update({
             "EventInfo": "xAOD::EventInfo", "EventInfoAux": "xAOD::EventAuxInfo",
             "Muons": "xAOD::MuonContainer", "MuonsAux": "xAOD::MuonAuxContainer",
@@ -352,8 +369,8 @@ def PixelVALIDCfg(flags):
                         "HBosons", "Partons", "TQuarksFinal", "TausFinal",
                         "WBosons", "ZBosons"]
             for item in list_aux:
-                label = "TruthLabel"+item
-                labelAux = label+"Aux"
+                label = "TruthLabel" + item
+                labelAux = label + "Aux"
                 PIXELVALIDSlimmingHelper.AppendToDictionary.update(
                     {label: "xAOD::TruthParticleContainer",
                      labelAux: "xAOD::TruthParticleAuxContainer"})
@@ -364,7 +381,7 @@ def PixelVALIDCfg(flags):
         PIXELVALIDSlimmingHelper.IncludeTriggerNavigation = True
         PIXELVALIDSlimmingHelper.IncludeAdditionalTriggerContent = True
 
-    if PixelStoreMode==2:
+    if PixelStoreMode == 2:
         PIXELVALIDSlimmingHelper.AppendToDictionary.update({
             "EventInfo": "xAOD::EventInfo", "EventInfoAux": "xAOD::EventAuxInfo",
             "PixelMonitoringTrack": "xAOD::TrackParticleContainer",
@@ -388,15 +405,15 @@ def PixelVALIDCfg(flags):
                         "HBosons", "Partons", "TQuarksFinal", "TausFinal",
                         "WBosons", "ZBosons"]
             for item in list_aux:
-                label = "TruthLabel"+item
-                labelAux = label+"Aux"
+                label = "TruthLabel" + item
+                labelAux = label + "Aux"
                 PIXELVALIDSlimmingHelper.AppendToDictionary.update(
                     {label: "xAOD::TruthParticleContainer",
                      labelAux: "xAOD::TruthParticleAuxContainer"})
                 AllVariables += [label]
         # End of isMC block
 
-    ## for ID lumi usage
+    # for ID lumi usage
     if PixelStoreMode == 3:
         PIXELVALIDSlimmingHelper.AppendToDictionary.update({
             "EventInfo": "xAOD::EventInfo", "EventInfoAux": "xAOD::EventAuxInfo",
@@ -430,8 +447,8 @@ def PixelVALIDCfg(flags):
                         "HBosons", "Partons", "TQuarksFinal", "TausFinal",
                         "WBosons", "ZBosons"]
             for item in list_aux:
-                label = "TruthLabel"+item
-                labelAux = label+"Aux"
+                label = "TruthLabel" + item
+                labelAux = label + "Aux"
                 PIXELVALIDSlimmingHelper.AppendToDictionary.update(
                     {label: "xAOD::TruthParticleContainer",
                      labelAux: "xAOD::TruthParticleAuxContainer"})
@@ -442,7 +459,7 @@ def PixelVALIDCfg(flags):
         PIXELVALIDSlimmingHelper.IncludeTriggerNavigation = True
         PIXELVALIDSlimmingHelper.IncludeAdditionalTriggerContent = True
 
-    ## for ID lumi usage: include Pixel Clusters
+    # for ID lumi usage: include Pixel Clusters
     if PixelStoreMode == 4:
         PIXELVALIDSlimmingHelper.AppendToDictionary.update({
             "EventInfo": "xAOD::EventInfo", "EventInfoAux": "xAOD::EventAuxInfo",
@@ -451,13 +468,13 @@ def PixelVALIDCfg(flags):
 
         AllVariables += ["EventInfo",
                          "InDetTrackParticles"]
-        
+
         PIXELVALIDSlimmingHelper.AppendToDictionary.update({
-                "PixelClusters": "xAOD::TrackMeasurementValidationContainer",
-                "PixelClustersAux": "xAOD::TrackMeasurementValidationAuxContainer"})
-        
+            "PixelClusters": "xAOD::TrackMeasurementValidationContainer",
+            "PixelClustersAux": "xAOD::TrackMeasurementValidationAuxContainer"})
+
         ExtraVariables += ["PixelClusters.charge.layer.bec.phi_module.eta_module.eta_pixel_index.phi_pixel_index.nRDO.sizePhi.sizeZ.ToT"]
-        
+
         PIXELVALIDSlimmingHelper.AppendToDictionary.update({
             "PrimaryVertices": "xAOD::VertexContainer",
             "PrimaryVerticesAux": "xAOD::VertexAuxContainer"})
@@ -483,8 +500,8 @@ def PixelVALIDCfg(flags):
                         "WBosons", "ZBosons"]
 
             for item in list_aux:
-                label = "TruthLabel"+item
-                labelAux = label+"Aux"
+                label = "TruthLabel" + item
+                labelAux = label + "Aux"
                 PIXELVALIDSlimmingHelper.AppendToDictionary.update(
                     {label: "xAOD::TruthParticleContainer",
                      labelAux: "xAOD::TruthParticleAuxContainer"})
@@ -494,8 +511,7 @@ def PixelVALIDCfg(flags):
         # Trigger info is actually stored only when running on data...
         PIXELVALIDSlimmingHelper.IncludeTriggerNavigation = True
         PIXELVALIDSlimmingHelper.IncludeAdditionalTriggerContent = True
-        
-    
+
     PIXELVALIDSlimmingHelper.AllVariables = AllVariables
     PIXELVALIDSlimmingHelper.StaticContent = StaticContent
     PIXELVALIDSlimmingHelper.SmartCollections = SmartCollections
@@ -504,7 +520,7 @@ def PixelVALIDCfg(flags):
     # Output stream
     PIXELVALIDItemList = PIXELVALIDSlimmingHelper.GetItemList()
     acc.merge(OutputStreamCfg(flags, "DAOD_PIXELVALID",
-        ItemList=PIXELVALIDItemList, AcceptAlgs=["PIXELVALIDKernelCommon"]))
+                              ItemList=PIXELVALIDItemList, AcceptAlgs=["PIXELVALIDKernelCommon"]))
 
     if flags.InDet.PixelDumpMode == 4 or flags.InDet.PixelDumpMode == 5:
         acc.merge(SetupMetaDataForStreamCfg(

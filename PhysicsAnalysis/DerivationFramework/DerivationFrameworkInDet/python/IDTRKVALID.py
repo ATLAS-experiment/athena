@@ -13,57 +13,61 @@ from AthenaConfiguration.Enums import MetadataCategory
 from AthenaCommon.CFElements import seqAND
 from AthenaCommon.Constants import INFO
 
-IDTRKVALID_AOD_EXCLUDED_AUXDATA = ['IDTRKVALID_'+var for var in [
-        'biased_PVz0Sigma',
-        'unbiased_PVz0Sigma',
-        'biased_PVd0Sigma',
-        'unbiased_PVd0Sigma',
-        'biased_d0Sigma',
-        'unbiased_z0',
-        'unbiased_d0Sigma',
-        'biased_PVz0SigmaSinTheta',
-        'biased_z0',
-        'unbiased_PVz0SigmaSinTheta',
-        'biased_z0Sigma',
-        'biased_z0SigmaSinTheta',
-        'unbiased_d0',
-        'unbiased_z0Sigma',
-        'unbiased_z0SigmaSinTheta',
-        'biased_d0',
-        'biased_z0SinTheta',
-        'unbiased_z0SinTheta' ] ]
+IDTRKVALID_AOD_EXCLUDED_AUXDATA = ['IDTRKVALID_' + var for var in [
+    'biased_PVz0Sigma',
+    'unbiased_PVz0Sigma',
+    'biased_PVd0Sigma',
+    'unbiased_PVd0Sigma',
+    'biased_d0Sigma',
+    'unbiased_z0',
+    'unbiased_d0Sigma',
+    'biased_PVz0SigmaSinTheta',
+    'biased_z0',
+    'unbiased_PVz0SigmaSinTheta',
+    'biased_z0Sigma',
+    'biased_z0SigmaSinTheta',
+    'unbiased_d0',
+    'unbiased_z0Sigma',
+    'unbiased_z0SigmaSinTheta',
+    'biased_d0',
+    'biased_z0SinTheta',
+    'unbiased_z0SinTheta']]
 
 # Main algorithm config
+
 
 def IDTRKVALID_ANDToolCfg(flags, name='IDTRKVALID_ANDTool'):
     acc = ComponentAccumulator()
 
-    sel_muon1  = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
-    sel_muon2  = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
+    filterList = []
+
+    sel_muon1 = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
+    sel_muon2 = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
     draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 )'
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         InvariantMassToolCfg, xAODStringSkimmingToolCfg,
         FilterCombinationANDCfg)
-    IDTRKVALID_ZmumuMass = acc.getPrimaryAndMerge(InvariantMassToolCfg(
-        flags, name="IDTRKVALID_ZmumuMass",
-        ContainerName            = "Muon",
-        ObjectRequirements       = sel_muon1,
-        SecondObjectRequirements = sel_muon2,
-        MassHypothesis           = 105.66,
-        SecondMassHypothesis     = 105.66,
-        StoreGateEntryName       = "DRZmumuMass",
-        InputDecorNames          = ["Muons.ptcone40"]))
 
-    IDTRKVALID_SkimmingTool = acc.getPrimaryAndMerge(
+    filterList.append(acc.getPrimaryAndMerge(
+        InvariantMassToolCfg(
+            flags, name="IDTRKVALID_ZmumuMass",
+            ContainerName="Muon",
+            ObjectRequirements=sel_muon1,
+            SecondObjectRequirements=sel_muon2,
+            MassHypothesis=105.66,
+            SecondMassHypothesis=105.66,
+            StoreGateEntryName="DRZmumuMass",
+            InputDecorNames=["Muons.ptcone40"])
+    ))
+
+    filterList.append(acc.getPrimaryAndMerge(
         xAODStringSkimmingToolCfg(flags, name="IDTRKVALID_SkimmingTool",
-                                  expression=draw_zmumu))
+                                  expression=draw_zmumu)
+    ))
 
-    IDTRKVALID_ANDTool = acc.getPrimaryAndMerge(
+    acc.addPublicTool(acc.getPrimaryAndMerge(
         FilterCombinationANDCfg(flags, name,
-                                FilterList=[IDTRKVALID_ZmumuMass,
-                                            IDTRKVALID_SkimmingTool]))
-
-    acc.addPublicTool(IDTRKVALID_ANDTool, primary=True)
+                                FilterList=filterList)), primary=True)
     return acc
 
 
@@ -73,38 +77,43 @@ def IDTRKVALIDKernelCommonCfg(flags, name='IDTRKVALIDKernel'):
     # ====================================================================
     # AUGMENTATION TOOLS
     # ====================================================================
+
     augmentationTools = []
 
     if flags.Tracking.doVertexFinding:
         # Add unbiased track parameters to track particles
         from DerivationFrameworkInDet.InDetToolsConfig import (
             TrackToVertexWrapperCfg)
-        IDTRKVALIDTrackToVertexWrapper = acc.getPrimaryAndMerge(
+        augmentationTools.append(acc.getPrimaryAndMerge(
             TrackToVertexWrapperCfg(
                 flags, name="IDTRKVALIDTrackToVertexWrapper",
-                DecorationPrefix="IDTRKVALID"))
-        augmentationTools.append(IDTRKVALIDTrackToVertexWrapper)
+                DecorationPrefix="IDTRKVALID")
+        ))
 
         from DerivationFrameworkInDet.InDetToolsConfig import (
             UsedInVertexFitTrackDecoratorCfg)
-        IDTRKVALIDUsedInFitDecorator = acc.getPrimaryAndMerge(
-            UsedInVertexFitTrackDecoratorCfg(flags))
-        augmentationTools.append(IDTRKVALIDUsedInFitDecorator)
+        augmentationTools.append(acc.getPrimaryAndMerge(
+            UsedInVertexFitTrackDecoratorCfg(flags)
+        ))
 
         # @TODO eventually computed for other extra outputs. Possible to come  up with a solution to use a common Z0AtPV if there is more than one client ?
         from DerivationFrameworkInDet.InDetToolsConfig import TrackParametersAtPVCfg
-        DFCommonZ0AtPV = acc.getPrimaryAndMerge(TrackParametersAtPVCfg(
-            flags, name="IDTRKVALID_DFCommonZ0AtPV",
-            Z0SGEntryName="IDTRKVALIDInDetTrackZ0AtPV"))
-        augmentationTools.append(DFCommonZ0AtPV)
+        augmentationTools.append(acc.getPrimaryAndMerge(
+            TrackParametersAtPVCfg(
+                flags, name="IDTRKVALID_DFCommonZ0AtPV",
+                Z0SGEntryName="IDTRKVALIDInDetTrackZ0AtPV")
+        ))
 
     # ====================================================================
     # SKIMMING TOOLS
     # ====================================================================
+
     skimmingTools = []
+
     if flags.InDet.DRAWZSelection:
-        IDTRKVALID_ANDTool = acc.getPrimaryAndMerge(IDTRKVALID_ANDToolCfg(flags))
-        skimmingTools.append(IDTRKVALID_ANDTool)
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            IDTRKVALID_ANDToolCfg(flags)
+        ))
 
     # ====================================================================
     # CREATE THE DERIVATION KERNEL ALGORITHM AND PASS THE ABOVE TOOLS
@@ -112,12 +121,12 @@ def IDTRKVALIDKernelCommonCfg(flags, name='IDTRKVALIDKernel'):
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         name,
-        AugmentationTools = augmentationTools,
-        SkimmingTools     = skimmingTools,
-        ThinningTools     = [],
-        RunSkimmingFirst  = True))
+        AugmentationTools=augmentationTools,
+        SkimmingTools=skimmingTools,
+        RunSkimmingFirst=True))
 
     return acc
+
 
 def IDTRKVALID_PixelModuleStatus_KernelCfg(
         flags, name='IDTRKVALID_PixelModuleStatus_Kernel'):
@@ -127,10 +136,13 @@ def IDTRKVALID_PixelModuleStatus_KernelCfg(
     augmentationTools = []
     from DerivationFrameworkInDet.PixelNtupleMakerConfig import (
         EventInfoPixelModuleStatusMonitoringCfg)
-    DFEI = acc.getPrimaryAndMerge(EventInfoPixelModuleStatusMonitoringCfg(flags))
-    augmentationTools.append(DFEI)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        EventInfoPixelModuleStatusMonitoringCfg(flags)
+    ))
+    # FIXME No Kernel configured??
 
     return acc
+
 
 def IDTRKVALID_ITkPixelModuleStatus_KernelCfg(
         flags, name='IDTRKVALID_ITkPixelModuleStatus_Kernel'):
@@ -140,11 +152,13 @@ def IDTRKVALID_ITkPixelModuleStatus_KernelCfg(
     augmentationTools = []
     from DerivationFrameworkInDet.PixelNtupleMakerConfig import (
         ITkEventInfoPixelModuleStatusMonitoringCfg)
-    DFEI = acc.getPrimaryAndMerge(
-        ITkEventInfoPixelModuleStatusMonitoringCfg(flags))
-    augmentationTools.append(DFEI)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        ITkEventInfoPixelModuleStatusMonitoringCfg(flags)
+    ))
+    # FIXME No Kernel configured??
 
     return acc
+
 
 def IDTRKVALIDThinningKernelCfg(
         flags, name="IDTRKVALIDThinningKernel", StreamName=""):
@@ -160,11 +174,11 @@ def IDTRKVALIDThinningKernelCfg(
         from DerivationFrameworkInDet.InDetToolsConfig import (
             IDTRKVALIDTruthThinningToolCfg)
         thinningTools.append(acc.getPrimaryAndMerge(
-            IDTRKVALIDTruthThinningToolCfg(flags, StreamName=StreamName)))
+            IDTRKVALIDTruthThinningToolCfg(flags, StreamName=StreamName)
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         name,
-        AugmentationTools=[],
         ThinningTools=thinningTools,
         OutputLevel=INFO))
     return acc
@@ -174,7 +188,7 @@ def IDTRKVALIDKernelCfg(flags, StreamName=""):
     """Configure the derivation framework driving algorithm (kernel) for IDTRKVALID"""
     acc = ComponentAccumulator()
 
-    IDTRKVALIDSequenceName='IDTRKVALIDSequence'
+    IDTRKVALIDSequenceName = 'IDTRKVALIDSequence'
     acc.addSequence(seqAND(IDTRKVALIDSequenceName))
 
     acc.merge(IDTRKVALIDKernelCommonCfg(flags),
@@ -196,11 +210,12 @@ def IDTRKVALIDKernelCfg(flags, StreamName=""):
 
     return acc
 
+
 def ITkTRKVALIDKernelCfg(flags, StreamName=""):
     """Configure the derivation framework driving algorithm (kernel) for IDTRKVALID"""
     acc = ComponentAccumulator()
 
-    IDTRKVALIDSequenceName='IDTRKVALIDSequence'
+    IDTRKVALIDSequenceName = 'IDTRKVALIDSequence'
     acc.addSequence(seqAND(IDTRKVALIDSequenceName))
 
     acc.merge(IDTRKVALIDKernelCommonCfg(flags),
@@ -216,7 +231,7 @@ def ITkTRKVALIDKernelCfg(flags, StreamName=""):
     # if the flags.Tracking.writeExtendedSi_PRDInfo is enabled
     # the TSOS_CommonKernelCfg( is scheduled, which would do the same
     # augemntation as the (DFITkTSOSKernel
-    if not  flags.Tracking.writeExtendedSi_PRDInfo:
+    if not flags.Tracking.writeExtendedSi_PRDInfo:
         from DerivationFrameworkInDet.InDetToolsConfig import DFITkTSOSKernelCfg
         acc.merge(DFITkTSOSKernelCfg(flags),
                   sequenceName=IDTRKVALIDSequenceName)
@@ -227,15 +242,17 @@ def ITkTRKVALIDKernelCfg(flags, StreamName=""):
     return acc
 
 # Main config
+
+
 def IDTRKVALIDCfg(flags):
     """Main config fragment for IDTRKVALID"""
     acc = ComponentAccumulator()
 
     # Main algorithm (kernel)
     if flags.Detector.GeometryID:
-        acc.merge(IDTRKVALIDKernelCfg(flags, StreamName = 'StreamDAOD_IDTRKVALID'))
+        acc.merge(IDTRKVALIDKernelCfg(flags, StreamName='StreamDAOD_IDTRKVALID'))
     if flags.Detector.GeometryITk:
-        acc.merge(ITkTRKVALIDKernelCfg(flags, StreamName = 'StreamDAOD_IDTRKVALID'))
+        acc.merge(ITkTRKVALIDKernelCfg(flags, StreamName='StreamDAOD_IDTRKVALID'))
 
     # =============================
     # Define contents of the format
@@ -245,8 +262,8 @@ def IDTRKVALIDCfg(flags):
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     IDTRKVALIDSlimmingHelper = SlimmingHelper(
         "IDTRKVALIDSlimmingHelper",
-        NamesAndTypes = flags.Input.TypedCollections,
-        flags         = flags)
+        NamesAndTypes=flags.Input.TypedCollections,
+        flags=flags)
 
     AllVariables = []
     StaticContent = []
@@ -348,14 +365,14 @@ def IDTRKVALIDCfg(flags):
 
     if flags.Detector.GeometryID:
         if flags.InDet.DAODStorePixel:
-            AllVariables += ["PixelClusters","PixelMSOSs"]
+            AllVariables += ["PixelClusters", "PixelMSOSs"]
         if flags.InDet.DAODStoreSCT:
-            AllVariables += ["SCT_Clusters","SCT_MSOSs"]
+            AllVariables += ["SCT_Clusters", "SCT_MSOSs"]
     if flags.Detector.GeometryITk:
         if flags.ITk.DAODStorePixel:
-            AllVariables += ["ITkPixelMeasurements","ITkPixelMSOSs"]
+            AllVariables += ["ITkPixelMeasurements", "ITkPixelMSOSs"]
         if flags.ITk.DAODStoreStrip:
-            AllVariables += ["ITkStripMeasurements","ITkStripMSOSs"]
+            AllVariables += ["ITkStripMeasurements", "ITkStripMSOSs"]
         if flags.ITk.DAODStorePLR:
             AllVariables += ["PLRMeasurements"]
 
@@ -415,8 +432,8 @@ def IDTRKVALIDCfg(flags):
                     "HBosons", "Partons", "TQuarksFinal", "TausFinal",
                     "WBosons", "ZBosons"]
         for item in list_aux:
-            label = "TruthLabel"+item
-            labelAux = label+"Aux"
+            label = "TruthLabel" + item
+            labelAux = label + "Aux"
             IDTRKVALIDSlimmingHelper.AppendToDictionary.update(
                 {label: "xAOD::TruthParticleContainer",
                  labelAux: "xAOD::TruthParticleAuxContainer"})
@@ -435,7 +452,7 @@ def IDTRKVALIDCfg(flags):
     # Output stream
     IDTRKVALIDItemList = IDTRKVALIDSlimmingHelper.GetItemList()
     acc.merge(OutputStreamCfg(flags, "DAOD_IDTRKVALID",
-        ItemList=IDTRKVALIDItemList, AcceptAlgs=["IDTRKVALIDKernel"]))
+                              ItemList=IDTRKVALIDItemList, AcceptAlgs=["IDTRKVALIDKernel"]))
 
     acc.merge(SetupMetaDataForStreamCfg(
         flags, "DAOD_IDTRKVALID", AcceptAlgs=["IDTRKVALIDKernel"],

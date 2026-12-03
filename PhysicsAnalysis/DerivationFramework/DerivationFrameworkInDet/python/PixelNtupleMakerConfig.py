@@ -9,17 +9,19 @@
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 
+
 def PixelNtupleMakerCfg(flags, name="PixelMonitoringTool", **kwargs):
-    acc= ComponentAccumulator()
+    acc = ComponentAccumulator()
     from InDetTrackSelectionTool.InDetTrackSelectionToolConfig import (
         InDetTrackSelectionTool_Loose_Cfg)
     InDetTrackSelectionTool = acc.popToolsAndMerge(
         InDetTrackSelectionTool_Loose_Cfg(flags))
     acc.addPublicTool(InDetTrackSelectionTool, primary=False)
     kwargs["TrackSelectionTool"] = InDetTrackSelectionTool
-    the_tool = CompFactory.DerivationFramework.PixelNtupleMaker(name,**kwargs)
-    acc.addPublicTool(the_tool, primary = True)
+    the_tool = CompFactory.DerivationFramework.PixelNtupleMaker(name, **kwargs)
+    acc.addPublicTool(the_tool, primary=True)
     return acc
+
 
 def EventInfoPixelModuleStatusMonitoringCfg(
         flags, name="EventInfoPixelModuleStatusMonitoring", **kwargs):
@@ -41,8 +43,9 @@ def EventInfoPixelModuleStatusMonitoringCfg(
 
     acc.addPublicTool(
         CompFactory.DerivationFramework.EventInfoPixelModuleStatusMonitoring(
-            name,**kwargs), primary = True)
+            name, **kwargs), primary=True)
     return acc
+
 
 def ITkEventInfoPixelModuleStatusMonitoringCfg(
         flags, name="ITkEventInfoPixelModuleStatusMonitoring", **kwargs):
@@ -77,6 +80,5 @@ def ITkEventInfoPixelModuleStatusMonitoringCfg(
 
     acc.addPublicTool(
         CompFactory.DerivationFramework.EventInfoPixelModuleStatusMonitoring(
-            name,**kwargs), primary = True)
+            name, **kwargs), primary=True)
     return acc
-
