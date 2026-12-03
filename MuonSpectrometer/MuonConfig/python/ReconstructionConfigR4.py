@@ -109,6 +109,9 @@ def StandaloneMuonOutputCfg(flags):
                       "xAOD::TrackParticleAuxContainer#MuonCmbTrackParticlesAux.",
                       "xAOD::TrackParticleContainer#MuonSTACOTrackParticles",
                       "xAOD::TrackParticleAuxContainer#MuonSTACOTrackParticlesAux."]
+        if flags.Muon.doInsideOutCombined:
+            aod_items += ["xAOD::TrackParticleContainer#MuonInsideOutTrackParticles",
+                          "xAOD::TrackParticleAuxContainer#MuonInsideOutTrackParticlesAux."]
         if flags.Muon.buildMETrack:
             aod_items += ["xAOD::TrackParticleContainer#MuonMeTrackParticles",
                           "xAOD::TrackParticleAuxContainer#MuonMeTrackParticlesAux."]
@@ -129,6 +132,11 @@ def StandaloneMuonOutputCfg(flags):
                                                         InputActsTracksLocation = "MuonCmbTracks",
                                                         OutputActsTracksLocation = "MuonCmbTracks"))
             esd_items += MuonTrackContainersToPersistify("MuonCmb")
+            if flags.Muon.doInsideOutCombined:
+                result.merge(ActsToXAODTrackConverterAlgCfg(flags, name = "InsideOutTracksToXAODTrackConverterAlg",
+                                                            InputActsTracksLocation = "MuonInsideOutTracks",
+                                                            OutputActsTracksLocation = "MuonInsideOutTracks"))
+                esd_items += MuonTrackContainersToPersistify("MuonInsideOut")
             if flags.Muon.buildMETrack:
                 result.merge(ActsToXAODTrackConverterAlgCfg(flags, name = "MeTracksToXAODTrackConverterAlg",
                                                             InputActsTracksLocation = "MuonMeTracks",
@@ -222,6 +230,10 @@ def MuonCombinedReconstructionConfigR4(flags):
         MuonTags+=["MuonTagsSTACO"]
         result.merge(MuonCombinedFitAlgCfg(flags))
         MuonTags+=["MuonTagsMuidCo"]
+        if flags.Muon.doInsideOutCombined:
+            from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import MuonInsideOutCombinedFitAlgCfg
+            result.merge(MuonInsideOutCombinedFitAlgCfg(flags))
+            MuonTags+=["MuonTagsMuGirl"]
     
     result.merge(MuidSaTagMakerAlgCfg(flags,
                                       CombinedTags="MuonTagsSTACO" if flags.Reco.EnableTracking else ""))
@@ -287,6 +299,11 @@ def MuonTruthChainCfg(flags):
         result.merge(MuonActsTruthMatchingCfg(flags, TrackContainer="MuonCmbTracks",
                                                 ParticleContainer="MuonCmbTrackParticles", 
                                                 isCombined =True))
+        if flags.Muon.doInsideOutCombined:
+            tracks+=["MuonInsideOutTrackParticles"]
+            result.merge(MuonActsTruthMatchingCfg(flags, TrackContainer="MuonInsideOutTracks",
+                                                  ParticleContainer="MuonInsideOutTrackParticles",
+                                                  isCombined =True))
         if flags.Muon.buildMETrack:
             tracks+=["MuonMeTrackParticles"]
             result.merge(MuonActsTruthMatchingCfg(flags, TrackContainer="MuonMeTracks",
