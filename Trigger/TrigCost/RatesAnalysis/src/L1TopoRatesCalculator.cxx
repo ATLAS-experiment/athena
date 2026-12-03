@@ -6,6 +6,7 @@
 #include <xAODEgamma/ElectronContainer.h>
 #include "TrigConfData/L1Connector.h"
 #include <tuple>
+#include <limits>
 #include "TH1.h"
 #include "GaudiKernel/ITHistSvc.h"
 #include <nlohmann/json.hpp>
@@ -26,7 +27,7 @@ namespace CTPUtil {
 
     uint32_t getMuonMult( const std::vector<unsigned int>& words, unsigned int startbit, unsigned int endbit ) {
         std::bitset<256> bits = convertToBitset(words);
-        std::bitset<256> mask = pow( 2, endbit - startbit + 1 ) - 1;
+        std::bitset<256> mask = (1u << (endbit - startbit + 1 )) - 1;
         bits >>= startbit;
         return static_cast<uint32_t>((bits&mask).to_ulong());
     };
@@ -86,93 +87,9 @@ StatusCode L1TopoRatesCalculator::initialize() {
     }
     // Filling trigger map --------------
     
-    std::map<std::string, TriggerInfo> triggerMap;
-    for (size_t i = 0; i < m_L1_items.size(); ++i){
-        TriggerInfo info;
-        
-        // Regular expression to capture the name of the trigger and the number in square brackets
-        std::regex re(R"(([\w\d_-]+)\[x(\d+)\])");
-        std::sregex_iterator iter((m_L1_item_definitions[i]).begin(), (m_L1_item_definitions[i]).end(), re);
-        std::sregex_iterator end;
-        std::vector<size_t> triggerPositions;
-        
-        // Extract all triggers and their positions
-        while (iter != end) {
-            std::smatch match = *iter;
-            std::string triggerName = match.str(1);
-            std::string triggerCount = match.str(2);
-            info.triggers.push_back(triggerCount + triggerName);
-            
-            // Store the position of the end of the trigger in the original chain to identify the operations between them
-            triggerPositions.push_back(match.position(0) + match.length(0));
-            ++iter;
-        }
-        // Capturing operations using the positions between triggers
-        size_t prevPos = 0;
-        for (size_t j = 0; j < triggerPositions.size(); ++j) {
-            size_t pos = triggerPositions[j];
-            std::string part = (m_L1_item_definitions[i]).substr(prevPos, pos - prevPos);
-            
-            // Eliminate unnecessary spaces 
-            part.erase(std::remove_if(part.begin(), part.end(),
-            [](unsigned char c) { return std::isspace(c); }),
-            part.end());
-            
-            // Si la parte contiene un operador &, |, guardamos esa operación
-            if (part.find("&") != std::string::npos) {
-                info.operations.push_back("&");
-            } else if (part.find("|") != std::string::npos) {
-                info.operations.push_back("|");
-            }
-            
-            prevPos = pos;
-        }
-        // Handling of final operation if there is only one trigger
-        std::string lastPart = (m_L1_item_definitions[i]).substr(prevPos);
-        lastPart.erase(std::remove_if(lastPart.begin(), lastPart.end(),
-        [](unsigned char c) { return std::isspace(c); }),
-        lastPart.end());	
-        triggerMap[m_L1_items[i]] = info;
-    }
+    std::set<std::string> unique_L1_thresholds{};
     
-    m_triggerMap = triggerMap;
-    
-    // Listing the triggers needed for the L1 items (w/o the multiplicities)-----------
-    
-    std::vector<std::string> beforeCTP_triggers;
-    std::vector<std::string> beforeCTP_triggers_mult; 
-    
-    for (const auto& pair : triggerMap) {
-        for (size_t i = 0; i < pair.second.triggers.size(); ++i) {
-            beforeCTP_triggers_mult.push_back(pair.second.triggers[i]);
-            size_t pos_number = 0;
-            while (pos_number < (pair.second.triggers[i]).size() && std::isdigit((pair.second.triggers[i])[pos_number])) {
-                ++pos_number;
-            }
-            beforeCTP_triggers.push_back((pair.second.triggers[i]).substr(pos_number));
-        }
-    }
-    
-    std::unordered_set<std::string> seen_mult;
-    std::vector<std::string> beforeCTP_triggers_mult_unique;
-    
-    for (const auto& str_mult : beforeCTP_triggers_mult) {
-        auto [it, inserted] = seen_mult.insert(str_mult);
-        if (inserted) {
-            beforeCTP_triggers_mult_unique.push_back(str_mult);
-        }
-    }
-    
-    std::sort(beforeCTP_triggers.begin(), beforeCTP_triggers.end());  
-    auto beforeCTP_triggers_unique = std::unique(beforeCTP_triggers.begin(), beforeCTP_triggers.end());  
-    beforeCTP_triggers.erase(beforeCTP_triggers_unique, beforeCTP_triggers.end());  
-    
-    m_beforeCTP_triggers = beforeCTP_triggers;
-    m_beforeCTP_triggers_mult = beforeCTP_triggers_mult_unique;
-    
-    // --------------------------------
-    
-
+    // --------------------------------    
     for (const std::string& L1_item : m_L1_items) {
         std::set<std::pair<std::string,size_t> > triggerThresholdsMults = m_l1EmuMap.at(L1_item).getAllThresholdsMults();
         for(auto& thresh_mult : triggerThresholdsMults) {
@@ -186,18 +103,23 @@ StatusCode L1TopoRatesCalculator::initialize() {
                 );
                 return StatusCode::FAILURE;
             }
+            unique_L1_thresholds.insert(thresh_mult.first);
         }
     }
 
-    for (size_t i = 0; i < beforeCTP_triggers.size(); ++i){	
-        ATH_MSG_DEBUG("Filling L1menu parameters from item: " << beforeCTP_triggers[i]);
+    // Add unique thresholds to member list
+    m_L1_thresholds.reserve(unique_L1_thresholds.size());
+    m_L1_thresholds.insert(m_L1_thresholds.begin(),unique_L1_thresholds.begin(), unique_L1_thresholds.end());
+
+    for (const std::string& threshold : unique_L1_thresholds) {	
+        ATH_MSG_DEBUG("Filling L1menu parameters from item: " << threshold);
         ResultDefinition definition;
         definition.flatindex = 0;
         definition.clock = 0;
         definition.nBit = 0;
         definition.fromSim = true;
         definition.overflow = true;
-        ATH_MSG_DEBUG("Item being analyzed: " << beforeCTP_triggers[i]);
+        ATH_MSG_DEBUG("Item being analyzed: " << threshold);
         for( const auto & connName : l1menu->connectorNames() ) {
             auto & conn = l1menu->connector(connName);
             for( auto & tl : conn.triggerLines() ) {
@@ -206,7 +128,7 @@ StatusCode L1TopoRatesCalculator::initialize() {
                     for (size_t fpga = 0; fpga < 2; ++fpga){ //run over fpgas
                         for (size_t clock = 0; clock < 2; ++clock){ //run over clocks
                             for (auto & tl : conn.triggerLines(fpga,clock)){
-                                if (tl.name() == beforeCTP_triggers[i]){
+                                if (tl.name() == threshold){
                                     definition.flatindex = tl.flatindex();
                                     definition.nBit = tl.nbits();
                                     definition.clock = tl.clock();
@@ -223,7 +145,7 @@ StatusCode L1TopoRatesCalculator::initialize() {
                     (connName == "Topo1Opt0") || (connName == "Topo1Opt1")
                     || (connName == "Topo1Opt2") || (connName == "Topo1Opt3")
                 ) {
-                    if (tl.name() == beforeCTP_triggers[i]){
+                    if (tl.name() == threshold){
                         definition.flatindex = tl.flatindex();
                         definition.nBit = tl.nbits();
                         definition.clock = 0;
@@ -251,10 +173,11 @@ StatusCode L1TopoRatesCalculator::ratesInitialize() {
     ATH_MSG_DEBUG("In ratesInitialize()");
     
     if (m_doHistograms){
+        size_t nbins = m_L1_items.size();
         ATH_MSG_DEBUG("################## Registering rates matrix:");
-        m_ratesMatrixHist = new TH2D("rates_matrix","L1item Rates matrix",150,-3,3,150,-3,3);
-        m_countsMatrixHist = new TH2D("counts_matrix","L1item Counts matrix",150,-3,3,150,-3,3);
-        m_L1TopoScoreMatrixHist = new TH2D("L1TopoScore_matrix","L1TopoScore matrix",150,-3,3,150,-3,3);
+        m_ratesMatrixHist = new TH2D("rates_matrix","L1item Rates matrix",nbins,0,1,nbins,0,1);
+        m_countsMatrixHist = new TH2D("counts_matrix","L1item Counts matrix",nbins,0,1,nbins,0,1);
+        m_L1TopoScoreMatrixHist = new TH2D("L1TopoScore_matrix","L1TopoScore matrix",nbins,0,1,nbins,0,1);
         ATH_CHECK( histSvc()->regHist("/RATESTREAM/rates_matrix", m_ratesMatrixHist) );
         ATH_CHECK( histSvc()->regHist("/RATESTREAM/counts_matrix", m_countsMatrixHist) );
         ATH_CHECK( histSvc()->regHist("/RATESTREAM/L1TopoScore_matrix", m_L1TopoScoreMatrixHist) );
@@ -288,15 +211,15 @@ StatusCode L1TopoRatesCalculator::ratesInitialize() {
         
     }
     // Set labels of Rates matrix 
-    
-    for (size_t i = 1; i <= m_L1_items.size(); ++i){
-        int j = i-1;
-        m_ratesMatrixHist ->GetXaxis()->SetBinLabel(i, m_L1_items[j].c_str());
-        m_ratesMatrixHist ->GetYaxis()->SetBinLabel(i, m_L1_items[j].c_str());
-        m_countsMatrixHist ->GetXaxis()->SetBinLabel(i, m_L1_items[j].c_str());
-        m_countsMatrixHist ->GetYaxis()->SetBinLabel(i, m_L1_items[j].c_str());
-        m_L1TopoScoreMatrixHist ->GetXaxis()->SetBinLabel(i, m_L1_items[j].c_str());
-        m_L1TopoScoreMatrixHist ->GetYaxis()->SetBinLabel(i, m_L1_items[j].c_str());
+    // Bin 0 is underflow
+    for (size_t i{1}; const std::string& l1item : m_L1_items){
+        m_ratesMatrixHist ->GetXaxis()->SetBinLabel(i, l1item.c_str());
+        m_ratesMatrixHist ->GetYaxis()->SetBinLabel(i, l1item.c_str());
+        m_countsMatrixHist ->GetXaxis()->SetBinLabel(i, l1item.c_str());
+        m_countsMatrixHist ->GetYaxis()->SetBinLabel(i, l1item.c_str());
+        m_L1TopoScoreMatrixHist ->GetXaxis()->SetBinLabel(i, l1item.c_str());
+        m_L1TopoScoreMatrixHist ->GetYaxis()->SetBinLabel(i, l1item.c_str());
+        ++i;
     }  
     //-----------------------------------------------------------------------------------------
     ATH_MSG_ALWAYS("Add Existing");
@@ -316,7 +239,7 @@ uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(const L1TopoRa
     if (definition.fromSim) {
         std::vector<uint32_t>result_vector(2,0);
         xAOD::L1TopoSimResultsContainer const* resultCont = cont.cptr();
-        for (const xAOD::L1TopoSimResults* result : *resultCont) {
+        for (size_t iresult{0}; const xAOD::L1TopoSimResults* result : *resultCont) {
             long long topoWordPrint = result->topoWord64();
             std::bitset<64> wordPrint(topoWordPrint);
             if (result->connectionId() != definition.conID) continue;
@@ -348,9 +271,21 @@ uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(const L1TopoRa
                     std::bitset<64> wordOver(topoWord64Overflow);
                     word = wordRes | wordOver;
                 }
+
+                ATH_MSG_VERBOSE(
+                    "definition" << std::endl
+                    << "  conID: " << definition.conID << std::endl
+                    << "  flatindex: " << definition.flatindex << std::endl
+                    << "  nBit: " << definition.nBit << std::endl
+                    << "  clock: " << definition.clock );
+
+                ATH_MSG_VERBOSE( "Topoword: " << word );
+
                 // May be used to have enough space for the 96 bits on optical connectors 
-                connectorWords[2*result->clock() + 0] = static_cast<uint32_t>(word.to_ullong()); //first 32 bits 
-                connectorWords[2*result->clock() + 1] = static_cast<uint32_t>(word.to_ullong() >> 32); //second 32 bits
+                // Counterintuitively, the first part of the 128-bit word is the last 64 bits
+                connectorWords[2*(1-iresult) + 0] = static_cast<uint32_t>(word.to_ullong()); //first 32 bits 
+                connectorWords[2*(1-iresult) + 1] = static_cast<uint32_t>(word.to_ullong() >> 32); //second 32 bits
+                ++iresult;
             }
             
             //startOffset: for extraction of HW results to account for two fibers worth of data in one readout "TOB" block
@@ -363,6 +298,7 @@ uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(const L1TopoRa
                 startOffset = 0;
             }
             resultValue = extractResult(connectorWords, definition, startOffset);
+            ATH_MSG_VERBOSE( "resultValue: " << resultValue );
             result_vector[result->clock()] = resultValue; //Saving the result from the loop over result->clock
         }
         
@@ -376,7 +312,7 @@ uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(const L1TopoRa
         return resultValue;
         
     } else {
-        ATH_MSG_ERROR("definition.fromSim set to false");	
+        ATH_MSG_ERROR("definition.fromSim set to false");
         return 999;
     }
 }
@@ -384,38 +320,47 @@ uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(const L1TopoRa
 
 // Decoding L1Topo item (fromSim = true)
 uint32_t L1TopoRatesCalculator::extractResult(const std::vector<uint32_t>& connectorContents, const L1TopoRatesCalculator::ResultDefinition& definition, unsigned int startOffset) {
-   
-   uint32_t result = 0; 
-   unsigned int startindex = definition.flatindex + startOffset; //for optical clock is 0, for electrical account for structure of argument
-   unsigned int endindex   = startindex + definition.nBit - 1;
-   unsigned int firstWord  = startindex / 32; //integer division on purpose
-   unsigned int lastWord   = endindex   / 32; //integer division on purpose
-   unsigned int nBitAdded = 0;
-   uint32_t word = 0; //buffer
+    
+    uint32_t result = 0; 
+    unsigned int startindex = definition.flatindex + startOffset; //for optical clock is 0, for electrical account for structure of argument
+    unsigned int endindex   = startindex + definition.nBit - 1;
+    unsigned int firstWord  = startindex / 32; //integer division on purpose
+    unsigned int lastWord   = endindex   / 32; //integer division on purpose
+    unsigned int nBitAdded = 0;
+    
+    ATH_MSG_VERBOSE(
+        "  Extract result with indices (" << startindex << "," << endindex << ") from words:" << std::endl
+        << "  " << std::bitset<32>(connectorContents[0]) << std::endl
+        << "  " << std::bitset<32>(connectorContents[1]) << std::endl
+        << "  " << std::bitset<32>(connectorContents[2])
+    );
 
-   if ((firstWord>1) | (lastWord>1)){
-	   firstWord = firstWord%3;
-   	   lastWord = lastWord%3;
-   }
-
-   std::vector<uint32_t>result_vec(lastWord,0);
-   uint32_t mask = 0;
-   for (unsigned int wordIndex=firstWord; wordIndex <= lastWord; wordIndex++) {
-      unsigned int startPosInWord = (wordIndex == firstWord) ? (startindex % 32) : 0 ;
-      unsigned int endPosInWord   = (wordIndex == lastWord)  ? (endindex % 32)   : 31;
-      // might be %3 (3words/fiber)
-      mask =  ( ( 1u<< (endPosInWord+1) ) - 1 );
-      word = connectorContents[wordIndex] & mask;
-      word >>= startPosInWord;
-      result |= word << nBitAdded; //account for bits already accumulated from previous word(s)
-      nBitAdded += endPosInWord - startPosInWord + 1;
-      result_vec.push_back(result);
-   }
-   if (result_vec.size()>1){
-   	result = result_vec[0] | result_vec[1];
-   }
-   return result;
-
+    if ((firstWord>1) | (lastWord>1)){
+        firstWord = firstWord%3;
+        lastWord = lastWord%3;
+    }
+    
+    for (unsigned int wordIndex=firstWord; wordIndex <= lastWord; wordIndex++) {
+        unsigned int startPosInWord = (wordIndex == firstWord) ? (startindex % 32) : 0 ;
+        unsigned int endPosInWord   = (wordIndex == lastWord)  ? (endindex % 32)   : 31;
+        // might be %3 (3words/fiber)
+        uint32_t mask = ((1u << (endPosInWord - startPosInWord + 1 )) - 1) << startPosInWord;
+        uint32_t word = connectorContents[wordIndex];
+        uint32_t masked = word & mask;
+        uint32_t fragment = masked >> startPosInWord;
+        ATH_MSG_VERBOSE(
+            "    Process word " << wordIndex << " from " << startPosInWord << "-" << endPosInWord << " after already counting " << nBitAdded << " bits" << std::endl
+            << "    word   = " << std::bitset<32>(word) << std::endl
+            << "    mask   = " << std::bitset<32>(mask) << std::endl
+            << "    masked = " << std::bitset<32>(masked) << std::endl
+            << "    Fragment: " << std::bitset<32>(fragment)
+        );
+        
+        result |= fragment << nBitAdded; //account for bits already accumulated from previous word(s)
+        nBitAdded += endPosInWord - startPosInWord + 1;
+    }
+    return result;
+    
 }
 
 StatusCode L1TopoRatesCalculator::ratesExecute(const EventContext& ctx) { //EXECUTE
@@ -434,55 +379,27 @@ StatusCode L1TopoRatesCalculator::ratesExecute(const EventContext& ctx) { //EXEC
     return StatusCode::FAILURE;
     }
 
-    std::vector<std::string> l1Items_vector;
-    l1Items_vector = m_beforeCTP_triggers;
-    std::vector<uint32_t> resultValue(l1Items_vector.size(), 0);
     //---------------------------------------Mult Items
 
     // Main loop to fill matrix and trigger rates
-    // It loops over m_l1items_mult (mult) and l1Items_vector (no mult) to fill the correct decision in the matrix and in the trigger rate
-    std::map<std::string, bool> beforeCTP_result_Map;
-    std::unordered_map<std::string, size_t> beforeCTP_mult_Map;
-    for (size_t j = 0; j < m_beforeCTP_triggers_mult.size(); ++j){
-        beforeCTP_result_Map[m_beforeCTP_triggers_mult[j]] = false;
-        beforeCTP_mult_Map[m_beforeCTP_triggers_mult[j]] = 0;
-    }
-    for (size_t i = 0; i < m_beforeCTP_triggers.size(); ++i) {
-        resultValue[i] = L1TopoSimResultsContainer_decoder(m_definitions[i],cont);
+    // It loops over ml1item2s_mult (mult) and l1Items_vector (no mult) to fill the correct decision in the matrix and in the trigger rate
+    std::unordered_map<std::string, size_t> L1threshold_multiplicities;
+    for (size_t i{0}; const std::string& thr : m_L1_thresholds){
+        ATH_MSG_VERBOSE( "Evaluate threshold " << thr );
+        L1threshold_multiplicities[thr] = 0;
+        uint32_t result = L1TopoSimResultsContainer_decoder(m_definitions[i],cont);
         // Try to extract from MuCTPi before L1Topo
-        if(m_muonTriggerLines.contains(m_beforeCTP_triggers[i])) {
-            ATH_MSG_DEBUG("Retrieve MUCTPI result for " << m_beforeCTP_triggers[i] );
+        if(m_muonTriggerLines.contains(thr)) {
+            ATH_MSG_DEBUG("Retrieve MUCTPI result for " << thr );
             // +1 needed for Run 3 threshold encoding
-            resultValue[i] = CTPUtil::getMuonMult( ctpinMuon->muCTPIWord(), m_muonTriggerLines[m_beforeCTP_triggers[i]].first, m_muonTriggerLines[m_beforeCTP_triggers[i]].second);
+            result = CTPUtil::getMuonMult( ctpinMuon->muCTPIWord(), m_muonTriggerLines[thr].first, m_muonTriggerLines[thr].second);
         }
         //Decision of the trigger item
 
-        ATH_MSG_DEBUG("Trigger item: " << m_beforeCTP_triggers[i]); 
-        ATH_MSG_DEBUG("Decision from the decoder (L1TopoResultsContainer): " << resultValue[i]);
-        beforeCTP_mult_Map[m_beforeCTP_triggers[i]] = resultValue[i];
-
-        //m_l1items_mult includes the 4 multiplicity items
-        for (size_t j = 0; j < m_beforeCTP_triggers_mult.size(); ++j){
-            ATH_MSG_VERBOSE("Loop over multiplicity array, analysing: " << m_beforeCTP_triggers_mult[j]);
-            const auto& mult_item = m_beforeCTP_triggers_mult[j];
-            size_t pos = 0;
-            while (pos < mult_item.size() && std::isdigit(mult_item[pos])) {
-                ++pos;
-            }
-            std::string leading_number = mult_item.substr(0, pos);
-            std::string item_name = mult_item.substr(pos);
-            
-            //Compares the name of the trigger item of the l1Items_vector with the multiplicities vector
-            if (item_name == l1Items_vector[i]) {
-                if (leading_number <= std::to_string(resultValue[i])) {
-                    if (resultValue[i] >= 1){
-                        beforeCTP_result_Map[mult_item] = true;
-                        break;
-                    }
-                    
-                }
-            }
-        }
+        ATH_MSG_DEBUG("Trigger threshold: " << thr); 
+        ATH_MSG_DEBUG("Decision from the decoder (L1TopoResultsContainer): " << result);
+        L1threshold_multiplicities[thr] = result;
+        ++i;
     }
 
     // Applying L1items operations-------
@@ -490,33 +407,19 @@ StatusCode L1TopoRatesCalculator::ratesExecute(const EventContext& ctx) { //EXEC
     std::map<std::string, bool> L1_result_Map;
     std::vector<bool> isPassed_L1item;
 
-    for (const auto& pair : m_triggerMap) {
-        const std::string& key = pair.first;
+    for (const std::string& L1item : m_L1_items) {
         bool finalResult{false};
-        if (m_l1EmuMap.contains(key)) {
-            finalResult = m_l1EmuMap.at(key).evaluate(beforeCTP_mult_Map);
+        if (m_l1EmuMap.contains(L1item)) {
+            finalResult = m_l1EmuMap.at(L1item).evaluate(L1threshold_multiplicities);
         } else { 
-            ATH_MSG_ERROR("Undefined item " << key);
+            ATH_MSG_ERROR("Undefined item " << L1item);
             return StatusCode::FAILURE;
         }
-        L1_result_Map[key] = finalResult;
+        L1_result_Map[L1item] = finalResult;
         isPassed_L1item.push_back(finalResult);
     }
 
     //Rates Matrix-------------------------------------------
-
-    int bin = 1;
-    for (const auto& pair : L1_result_Map) {
-        const std::string& label = pair.first;
-        m_ratesMatrixHist->GetXaxis()->SetBinLabel(bin, label.c_str());
-        m_ratesMatrixHist->GetYaxis()->SetBinLabel(bin, label.c_str());
-        m_countsMatrixHist->GetXaxis()->SetBinLabel(bin, label.c_str());
-        m_countsMatrixHist->GetYaxis()->SetBinLabel(bin, label.c_str());
-        m_L1TopoScoreMatrixHist->GetXaxis()->SetBinLabel(bin, label.c_str());
-        m_L1TopoScoreMatrixHist->GetYaxis()->SetBinLabel(bin, label.c_str());
-        ++bin;
-    }
-
     m_denominator.push_back(m_ratesDenominator);
     double weight=0;
     double count=0;
@@ -538,29 +441,29 @@ StatusCode L1TopoRatesCalculator::ratesExecute(const EventContext& ctx) { //EXEC
     }
     //------------------------------------------------------ 
 
-    std::vector<std::string> triggerNames;
-    for (const auto& [key, trigger] : getTriggerMap()) {
-        triggerNames.push_back(key);
-    }
-
-    const size_t nTriggers = triggerNames.size();
-
-    for (size_t i = 0; i < nTriggers; ++i) {
-        if(L1_result_Map[triggerNames[i]] != getTriggerMap().at(triggerNames[i])->getPassed()) {
-            ATH_MSG_WARNING( "EMU MISMATCH for " << triggerNames[i] );
-            ATH_MSG_WARNING( "  TDT: " << getTriggerMap().at(triggerNames[i])->getPassed() );
-            ATH_MSG_WARNING( "  EMU: " << L1_result_Map[triggerNames[i]] );
-            m_l1EmuMap.at(triggerNames[i]).evaluate(beforeCTP_mult_Map,true);
+    for (size_t i = 0; const std::string& l1item1 : m_L1_items) {
+        // Check that trigger is in TDT
+        if (getTriggerMap().find(l1item1)!=getTriggerMap().end()) {
+            if(L1_result_Map[l1item1] != getTriggerMap().at(l1item1)->getPassed()) {
+                ATH_MSG_WARNING( "EMU MISMATCH for " << l1item1 );
+                ATH_MSG_WARNING( "  TDT: " << getTriggerMap().at(l1item1)->getPassed() );
+                ATH_MSG_WARNING( "  EMU: " << L1_result_Map[l1item1] );
+                m_l1EmuMap.at(l1item1).evaluate(L1threshold_multiplicities,true);
+            }
+            for (size_t j = 0; const std::string& l1item2 : m_L1_items) {
+                if (getTriggerMap().find(l1item2)!=getTriggerMap().end()) {
+                    double w_i = getTriggerMap().at(l1item1)->getTotalPrescaleWeight();
+                    double w_j = getTriggerMap().at(l1item2)->getTotalPrescaleWeight();
+                    double weight_result_tdt = w_i * w_j;
+                    double weight_TDT = weight_result_tdt*(m_weightingValues.m_enhancedBiasWeight)*(m_weightingValues.m_linearLumiFactor);
+                    m_counts_matrix_TDT[i][j] += weight_result_tdt;
+                    m_rates_matrix_TDT[i][j] += weight_TDT;
+                    m_rates_matrix2_TDT[i][j] += weight_TDT*weight_TDT;
+                }
+                ++j;
+            }
         }
-        for (size_t j = 0; j < nTriggers; ++j) {
-            double w_i = getTriggerMap().at(triggerNames[i])->getTotalPrescaleWeight();
-            double w_j = getTriggerMap().at(triggerNames[j])->getTotalPrescaleWeight();
-            double weight_result_tdt = w_i * w_j;
-            double weight_TDT = weight_result_tdt*(m_weightingValues.m_enhancedBiasWeight)*(m_weightingValues.m_linearLumiFactor);
-            m_counts_matrix_TDT[i][j] += weight_result_tdt;
-            m_rates_matrix_TDT[i][j] += weight_TDT;
-            m_rates_matrix2_TDT[i][j] += weight_TDT*weight_TDT;
-        }
+        ++i;
     }
 
 
@@ -574,73 +477,51 @@ StatusCode L1TopoRatesCalculator::ratesFinalize() {
     
     //Fill rates from TDT-----------------
     
-    std::vector<std::string> triggerNames;
-    for (const auto& [key, trigger] : getTriggerMap()) {
-        triggerNames.push_back(key);
-    }
-    
-    const size_t nTriggers = triggerNames.size();
     for (size_t i = 0; i < m_rates_matrix_TDT.size(); ++i) {
         for (size_t j = 0; j < m_rates_matrix_TDT.size(); ++j) {
             m_rates_matrix_TDT[i][j] = ((m_rates_matrix_TDT[i])[j])/(m_ratesDenominator);
             m_rates_matrix2_TDT[i][j] = std::sqrt(((m_rates_matrix2_TDT[i])[j]))/(m_ratesDenominator);
+            ATH_MSG_DEBUG("TDT result (" << m_L1_items[i] << ", " << m_L1_items[j] << ") -> Value: " << m_rates_matrix_TDT[i][j] <<" +- " << m_rates_matrix2_TDT[i][j]);
+
+            (m_rates_matrix[i])[j] = ((m_rates_matrix[i])[j])/(m_ratesDenominator);
+            (m_rates_matrix2[i])[j] = std::sqrt((m_rates_matrix2[i])[j])/(m_ratesDenominator);
+
+            ATH_MSG_DEBUG("Emulation result (" << m_L1_items[i] << ", " << m_L1_items[j] << ") -> Value: " << m_rates_matrix_TDT[i][j] <<" +- " << m_rates_matrix2_TDT[i][j]);
         }
     }
-    
-    ATH_MSG_DEBUG("\nTDT Rates matrix:\n");
-    for (size_t i = 0; i < nTriggers; ++i) {
-        for (size_t j = 0; j < nTriggers; ++j) {
-            ATH_MSG_DEBUG("Triggers (" << triggerNames[i] << ", " << triggerNames[j] << ") -> Value: " << m_rates_matrix_TDT[i][j] <<" +- " << m_rates_matrix2_TDT[i][j]);
-        }
-    }
-    
-    for (const auto& pair : m_triggerMap) {
-        const std::string& label = pair.first;
-        m_RCM_nameOrder.push_back(label.c_str());
-    }
+
     
     //-----------------
     
-    //Compare the trigger rates btw TDT and Rates Correlation matrix (RCM). The RCM do not include MU multiplicities so for those triggers we'll use the TDT results.
-    
-    // m_RCM_nameOrder: names in order of m_rates_matrix
-    // triggerNames: names in order of  m_rates_matrix_TDT
-    
-    for (size_t i = 0; i < m_rates_matrix.size(); ++i) {
-        for (size_t j = 0; j < m_rates_matrix.size(); ++j) {
-            (m_rates_matrix[i])[j] = ((m_rates_matrix[i])[j])/(m_ratesDenominator);
-            (m_rates_matrix2[i])[j] = std::sqrt((m_rates_matrix2[i])[j])/(m_ratesDenominator);
-        }
-    }
-    
-    for (size_t i = 0; i < m_RCM_nameOrder.size(); ++i) {
-        const std::string& name = m_RCM_nameOrder[i];
-        
-        auto it = std::find(triggerNames.begin(), triggerNames.end(), name);
-        if (it == triggerNames.end()) {
-            ATH_MSG_WARNING( "Trigger not found in TDT: " << name );
-            continue;
-        }
-        size_t idxTDT = std::distance(triggerNames.begin(), it);
-        
-        double original = (m_rates_matrix[i][i]);
-        double tdt = m_rates_matrix_TDT[idxTDT][idxTDT];
-        if (original != tdt) {
-            
-            for (size_t j = 0; j < m_RCM_nameOrder.size(); ++j) {
+    // Compare the trigger rates btw TDT and Rates Correlation matrix (RCM).
+    // The TDT results do not include emulated groups, which can be ignored
+    // For others, check that the results agree
+    for (size_t i = 0; const std::string& name1 : m_L1_items) {
+        auto it = getTriggerMap().find(name1);
+        if (it == getTriggerMap().end()) {
+            ATH_MSG_INFO( "Trigger not found in TDT: " << name1 );
+        } else {
+            double original = (m_rates_matrix[i][i]);
+            double tdt = m_rates_matrix_TDT[i][i];
+            if (original != tdt) {
                 
-                auto jt = std::find(triggerNames.begin(), triggerNames.end(), m_RCM_nameOrder[j]);
-                if (jt == triggerNames.end()) continue;
-                size_t jTDT = std::distance(triggerNames.begin(), jt);
-                m_rates_matrix[i][j] = m_rates_matrix_TDT[idxTDT][jTDT];
-                m_rates_matrix[j][i] = m_rates_matrix_TDT[jTDT][idxTDT];
-                m_count_matrix[i][j] = m_counts_matrix_TDT[idxTDT][jTDT];
-                m_count_matrix[j][i] = m_counts_matrix_TDT[jTDT][idxTDT];
-                m_rates_matrix2[i][j] = m_rates_matrix2_TDT[idxTDT][jTDT];
-                m_rates_matrix2[j][i] = m_rates_matrix2_TDT[jTDT][idxTDT];
+                for (size_t j = 0; const std::string& name2 : m_L1_items) {
+                    
+                    auto jt = getTriggerMap().find(name2);
+                    if (jt != getTriggerMap().end()) {
+                        m_rates_matrix[i][j] = m_rates_matrix_TDT[i][j];
+                        m_rates_matrix[j][i] = m_rates_matrix_TDT[j][i];
+                        m_count_matrix[i][j] = m_counts_matrix_TDT[i][j];
+                        m_count_matrix[j][i] = m_counts_matrix_TDT[j][i];
+                        m_rates_matrix2[i][j] = m_rates_matrix2_TDT[i][j];
+                        m_rates_matrix2[j][i] = m_rates_matrix2_TDT[j][i];
+                    }
+                    ++j;
+                }
+                ATH_MSG_INFO("Trigger rates replaced from TDT: " << name1 << ", TDT rate: " <<  tdt << ", RCM rate: " << original);
             }
-            ATH_MSG_INFO("Trigger rates replaced from TDT: " << name << ", TDT rate: " <<  tdt << ", RCM rate: " << original);
         }
+        ++i;
     }
     
     for (size_t i = 0; i < m_L1TopoScore_matrix.size(); ++i) {
