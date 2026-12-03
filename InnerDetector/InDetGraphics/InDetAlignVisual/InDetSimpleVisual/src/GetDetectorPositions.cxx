@@ -38,24 +38,6 @@
 #include <iostream>
 
 /** Constructor */
-GetDetectorPositions::GetDetectorPositions(std::string const&  name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_detailLevel(0),
-  m_doTRT(true),
-  m_outputFileName("IDgeometry.txt"),  
-
-  /** ID Tools */
-  m_PixelHelper(nullptr),
-  m_SCTHelper(nullptr),
-  m_TRTHelper(nullptr),
-  m_TRTDetectorManager(nullptr)
-
-{
-  declareProperty("OutputTextFile",m_outputFileName);
-  declareProperty("DetailLevel",   m_detailLevel);
-  declareProperty("DoTRT",         m_doTRT);
-}
-
 /** initialize */
 StatusCode GetDetectorPositions::initialize(){
   if (msgLvl(MSG::VERBOSE)) msg(MSG::VERBOSE) << "initialize()" << endmsg;
@@ -91,7 +73,7 @@ StatusCode GetDetectorPositions::initialize(){
   ATH_CHECK(m_pixelDetEleCollKey.initialize());
   
   /** Output text File */
-  m_outputFile.open((m_outputFileName).c_str());
+  m_outputFile.open((m_outputFileName.value()).c_str());
   
   return StatusCode::SUCCESS;
 }
@@ -226,7 +208,7 @@ void GetDetectorPositions::writeTRTPositions(){
   if (msgLvl(MSG::VERBOSE)) msg(MSG::VERBOSE) << "In writeTRTPositions()" << endmsg;
 
   //Write TRT positions
-  switch(m_detailLevel) {
+  switch(m_detailLevel.value()) {
     
   case 0 : 
     // Only sample each 32nd in phi

@@ -33,7 +33,7 @@ class Identifier;
 class GetDetectorPositions:public AthAlgorithm {
 
  public:
-    GetDetectorPositions (const std::string& name, ISvcLocator* pSvcLocator);
+    using AthAlgorithm::AthAlgorithm;
     StatusCode initialize();
     StatusCode execute(const EventContext& ctx);
     StatusCode finalize();
@@ -51,9 +51,9 @@ class GetDetectorPositions:public AthAlgorithm {
     void writeTwoTRTPositions(Identifier const& trtId);
 
     /** Name of the Output file */
-    unsigned int m_detailLevel;
-    bool         m_doTRT;
-    std::string m_outputFileName;
+    UnsignedIntegerProperty m_detailLevel{this, "DetailLevel", 0};
+    BooleanProperty m_doTRT{this, "DoTRT", true};
+    StringProperty m_outputFileName{this, "OutputTextFile", "IDgeometry.txt"};
     std::ofstream m_outputFile;
 
     /** Pixel Data */
@@ -63,12 +63,12 @@ class GetDetectorPositions:public AthAlgorithm {
     SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_SCTDetEleCollKey{this, "SCTDetEleCollKey", "SCT_DetectorElementCollection", "Key of SiDetectorElementCollection for SCT"};
 
     /** Tools */
-    const PixelID *m_PixelHelper;
+    const PixelID *m_PixelHelper{nullptr};
     
-    const SCT_ID *m_SCTHelper;
+    const SCT_ID *m_SCTHelper{nullptr};
 
-    const TRT_ID *m_TRTHelper;
-    const InDetDD::TRT_DetectorManager *m_TRTDetectorManager;
+    const TRT_ID *m_TRTHelper{nullptr};
+    const InDetDD::TRT_DetectorManager *m_TRTDetectorManager{nullptr};
     
     /** Counter */
     int m_eventCount{-1};

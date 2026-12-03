@@ -34,25 +34,6 @@
 
 
 /** Constructor */
-GetDetectorLocalFrames::GetDetectorLocalFrames(std::string const&  name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_outputFileName("IDLocalFrames.txt"),  
-
-  /** TRT variables */    
-  m_trt_barrel_ec(0),
-  m_trt_layer_or_wheel(0),
-  m_trt_phi_module(0),
-  m_trt_straw_layer(0),
-  m_trt_straw(0),
-
-  /** ID Tools */
-  m_TRTHelper(nullptr),
-  m_TRTDetectorManager(nullptr)
-
-{
-  declareProperty("OutputTextFile",m_outputFileName);
-}
-
 /** initialize */
 StatusCode GetDetectorLocalFrames::initialize(){
   if (msgLvl(MSG::VERBOSE)) msg(MSG::VERBOSE) << "initialize()" << endmsg;
@@ -76,7 +57,7 @@ StatusCode GetDetectorLocalFrames::initialize(){
   ATH_CHECK(m_pixelDetEleCollKey.initialize());
   
   /** Output text File */
-  m_outputFile.open((m_outputFileName).c_str());
+  m_outputFile.open((m_outputFileName.value()).c_str());
   
   return StatusCode::SUCCESS;
 }

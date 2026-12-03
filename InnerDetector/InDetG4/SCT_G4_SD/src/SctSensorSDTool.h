@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /****************************************************************
@@ -24,8 +24,7 @@ class G4VSensitiveDetector;
 class SctSensorSDTool : public SensitiveDetectorBase
 {
  public:
-  // Constructor
-  SctSensorSDTool(const std::string& type, const std::string& name, const IInterface *parent);
+  using SensitiveDetectorBase::SensitiveDetectorBase;
 
   virtual StatusCode SetupEvent(HitCollectionMap&) override;
   virtual StatusCode Gather(HitCollectionMap&) override;
@@ -33,7 +32,7 @@ class SctSensorSDTool : public SensitiveDetectorBase
 protected:
   // Make me an SD!
   G4VSensitiveDetector* makeSD() const override final;
-  bool m_isGmxSensor;
+  BooleanProperty m_isGmxSensor{this, "GmxSensor", false};
   ServiceHandle<IGeoDbTagSvc> m_geoDbTagSvc{this, "GeoDbTagSvc", "GeoDbTagSvc", ""};
   
 

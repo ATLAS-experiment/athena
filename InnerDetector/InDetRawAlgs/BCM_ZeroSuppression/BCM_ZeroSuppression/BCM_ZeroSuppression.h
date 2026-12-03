@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef BCM_ZEROSUPPRESSION_H
@@ -21,8 +21,7 @@
 */
 class BCM_ZeroSuppression final: public AthReentrantAlgorithm {
  public:
-  BCM_ZeroSuppression(const std::string& name, ISvcLocator* pSvcLocator);
-  ~BCM_ZeroSuppression();
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
   
   StatusCode initialize() override;
   StatusCode execute(const EventContext& ctx) const override;
@@ -33,8 +32,8 @@ class BCM_ZeroSuppression final: public AthReentrantAlgorithm {
       that contains the input BCM information.  This data member is
       used as a job option property.
   */
-  SG::ReadHandleKey<BCM_RDO_Container>  m_bcmContainerName;
-  SG::WriteHandleKey<BCM_RDO_Container> m_bcmOutputName;
+  SG::ReadHandleKey<BCM_RDO_Container>  m_bcmContainerName{this, "BcmContainerName", "BCM_RDOs"};
+  SG::WriteHandleKey<BCM_RDO_Container> m_bcmOutputName{this, "BcmOutputContainerName", "BCM_CompactDOs"};
 };
 
 #endif

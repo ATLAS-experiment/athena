@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "TRTPhysicsTool.h"
@@ -37,8 +37,6 @@ TRTPhysicsTool::TRTPhysicsTool(const std::string& type, const std::string& name,
                                const IInterface* parent)
     : base_class(type, name, parent) {
   m_physicsOptionType = G4AtlasPhysicsOption::Type::GlobalProcesses;
-
-  declareProperty("XMLFile", m_xmlFile="TRgeomodelgeometry.xml");
 }
 
 //=============================================================================

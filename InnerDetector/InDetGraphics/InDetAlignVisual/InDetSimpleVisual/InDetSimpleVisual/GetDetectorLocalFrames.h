@@ -36,7 +36,7 @@ class Identifier;
 class GetDetectorLocalFrames:public AthAlgorithm {
 
  public:
-    GetDetectorLocalFrames (const std::string& name, ISvcLocator* pSvcLocator);
+    using AthAlgorithm::AthAlgorithm;
     StatusCode initialize();
     StatusCode execute(const EventContext& ctx);
     StatusCode finalize();
@@ -51,7 +51,7 @@ class GetDetectorLocalFrames:public AthAlgorithm {
     void writeVector(std::string_view name, const Amg::Vector3D& vector);
 
     /** Name of the Output file */
-    std::string m_outputFileName;
+    StringProperty m_outputFileName{this, "OutputTextFile", "IDLocalFrames.txt"};
     std::ofstream m_outputFile;
     
     /** Pixel Data */
