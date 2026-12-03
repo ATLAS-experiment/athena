@@ -5,7 +5,7 @@
  **   @author  sutt
  **   @date    Tue  4 Feb 2020 15:25:00 CET
  **
- **   Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+ **   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  **/
  
 #ifndef SiRegSelCondAlg_h
@@ -33,15 +33,15 @@ class SiRegSelCondAlg : public AthCondAlgorithm {
 
 public:
 
-  SiRegSelCondAlg( const std::string& name, ISvcLocator* pSvcLocator );
+  using AthCondAlgorithm::AthCondAlgorithm;
 
   virtual StatusCode  initialize() override;
   virtual StatusCode  execute (const EventContext& ctx) const override;
 
  private:
 
-  std::string m_managerName;
-  bool        m_printTable{false};
+  StringProperty  m_managerName{this, "ManagerName", ""};
+  BooleanProperty m_printTable{this, "PrintTable", false};
   bool        m_useCabling{true};
 
   /// Sadly the PIxel and SCT cabling are different classes so need both, 

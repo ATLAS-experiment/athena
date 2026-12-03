@@ -52,27 +52,6 @@
 
 
 
-InDet::TRT_SegmentsToTrack::TRT_SegmentsToTrack(const std::string& name, ISvcLocator* pSvcLocator):
-  AthAlgorithm(name, pSvcLocator),
-  m_idHelper(nullptr),
-  m_trtid(nullptr),
-  m_nTracksReal(0),
-  m_nTracksFake(0),
-  m_noiseratio(0.),
-  m_events(0),
-  m_n_combined_fit(0)
-{
-  declareProperty("NoiseCut",                m_noiseCut                    = -1.);
-  declareProperty("MinNHit",                 m_minTRTHits                  =  1);
-  declareProperty("MaterialEffects",         m_materialEffects             = false);
-  declareProperty("OutlierRemoval",          m_outlierRemoval              = false);
-  declareProperty("CombineSegments",         m_combineSegments             = false);
-}
-
-InDet::TRT_SegmentsToTrack::~TRT_SegmentsToTrack()
-{
-}
-
 StatusCode InDet::TRT_SegmentsToTrack::initialize()
 {
 

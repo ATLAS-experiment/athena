@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRT_CALIBTOOLS__FILLALIGNTRTHITS_H
@@ -74,14 +74,14 @@ private:
 
   Gaudi::Property<std::string> m_ntupleName {this, "NtupleName"  , "basic.root", "Changes the name of the ntuple Output"};
 
-  float m_maxDistance ;
-  float m_maxTimeResidual ;
-  int m_minTimebinsOverThreshold ;
-  float m_maxTrackChisquarePerDof ;
+  FloatProperty m_maxDistance{this, "maxDistance", 2.8};
+  FloatProperty m_maxTimeResidual{this, "maxTimeResidual", 150};
+  IntegerProperty m_minTimebinsOverThreshold{this, "minTimebinsOverThreshold", 2};
+  FloatProperty m_maxTrackChisquarePerDof{this, "maxTrackChisquarePerDof", 10};
   unsigned int m_numOfHitsTotal ;
   unsigned int m_numOfHitsAccepted ;
   unsigned int m_numOfProcessedTracks ;
-  float m_DoMCCosmicTimeShift;
+  FloatProperty m_DoMCCosmicTimeShift{this, "DoMCCosmicTimeShift", 0};
 
   TFile* m_f;
   TNtuple* m_ntuple;

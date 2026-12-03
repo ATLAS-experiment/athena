@@ -29,17 +29,6 @@
 #include <cmath>
 
 
-SiRegSelCondAlg::SiRegSelCondAlg(const std::string& name, ISvcLocator* pSvcLocator):
-  AthCondAlgorithm( name, pSvcLocator ),
-  m_managerName(""),
-  m_printTable(false)
-{ 
-  ATH_MSG_DEBUG( "SiRegSelCondAlg::SiRegSelCondAlg() " << name );
-  declareProperty( "PrintTable",  m_printTable=false );  
-  declareProperty( "ManagerName", m_managerName );  
-}
-
-
 
 
 StatusCode SiRegSelCondAlg::initialize()
@@ -130,7 +119,7 @@ StatusCode SiRegSelCondAlg::execute(const EventContext& ctx)  const
     elements = detEle.retrieve();
   }
   if (elements==nullptr) {
-    ATH_MSG_ERROR("Failed to retrieve InDetDD::SiDetectorElementCollection for " << m_managerName);
+    ATH_MSG_ERROR("Failed to retrieve InDetDD::SiDetectorElementCollection for " << m_managerName.value());
     return StatusCode::FAILURE;
   }
   // Since this condition algorithm for HLT, we want to run this only at the first event of a run.

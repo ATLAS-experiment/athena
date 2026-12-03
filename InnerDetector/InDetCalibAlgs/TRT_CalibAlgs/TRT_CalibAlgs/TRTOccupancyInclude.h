@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRT_CALIBALGS_TRTOCCUPANCYINCLUDE_H
@@ -37,8 +37,7 @@ class TRTOccupancyInclude: public AthAlgorithm
 
 public:
 
-  TRTOccupancyInclude(const std::string& name, ISvcLocator* pSvcLocator);
-  ~TRTOccupancyInclude(void);
+  using AthAlgorithm::AthAlgorithm;
 
   StatusCode initialize(void);    
   StatusCode execute(const EventContext& ctx);
@@ -47,7 +46,7 @@ public:
 private:
 
 
-  ToolHandle<InDet::ITRT_LocalOccupancy> m_LocalOccTool;     //!< the track selector tool 
+  PublicToolHandle<InDet::ITRT_LocalOccupancy> m_LocalOccTool{this, "TRT_LocalOccupancyTool", ""};     //!< the track selector tool 
   SG::ReadHandleKey<xAOD::EventInfo> m_eventInfoKey{this, "EventInfoKey", "EventInfo", "RHK to retrieve xAOD::EventInfo"}; //!
 };
 
