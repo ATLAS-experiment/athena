@@ -112,8 +112,6 @@ class CalibDataLoader {
     uint32_t             m_events_corrupted{0};
     uint32_t             m_bytes_skipped{0};
     
-    bool                 m_bad_event_flag{false};
-    
     // must stay declared before the buffers, which are sized from it
     uint32_t             m_buffer_size{DEFAULT_BUFFER_SIZE};
     std::vector<uint8_t> m_buffer = std::vector<uint8_t>(m_buffer_size, 0);

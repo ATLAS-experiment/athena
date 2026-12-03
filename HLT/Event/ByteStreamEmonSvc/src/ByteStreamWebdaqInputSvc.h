@@ -98,7 +98,6 @@ class ByteStreamWebdaqInputSvc
 
   // To guard against multiple metadata storage
   std::mutex       m_mutex;
-  bool             m_metadata_done{false};
 };
 
 #endif
