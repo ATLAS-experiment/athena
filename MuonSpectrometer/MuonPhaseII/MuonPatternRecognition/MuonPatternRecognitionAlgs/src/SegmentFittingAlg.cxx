@@ -79,6 +79,8 @@ namespace MuonR4 {
         fitCfg.visionTool = m_visionTool.get();
         fitCfg.idHelperSvc = m_idHelperSvc.get();
         fitCfg.fitT0 = m_doT0Fit;
+        fitCfg.refitWithoutT0 = m_refitWithoutT0;
+        fitCfg.rejectWeakTopologies = m_rejectWeakTopologies;
         fitCfg.recalibrate = m_recalibInFit;
         fitCfg.useFastFitter = m_useFastFitter;
         fitCfg.fastPreFitter = m_fastPreFitter;
@@ -103,7 +105,8 @@ namespace MuonR4 {
         fitCfg.recoveryPull = m_recoveryPull;
         fitCfg.nPrecHitCut = m_precHitCut;
         fitCfg.maxIter = m_maxIter;
-        ATH_MSG_DEBUG("Fitter configuration: \n -- "<<m_doT0Fit<<"\n -- "<<m_recalibInFit<<"\n -- "<<m_useFastFitter
+        ATH_MSG_DEBUG("Fitter configuration: \n -- "<<m_doT0Fit<<"\n -- "<<m_refitWithoutT0<<"\n -- "<<m_rejectWeakTopologies
+                <<"\n -- "<<m_recalibInFit<<"\n -- "<<m_useFastFitter
                 <<"\n -- "<<m_fastPreFitter<<"\n -- "<<m_ignoreFailedPreFit<<"\n -- "<<m_hessianResidual
                 <<"\n -- "<<m_doBeamspotConstraint<<"\n -- "<<m_beamSpotR<<"\n -- "<<m_beamSpotL<<"\n -- "<<m_outlierRemovalCut
                 <<"\n -- "<<m_recoveryPull<<"\n -- "<<m_precHitCut<<"\n -- "<<m_maxIter);

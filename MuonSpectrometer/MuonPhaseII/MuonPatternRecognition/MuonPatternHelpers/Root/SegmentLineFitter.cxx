@@ -20,11 +20,13 @@ CXXUTILS_TRAPPING_FP;
 
 
 #include <format>
+#include <array>
 #include <algorithm>
 #include <ranges>
 
 #include <xAODMuonPrepData/sTgcMeasurement.h>
 #include <xAODMuonPrepData/MdtDriftCircle.h>
+#include <MuonReadoutGeometryR4/MdtReadoutElement.h>
 #include <xAODMuonPrepData/MMCluster.h>
 #include <xAODMuonPrepData/UtilFunctions.h>
 
@@ -70,7 +72,54 @@ namespace MuonR4::SegmentFit{
             });
             return hits;
         }
-    } 
+        /** @brief Returns a copy of the line fitter configuration with the t0 fit switched off */
+        inline SegmentLineFitter::Fitter_t::Config withoutT0(const SegmentLineFitter::Fitter_t::Config& cfg) {
+            SegmentLineFitter::Fitter_t::Config noT0Cfg{cfg};
+            noT0Cfg.fitT0 = false;
+            return noT0Cfg;
+        }
+        /** @brief Returns whether the seed has a weak topology for the t0 fit, i.e. a shift of t0 can be absorbed by the line parameters
+         *         This occurs if there is no MDT multilayer with drift circles on both sides of their wires w.r.t. the start line. 
+         *         (note that this does NOT apply to seeds without MDT hits!)
+         *  @param startPars: Start parameters of the fit
+         *  @param hits: Measurements of the seed (not modified: the fit assigns the drift signs itself) */
+        bool isWeakTopology(const SegmentLineFitter::LinePar_t& startPars,
+                            const HitVec_t& hits) {
+            const auto [startPos, startDir] = makeLine(startPars);
+            /// Side of the wire w.r.t. the start line (-1 / +1, 0 for strips)
+            const std::vector<int> signs = SeedingAux::strawSigns(startPos, startDir, hits);
+            /// [multilayer][negative / positive drift sign]
+            std::array<std::array<bool, 2>, 2> hasSign{};
+            bool hasMdt{false};
+            for (std::size_t h = 0; h < hits.size(); ++h) {
+                const Hit_t& hit{hits[h]};
+                if (hit->type() != xAOD::UncalibMeasType::MdtDriftCircleType || !isGoodHit(*hit)) {
+                    continue;
+                }
+                const auto* dc = static_cast<const xAOD::MdtDriftCircle*>(hit->spacePoint()->primaryMeasurement());
+                hasSign[dc->readoutElement()->multilayer() == 2][signs[h] > 0] = true;
+                hasMdt = true;
+            }
+            return hasMdt && std::ranges::none_of(hasSign, [](const std::array<bool, 2>& ml) {
+                return ml[0] && ml[1];
+            });
+        }
+        /** @brief Returns whether the t0 has been fitted. Fits without t0 get zero t0 covariance*/
+        inline bool hasTimeFit(const Result_t& result) {
+            constexpr auto t0idx = toUnderlying(ParamDefs::t0);
+            return result.covariance(t0idx, t0idx) != 0.;
+        }
+        /** @brief Returns whether all parameter variances of the fit are positive. Otherwise the fit stopped where the
+         *         Hessian is not positive definite, i.e. not at a chi2 minimum */
+        inline bool hasPositiveVariances(const Result_t& result) {
+            for (std::size_t p = 0; p < toUnderlying(ParamDefs::nPars); ++p) {
+                if (!(result.covariance(p, p) > 0.)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
     SegmentLineFitter::Config::RangeArray 
         SegmentLineFitter::Config::defaultRanges() {
             RangeArray rng{};
@@ -87,6 +136,7 @@ namespace MuonR4::SegmentFit{
     SegmentLineFitter::SegmentLineFitter(const std::string& name, Config&& config):
         AthMessaging{name},
         m_fitter{config, makeActsAthenaLogger(this, name)},
+        m_fitterNoT0{withoutT0(config), makeActsAthenaLogger(this, name + "NoT0")},
         m_cfg{config} {
         m_goodHitSel.connect<isGoodHit>();
     }
@@ -169,15 +219,46 @@ namespace MuonR4::SegmentFit{
         constexpr auto t0idx = toUnderlying(ParamDefs::t0);
         fitOpts.startParameters[t0idx] = ActsTrk::timeToActs(fitOpts.startParameters[t0idx]);
         /// Fit the measurements
-        result = m_fitter.fit(std::move(fitOpts));
+        bool fittedT0 = m_fitter.config().fitT0 && !(m_cfg.rejectWeakTopologies &&
+                        isWeakTopology(fitOpts.startParameters, fitOpts.measurements));
+        if (m_fitter.config().fitT0 && !fittedT0) {
+            ATH_MSG_VERBOSE(__func__<<"() - "<<__LINE__<<": No MDT multilayer with drift circles on both sides "
+                            <<"of the wires. Fit without t0.");
+        }
+        result = fittedT0 ? m_fitter.fit(std::move(fitOpts)) : m_fitterNoT0.fit(std::move(fitOpts));
+        /// With refitWithoutT0, a fit with t0 that does not converge, or converges with a non-positive variance,
+        /// is repeated without t0 from the start parameters
+        if (m_cfg.refitWithoutT0 && fittedT0 && !result.measurements.empty() &&
+            (!result.converged || !hasPositiveVariances(result))) {
+            ATH_MSG_VERBOSE(__func__<<"() - "<<__LINE__<<": Fit with t0 "<<(result.converged ? "has a non-positive variance"
+                            : "did not converge")<<" after "<<result.nIter<<" iterations. Refit without t0.");
+            FitOpts_t noT0Opts{};
+            noT0Opts.calibContext = cctx;
+            noT0Opts.calibrator = m_cfg.calibrator;
+            noT0Opts.selector = m_goodHitSel;
+            noT0Opts.localToGlobal = localToGlobal;
+            noT0Opts.startParameters = startPars;
+            noT0Opts.startParameters[t0idx] = ActsTrk::timeToActs(startPars[t0idx]);
+            const auto [refitPos, refitDir] = makeLine(noT0Opts.startParameters);
+            noT0Opts.measurements = m_cfg.calibrator->calibrate(cctx, refitPos, refitDir, noT0Opts.startParameters[t0idx],
+                                                                result.measurements);
+            result = m_fitterNoT0.fit(std::move(noT0Opts));
+            fittedT0 = false;
+        }
         /// Convert back to athena time units
         if (m_fitter.config().fitT0) {
             result.parameters[t0idx] = ActsTrk::timeToAthena(result.parameters[t0idx]);
-            result.covariance(t0idx, t0idx) = Acts::square(ActsTrk::timeToAthena(1.)) * result.covariance(t0idx, t0idx);
-            for (ParamDefs p : {ParamDefs::x0, ParamDefs::y0, ParamDefs::phi, ParamDefs::theta}) {
-                auto pidx = toUnderlying(p);
-                result.covariance(t0idx, pidx) = ActsTrk::timeToAthena(result.covariance(t0idx, pidx));
-                result.covariance(pidx, t0idx) = ActsTrk::timeToAthena(result.covariance(pidx, t0idx));
+            if (fittedT0) {
+                result.covariance(t0idx, t0idx) = Acts::square(ActsTrk::timeToAthena(1.)) * result.covariance(t0idx, t0idx);
+                for (ParamDefs p : {ParamDefs::x0, ParamDefs::y0, ParamDefs::phi, ParamDefs::theta}) {
+                    auto pidx = toUnderlying(p);
+                    result.covariance(t0idx, pidx) = ActsTrk::timeToAthena(result.covariance(t0idx, pidx));
+                    result.covariance(pidx, t0idx) = ActsTrk::timeToAthena(result.covariance(pidx, t0idx));
+                }
+            } else {
+                /// No time information: zero t0 covariance marks the fit without t0 (hasTimeFit)
+                result.covariance.row(t0idx).setZero();
+                result.covariance.col(t0idx).setZero();
             }
         }
         /// Cache the chi2 terms of the measurements w.r.t. the segment
@@ -247,7 +328,8 @@ namespace MuonR4::SegmentFit{
                                                   data.chi2, data.nDoF);
         finalSeg->setCallsToConverge(data.nIter);
         finalSeg->setParUncertainties(std::move(data.covariance));
-        if (m_fitter.config().fitT0) {
+        /// Segments fitted without t0 carry no segment t0
+        if (m_fitter.config().fitT0 && hasTimeFit(data)) {
             finalSeg->setSegmentT0(data.parameters[toUnderlying(ParamDefs::t0)]);
         }
         return finalSeg;
