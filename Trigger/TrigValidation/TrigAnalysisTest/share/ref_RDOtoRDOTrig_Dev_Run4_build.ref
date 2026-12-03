@@ -13290,6 +13290,90 @@ leg001_EF_tau80_mediumRNN_tracktwoLLP_tau60_mediumRNN_tracktwoLLP_03dRAB_L1eTAU8
     2: 8
     3: 8
   eventCount: 0
+EF_xe0_cell_L1All:
+  stepCounts:
+    0: 20
+  stepFeatures:
+    0: 20
+  eventCount: 20
+EF_xe0_cell_L1gXEJWOJ100:
+  stepCounts:
+    0: 20
+  stepFeatures:
+    0: 20
+  eventCount: 20
+EF_xe0_cell_L1jXE100:
+  stepCounts:
+    0: 20
+  stepFeatures:
+    0: 20
+  eventCount: 20
+EF_xe0_nn_L1All:
+  stepCounts:
+    0: 20
+    1: 20
+  stepFeatures:
+    0: 20
+    1: 20
+  eventCount: 20
+EF_xe0_nn_L1gXEJWOJ100:
+  stepCounts:
+    0: 20
+    1: 20
+  stepFeatures:
+    0: 20
+    1: 20
+  eventCount: 20
+EF_xe0_nn_L1jXE100:
+  stepCounts:
+    0: 20
+    1: 20
+  stepFeatures:
+    0: 20
+    1: 20
+  eventCount: 20
+EF_xe0_pfopufit_L1All:
+  stepCounts:
+    0: 20
+    1: 20
+  stepFeatures:
+    0: 20
+    1: 20
+  eventCount: 20
+EF_xe0_pfopufit_L1gXEJWOJ100:
+  stepCounts:
+    0: 20
+    1: 20
+  stepFeatures:
+    0: 20
+    1: 20
+  eventCount: 20
+EF_xe0_pfopufit_L1jXE100:
+  stepCounts:
+    0: 20
+    1: 20
+  stepFeatures:
+    0: 20
+    1: 20
+  eventCount: 20
+EF_xe0_tcpufit_L1All:
+  stepCounts:
+    0: 20
+  stepFeatures:
+    0: 20
+  eventCount: 20
+EF_xe0_tcpufit_L1gXEJWOJ100:
+  stepCounts:
+    0: 20
+  stepFeatures:
+    0: 20
+  eventCount: 20
+EF_xe0_tcpufit_L1jXE100:
+  stepCounts:
+    0: 20
+  stepFeatures:
+    0: 20
+  eventCount: 20
 EF_xe100_pfopufit_L1gXEJWOJ100:
   stepCounts:
     0: 20
