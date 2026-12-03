@@ -42,8 +42,7 @@ int compute_overlap_SP_flag(const int& eta_module_cl1,const int& phi_module_cl1,
 
 class DumpObjects : public AthAlgorithm {
 public:
-  DumpObjects(const std::string &name, ISvcLocator *pSvcLocator);
-  ~DumpObjects() {}
+  using AthAlgorithm::AthAlgorithm;
 
   virtual StatusCode initialize() override final;
   virtual StatusCode execute(const EventContext& ctx) override final;
@@ -60,7 +59,7 @@ private:
   const InDetDD::SCT_DetectorManager *m_SCT_Manager{};
   int m_event{};
   int m_selected{};
-  std::string m_name;
+  StringProperty m_name{this, "FileName", ""};
 
   // ReadHandleKeys
   SG::ReadHandleKey<xAOD::EventInfo> m_eventInfoKey{this, "EventInfoKey", "EventInfo"};
@@ -83,7 +82,7 @@ private:
   SG::ReadHandleKey<DetailedTrackTruthCollection> m_detailedTracksTruthKey{this, "DetailedTracksTruthKey",
                                                                            "CombinedITkTracksDetailedTruth"};
 
-  int m_offset{};
+  IntegerProperty m_offset{this, "Offset", 0};
 
   // Accepting truth only if passes these requirements
   float m_max_eta = 4.0;
@@ -93,15 +92,15 @@ private:
 
   // Information related to the TTree
   //
-  std::string m_ntupleFileName; //!< jobOption: Ntuple file name
-  std::string m_ntupleDirName;  //!< jobOption: Ntuple directory name
-  std::string m_ntupleTreeName; //!< jobOption: Ntuple tree name
-  int m_maxCL{};                  //!< jobOption: maximum number of clusters
-  int m_maxPart{};                //!< jobOption: maximum number of particles
-  int m_maxSP{};                  //!< jobOption: maximum number of space points
-  int m_maxTRK{};
-  int m_maxDTT{};
-  bool m_rootFile{}; //!< jobOption: save data in root format
+  StringProperty m_ntupleFileName{this, "NtupleFileName", ""}; //!< jobOption: Ntuple file name
+  StringProperty m_ntupleDirName{this, "NtupleDirectoryName", ""};  //!< jobOption: Ntuple directory name
+  StringProperty m_ntupleTreeName{this, "NtupleTreeName", ""}; //!< jobOption: Ntuple tree name
+  IntegerProperty m_maxCL{this, "maxCL", 1500000};                //!< jobOption: maximum number of clusters
+  IntegerProperty m_maxPart{this, "maxPart", 1500000};                //!< jobOption: maximum number of particles
+  IntegerProperty m_maxSP{this, "maxSP", 1500000};                //!< jobOption: maximum number of space points
+  IntegerProperty m_maxTRK{this, "maxTRK", 1500000};
+  IntegerProperty m_maxDTT{this, "maxDTT", 1500000};
+  BooleanProperty m_rootFile{this, "rootFile", false}; //!< jobOption: save data in root format
   TTree *m_nt{};
 
   unsigned int m_run_number{};

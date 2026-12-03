@@ -1,10 +1,10 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // PixelCalibAlgs
 #include "HitMapBuilder.h"
-#include "PixelCalibAlgs/PixelConvert.h"
+#include "PixelConvert.h"
 
 // Gaudi
 #include "GaudiKernel/ITHistSvc.h"

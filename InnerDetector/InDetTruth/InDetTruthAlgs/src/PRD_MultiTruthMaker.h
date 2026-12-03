@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Algorithm producing truth info for PrepRawData, keeping all MC particles contributed to a PRD.
@@ -29,7 +29,7 @@ namespace InDet {
 class PRD_MultiTruthMaker : public AthReentrantAlgorithm  {
 
 public:
-  PRD_MultiTruthMaker(const std::string &name,ISvcLocator *pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
 
   virtual StatusCode initialize();
   virtual StatusCode execute(const EventContext &ctx) const;
@@ -37,23 +37,23 @@ public:
 
 private:
 
-  SG::ReadHandleKey<InDet::SiClusterContainer>       m_PixelClustersName;
-  SG::ReadHandleKey<InDet::SiClusterContainer>       m_SCTClustersName;
-  SG::ReadHandleKey<InDet::TRT_DriftCircleContainer> m_TRTDriftCircleContainerName;
-  SG::ReadHandleKey<InDetSimDataCollection>          m_simDataMapNamePixel;
-  SG::ReadHandleKey<InDetSimDataCollection>          m_simDataMapNameSCT;
-  SG::ReadHandleKey<InDetSimDataCollection>          m_simDataMapNameTRT;
+  SG::ReadHandleKey<InDet::SiClusterContainer>       m_PixelClustersName{this, "PixelClusterContainerName", "PixelClusters"};
+  SG::ReadHandleKey<InDet::SiClusterContainer>       m_SCTClustersName{this, "SCTClusterContainerName", "SCT_Clusters"};
+  SG::ReadHandleKey<InDet::TRT_DriftCircleContainer> m_TRTDriftCircleContainerName{this, "TRTDriftCircleContainerName", "TRT_DriftCircles"};
+  SG::ReadHandleKey<InDetSimDataCollection>          m_simDataMapNamePixel{this, "SimDataMapNamePixel", "PixelSDO_Map"};
+  SG::ReadHandleKey<InDetSimDataCollection>          m_simDataMapNameSCT{this, "SimDataMapNameSCT", "SCT_SDO_Map"};
+  SG::ReadHandleKey<InDetSimDataCollection>          m_simDataMapNameTRT{this, "SimDataMapNameTRT", "TRT_SDO_Map"};
 
-  SG::WriteHandleKey<PRD_MultiTruthCollection> m_PRDTruthNamePixel;
-  SG::WriteHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameSCT;
-  SG::WriteHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameTRT;
+  SG::WriteHandleKey<PRD_MultiTruthCollection> m_PRDTruthNamePixel{this, "TruthNamePixel", "PRD_MultiTruthPixel"};
+  SG::WriteHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameSCT{this, "TruthNameSCT", "PRD_MultiTruthSCT"};
+  SG::WriteHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameTRT{this, "TruthNameTRT", "PRD_MultiTruthTRT"};
 
   // For P->T converter of PixelClusters
   SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_pixelDetEleCollKey{this, "PixelDetEleCollKey", "PixelDetectorElementCollection", "Key of SiDetectorElementCollection for Pixel"};
   // For P->T converter of SCT_Clusters
   SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_SCTDetEleCollKey{this, "SCTDetEleCollKey", "SCT_DetectorElementCollection", "Key of SiDetectorElementCollection for SCT"};
 
-  ToolHandle<InDet::IPRD_MultiTruthBuilder> m_PRDTruthTool;
+  PublicToolHandle<InDet::IPRD_MultiTruthBuilder> m_PRDTruthTool{this, "PRDTruthTool", "InDet::PRD_MultiTruthBuilder"};
 
   //----------------------------------------------------------------
   template<class PRD_Container_Iterator>

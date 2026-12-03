@@ -9,10 +9,10 @@
 
 #include <TDirectory.h>
 
-#include "PixelCalibAlgs/PixelChargeInterpolationCalibration.h"
-#include "PixelCalibAlgs/PixelChargeInterpolationHistograms.h"
+#include "PixelChargeInterpolationCalibration.h"
+#include "PixelChargeInterpolationHistograms.h"
 #include "PixelConditionsData/PixelChargeInterpolationParameters.h"
-#include "PixelCalibAlgs/PixelChargeInterpolationPlot.h"
+#include "PixelChargeInterpolationPlot.h"
 #include <fstream>
 
 namespace PixelCalib{

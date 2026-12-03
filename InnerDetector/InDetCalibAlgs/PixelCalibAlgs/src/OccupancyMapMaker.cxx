@@ -3,8 +3,8 @@
 */
 
 // PixelCalibAlgs
-#include "PixelCalibAlgs/OccupancyMapMaker.h"
-#include "PixelCalibAlgs/PixelConvert.h"
+#include "OccupancyMapMaker.h"
+#include "PixelConvert.h"
 
 // Gaudi
 #include "GaudiKernel/ITHistSvc.h"
@@ -29,64 +29,6 @@
 #include <map> 
 #include <fstream>
 #include <cstdlib> 
-
-OccupancyMapMaker::OccupancyMapMaker(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_tHistSvc("THistSvc", name),
-  m_pixelID(0),
-  m_pixelRDOKey("PixelRDOs"),
-  m_nEvents(0.),
-  m_nEventsHist(nullptr),
-  m_nEventsLBHist(nullptr),
-  m_disabledModules(nullptr),
-  m_overlayedPixelNoiseMap(nullptr),
-  m_overlayedIBLDCNoiseMap(nullptr),
-  m_overlayedIBLSCNoiseMap(nullptr),
-  m_disk1ACut(1.e-3),
-  m_disk2ACut(1.e-3),
-  m_disk3ACut(1.e-3),
-  m_disk1CCut(1.e-3),
-  m_disk2CCut(1.e-3),
-  m_disk3CCut(1.e-3),
-  m_iblCut(1.e-3), 
-  m_bLayerCut(1.e-3),
-  m_layer1Cut(1.e-3),
-  m_layer2Cut(1.e-3),
-  m_dbmCut(1.e-3),
-  m_hist_lbMax(3001),
-  m_longPixelMultiplier(1.5), 
-  m_gangedPixelMultiplier(2.), 
-  m_occupancyPerBC(true),
-  m_nBCReadout(2),
-  m_evt_lbMin(0),
-  m_evt_lbMax(-1),
-  m_calculateNoiseMaps(false),
-  m_mapFile("PixelMapping_Run2.dat")
-{
-  declareProperty("PixelRDOKey", m_pixelRDOKey, "StoreGate key of pixel RDOs");
-  declareProperty("Disk1ACut", m_disk1ACut, "Occupancy cut for Disk1A pixels");
-  declareProperty("Disk2ACut", m_disk2ACut, "Occupancy cut for Disk2A pixels");
-  declareProperty("Disk3ACut", m_disk3ACut, "Occupancy cut for Disk3A pixels");
-  declareProperty("Disk1CCut", m_disk1CCut, "Occupancy cut for Disk1C pixels");
-  declareProperty("Disk2CCut", m_disk2CCut, "Occupancy cut for Disk2C pixels");
-  declareProperty("Disk3CCut", m_disk3CCut, "Occupancy cut for Disk3C pixels");
-  declareProperty("BLayerCut", m_bLayerCut, "Occupancy cut for BLayer pixels");
-  declareProperty("Layer1Cut", m_layer1Cut, "Occupancy cut for Layer1 pixels");
-  declareProperty("Layer2Cut", m_layer2Cut, "Occupancy cut for Layer2 pixels");
-  declareProperty("IBLCut", m_dbmCut, "Occupancy cut for DBM pixels"); 
-  declareProperty("nLBmax", m_hist_lbMax, "Maximum number of LB (for histograms binning)");
-  declareProperty("NBCReadout", m_nBCReadout, "Number of bunch crossings read out");
-  declareProperty("LBMin", m_evt_lbMin, "First lumi block to consider");
-  declareProperty("LBMax", m_evt_lbMax, "Last lumi block to consider");
-  declareProperty("LongPixelMultiplier", m_longPixelMultiplier, "Multiplier for long pixels");
-  declareProperty("GangedPixelMultiplier", m_gangedPixelMultiplier, "Multiplier for ganged pixels");
-  declareProperty("OccupancyPerBC", m_occupancyPerBC, "Calculate occupancy per BC or per event");
-  declareProperty("CalculateNoiseMaps", m_calculateNoiseMaps, "If false only build hit maps");
-  declareProperty("InputPixelMap", m_mapFile);
-  declareProperty("THistSvc", m_tHistSvc, "THistSvc");
-}
-
-OccupancyMapMaker::~OccupancyMapMaker(){}
 
 StatusCode OccupancyMapMaker::initialize(){
   ATH_MSG_INFO("Initializing OccupancyMapMaker");

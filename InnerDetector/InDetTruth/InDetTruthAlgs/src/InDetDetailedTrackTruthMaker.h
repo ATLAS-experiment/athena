@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef INDETDETAILEDTRACKTRUTHMAKER_H
@@ -31,7 +31,7 @@ namespace InDet {
 class InDetDetailedTrackTruthMaker : public AthReentrantAlgorithm  {
 
 public:
-  InDetDetailedTrackTruthMaker(const std::string &name,ISvcLocator *pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
 
   virtual StatusCode initialize();
   virtual StatusCode execute(const EventContext &ctx) const;
@@ -39,17 +39,17 @@ public:
 
 private:
   // PRD inputs
-  SG::ReadHandleKey<PRD_MultiTruthCollection> m_PRDTruthNamePixel;
-  SG::ReadHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameSCT;
-  SG::ReadHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameTRT;
+  SG::ReadHandleKey<PRD_MultiTruthCollection> m_PRDTruthNamePixel{this, "TruthNamePixel", "PRD_MultiTruthPixel"};
+  SG::ReadHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameSCT{this, "TruthNameSCT", "PRD_MultiTruthSCT"};
+  SG::ReadHandleKey<PRD_MultiTruthCollection> m_PRDTruthNameTRT{this, "TruthNameTRT", "PRD_MultiTruthTRT"};
   // Track input
-  SG::ReadHandleKey<TrackCollection>          m_trackCollectionName;
+  SG::ReadHandleKey<TrackCollection>          m_trackCollectionName{this, "TrackCollectionName", "Tracks"};
 
   // DetailedTrackTruthCollection output
-  SG::WriteHandleKey<DetailedTrackTruthCollection> m_detailedTrackTruthName;
+  SG::WriteHandleKey<DetailedTrackTruthCollection> m_detailedTrackTruthName{this, "DetailedTrackTruthName", "DetailedTrackTruth"};
 
   // Tool Handle for truth tool
-  ToolHandle<Trk::IDetailedTrackTruthBuilder> m_truthTool;
+  PublicToolHandle<Trk::IDetailedTrackTruthBuilder> m_truthTool{this, "TruthTool", "Trk::DetailedTrackTruthBuilder"};
 
 };
 

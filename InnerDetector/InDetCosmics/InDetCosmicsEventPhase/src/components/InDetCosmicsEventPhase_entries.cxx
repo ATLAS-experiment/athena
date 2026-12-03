@@ -1,8 +1,8 @@
-#include "InDetCosmicsEventPhase/InDetCosmicsEventPhase.h"
-#include "InDetCosmicsEventPhase/InDetCosmicsEventPhaseTool.h"
-#include "InDetCosmicsEventPhase/InDetFixedWindowTrackTimeTool.h"
-#include "InDetCosmicsEventPhase/InDetSlidingWindowTrackTimeTool.h"
-#include "InDetCosmicsEventPhase/TRT_TrackTimingTool.h"
+#include "../InDetCosmicsEventPhase.h"
+#include "../InDetCosmicsEventPhaseTool.h"
+#include "../InDetFixedWindowTrackTimeTool.h"
+#include "../InDetSlidingWindowTrackTimeTool.h"
+#include "../TRT_TrackTimingTool.h"
 
 using namespace InDet;
 DECLARE_COMPONENT( InDet::InDetCosmicsEventPhase )

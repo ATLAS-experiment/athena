@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -13,7 +13,7 @@
 
 #include "GaudiKernel/ToolHandle.h"
 #include "AthenaBaseComps/AthAlgTool.h"
-#include "InDetCosmicsEventPhase/ITRT_TrackTimingTool.h"
+#include "ITRT_TrackTimingTool.h"
 #include "TrkTrack/Track.h"
 #include "Particle/TrackParticle.h"
 #include "TrkParticleBase/TrackParticleBase.h"
@@ -24,7 +24,7 @@
 #include "StoreGate/ReadHandleKey.h"
 
 #include "TrkFitterInterfaces/ITrackFitter.h"
-#include "InDetCosmicsEventPhase/IInDetCosmicsEventPhaseTool.h"
+#include "IInDetCosmicsEventPhaseTool.h"
 
 #include "TRT_ConditionsServices/ITRT_CalDbTool.h"
 #include "xAODEventInfo/EventInfo.h"
@@ -51,7 +51,6 @@ class TRT_TrackTimingTool : virtual public ITRT_TrackTimingTool, public AthAlgTo
     TRT_TrackTimingTool(const std::string&, const std::string&, const IInterface*);
 
     /** default destructor */
-    virtual ~TRT_TrackTimingTool();
       
     /** standard Athena-Algorithm method */
     virtual StatusCode initialize();
@@ -69,14 +68,14 @@ class TRT_TrackTimingTool : virtual public ITRT_TrackTimingTool, public AthAlgTo
   private:
       
     /** tools - this is the tool that actually does the work */
-    ToolHandle<Trk::ITrackFitter>    m_ITrackFitter; // refit the ID track if measurements on track are not available
-    ToolHandle<InDet::IInDetCosmicsEventPhaseTool> m_eventPhaseTool; //<! Cosmics Event Phase tool
+    PublicToolHandle<Trk::ITrackFitter>    m_ITrackFitter{this, "FitterTool", "Trk::GlobalChi2Fitter/InDetTrackFitter"}; // refit the ID track if measurements on track are not available
+    PublicToolHandle<InDet::IInDetCosmicsEventPhaseTool> m_eventPhaseTool{this, "EventPhaseTool", ""}; //<! Cosmics Event Phase tool
 
-    ToolHandle<ITRT_CalDbTool> m_caldbtool ;//!< TRT Calibration DB tool
+    ToolHandle<ITRT_CalDbTool> m_caldbtool{this, "TRTCalDbTool", "TRT_CalDbTool"};//!< TRT Calibration DB tool
 
-    bool m_doEtaCorrection;
-    bool m_debug;
-    SG::ReadHandleKey<xAOD::EventInfo> m_EventInfoKey;  //!< Current event
+    BooleanProperty m_doEtaCorrection{this, "DoEtaCorrection", true};
+    BooleanProperty m_debug{this, "DebugMissingMeasurement", false};
+    SG::ReadHandleKey<xAOD::EventInfo> m_EventInfoKey{this, "EventInfoKey", "ByteStreamEventInfo"};  //!< Current event
 
 
 	

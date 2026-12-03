@@ -1,12 +1,12 @@
 /*
-   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 ///////////////////////////////////////////////////////////////////
 // TRT_TrackTimingTool.cxx, (c) ATLAS Detector software
 ///////////////////////////////////////////////////////////////////
 
-#include "InDetCosmicsEventPhase/TRT_TrackTimingTool.h"
+#include "TRT_TrackTimingTool.h"
 
 #include "InDetIdentifier/TRT_ID.h"
 
@@ -22,24 +22,10 @@ using CLHEP::GeV;
 InDet::TRT_TrackTimingTool::TRT_TrackTimingTool(const std::string& t,
                                                 const std::string& n,
                                                 const IInterface* p) :
-  AthAlgTool(t, n, p), m_ITrackFitter("Trk::GlobalChi2Fitter/InDetTrackFitter"), m_eventPhaseTool(), m_caldbtool(
-    "TRT_CalDbTool", this), m_doEtaCorrection(true), m_debug(false) {
+  AthAlgTool(t, n, p) {
   declareInterface<ITRT_TrackTimingTool>(this);
   declareInterface<Trk::ITrackTimingTool>(this);
-
-  // retrieve properties from job options
-  declareProperty("FitterTool", m_ITrackFitter);
-  declareProperty("EventPhaseTool", m_eventPhaseTool);
-  declareProperty("TRTCalDbTool", m_caldbtool);
-  declareProperty("DoEtaCorrection", m_doEtaCorrection);
-  declareProperty("DebugMissingMeasurement", m_debug);
-  declareProperty("EventInfoKey", m_EventInfoKey = "ByteStreamEventInfo");
 }
-
-//================ Destructor ==================================================
-
-InDet::TRT_TrackTimingTool::~TRT_TrackTimingTool() {}
-
 
 //================ Initialisation ==============================================
 

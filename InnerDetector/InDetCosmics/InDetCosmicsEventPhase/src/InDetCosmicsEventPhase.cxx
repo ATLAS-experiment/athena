@@ -1,8 +1,8 @@
 /*
-   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
-#include "InDetCosmicsEventPhase/InDetCosmicsEventPhase.h"
+#include "InDetCosmicsEventPhase.h"
 
 #include "TrkTrack/Track.h"
 #include "TrkSegment/SegmentCollection.h"
@@ -25,15 +25,6 @@
 
 namespace InDet
 {
-  InDetCosmicsEventPhase::InDetCosmicsEventPhase(const std::string& name, ISvcLocator* pSvcLocator) :
-    AthAlgorithm(name, pSvcLocator),
-    m_caldbtool("TRT_CalDbTool", this),
-    m_eventPhaseTool() {
-    declareProperty("TRTCalDbTool", m_caldbtool);
-    declareProperty("TrackSummaryTool", m_trackSumTool);
-    declareProperty("EventPhaseTool", m_eventPhaseTool);
-  }
-
   StatusCode InDetCosmicsEventPhase::initialize() {
     ATH_MSG_INFO("initialize()");
 

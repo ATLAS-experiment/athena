@@ -1,11 +1,11 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Algorithm producing truth info for PrepRawData, keeping all MC particles contributed to a PRD.
 // A. Gaponenko, 2006
 
-#include "InDetTruthAlgs/PRD_MultiTruthMaker.h"
+#include "PRD_MultiTruthMaker.h"
 #include "TrkTruthData/PRD_MultiTruthCollection.h"
 
 #include <iterator>
@@ -13,31 +13,6 @@
 namespace InDet {
 
 //================================================================
-PRD_MultiTruthMaker::PRD_MultiTruthMaker(const std::string &name, ISvcLocator *pSvcLocator) :
-  AthReentrantAlgorithm(name,pSvcLocator),
-  m_PixelClustersName("PixelClusters"),
-  m_SCTClustersName("SCT_Clusters"),
-  m_TRTDriftCircleContainerName("TRT_DriftCircles"),
-  m_simDataMapNamePixel("PixelSDO_Map"),
-  m_simDataMapNameSCT("SCT_SDO_Map"),
-  m_simDataMapNameTRT("TRT_SDO_Map"),
-  m_PRDTruthNamePixel("PRD_MultiTruthPixel"),
-  m_PRDTruthNameSCT("PRD_MultiTruthSCT"),
-  m_PRDTruthNameTRT("PRD_MultiTruthTRT"),
-  m_PRDTruthTool("InDet::PRD_MultiTruthBuilder")
-{
-  declareProperty("PixelClusterContainerName",  m_PixelClustersName);
-  declareProperty("SCTClusterContainerName",    m_SCTClustersName);
-  declareProperty("TRTDriftCircleContainerName",m_TRTDriftCircleContainerName);
-  declareProperty("SimDataMapNamePixel",        m_simDataMapNamePixel);
-  declareProperty("SimDataMapNameSCT",          m_simDataMapNameSCT);
-  declareProperty("SimDataMapNameTRT",          m_simDataMapNameTRT);
-  declareProperty("TruthNamePixel",             m_PRDTruthNamePixel);
-  declareProperty("TruthNameSCT",               m_PRDTruthNameSCT);
-  declareProperty("TruthNameTRT",               m_PRDTruthNameTRT);
-  declareProperty("PRDTruthTool",               m_PRDTruthTool);
-}
-
 // Initialize method
 // -----------------------------------------------------------------------------------------------------
 StatusCode PRD_MultiTruthMaker::initialize()

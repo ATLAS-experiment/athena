@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2018 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -17,7 +17,7 @@
 #include "TRT_ConditionsData/AverageT0.h"
 
 #include "TRT_ConditionsServices/ITRT_CalDbTool.h"
-#include "InDetCosmicsEventPhase/IInDetCosmicsEventPhaseTool.h"
+#include "IInDetCosmicsEventPhaseTool.h"
 
 class AtlasDetectorID;
 class Identifier;
@@ -41,7 +41,6 @@ namespace InDet
       InDetSlidingWindowTrackTimeTool(const std::string&,const std::string&,const IInterface*);
       
       /** default destructor */
-      virtual ~InDetSlidingWindowTrackTimeTool ();
       
       /** standard Athena-Algorithm method */
       virtual StatusCode initialize();
@@ -60,12 +59,12 @@ namespace InDet
     private:
       
       
-      ToolHandle<ITRT_CalDbTool> m_caldbtool ;//!< TRT Calibration DB tool
+      ToolHandle<ITRT_CalDbTool> m_caldbtool{this, "TRTCalDbTool", "TRT_CalDbTool"};//!< TRT Calibration DB tool
       SG::ReadCondHandleKey<TRTCond::AverageT0> m_T0ReadKey{this,"T0ReadKey","AverageT0","Average T0 in-key"};            
-      double m_globalOffset; 
-      bool m_useNewEP;
-      int m_nIterations;
-      double m_windowSize;
+      DoubleProperty m_globalOffset{this, "GlobalOffset", 10.};
+      BooleanProperty m_useNewEP{this, "UseNewEP", true};
+      IntegerProperty m_nIterations{this, "NumberIterations", 5};
+      DoubleProperty m_windowSize{this, "WindowSize", 7.};
     }; 
 }
 
