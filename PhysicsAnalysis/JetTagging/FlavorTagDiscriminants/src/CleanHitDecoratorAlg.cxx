@@ -31,11 +31,12 @@ namespace {
     return d;
   }
 
+  template <class HitElem_t, class HitCont_t>
   inline bool isGoodHit(
-    const xAOD::TrackMeasurementValidation* h,
-    const SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, char>& isFakeHandle,
-    const SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, int>& hasBSErrHandle,
-    const SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, int>& DCSStateHandle) {
+    const HitElem_t* h,
+    const SG::ReadDecorHandle<HitCont_t, char>& isFakeHandle,
+    const SG::ReadDecorHandle<HitCont_t, int>& hasBSErrHandle,
+    const SG::ReadDecorHandle<HitCont_t, int>& DCSStateHandle) {
     if (isFakeHandle(*h)) return false;
     if (hasBSErrHandle(*h)) return false;
     if (DCSStateHandle(*h)) return false;
@@ -46,10 +47,12 @@ namespace {
 
 namespace FlavorTagDiscriminants {
 
-  CleanHitDecoratorAlg::CleanHitDecoratorAlg(const std::string& name, ISvcLocator* svcLoc)
+  template <class HitCont_t>
+  CleanHitDecoratorBaseAlg<HitCont_t>::CleanHitDecoratorBaseAlg(const std::string& name, ISvcLocator* svcLoc)
     : AthReentrantAlgorithm(name, svcLoc) {}
 
-  StatusCode CleanHitDecoratorAlg::initialize() {
+  template <class HitCont_t>
+  StatusCode CleanHitDecoratorBaseAlg<HitCont_t>::initialize() {
     ATH_MSG_DEBUG("Initializing " << name());
 
     ATH_CHECK(m_hitContainer.initialize());
@@ -61,7 +64,8 @@ namespace FlavorTagDiscriminants {
     ATH_CHECK(m_hasBSErrKey.initialize(!m_isSCT));
     ATH_CHECK(m_DCSStateKey.initialize(!m_isSCT));
 
-    // The geometry decorations are read only by the overlap removal
+    // The geometry and vertex inputs are read only by the overlap removal
+    ATH_CHECK(m_vertex.initialize(m_doOverlapRemoval));
     ATH_CHECK(m_becKey.initialize(m_doOverlapRemoval));
     ATH_CHECK(m_deidKey.initialize(m_doOverlapRemoval));
     ATH_CHECK(m_layerKey.initialize(m_doOverlapRemoval));
@@ -69,23 +73,26 @@ namespace FlavorTagDiscriminants {
     return StatusCode::SUCCESS;
   }
 
-  StatusCode CleanHitDecoratorAlg::execute(const EventContext& ctx) const {
+  template <class HitCont_t>
+  StatusCode CleanHitDecoratorBaseAlg<HitCont_t>::execute(const EventContext& ctx) const {
+    using HitElem_t = typename HitCont_t::base_value_type;
+
     // Read hits
-    SG::ReadHandle<xAOD::TrackMeasurementValidationContainer> hits(m_hitContainer, ctx);
+    SG::ReadHandle<HitCont_t> hits(m_hitContainer, ctx);
     if (!hits.isValid()) {
       ATH_MSG_ERROR("Failed to retrieve " << m_hitContainer.key());
       return StatusCode::FAILURE;
     }
 
     // Decoration handle
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, int>
+    SG::WriteDecorHandle<HitCont_t, int>
       cleanDeco(m_cleanHitKey, ctx);
 
-    std::optional<SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, char>>
+    std::optional<SG::ReadDecorHandle<HitCont_t, char>>
       isFakeHandle;
-    std::optional<SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, int>>
+    std::optional<SG::ReadDecorHandle<HitCont_t, int>>
       hasBSErrHandle;
-    std::optional<SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, int>>
+    std::optional<SG::ReadDecorHandle<HitCont_t, int>>
       DCSStateHandle;
     if (!m_isSCT) {
       isFakeHandle.emplace(m_isFakeKey, ctx);
@@ -94,41 +101,59 @@ namespace FlavorTagDiscriminants {
     }
 
     // Without overlap removal the flag depends only on the hit itself, so neither
-    // the geometry nor the ordering is needed
+    // the geometry, the vertex, nor the ordering is needed
     if (!m_doOverlapRemoval) {
-      for (const xAOD::TrackMeasurementValidation* hit : *hits) {
+      for (const HitElem_t* hit : *hits) {
         cleanDeco(*hit) =
           (m_isSCT || isGoodHit(hit, *isFakeHandle, *hasBSErrHandle, *DCSStateHandle)) ? 1 : 0;
       }
       return StatusCode::SUCCESS;
     }
 
-    SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, int>
+    // Read the primary vertex position
+    SG::ReadHandle<xAOD::VertexContainer> vertices(m_vertex, ctx);
+    if (!vertices.isValid()) {
+      ATH_MSG_ERROR("Failed to retrieve " << m_vertex.key());
+      return StatusCode::FAILURE;
+    }
+
+    Amg::Vector3D vx3(0, 0, 0);
+    for (const xAOD::Vertex* vx : *vertices) {
+      if (vx->vertexType() == xAOD::VxType::PriVtx) {
+        vx3 = Amg::Vector3D(vx->x(), vx->y(), vx->z());
+        break;
+      }
+    }
+
+    SG::ReadDecorHandle<HitCont_t, int>
       becHandle(m_becKey, ctx);
-    SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, unsigned long>
+    SG::ReadDecorHandle<HitCont_t, unsigned long>
       deidHandle(m_deidKey, ctx);
-    SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, int>
+    SG::ReadDecorHandle<HitCont_t, int>
       layerHandle(m_layerKey, ctx);
 
-    std::vector<std::pair<float, const xAOD::TrackMeasurementValidation*>> hits_sorted;
+    // Sort the hits by increasing |z| relative to the primary vertex
+    std::vector<std::pair<float, const HitElem_t*>> hits_sorted;
     hits_sorted.reserve(hits->size());
 
-    for (const xAOD::TrackMeasurementValidation* hit : *hits) {
-      hits_sorted.emplace_back(hit->localX(), hit);
+    for (const HitElem_t* hit : *hits) {
+      const float absZSort = std::abs((hit->globalPosition().template cast<double>() - vx3).z());
+      hits_sorted.emplace_back(absZSort, hit);
     }
 
     std::ranges::sort(hits_sorted);
 
     std::vector<std::vector<HitPos>> savedHits;
 
-    for (const auto& [localX, hit] : hits_sorted) {
+    for (const auto& [absZ, hit] : hits_sorted) {
 
       int cleanFlag = 1;
 
       // Extract geometry
+      const Amg::Vector3D v = hit->globalPosition().template cast<double>();
       HitPos hp;
-      hp.z = hit->globalZ();
-      hp.phi = std::atan2(hit->globalY(), hit->globalX());
+      hp.z = v.z();
+      hp.phi = v.phi();
       hp.deid = deidHandle(*hit);
       hp.layer = layerHandle(*hit);
 
@@ -173,5 +198,9 @@ namespace FlavorTagDiscriminants {
 
     return StatusCode::SUCCESS;
   }
+
+  // Explicit instantiation for the two hit container types
+  template class CleanHitDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer>;
+  template class CleanHitDecoratorBaseAlg<xAOD::SpacePointContainer>;
 
 }

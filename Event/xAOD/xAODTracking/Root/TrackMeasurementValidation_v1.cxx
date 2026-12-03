@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // $Id: TrackMeasurementValidation_v1.cxx 633476 2014-12-03 18:26:13Z amorley $
@@ -46,6 +46,10 @@ namespace xAOD {
   AUXSTORE_PRIMITIVE_GETTER( TrackMeasurementValidation_v1, float, globalX )
   AUXSTORE_PRIMITIVE_GETTER( TrackMeasurementValidation_v1, float, globalY )
   AUXSTORE_PRIMITIVE_GETTER( TrackMeasurementValidation_v1, float, globalZ )
+
+  Amg::Vector3D TrackMeasurementValidation_v1::globalPosition() const {
+    return {globalX(), globalY(), globalZ()};
+  }
   
   void TrackMeasurementValidation_v1::setGlobalPosition(float globalX, float globalY, float globalZ) {
     static const Accessor< float > acc1( "globalX" );

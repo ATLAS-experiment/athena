@@ -20,15 +20,18 @@ Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #include <cmath>
 #include <optional>
 #include <algorithm> //sort, min, max
+#include <type_traits>
 
 
 namespace FlavorTagDiscriminants {
 
-  JetHitAssociationAlg::JetHitAssociationAlg(const std::string& name, ISvcLocator* loc)
+  template <class HitCont_t>
+  JetHitAssociationBaseAlg<HitCont_t>::JetHitAssociationBaseAlg(const std::string& name, ISvcLocator* loc)
     : AthReentrantAlgorithm(name, loc) {}
 
 
-  StatusCode JetHitAssociationAlg::initialize() {
+  template <class HitCont_t>
+  StatusCode JetHitAssociationBaseAlg<HitCont_t>::initialize() {
     ATH_MSG_DEBUG("Initializing " << name());
 
     if(m_minJetPt > 0 || m_maxAbsJetEta >= 0) {
@@ -64,7 +67,8 @@ namespace FlavorTagDiscriminants {
   }
 
 
-  StatusCode JetHitAssociationAlg::execute(const EventContext& ctx) const {
+  template <class HitCont_t>
+  StatusCode JetHitAssociationBaseAlg<HitCont_t>::execute(const EventContext& ctx) const {
     ATH_MSG_DEBUG("Executing " << name());
 
     // Read out jets
@@ -77,34 +81,40 @@ namespace FlavorTagDiscriminants {
     if(jetReadHandle->empty()) return StatusCode::SUCCESS;
 
     // Set up jet decorators
-    SG::WriteDecorHandle<xAOD::IParticleContainer, std::vector<ElementLink<xAOD::TrackMeasurementValidationContainer>>> hitAssociation(m_hitAssociationKey, ctx);
+    SG::WriteDecorHandle<xAOD::IParticleContainer, std::vector<ElementLink<HitCont_t>>> hitAssociation(m_hitAssociationKey, ctx);
 
     std::optional<SG::ReadDecorHandle<xAOD::IParticleContainer, float>> wedgeZ;
     if(!m_wedgeZKey.empty()) wedgeZ.emplace(m_wedgeZKey, ctx);
 
 
     // Read out hits (we need to keep the handles open to later build the ElementLinks)
-    SG::ReadHandle<xAOD::TrackMeasurementValidationContainer> hitsHandle(m_inputHitCollectionKey, ctx);
+    SG::ReadHandle<HitCont_t> hitsHandle(m_inputHitCollectionKey, ctx);
     if(!hitsHandle.isValid()) {
       ATH_MSG_ERROR("Failed to retrieve hits container with key " << hitsHandle.key());
       return StatusCode::FAILURE;
     }
 
-    SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, float> x(m_hitsXRelToVertexKey, ctx);
-    SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, float> y(m_hitsYRelToVertexKey, ctx);
-    SG::ReadDecorHandle<xAOD::TrackMeasurementValidationContainer, float> z(m_hitsZRelToVertexKey, ctx);
+    SG::ReadDecorHandle<HitCont_t, float> x(m_hitsXRelToVertexKey, ctx);
+    SG::ReadDecorHandle<HitCont_t, float> y(m_hitsYRelToVertexKey, ctx);
+    SG::ReadDecorHandle<HitCont_t, float> z(m_hitsZRelToVertexKey, ctx);
 
     // The bec aux-variable is not declaared through keys to the SG, so it creates dependency errors in the
     // schedules if we try to use a ReadDecorHandle(Key) for it.
     static const SG::ConstAccessor<int> bec("bec");
     
+    // The bec decoration isn't available for ACTS SpacePoints, so the
+    // barrel/endcap selection is only applied to the other hit types
+    constexpr bool hasBecInfo = !std::is_same_v<HitCont_t, xAOD::SpacePointContainer>;
+
     // Filter input hits
     std::vector<Hit> hits;
     hits.reserve(hitsHandle->size());
-    for(const xAOD::TrackMeasurementValidation* hit : *hitsHandle) {
-      const int hit_bec = bec(*hit);
-      if(hit_bec == 0 && !m_includeBarrel) continue;
-      if(hit_bec != 0 && !m_includeEndcap) continue;
+    for(const HitElem_t* hit : *hitsHandle) {
+      if constexpr (hasBecInfo) {
+        const int hit_bec = bec(*hit);
+        if(hit_bec == 0 && !m_includeBarrel) continue;
+        if(hit_bec != 0 && !m_includeEndcap) continue;
+      }
 
       const float hx = x(*hit);
       const float hy = y(*hit);
@@ -136,9 +146,9 @@ namespace FlavorTagDiscriminants {
       }
 
       // Create links and decorate the jet
-      std::vector<ElementLink<xAOD::TrackMeasurementValidationContainer>> links;
+      std::vector<ElementLink<HitCont_t>> links;
       for(const auto& [dist, hit] : getJetHits(jet, hits, zed)) {
-        links.push_back(ElementLink<xAOD::TrackMeasurementValidationContainer>(
+        links.push_back(ElementLink<HitCont_t>(
           m_inputHitCollectionKey.key(),
           hit->index(),
           ctx
@@ -152,14 +162,15 @@ namespace FlavorTagDiscriminants {
   }
 
 
-  const std::vector<std::pair<float, const xAOD::TrackMeasurementValidation*>>
-  JetHitAssociationAlg::getJetHits(const xAOD::IParticle* jet,
+  template <class HitCont_t>
+  const std::vector<std::pair<float, const typename HitCont_t::base_value_type*>>
+  JetHitAssociationBaseAlg<HitCont_t>::getJetHits(const xAOD::IParticle* jet,
                                     const std::vector<Hit>& hits,
                                     double zed) const {
     const double eta = jet->eta();
     const double phi = jet->phi();
 
-    std::vector<std::pair<float, const xAOD::TrackMeasurementValidation*>> ret;
+    std::vector<std::pair<float, const HitElem_t*>> ret;
 
     // Both selections below imply |dphi| <= halfWidth, so only the hits in
     // that phi window need testing. The epsilon keeps float rounding from
@@ -167,7 +178,7 @@ namespace FlavorTagDiscriminants {
     const float halfWidth =
       (m_useDRCone ? m_dRHitToJet.value() : m_dPhiHitToJet.value()) + 1e-5f;
 
-    using HitItr = std::vector<Hit>::const_iterator;
+    using HitItr = typename std::vector<Hit>::const_iterator;
     const std::vector<std::pair<HitItr, HitItr>> ranges =
       getPhiRanges(hits, phi, halfWidth);
 
@@ -210,5 +221,9 @@ namespace FlavorTagDiscriminants {
 
     return ret;
   }
+
+  // Explicit instantiation for the two hit container types
+  template class JetHitAssociationBaseAlg<xAOD::TrackMeasurementValidationContainer>;
+  template class JetHitAssociationBaseAlg<xAOD::SpacePointContainer>;
 
 }

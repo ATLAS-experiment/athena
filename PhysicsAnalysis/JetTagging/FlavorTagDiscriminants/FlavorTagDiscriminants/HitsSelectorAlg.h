@@ -11,6 +11,7 @@
 // Containers
 #include "xAODJet/JetContainer.h"
 #include "xAODTracking/TrackMeasurementValidationContainer.h"
+#include "xAODInDetMeasurement/SpacePointContainer.h"
 
 // Read and write handle keys
 #include "StoreGate/ReadHandleKey.h"
@@ -24,7 +25,10 @@
 
 namespace FlavorTagDiscriminants {
 
-  class HitsSelectorAlg : public AthReentrantAlgorithm {
+  // Use a template for the pixel or SCT hit container type, so the same logic
+  // can be used for both xAOD::TrackMeasurementValidation and xAOD::SpacePoint.
+  template <class HitCont_t>
+  class HitsSelectorBaseAlg : public AthReentrantAlgorithm {
     /** @name HitsSelectorAlg
      *  @brief Merge the per-jet Pixel and SCT hit associations into a single
      *         collection, keeping only hits flagged as clean (isCleanHit),
@@ -33,16 +37,19 @@ namespace FlavorTagDiscriminants {
      *         Either subdetector can be dropped by setting its association
      *         property to an empty string, e.g. SCTAssociation="" to run on
      *         Pixel hits alone.
+     *
+     *         ACTS SpacePoints carry no clean flag, so every associated
+     *         SpacePoint is kept.
      */
 
     public:
-      HitsSelectorAlg(const std::string& name, ISvcLocator* svcLoc);
+      HitsSelectorBaseAlg(const std::string& name, ISvcLocator* svcLoc);
 
       virtual StatusCode initialize() override;
       virtual StatusCode execute(const EventContext& ctx) const override;
 
     private:
-      using HitContainer = xAOD::TrackMeasurementValidationContainer;
+      using HitContainer = HitCont_t;
       using HitLink = ElementLink<HitContainer>;
 
       struct SortedHit {
@@ -106,6 +113,19 @@ namespace FlavorTagDiscriminants {
         const SG::ReadDecorHandleKey<HitContainer>& cleanKey,
         const xAOD::JetContainer& jets,
         std::vector<std::vector<SortedHit>>& hitsPerJet) const;
+  };
+
+  // Concrete classes for the two hit containers
+  class HitsSelectorAlg
+    : public HitsSelectorBaseAlg<xAOD::TrackMeasurementValidationContainer> {
+    public:
+      using HitsSelectorBaseAlg::HitsSelectorBaseAlg;
+  };
+
+  class ACTSHitsSelectorAlg
+    : public HitsSelectorBaseAlg<xAOD::SpacePointContainer> {
+    public:
+      using HitsSelectorBaseAlg::HitsSelectorBaseAlg;
   };
 
 }

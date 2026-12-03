@@ -12,6 +12,7 @@
 #include "xAODEventInfo/EventInfo.h"
 #include "xAODTracking/VertexContainer.h"
 #include "xAODTracking/TrackMeasurementValidationContainer.h"
+#include "xAODInDetMeasurement/SpacePointContainer.h"
 
 // Read and write handle keys
 #include "StoreGate/WriteDecorHandleKey.h"
@@ -22,7 +23,10 @@
 
 namespace FlavorTagDiscriminants {
 
-  class HitDecoratorAlg: public AthReentrantAlgorithm {
+  // Use a template for the pixel or SCT hit container type, so the same logic
+  // can be used for both xAOD::TrackMeasurementValidation and xAOD::SpacePoint.
+  template <class HitCont_t>
+  class HitDecoratorBaseAlg: public AthReentrantAlgorithm {
     /** @name HitDecoratorAlg
      *  @brief Decorate hits with their position w.r.t. beamspot (if the 
      *         EventInfo is provided; not for the HLT/EF!), the 
@@ -31,7 +35,7 @@ namespace FlavorTagDiscriminants {
      */
     
     public:
-      HitDecoratorAlg(const std::string& name,
+      HitDecoratorBaseAlg(const std::string& name,
                             ISvcLocator* pSvcLocator );
 
       virtual StatusCode initialize() override;
@@ -40,17 +44,17 @@ namespace FlavorTagDiscriminants {
 
     private:
       // Read and write handle keys for hits
-      SG::ReadHandleKey<xAOD::TrackMeasurementValidationContainer> m_HitContainerKey {
+      SG::ReadHandleKey<HitCont_t> m_HitContainerKey {
         this, "hitContainer", "PixelClusters", "Key for hits"};
 
 
-      SG::WriteDecorHandleKey< xAOD::TrackMeasurementValidationContainer > m_OutputHitXKey {
+      SG::WriteDecorHandleKey< HitCont_t > m_OutputHitXKey {
         this, "hitsXRelToBeamspotDecorator", m_HitContainerKey, "HitsXRelToBeamspot", "Key for output hits x coordinate relative to beamspot"};
 
-      SG::WriteDecorHandleKey< xAOD::TrackMeasurementValidationContainer > m_OutputHitYKey {
+      SG::WriteDecorHandleKey< HitCont_t > m_OutputHitYKey {
         this, "hitsYRelToBeamspotDecorator", m_HitContainerKey, "HitsYRelToBeamspot", "Key for output hits y coordinate relative to beamspot"};
 
-      SG::WriteDecorHandleKey< xAOD::TrackMeasurementValidationContainer > m_OutputHitZKey {
+      SG::WriteDecorHandleKey< HitCont_t > m_OutputHitZKey {
         this, "hitsZRelToBeamspotDecorator", m_HitContainerKey, "HitsZRelToBeamspot", "Key for output hits z coordinate relative to beamspot"};
 
       SG::ReadHandleKey<xAOD::VertexContainer> m_verticesKey {
@@ -60,6 +64,19 @@ namespace FlavorTagDiscriminants {
         this, "eventInfo", "EventInfo", "Key for EventInfo"};
 
       StatusCode getEventVertex(const EventContext& ctx, ROOT::Math::XYZVector& vtx) const;
+  };
+
+  // Concrete classes for the two hit containers
+  class HitDecoratorAlg
+    : public HitDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer> {
+    public:
+      using HitDecoratorBaseAlg::HitDecoratorBaseAlg;
+  };
+
+  class ACTSHitDecoratorAlg
+    : public HitDecoratorBaseAlg<xAOD::SpacePointContainer> {
+    public:
+      using HitDecoratorBaseAlg::HitDecoratorBaseAlg;
   };
 }
 
