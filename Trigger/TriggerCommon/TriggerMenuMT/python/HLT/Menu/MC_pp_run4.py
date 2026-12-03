@@ -675,6 +675,19 @@ def addMCSignatures(chains):
         ChainProp(name='EF_xe100_pfopufit_L1jXE100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),        
         ChainProp(name='EF_xe100_pfopufit_L1gXEJWOJ100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
 
+        ChainProp(name='EF_xe0_cell_L1jXE100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_cell_L1gXEJWOJ100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_cell_L1All', l1SeedThresholds=['FSNOSEED'],groups= PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_pfopufit_L1jXE100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_pfopufit_L1gXEJWOJ100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_pfopufit_L1All', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_tcpufit_L1jXE100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_tcpufit_L1gXEJWOJ100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_tcpufit_L1All', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_nn_L1jXE100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_nn_L1gXEJWOJ100', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+        ChainProp(name='EF_xe0_nn_L1All', l1SeedThresholds=['FSNOSEED'], groups=PrimaryPhIGroup+METGroup, monGroups=['metMon:shifter']),
+
 
         # Phase-II MET
         ChainProp(name='EF_xe55_cell_xe115_nn_L1jXE100', l1SeedThresholds=['FSNOSEED']*2, groups=PrimaryPhIGroup+METGroup),
