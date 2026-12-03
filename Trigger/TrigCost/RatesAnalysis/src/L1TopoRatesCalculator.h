@@ -66,8 +66,7 @@ class L1TopoRatesCalculator: public ::RatesAnalysisAlg {
   
   std::vector<std::string> m_L1_items;
   std::vector<std::string> m_L1_item_definitions;
-  std::vector<std::string> m_beforeCTP_triggers;
-  std::vector<std::string> m_beforeCTP_triggers_mult;
+  std::vector<std::string> m_L1_thresholds;
   std::vector<ResultDefinition> m_definitions;
   std::vector<std::vector<double>> m_rates_matrix;
   std::vector<std::vector<double>> m_rates_matrix2;
@@ -79,12 +78,7 @@ class L1TopoRatesCalculator: public ::RatesAnalysisAlg {
   std::vector<std::vector<double>> m_L1TopoScore_errors;
   std::vector<double> m_denominator;
   double m_weighted_sum{};
-  struct TriggerInfo {
-  	std::vector<std::string> triggers;
-    	std::vector<std::string> operations;
-  };
  
-  std::map<std::string, TriggerInfo> m_triggerMap;
   // Start/end bits of muon thresholds to retrieve results from MuCTPI
   std::unordered_map<std::string, std::pair<uint32_t, uint32_t> > m_muonTriggerLines;
   std::unordered_map<std::string, L1Emu> m_l1EmuMap;

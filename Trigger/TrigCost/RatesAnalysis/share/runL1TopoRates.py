@@ -84,7 +84,7 @@ if __name__ == "__main__":
    cfgsvc = acc.getPrimaryAndMerge(getxAODConfigSvc(flags))
 
    histSvc = CompFactory.THistSvc()
-   histSvc.Output += ["RATESTREAM DATAFILE='RatesHistograms.root' OPT='RECREATE'"]
+   histSvc.Output += [f"RATESTREAM DATAFILE='{args.outputHist}' OPT='RECREATE'"]
    acc.addService(histSvc)
    
    # If the dataset name is in the input files path, then it will be fetched from there
