@@ -34,7 +34,7 @@ namespace columnar
 
     public:
       BranchReader(const std::string& val_branchName)
-         : m_branchName(val_branchName) 
+         : m_branchName(val_branchName)
         {
          if (m_branchName.find("Aux.") != std::string::npos)
           m_isStatic = true;
@@ -48,7 +48,7 @@ namespace columnar
       BranchReader(const BranchReader&) = delete;
       BranchReader& operator=(const BranchReader&) = delete;
 
-      void setIsStatic(bool isStatic) 
+      void setIsStatic(bool isStatic)
       { 
         m_isStatic = isStatic; 
       }
@@ -82,7 +82,7 @@ namespace columnar
           throw std::runtime_error("branch name does not contain AuxDyn or Aux: " +m_branchName);
       }
 
-      void connectTree(TTree* tree) 
+      void connectTree(TTree* tree)
       {
         m_branch = tree->GetBranch(m_branchName.c_str());
         if (!m_branch)
@@ -94,13 +94,13 @@ namespace columnar
          m_branch->SetAddress(&m_data);
       }
   
-      void connectTree(const Backend& b) 
+      void connectTree(const Backend& b)
       {
         auto* tree = std::get<TTree*>(b);  // throws if wrong backend
         connectTree(tree);
       }
   
-      const T& getEntry(Long64_t entry) 
+      const T& getEntry(Long64_t entry)
       {
         if (!m_branch)
           throw std::runtime_error("branch not connected: " + m_branchName);
@@ -132,7 +132,7 @@ namespace columnar
 
       // technically this is const-correct, but I don't want to convince
       // the code checker of that
-      std::optional<unsigned> numBaskets() 
+      std::optional<unsigned> numBaskets()
       {
         if (!m_branch)
           return std::nullopt;
@@ -150,7 +150,7 @@ namespace columnar
 
     public:
       BranchReaderArray(const std::string& val_branchName)
-        : m_branchName(val_branchName) 
+        : m_branchName(val_branchName)
       {}
 
       BranchReaderArray(const BranchReaderArray&) = delete;
@@ -373,14 +373,14 @@ namespace columnar
         {
           TIter branchIter(tree->GetListOfBranches());
           TObject* obj = nullptr;
-          while ((obj = branchIter())) 
+          while ((obj = branchIter()))
           {
             TBranch* branch = nullptr;
-            if ((branch = dynamic_cast<TBranch*>(obj))) 
+            if ((branch = dynamic_cast<TBranch*>(obj)))
             {
               branches.emplace(branch->GetName(), branch);
               TIter subBranchIter(branch->GetListOfBranches());
-              while ((obj = subBranchIter())) 
+              while ((obj = subBranchIter()))
               {
                 if (auto subBranch = dynamic_cast<TBranch*>(obj))
                   branches.emplace(subBranch->GetName(), subBranch);
@@ -389,10 +389,10 @@ namespace columnar
           }
         }
 
-        for (const auto& [name, branch] : branches) 
+        for (const auto& [name, branch] : branches)
         {
           if (name.find("AuxDyn.") != std::string::npos ||
-               name.find("Aux.") != std::string::npos) 
+               name.find("Aux.") != std::string::npos)
           {
             TClass* branchClass = nullptr;
             EDataType branchType{};
@@ -411,9 +411,9 @@ namespace columnar
               continue;
             }
 
-            if (branchClass == nullptr) 
+            if (branchClass == nullptr)
             {
-              switch (branchType) 
+              switch (branchType)
               {
                 case kInt_t:
                   knownColumns.push_back(std::make_shared<ColumnReaderScalar<std::int32_t, BranchReader>>(branch->GetName()));
@@ -430,6 +430,9 @@ namespace columnar
                 case kFloat_t:
                   knownColumns.push_back(std::make_shared<ColumnReaderScalar<float, BranchReader>>(branch->GetName()));
                   break;
+                case kChar_t:
+                  knownColumns.push_back(std::make_shared<ColumnReaderScalar<char, BranchReader>>(branch->GetName()));
+                  break;
                 default:
                   // no-op
                   break;
@@ -438,37 +441,37 @@ namespace columnar
             {
               if (*branchClass->GetTypeInfo() == typeid(std::vector<float>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<float,BranchReader>> (branch->GetName()));
+                addVectorReaders<float,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<double>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<double,BranchReader>> (branch->GetName()));
+                addVectorReaders<double,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<char>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<char,BranchReader>> (branch->GetName()));
+                addVectorReaders<char,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::int8_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::int8_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::int8_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::uint8_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::uint8_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::uint8_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::int16_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::int16_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::int16_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::uint16_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::uint16_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::uint16_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::int32_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::int32_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::int32_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::uint32_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::uint32_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::uint32_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::int64_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::int64_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::int64_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::uint64_t>))
               {
-                knownColumns.push_back (std::make_shared<ColumnReaderVector<std::uint64_t,BranchReader>> (branch->GetName()));
+                addVectorReaders<std::uint64_t,BranchReader> (knownColumns, branch->GetName());
               } else if (*branchClass->GetTypeInfo() == typeid(std::vector<std::vector<float>>))
               {
                 knownColumns.push_back (std::make_shared<ColumnReaderVectorVector<float,BranchReader>> (branch->GetName()));

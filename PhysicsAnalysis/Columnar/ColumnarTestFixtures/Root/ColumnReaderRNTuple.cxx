@@ -36,7 +36,7 @@ namespace columnar
 
     public:
       RNTFieldReader(const std::string& val_fieldName)
-      : m_FieldName(val_fieldName) 
+      : m_FieldName(val_fieldName)
       {}
 
       ~RNTFieldReader() noexcept {}
@@ -77,7 +77,7 @@ namespace columnar
       }
 
       void connectRNTuple(ROOT::RNTupleReader* reader,
-                      ROOT::Experimental::RNTupleInspector* inspector) 
+                      ROOT::Experimental::RNTupleInspector* inspector)
       {
         m_inspector = inspector;
         m_reader = reader;
@@ -87,7 +87,7 @@ namespace columnar
           throw std::runtime_error("failed to get field: " + m_FieldName);
       }
 
-      void connectTree(const Backend& b) 
+      void connectTree(const Backend& b)
       {
         auto* rntbackend = std::get<RNTupleBackend*>(b);  // throws if wrong backend
 
@@ -97,7 +97,7 @@ namespace columnar
       }
   
   
-      const T& getEntry(Long64_t entry) 
+      const T& getEntry(Long64_t entry)
       {
         if (!m_view)
           throw std::runtime_error("field not connected: " + m_FieldName);
@@ -131,7 +131,7 @@ namespace columnar
           m_inspector->GetDescriptor().GetNEntries();
       }
 
-      std::optional<unsigned> numBaskets() 
+      std::optional<unsigned> numBaskets()
       {
        // placeholder
        return std::nullopt;
@@ -144,18 +144,18 @@ namespace columnar
       {
        const auto& desc = rntbackend->reader->GetDescriptor();
 
-       for (const auto& field : desc.GetTopLevelFields()) 
+       for (const auto& field : desc.GetTopLevelFields())
        {
           fields.emplace(desc.GetQualifiedFieldName(field.GetId()), field.GetId());
 
          std::vector<ROOT::DescriptorId_t> subFieldIds{field.GetId()};
-         while (!subFieldIds.empty()) 
+         while (!subFieldIds.empty())
          {
            const auto parentId = subFieldIds.back();
            auto parentname=desc.GetQualifiedFieldName(parentId);
            subFieldIds.pop_back();
 
-           for (const auto& subField : desc.GetFieldIterable(parentId)) 
+           for (const auto& subField : desc.GetFieldIterable(parentId))
            {
              auto subFieldName = desc.GetQualifiedFieldName(subField.GetId());
 
@@ -168,88 +168,91 @@ namespace columnar
       }
 
       const auto& desc = rntbackend->reader->GetDescriptor();
-      for (const auto& [name, fieldId] : fields) 
+      for (const auto& [name, fieldId] : fields)
       {
         auto fieldName = desc.GetQualifiedFieldName(fieldId);
 
         if (name.find("AuxDyn:") != std::string::npos ||
-          name.find("Aux:") != std::string::npos) 
+          name.find("Aux:") != std::string::npos)
         {
 
           const auto& fieldDesc = desc.GetFieldDescriptor(fieldId);
           const std::string typeName = desc.GetTypeNameForComparison(fieldDesc);
           if (addKeyIndexLinkReader<RNTFieldReader> (knownColumns, name, typeName))
             continue;
-          if (typeName == "std::int32_t" || typeName == "int") 
+          if (typeName == "std::int32_t" || typeName == "int")
           {
             knownColumns.push_back(std::make_shared<ColumnReaderScalar<std::int32_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::uint32_t" || typeName == "unsigned int") 
+          } else if (typeName == "std::uint32_t" || typeName == "unsigned int")
           {
             knownColumns.push_back(std::make_shared<ColumnReaderScalar<std::uint32_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::uint64_t" || typeName == "unsigned long" || typeName == "unsigned long long") 
+          } else if (typeName == "std::uint64_t" || typeName == "unsigned long" || typeName == "unsigned long long")
           {
             knownColumns.push_back(std::make_shared<ColumnReaderScalar<std::uint64_t, RNTFieldReader>>(name));
-          } else if (typeName == "float") 
+          } else if (typeName == "float")
           {
             knownColumns.push_back(std::make_shared<ColumnReaderScalar<float, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<float>") 
+          } else if (typeName == "char")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<float, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<double>") 
+            knownColumns.push_back(std::make_shared<ColumnReaderScalar<char, RNTFieldReader>>(name));
+          } else if (typeName == "std::vector<float>")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<double, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<char>") 
+            addVectorReaders<float, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<double>")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<char, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::int8_t>") 
+            addVectorReaders<double, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<char>")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<std::int8_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::uint8_t>") 
+            addVectorReaders<char, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::int8_t>")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<std::uint8_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::int16_t>") 
+            addVectorReaders<std::int8_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::uint8_t>")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<std::int16_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::uint16_t>") 
+            addVectorReaders<std::uint8_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::int16_t>")
           {
-            knownColumns.push_back(std::make_shared<ColumnReaderVector<std::uint16_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::int32_t>") 
+            addVectorReaders<std::int16_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::uint16_t>")
           {
-             knownColumns.push_back(std::make_shared<ColumnReaderVector<std::int32_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::uint32_t>") 
+            addVectorReaders<std::uint16_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::int32_t>")
           {
-             knownColumns.push_back(std::make_shared<ColumnReaderVector<std::uint32_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::int64_t>") 
+             addVectorReaders<std::int32_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::uint32_t>")
           {
-             knownColumns.push_back(std::make_shared<ColumnReaderVector<std::int64_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::uint64_t>") 
+             addVectorReaders<std::uint32_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::int64_t>")
           {
-             knownColumns.push_back(std::make_shared<ColumnReaderVector<std::uint64_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::vector<float>>") 
+             addVectorReaders<std::int64_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::uint64_t>")
+          {
+             addVectorReaders<std::uint64_t, RNTFieldReader>(knownColumns, name);
+          } else if (typeName == "std::vector<std::vector<float>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVector<float, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::vector<std::int32_t>>") 
+          } else if (typeName == "std::vector<std::vector<std::int32_t>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVector<std::int32_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::vector<std::uint32_t>>") 
+          } else if (typeName == "std::vector<std::vector<std::uint32_t>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVector<std::uint32_t, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::vector<std::uint64_t>>") 
+          } else if (typeName == "std::vector<std::vector<std::uint64_t>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVector<std::uint64_t, RNTFieldReader>>(name));
-          } else if (typeName =="std::vector<std::vector<std::vector<std::size_t>>>") 
+          } else if (typeName =="std::vector<std::vector<std::vector<std::size_t>>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVectorVector<std::size_t, RNTFieldReader>>(name));
-          }else if (typeName =="std::vector<std::vector<std::vector<std::uint64_t>>>") 
+          }else if (typeName =="std::vector<std::vector<std::vector<std::uint64_t>>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVectorVector<std::uint64_t, RNTFieldReader>>(name));
-          }else if (typeName =="std::vector<std::vector<std::vector<std::uint8_t>>>") 
+          }else if (typeName =="std::vector<std::vector<std::vector<std::uint8_t>>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVectorVector<std::uint8_t, RNTFieldReader>>(name));
-          } else if (typeName =="std::vector<std::vector<std::vector<unsigned char>>>") 
+          } else if (typeName =="std::vector<std::vector<std::vector<unsigned char>>>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderVectorVectorVector<unsigned char, RNTFieldReader>>(name));
-          } else if (typeName == "std::vector<std::string>") 
+          } else if (typeName == "std::vector<std::string>")
           {
              knownColumns.push_back(std::make_shared<ColumnReaderMetNames<RNTFieldReader>>(name));
           }

@@ -19,6 +19,8 @@
 #include <ColumnarToolWrapper/ColumnVectorWrapper.h>
 #include <ColumnarToolWrapper/ColumnarToolHelpers.h>
 
+#include "PerfDataJson.h"
+
 #include <PATInterfaces/ISystematicsTool.h>
 #include <xAODRootAccess/Init.h>
 
@@ -26,7 +28,13 @@
 #include <POOLRootAccess/TEvent.h>
 #endif
 
+#include <ROOT/RNTupleModel.hxx>
+#include <ROOT/RNTupleWriter.hxx>
 #include <TTree.h>
+
+#include <algorithm>
+#include <map>
+#include <set>
 
 //
 // method implementations
@@ -194,6 +202,22 @@ namespace columnar
 
     makeCommonLateColumnReaders (knownColumns, allMetTermNames);
 
+    // the columns not in the input file, with the values the tests
+    // give for them
+    std::map<std::string,FixedColumnValue> allFixedColumns;
+    for (const auto& td : testDefinitions)
+    {
+      for (const auto& [name, value] : td.fixedColumns)
+      {
+        auto [iter, inserted] = allFixedColumns.emplace (name, value);
+        if (!inserted && iter->second != value)
+          throw std::runtime_error ("fixed column " + name + " is given different values by different test definitions");
+      }
+    }
+    fixedColumnReaders = makeFixedColumnReaders (columnHeader, allFixedColumns);
+    knownColumns.insert (knownColumns.end(), fixedColumnReaders.begin(), fixedColumnReaders.end());
+    numInputColumnReaders = knownColumns.size();
+
     // the event-index columns need to come after all readers that
     // provide offset columns
     makeEventIndexColumnReaders (knownColumns, columnHeader);
@@ -213,18 +237,49 @@ namespace columnar
     for (auto& [name, info] : requestedColumns)
       std::cout << "requested columns: " << name << std::endl;
 
-    for (auto& column : knownColumns)
+    auto connectReader = [&] (const std::shared_ptr<TestUtils::ColumnReader>& column, bool offsetsOnly)
     {
-      if (tree) 
-      {
-        if (column->connect (tree, offsetColumns, requestedColumns))
-          usedColumns.push_back (column);
-      } else if (rntbackend) 
-      {
-        if (column->connect(rntbackend, offsetColumns, requestedColumns))
-          usedColumns.push_back(column);
-      }
+      bool connected = false;
+      if (tree)
+        connected = offsetsOnly ? column->connectOffsetsOnly (tree, offsetColumns, requestedColumns) : column->connect (tree, offsetColumns, requestedColumns);
+      else if (rntbackend)
+        connected = offsetsOnly ? column->connectOffsetsOnly (rntbackend, offsetColumns, requestedColumns) : column->connect (rntbackend, offsetColumns, requestedColumns);
+      if (connected)
+        usedColumns.push_back (column);
+    };
+
+    // the fixed column readers are the last of the input column
+    // readers.  they don't read the input file and need the offsets
+    // of their container, so they get connected after all the readers
+    // that can provide those.
+    const std::size_t numFileColumnReaders = numInputColumnReaders - fixedColumnReaders.size();
+
+    for (std::size_t index = 0; index < numFileColumnReaders; ++index)
+      connectReader (knownColumns[index], false);
+
+    // containers requested without any of their columns (e.g. link
+    // targets) get their offsets from one of the readers of their
+    // columns, connected only for the offsets.  This has to happen
+    // before the fixed, event-index and output readers get connected,
+    // as those need the offsets.
+    for (std::size_t index = 0; index < numFileColumnReaders; ++index)
+    {
+      const auto& column = knownColumns[index];
+      if (std::find (usedColumns.begin(), usedColumns.end(), column) == usedColumns.end())
+        connectReader (column, true);
     }
+
+    // the fixed columns are only made for requested columns, so if one
+    // doesn't get connected, another reader provides its column
+    for (const auto& column : fixedColumnReaders)
+    {
+      connectReader (column, false);
+      if (std::find (usedColumns.begin(), usedColumns.end(), column) == usedColumns.end())
+        throw std::runtime_error ("fixed column " + column->outputColumns.at(0).name + " is provided by the input file (or another reader), remove it from the fixedColumns of the test definition");
+    }
+
+    for (std::size_t index = numInputColumnReaders; index < knownColumns.size(); ++index)
+      connectReader (knownColumns[index], false);
 
     std::set<std::string> unclaimedColumns;
     for (auto& column : requestedColumns)
@@ -251,6 +306,12 @@ namespace columnar
   void ColumnarPhysLiteTest :: doCallMulti (const std::vector<TestDefinition>& testDefinitions) {
     using namespace asg::msgUserCode;
     auto userConfiguration = TestUtils::UserConfiguration::fromEnvironment();
+
+    // an output n-tuple needs the tests to say which columns to write
+    if (!userConfiguration.outputNtupleDir.empty() &&
+        std::all_of(testDefinitions.begin(), testDefinitions.end(),
+                    [](const TestDefinition& td) { return td.outputColumns.empty(); }))
+      throw std::runtime_error("an output n-tuple was requested (outputNtupleDir in the COLUMNAR_TEST_CONFIG file), but the test does not set any outputColumns in its TestDefinition");
 
     // apply systematics for all test definitions
     for (const auto& td : testDefinitions) {
@@ -284,6 +345,29 @@ namespace columnar
       // connect column indices from header to each column for direct setting
       for (auto& column : usedColumns)
         column->connectColumnIndices(columnHeader);
+
+      // set up the output n-tuple, if requested
+      std::unique_ptr<ROOT::RNTupleWriter> outputWriter;
+      {
+        std::set<std::string> requestedOutputs;
+        for (const auto& td : testDefinitions)
+          requestedOutputs.insert(td.outputColumns.begin(), td.outputColumns.end());
+        const auto outputFileName = userConfiguration.getOutputNtupleFileName("_array");
+        if (!outputFileName.empty()) {
+          auto model = ROOT::RNTupleModel::Create();
+          const auto columnInfo = columnHeader.getAllColumnInfo();
+          for (auto& column : usedColumns)
+            column->addOutputFields(*model, columnInfo, requestedOutputs);
+          if (!requestedOutputs.empty()) {
+            std::string message = "requested output columns not found:";
+            for (const auto& name : requestedOutputs)
+              message += " " + name;
+            throw std::runtime_error(message);
+          }
+          std::cout << "writing tool output to: " << outputFileName << std::endl;
+          outputWriter = ROOT::RNTupleWriter::Recreate(std::move(model), outputNtupleName, outputFileName);
+        }
+      }
 
       Benchmark benchmarkEmpty("empty");
       Benchmark benchmarkCheck("", userConfiguration.batchSize);
@@ -320,9 +404,22 @@ namespace columnar
           for (auto& toolData : toolDataVec) {
             toolData.call(columnData);
           }
+          if (outputWriter) {
+            // write out all the events from the first pass through the
+            // file, skipping those that wrapped around into the next pass
+            const Long64_t batchStart = entry + 1 - userConfiguration.batchSize;
+            const Long64_t outputEvents = std::min<Long64_t>(userConfiguration.batchSize, numberOfEvents - batchStart);
+            for (Long64_t event = 0; event < outputEvents; ++event) {
+              for (auto& column : usedColumns)
+                column->fillOutputFields(event);
+              outputWriter->Fill();
+            }
+            if (entry + 1 >= numberOfEvents)
+              outputWriter.reset();
+          }
           for (auto& column : usedColumns)
             column->clearColumns();
-          if ((std::chrono::high_resolution_clock::now() - startTime) >
+          if (!outputWriter && (std::chrono::high_resolution_clock::now() - startTime) >
               userConfiguration.targetTime)
             endLoop = true;
         } else if (entry + 1 == numberOfEvents) {
@@ -339,6 +436,16 @@ namespace columnar
       if (checkTime)
         std::cout << "Check data time: " << checkTime.value() << "ns" << std::endl;
       benchmarkCheck.setSilence();
+      auto perfJson = makePerfDataJson (userConfiguration, "array");
+      perfJson["entriesInFile"] = numberOfEvents;
+      perfJson["entriesRead"] = entry;
+      perfJson["emptyTime"] = jsonFloat (emptyTime);
+      {
+        ToolPerfData eventPerfData;
+        eventPerfData.timeCheck = checkTime;
+        perfJson["event"] = toJson (eventPerfData);
+        perfJson["event"].erase ("name");
+      }
       {
         std::vector<TestUtils::BranchPerfData> branchPerfData;
         TestUtils::BranchPerfData summary;
@@ -362,17 +469,20 @@ namespace columnar
           summary.timeShallowCopy.value() += branchPerfData.back().timeShallowCopy.value_or(0);
         }
         std::sort (branchPerfData.begin(), branchPerfData.end(), [] (const auto& a, const auto& b) {return a.name < b.name;});
+        auto& columnsJson = perfJson["columns"] = nlohmann::json::array();
+        for (const auto& data : branchPerfData)
+          columnsJson.push_back (toJson (data));
         branchPerfData.insert (branchPerfData.end(), summary);
-        const std::size_t nameWidth = std::max_element (branchPerfData.begin(), branchPerfData.end(), [] (const auto& a, const auto& b) {return a.name.size() < b.name.size();})->name.size();
         std::string label = userConfiguration.isrntuple ? "field name" : "branch name";
-        std::string header = std::format ("{:{}} | read(ns) | unpack(ns) | size(B) | rate(MB/s) | compression | baskets | entries | null", label, nameWidth);
+        const std::size_t nameWidth = std::max (label.size(), std::max_element (branchPerfData.begin(), branchPerfData.end(), [] (const auto& a, const auto& b) {return a.name.size() < b.name.size();})->name.size());
+        std::string header = std::format ("| {:{}} | read(ns) | unpack(ns) | size(B) | rate(MB/s) | compression | baskets | entries | null |", label, nameWidth);
         std::cout << "\n" << header << std::endl;
-        std::cout << std::string (header.size(), '-') << std::endl;
+        std::cout << markdownTableDelimiter (header) << std::endl;
         for (auto& data : branchPerfData)
         {
           if (data.name == "total")
-            std::cout << std::string (header.size(), '-') << std::endl;
-          std::cout << std::format ("{:{}} |", data.name, nameWidth);
+            std::cout << markdownTableDelimiter (header, false) << std::endl;
+          std::cout << std::format ("| {:{}} |", data.name, nameWidth);
           if (data.timeRead)
             std::cout << std::format ("{:>9.0f} |", data.timeRead.value());
           else
@@ -402,7 +512,9 @@ namespace columnar
           else
             std::cout << "         |";
           if (data.nullEntries && data.entries)
-            std::cout << std::format ("{:>4.0f}%", static_cast<float>(data.nullEntries.value()) / data.entries.value() * 100.0f);
+            std::cout << std::format ("{:>4.0f}% |", static_cast<float>(data.nullEntries.value()) / data.entries.value() * 100.0f);
+          else
+            std::cout << "      |";
           std::cout << std::endl;
         }
       }
@@ -416,21 +528,25 @@ namespace columnar
           if (userConfiguration.runToolTwice)
             toolPerfData.back().timeCall2 = toolData.benchmarkCall2.getEntryTime (emptyTime);
         }
-        const std::size_t nameWidth = std::max_element (toolPerfData.begin(), toolPerfData.end(), [] (const auto& a, const auto& b) {return a.name.size() < b.name.size();})->name.size();
-        std::string header = std::format ("{:{}} | call(ns) | call2(ns)", "tool name", nameWidth);
+        auto& toolsJson = perfJson["tools"] = nlohmann::json::array();
+        for (const auto& data : toolPerfData)
+          toolsJson.push_back (toJson (data));
+        const std::string label = "tool name";
+        const std::size_t nameWidth = std::max (label.size(), std::max_element (toolPerfData.begin(), toolPerfData.end(), [] (const auto& a, const auto& b) {return a.name.size() < b.name.size();})->name.size());
+        std::string header = std::format ("| {:{}} | call(ns) | call2(ns) |", label, nameWidth);
         std::cout << "\n" << header << std::endl;
-        std::cout << std::string (header.size(), '-') << std::endl;
+        std::cout << markdownTableDelimiter (header) << std::endl;
         for (auto& data : toolPerfData)
         {
-          std::cout << std::format ("{:{}} |", data.name, nameWidth);
+          std::cout << std::format ("| {:{}} |", data.name, nameWidth);
           if (data.timeCall)
             std::cout << std::format ("{:>9.0f} |", data.timeCall.value());
           else
             std::cout << "          |";
           if (data.timeCall2)
-            std::cout << std::format ("{:>10.0f}", data.timeCall2.value());
+            std::cout << std::format ("{:>10.0f} |", data.timeCall2.value());
           else
-            std::cout << "          ";
+            std::cout << "           |";
           std::cout << std::endl;
         }
         // Add totals line for multiple tools
@@ -444,19 +560,20 @@ namespace columnar
             if (data.timeCall2)
               totalCall2 = totalCall2.value_or (0) + data.timeCall2.value();
           }
-          std::cout << std::string (header.size(), '-') << std::endl;
-          std::cout << std::format ("{:{}} |", "total", nameWidth);
+          std::cout << markdownTableDelimiter (header, false) << std::endl;
+          std::cout << std::format ("| {:{}} |", "total", nameWidth);
           if (totalCall)
             std::cout << std::format ("{:>9.0f} |", totalCall.value());
           else
             std::cout << "          |";
           if (totalCall2)
-            std::cout << std::format ("{:>10.0f}", totalCall2.value());
+            std::cout << std::format ("{:>10.0f} |", totalCall2.value());
           else
-            std::cout << "          ";
+            std::cout << "           |";
           std::cout << std::endl;
         }
       }
+      writePerfDataJson (userConfiguration, perfJson);
     } else if (columnar_mode_type == typeid(columnar::ColumnarModeXAOD))
     {
       TestUtils::runXaodTest (userConfiguration, testDefinitions, file.get());

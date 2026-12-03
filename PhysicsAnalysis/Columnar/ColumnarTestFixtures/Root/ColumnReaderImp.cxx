@@ -11,10 +11,15 @@
 #include <ColumnarTestFixtures/ColumnReader.h>
 
 #include <AsgMessaging/MessageCheck.h>
+#include <ColumnarTestFixtures/Configuration.h>
 #include <ColumnarTestFixtures/PerformanceData.h>
 #include <TruthUtils/ParticleConstants.h>
 #include <xAODBase/ObjectType.h>
 #include <xAODMissingET/versions/MissingETBase.h>
+
+#include <ROOT/RNTupleModel.hxx>
+
+#include <boost/core/demangle.hpp>
 
 //
 // method implementations
@@ -24,6 +29,39 @@ namespace columnar
 {
   namespace TestUtils 
   {
+    namespace
+    {
+      /// @brief the name of an output column in the format of @ref
+      /// TestDefinition::outputColumns, i.e. `<container>.<decoration>`
+      /// with the decoration name used in xAOD mode
+      std::string xaodOutputName (const ColumnInfo& info)
+      {
+        const auto split = info.name.rfind ('.');
+        if (split == std::string::npos)
+          return info.name;
+        // `replacesColumn` is a full column name, but only its last
+        // component is the decoration name used in xAOD mode
+        if (!info.replacesColumn.empty())
+          return info.name.substr (0, split + 1) + info.replacesColumn.substr (info.replacesColumn.find_last_of ('.') + 1);
+        return info.name;
+      }
+    }
+
+    std::optional<std::string> claimOutputField (const std::unordered_map<std::string,ColumnInfo>& columnInfo, std::set<std::string>& requestedOutputs, const ColumnReader::OutputColumnInfo& column)
+    {
+      if (!column.enabled)
+        return std::nullopt;
+      auto infoIter = columnInfo.find (column.name);
+      if (infoIter == columnInfo.end())
+        return std::nullopt;
+      auto requestIter = requestedOutputs.find (xaodOutputName (infoIter->second));
+      if (requestIter == requestedOutputs.end())
+        return std::nullopt;
+      auto result = outputFieldName (*requestIter);
+      requestedOutputs.erase (requestIter);
+      return result;
+    }
+
     struct ColumnReaderEventCount final : public TestUtils::ColumnReader
     {
       std::array<ColumnarOffsetType, 2> data = {0, 0};
@@ -35,13 +73,13 @@ namespace columnar
 
       virtual bool connect(Backend /*source*/, std::unordered_map<std::string,const std::vector<ColumnarOffsetType>*>& /*offsetColumns*/,std::unordered_map<std::string, ColumnInfo>& requestedColumns) override 
       {
-       if (requestedColumns.contains(outputColumns.at(0).name)) 
-       {
-         requestedColumns.erase(outputColumns.at(0).name);
-         outputColumns.at(0).enabled = true;
-         return true;
-       }
-       return false;
+        if (requestedColumns.contains(outputColumns.at(0).name))
+        {
+          requestedColumns.erase(outputColumns.at(0).name);
+          outputColumns.at(0).enabled = true;
+          return true;
+        }
+        return false;
       }
       virtual void clearColumns () override
       {
@@ -72,7 +110,7 @@ namespace columnar
     };
 
     template <typename T>
-    struct ColumnReaderOutVector final : public TestUtils::ColumnReader 
+    struct ColumnReaderOutVector final : public TestUtils::ColumnReader
     {
       T defaultValue;
       const std::vector<ColumnarOffsetType>* offsetColumn = nullptr;
@@ -85,7 +123,7 @@ namespace columnar
         outputColumns.push_back ({.name = val_columnName});
       }
 
-      virtual bool connect(Backend /*source*/, std::unordered_map<std::string, const std::vector<ColumnarOffsetType>*>& offsetColumns, std::unordered_map<std::string, ColumnInfo>& requestedColumns) override 
+      virtual bool connect(Backend /*source*/, std::unordered_map<std::string, const std::vector<ColumnarOffsetType>*>& offsetColumns, std::unordered_map<std::string, ColumnInfo>& requestedColumns) override
       {
         auto iter = requestedColumns.find (outputColumns.at(0).name);
         if (iter == requestedColumns.end())
@@ -135,6 +173,20 @@ namespace columnar
       virtual void collectColumnData () override
       {
         entries += outData.size();
+      }
+
+      std::shared_ptr<std::vector<T>> outField;
+
+      virtual void addOutputFields (ROOT::RNTupleModel& model, const std::unordered_map<std::string,ColumnInfo>& columnInfo, std::set<std::string>& requestedOutputs) override
+      {
+        if (auto fieldName = claimOutputField (columnInfo, requestedOutputs, outputColumns.at(0)))
+          outField = model.MakeField<std::vector<T>> (*fieldName);
+      }
+
+      virtual void fillOutputFields (std::size_t eventInBatch) override
+      {
+        if (outField)
+          outField->assign (outData.begin() + (*offsetColumn)[eventInBatch], outData.begin() + (*offsetColumn)[eventInBatch+1]);
       }
     };
 
@@ -190,6 +242,20 @@ namespace columnar
       virtual void collectColumnData () override
       {
         entries += outData.size();
+      }
+
+      std::shared_ptr<T> outField;
+
+      virtual void addOutputFields (ROOT::RNTupleModel& model, const std::unordered_map<std::string,ColumnInfo>& columnInfo, std::set<std::string>& requestedOutputs) override
+      {
+        if (auto fieldName = claimOutputField (columnInfo, requestedOutputs, outputColumns.at(0)))
+          outField = model.MakeField<T> (*fieldName);
+      }
+
+      virtual void fillOutputFields (std::size_t eventInBatch) override
+      {
+        if (outField)
+          *outField = outData.at (eventInBatch);
       }
     };
 
@@ -376,8 +442,8 @@ namespace columnar
 
     void makeCommonLateColumnReaders (std::vector<std::shared_ptr<TestUtils::ColumnReader>>& knownColumns, const std::vector<std::string>& allMetTermNames)
     {
-       if (!allMetTermNames.empty())
-         knownColumns.push_back(std::make_shared<ColumnReaderOutputMet>("OutputMET",allMetTermNames));
+      if (!allMetTermNames.empty())
+        knownColumns.push_back(std::make_shared<ColumnReaderOutputMet>("OutputMET",allMetTermNames));
 
       // For METMaker we need various extra columns to run. This may need
       // some work to avoid, but would likey be worth it.
@@ -392,6 +458,31 @@ namespace columnar
       knownColumns.push_back(std::make_shared<ColumnReaderOutVector<float>>("AnalysisJets.MetObjectWeight", 0));
       knownColumns.push_back(std::make_shared<ColumnReaderOutVector<float>>("AnalysisJets.MetObjectWeightSoft", 0));
       knownColumns.push_back(std::make_shared<ColumnReaderOutVector<MissingETBase::Types::bitmask_t>>("METAssoc_AnalysisMET.useObjectFlags", 0));
+    }
+
+    std::vector<std::shared_ptr<ColumnReader>> makeFixedColumnReaders (const ColumnVectorHeader& columnHeader, const std::map<std::string,FixedColumnValue>& fixedColumns)
+    {
+      std::vector<std::shared_ptr<ColumnReader>> result;
+      const auto requestedColumns = columnHeader.getAllColumnInfo();
+      for (const auto& [name, value] : fixedColumns)
+      {
+        auto infoIter = requestedColumns.find (name);
+        if (infoIter == requestedColumns.end())
+          continue;
+        const auto& info = infoIter->second;
+        if (!info.fixedDimensions.empty())
+          throw std::runtime_error ("fixed column " + name + " has fixed dimensions, which are not supported for fixed columns");
+        const bool perEvent = info.offsetName == eventRangeColumnName;
+        result.push_back (std::visit ([&] <typename T> (const T& val) -> std::shared_ptr<ColumnReader>
+        {
+          if (*info.type != typeid(T))
+            throw std::runtime_error ("fixed column " + name + " is given as " + boost::core::demangle (typeid(T).name()) + ", but the tool expects " + boost::core::demangle (info.type->name()));
+          if (perEvent)
+            return std::make_shared<ColumnReaderOutScalar<T>> (name, val);
+          return std::make_shared<ColumnReaderOutVector<T>> (name, val);
+        }, value));
+      }
+      return result;
     }
 
     void makeEventIndexColumnReaders (std::vector<std::shared_ptr<TestUtils::ColumnReader>>& knownColumns, const ColumnVectorHeader& columnHeader)
@@ -412,6 +503,8 @@ namespace columnar
         return std::make_shared<ReaderTemplate<float>>(info.name, 0);
       if (*info.type == typeid(char))
         return std::make_shared<ReaderTemplate<char>>(info.name, 0);
+      if (*info.type == typeid(std::int32_t))
+        return std::make_shared<ReaderTemplate<std::int32_t>>(info.name, 0);
       if (*info.type == typeid(std::uint16_t))
         return std::make_shared<ReaderTemplate<std::uint16_t>>(info.name, 0);
       if (*info.type == typeid(std::uint32_t))

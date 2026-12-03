@@ -19,12 +19,40 @@ namespace columnar
   enum class ColumnAccessMode
   {
     /// @brief an input column
+    ///
+    /// The tool only reads the column.
     input,
 
     /// @brief an output column
+    ///
+    /// The caller allocates the column, but there is no guarantee about
+    /// its content before the call. The tool has to write every entry,
+    /// and must not read an entry before writing it. If the column
+    /// replaces an input column (see @ref ColumnInfo::replacesColumn),
+    /// the caller may pass the same column for both input and output
+    /// (as is the case in xAOD mode).
     output,
 
     /// @brief an updateable column
+    ///
+    /// The column has an input value that the tool reads and may
+    /// modify, and the tool doesn't need to write every entry. The tool
+    /// can read the column before and after modifying it. If several
+    /// tools in a row use the same update column, the caller can
+    /// optimize by passing the same column to each. However, the caller
+    /// can also choose to make a copy of the column for each tool (e.g.
+    /// for systematics).
+    ///
+    /// The alternative to an `update` column is an `input` plus an
+    /// `output` column with @ref ColumnInfo::replacesColumn pointing at
+    /// the `input` column. This is preferred if the tool follows the
+    /// general pattern of looping over all inputs, processing them, and
+    /// writing to the output.
+    ///
+    /// Conversely, if the most practical implementation with separate
+    /// input and output columns would be to copy the input column to
+    /// the output column first, an `update` column is preferred
+    /// (leaving the copy to the caller).
     update
   };
 
@@ -141,10 +169,16 @@ namespace columnar
     /// @brief whether this replaces another column
     ///
     /// For corrections it is quite typical that a column is meant to
-    /// replace another column.  In columnar land we will create
-    /// genuinely new columns, in xAOD land we will usually overwrite
-    /// the content of those columns.  This member is used to indicate
-    /// which column gets replaced.
+    /// replace another column, e.g. have an input column `pt` and an
+    /// output column `ptOut`. In this example the `ptOut` column would
+    /// set this member to point back to `pt`. It is then up to the
+    /// caller to ensure that subsequent users of `pt` would be handed
+    /// the new column.
+    ///
+    /// This can be either a new column (common in columnar modes), or
+    /// the same column as the input (default in xAOD modes, but also
+    /// possible in columnar modes). The tool should not rely on it
+    /// being either behavior.
     std::string replacesColumn {};
 
 

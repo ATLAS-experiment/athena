@@ -169,11 +169,13 @@ TEST_F (ColumnarPhysLiteTest, MultiTool_ElectronCalibAndEfficiency)
     {.tool = calibTool.get(),
      .name = "EgammaCalibrationAndSmearingTool",
      .xAODToolCaller = &calibCaller,
-     .containerRenames = {{"EGamma", "AnalysisElectrons"}}},
+     .containerRenames = {{"EGamma", "AnalysisElectrons"}},
+     .outputColumns = {"AnalysisElectrons.pt"}},
     {.tool = &*effToolHandle,
      .name = "AsgElectronEfficiencyCorrectionTool",
      .xAODToolCaller = &effCaller,
-     .containerRenames = {{"Electrons", "AnalysisElectrons"}}}
+     .containerRenames = {{"Electrons", "AnalysisElectrons"}},
+     .outputColumns = {"AnalysisElectrons.sfOut", "AnalysisElectrons.validOut"}}
   });
 }
 

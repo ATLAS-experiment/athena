@@ -159,7 +159,7 @@ namespace ADD_CMODE(columnar)
 
     // this will call the tool in either mode, and also performs some
     // performance measurements of the tool in either mode
-    doCall ({.tool = tool.get(), .name = "SimpleSelectorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisJets"}}});
+    doCall ({.tool = tool.get(), .name = "SimpleSelectorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisJets"}}, .outputColumns = {"AnalysisJets.selection"}});
   }
 
 
@@ -430,7 +430,7 @@ namespace ADD_CMODE(columnar)
 
     // this will call the tool in either mode, and also performs some
     // performance measurements of the tool in either mode
-    doCall ({.tool = tool.get(), .name = "MomentumAccessorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisJets"}}});
+    doCall ({.tool = tool.get(), .name = "MomentumAccessorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisJets"}}, .outputColumns = {"AnalysisJets.selection"}});
   }
 
 
@@ -452,7 +452,7 @@ namespace ADD_CMODE(columnar)
 
     // this will call the tool in either mode, and also performs some
     // performance measurements of the tool in either mode
-    doCall ({.tool = tool.get(), .name = "MomentumAccessorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisPhotons"}}});
+    doCall ({.tool = tool.get(), .name = "MomentumAccessorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisPhotons"}}, .outputColumns = {"AnalysisPhotons.selection"}});
   }
 
 
@@ -506,7 +506,7 @@ namespace ADD_CMODE(columnar)
 
     XAODLinkColumnExampleToolCaller xAODToolCaller (*tool, "AnalysisMuons");
 
-    doCall ({.tool = tool.get(), .name = "LinkColumnExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{{}}}});
+    doCall ({.tool = tool.get(), .name = "LinkColumnExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{{}}}, .outputColumns = {"AnalysisMuons.selection"}});
   }
 
   // in-memory test for the variant link example tool.  the first muon
@@ -604,7 +604,7 @@ namespace ADD_CMODE(columnar)
 
     XAODVariantLinkColumnExampleToolCaller xAODToolCaller (*tool, "AnalysisMuons");
 
-    doCall ({.tool = tool.get(), .name = "VariantLinkColumnExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{{}}}});
+    doCall ({.tool = tool.get(), .name = "VariantLinkColumnExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{{}}}, .outputColumns = {"AnalysisMuons.selection"}});
   }
 
   TEST_F (ColumnarMemoryTest, ModularExampleTool)
@@ -779,7 +779,7 @@ namespace ADD_CMODE(columnar)
 
     // this will call the tool in either mode, and also performs some
     // performance measurements of the tool in either mode
-    doCall ({.tool = tool.get(), .name = "VariantExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{{}}}});
+    doCall ({.tool = tool.get(), .name = "VariantExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{{}}}, .outputColumns = {"AnalysisElectrons.ptRank", "AnalysisMuons.ptRank", "AnalysisElectrons.etaRank"}});
   }
 
 
@@ -875,7 +875,7 @@ namespace ADD_CMODE(columnar)
 
     // this will call the tool in either mode, and also performs some
     // performance measurements of the tool in either mode
-    doCall ({.tool = tool.get(), .name = "VectorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisJets"}}});
+    doCall ({.tool = tool.get(), .name = "VectorExampleTool", .xAODToolCaller = &xAODToolCaller, .containerRenames = {{"Particles", "AnalysisJets"}}, .outputColumns = {"AnalysisJets.selection"}});
   }
 }
 

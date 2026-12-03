@@ -30,10 +30,13 @@ foreach (CMODE_NAME CMODE_SUFFIX IN ZIP_LISTS COLUMNAR_MODE_NAME_LIST COLUMNAR_M
   ColumnarTestFixtures/*.h Root/*.cxx
     PUBLIC_HEADERS ColumnarTestFixtures
     INCLUDE_DIRS ${GTEST_INCLUDE_DIRS} ${ROOT_INCLUDE_DIRS}
-    LINK_LIBRARIES ${GTEST_LIBRARIES} ${ROOT_LIBRARIES} ROOT::ROOTNTuple ColumnarToolWrapperLib PATInterfaces AsgTestingLib xAODJet xAODMissingET
-    PRIVATE_LINK_LIBRARIES ${extra_libs} ColumnarCoreLib nlohmann_json::nlohmann_json xAODCaloEvent xAODTracking xAODMuon xAODEventInfo xAODEgamma xAODRootAccess ColumnarModeLib)
+    LINK_LIBRARIES ${GTEST_LIBRARIES} ${ROOT_LIBRARIES} ROOT::ROOTNTuple ColumnarToolWrapperLib PATInterfaces AsgTestingLib xAODJet xAODMissingET xAODTau
+    PRIVATE_LINK_LIBRARIES ${extra_libs} ColumnarCoreLib nlohmann_json::nlohmann_json xAODCaloEvent xAODTracking xAODMuon xAODEventInfo xAODEgamma xAODTruth xAODRootAccess ColumnarModeLib)
 
 endforeach()
+
+# Install files from the package:
+atlas_install_scripts( scripts/ColumnarTestFixtures_output_compare_test )
 
 # FIX ME: This should switch to the dual-library mechanism once the base
 # libraries are

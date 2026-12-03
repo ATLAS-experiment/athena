@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /// @author Nils Krumnack
@@ -17,12 +17,20 @@
 #include <ColumnarTestFixtures/IXAODToolCaller.h>
 #include <ColumnarTestFixtures/PerformanceData.h>
 
+#include "PerfDataJson.h"
+
+#include <AthContainers/AuxTypeRegistry.h>
+#include <AthContainers/AuxVectorBase.h>
+#include <AthContainers/ConstAccessor.h>
+#include <xAODEventInfo/EventInfo.h>
 #include <xAODRootAccess/Event.h>
 #include <xAODRootAccess/TStore.h>
 #ifndef XAOD_STANDALONE
 #include <POOLRootAccess/TEvent.h>
 #endif
 
+#include <ROOT/RNTupleModel.hxx>
+#include <ROOT/RNTupleWriter.hxx>
 #include <Rtypes.h>
 #include <TFile.h>
 
@@ -31,6 +39,8 @@
 #include <format>
 #include <iostream>
 #include <memory>
+#include <optional>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -57,7 +67,7 @@ namespace columnar
         virtual StatusCode getEntry(std::uint64_t entry) = 0;
         virtual void clearStore() = 0;
         virtual bool hasClearStore() const = 0;
-        virtual void printBenchmarkTable(float emptyTime) = 0;
+        virtual ToolPerfData getPerfData(float emptyTime) = 0;
       };
 
 
@@ -115,29 +125,17 @@ namespace columnar
 
         bool hasClearStore() const override { return true; }
 
-        void printBenchmarkTable(float emptyTime) override
+        ToolPerfData getPerfData(float emptyTime) override
         {
-          std::string header = "         | getEntry(ns) | clear(ns) | empty clear(ns)";
-          std::cout << "\n" << header << std::endl;
-          std::cout << std::string(header.size(), '-') << std::endl;
-          std::cout << "xAOD     |";
-          auto getEntryTime = m_benchmarkGetEntry.getEntryTime(emptyTime);
-          auto clearTime = m_benchmarkClear.getEntryTime(emptyTime);
-          auto emptyClearTime = m_benchmarkEmptyClear.getEntryTime(emptyTime);
-          if (getEntryTime)
-            std::cout << std::format("{:>13.0f} |", getEntryTime.value());
-          else
-            std::cout << "              |";
-          if (clearTime)
-            std::cout << std::format("{:>10.0f} |", clearTime.value());
-          else
-            std::cout << "           |";
-          if (emptyClearTime)
-            std::cout << std::format("{:>16.0f}", emptyClearTime.value());
-          std::cout << std::endl;
+          ToolPerfData result;
+          result.name = "xAOD";
+          result.timeGetEntry = m_benchmarkGetEntry.getEntryTime(emptyTime);
+          result.timeClear = m_benchmarkClear.getEntryTime(emptyTime);
+          result.timeEmptyClear = m_benchmarkEmptyClear.getEntryTime(emptyTime);
           m_benchmarkGetEntry.setSilence();
           m_benchmarkClear.setSilence();
           m_benchmarkEmptyClear.setSilence();
+          return result;
         }
       };
 
@@ -174,20 +172,53 @@ namespace columnar
 
         bool hasClearStore() const override { return false; }
 
-        void printBenchmarkTable(float emptyTime) override
+        ToolPerfData getPerfData(float emptyTime) override
         {
-          std::string header = "         | getEntry(ns)";
-          std::cout << "\n" << header << std::endl;
-          std::cout << std::string(header.size(), '-') << std::endl;
-          std::cout << "POOL     |";
-          auto getEntryTime = m_benchmarkGetEntry.getEntryTime(emptyTime);
-          if (getEntryTime)
-            std::cout << std::format("{:>13.0f}", getEntryTime.value());
-          std::cout << std::endl;
+          ToolPerfData result;
+          result.name = "POOL";
+          result.timeGetEntry = m_benchmarkGetEntry.getEntryTime(emptyTime);
           m_benchmarkGetEntry.setSilence();
+          return result;
         }
       };
 #endif
+
+
+      /// @brief print the benchmark table for the event reader
+      void printEventReaderTable(const ToolPerfData& data, bool hasClearStore)
+      {
+        if (hasClearStore)
+        {
+          std::string header = std::format("| {:9} | getEntry(ns) | clear(ns) | empty clear(ns) |", "");
+          std::cout << "\n" << header << std::endl;
+          std::cout << markdownTableDelimiter(header) << std::endl;
+          std::cout << std::format("| {:9} |", data.name);
+          if (data.timeGetEntry)
+            std::cout << std::format("{:>13.0f} |", data.timeGetEntry.value());
+          else
+            std::cout << "              |";
+          if (data.timeClear)
+            std::cout << std::format("{:>10.0f} |", data.timeClear.value());
+          else
+            std::cout << "           |";
+          if (data.timeEmptyClear)
+            std::cout << std::format("{:>16.0f} |", data.timeEmptyClear.value());
+          else
+            std::cout << "                 |";
+          std::cout << std::endl;
+        } else
+        {
+          std::string header = std::format("| {:9} | getEntry(ns) |", "");
+          std::cout << "\n" << header << std::endl;
+          std::cout << markdownTableDelimiter(header) << std::endl;
+          std::cout << std::format("| {:9} |", data.name);
+          if (data.timeGetEntry)
+            std::cout << std::format("{:>13.0f} |", data.timeGetEntry.value());
+          else
+            std::cout << "              |";
+          std::cout << std::endl;
+        }
+      }
 
 
       std::unique_ptr<IEventReader> makeEventReader()
@@ -261,6 +292,109 @@ namespace columnar
           benchmarkClear[index].stopTimer();
         }
       };
+
+      /// @brief one field of the output n-tuple in xAOD mode
+      struct XAODOutputFieldBase
+      {
+        virtual ~XAODOutputFieldBase () noexcept = default;
+        virtual void fill (IXAODToolCaller::EventStoreType& evtStore) = 0;
+      };
+
+      /// @brief an output field for a decoration on an object
+      /// container, i.e. one vector per event
+      template <typename T>
+      struct XAODOutputFieldVector final : XAODOutputFieldBase
+      {
+        std::string key;
+        SG::ConstAccessor<T> acc;
+        std::shared_ptr<std::vector<T>> field;
+
+        XAODOutputFieldVector (ROOT::RNTupleModel& model, const std::string& fieldName, const std::string& val_key, const std::string& decoration)
+          : key (val_key), acc (decoration), field (model.MakeField<std::vector<T>> (fieldName))
+        {}
+
+        virtual void fill (IXAODToolCaller::EventStoreType& evtStore) override
+        {
+          using namespace asg::msgUserCode;
+          // retrieve through the common base class, so that this works
+          // for all object containers (particles, MET terms, ...)
+          const SG::AuxVectorBase *container = nullptr;
+          ANA_CHECK_THROW (evtStore.retrieve (container, key));
+          // the decoration doesn't exist on empty containers
+          if (container->size_v() == 0)
+          {
+            field->clear ();
+            return;
+          }
+          const auto data = acc.getDataSpan (*container);
+          field->assign (data.begin(), data.end());
+        }
+      };
+
+      /// @brief an output field for a decoration on the EventInfo,
+      /// i.e. one value per event
+      template <typename T>
+      struct XAODOutputFieldScalar final : XAODOutputFieldBase
+      {
+        std::string key;
+        SG::ConstAccessor<T> acc;
+        std::shared_ptr<T> field;
+
+        XAODOutputFieldScalar (ROOT::RNTupleModel& model, const std::string& fieldName, const std::string& val_key, const std::string& decoration)
+          : key (val_key), acc (decoration), field (model.MakeField<T> (fieldName))
+        {}
+
+        virtual void fill (IXAODToolCaller::EventStoreType& evtStore) override
+        {
+          using namespace asg::msgUserCode;
+          const xAOD::EventInfo *eventInfo = nullptr;
+          ANA_CHECK_THROW (evtStore.retrieve (eventInfo, key));
+          *field = acc (*eventInfo);
+        }
+      };
+
+      template <template <typename> class FieldTemplate>
+      std::unique_ptr<XAODOutputFieldBase> makeXAODOutputField (const std::type_info& type, ROOT::RNTupleModel& model, const std::string& fieldName, const std::string& key, const std::string& decoration)
+      {
+        if (type == typeid (float))
+          return std::make_unique<FieldTemplate<float>> (model, fieldName, key, decoration);
+        if (type == typeid (double))
+          return std::make_unique<FieldTemplate<double>> (model, fieldName, key, decoration);
+        if (type == typeid (char))
+          return std::make_unique<FieldTemplate<char>> (model, fieldName, key, decoration);
+        if (type == typeid (int))
+          return std::make_unique<FieldTemplate<int>> (model, fieldName, key, decoration);
+        if (type == typeid (std::uint16_t))
+          return std::make_unique<FieldTemplate<std::uint16_t>> (model, fieldName, key, decoration);
+        if (type == typeid (std::uint32_t))
+          return std::make_unique<FieldTemplate<std::uint32_t>> (model, fieldName, key, decoration);
+        if (type == typeid (std::uint64_t))
+          return std::make_unique<FieldTemplate<std::uint64_t>> (model, fieldName, key, decoration);
+        throw std::runtime_error ("unsupported type for output column " + key + "." + decoration + ": " + type.name());
+      }
+
+      /// @brief create the output field for an entry in @ref
+      /// TestDefinition::outputColumns
+      std::unique_ptr<XAODOutputFieldBase> makeXAODOutputField (ROOT::RNTupleModel& model, const std::string& outputColumn)
+      {
+        const auto split = outputColumn.rfind ('.');
+        if (split == std::string::npos)
+          throw std::runtime_error ("output column needs to have the form <container>.<decoration>: " + outputColumn);
+        const std::string container = outputColumn.substr (0, split);
+        const std::string decoration = outputColumn.substr (split + 1);
+        const auto& registry = SG::AuxTypeRegistry::instance();
+        const auto auxid = registry.findAuxID (decoration);
+        if (auxid == SG::null_auxid)
+          throw std::runtime_error ("unknown decoration for output column: " + outputColumn);
+        const std::type_info *type = registry.getType (auxid);
+        if (type == nullptr)
+          throw std::runtime_error ("unknown type for output column: " + outputColumn);
+        const std::string key = container + "Call";
+        const std::string fieldName = outputFieldName (outputColumn);
+        if (container == "EventInfo")
+          return makeXAODOutputField<XAODOutputFieldScalar> (*type, model, fieldName, key, decoration);
+        return makeXAODOutputField<XAODOutputFieldVector> (*type, model, fieldName, key, decoration);
+      }
     }
 
 
@@ -297,13 +431,33 @@ namespace columnar
       }
       std::uint64_t entry = 0;
 
+      // set up the output n-tuple, if requested
+      std::unique_ptr<ROOT::RNTupleWriter> outputWriter;
+      std::vector<std::unique_ptr<XAODOutputFieldBase>> outputFields;
+      {
+        std::set<std::string> requestedOutputs;
+        for (const auto& td : testDefinitions)
+          requestedOutputs.insert (td.outputColumns.begin(), td.outputColumns.end());
+        const auto outputFileName = userConfiguration.getOutputNtupleFileName ("_xaod");
+        if (!outputFileName.empty())
+        {
+          if (evtStore == nullptr)
+            throw std::runtime_error ("no event store available for writing output columns");
+          auto model = ROOT::RNTupleModel::Create();
+          for (const auto& outputColumn : requestedOutputs)
+            outputFields.push_back (makeXAODOutputField (*model, outputColumn));
+          std::cout << "writing tool output to: " << outputFileName << std::endl;
+          outputWriter = ROOT::RNTupleWriter::Recreate (std::move (model), outputNtupleName, outputFileName);
+        }
+      }
+
       // Instead of running for a fixed number of events, we run for a
       // fixed amount of time.  That is because individual tools can
       // vary wildly in how long they take to run, and we mostly want to
       // make sure that we ran the tool enough to get a precise
       // performance estimate.
       const auto startTime = std::chrono::high_resolution_clock::now();
-      for (; (std::chrono::high_resolution_clock::now() - startTime) < userConfiguration.targetTime; ++entry)
+      for (; outputWriter || (std::chrono::high_resolution_clock::now() - startTime) < userConfiguration.targetTime; ++entry)
       {
         benchmarkEmpty.startTimer();
         benchmarkEmpty.stopTimer();
@@ -339,6 +493,14 @@ namespace columnar
             ASSERT_SUCCESS (toolData.call (2));
           }
         }
+        if (outputWriter)
+        {
+          for (auto& field : outputFields)
+            field->fill (*evtStore);
+          outputWriter->Fill ();
+          if (entry + 1 >= numberOfEvents)
+            outputWriter.reset ();
+        }
         for (auto& toolData : toolDataVec)
           toolData.clear (1);
         if (eventReader->hasClearStore())
@@ -347,7 +509,15 @@ namespace columnar
       std::cout << "Total entries read: " << entry << std::endl;
       const float emptyTime = benchmarkEmpty.getEntryTime(0).value();
       std::cout << "Empty benchmark time: " << emptyTime << "ns (tick=" << Benchmark::getTickDuration() << "ns)" << std::endl;
-      eventReader->printBenchmarkTable(emptyTime);
+      const auto eventReaderPerfData = eventReader->getPerfData(emptyTime);
+      printEventReaderTable(eventReaderPerfData, eventReader->hasClearStore());
+
+      auto perfJson = makePerfDataJson(userConfiguration, "xaod");
+      perfJson["entriesInFile"] = numberOfEvents;
+      perfJson["entriesRead"] = entry;
+      perfJson["emptyTime"] = jsonFloat(emptyTime);
+      perfJson["event"] = toJson(eventReaderPerfData);
+      perfJson["event"].erase("name");
 
       // Fill vector of ToolPerfData pairs from benchmarks
       std::vector<std::pair<ToolPerfData, ToolPerfData>> toolPerfData;
@@ -383,15 +553,29 @@ namespace columnar
 
         toolPerfData.emplace_back(std::move(prepPerfData), std::move(callPerfData));
       }
+      {
+        auto& toolsJson = perfJson["tools"] = nlohmann::json::array();
+        for (const auto& [prep, call] : toolPerfData)
+        {
+          nlohmann::json toolJson;
+          toolJson["name"] = call.name;
+          if (eventReader->hasClearStore())
+          {
+            toolJson["prep"] = toJson(prep);
+            toolJson["prep"].erase("name");
+          }
+          toolJson["call"] = toJson(call);
+          toolJson["call"].erase("name");
+          toolsJson.push_back(std::move(toolJson));
+        }
+      }
 
       // Helper lambda for printing optional time values
-      auto printOptionalTime = [](std::optional<float> time, int width, bool trailingBar = true) {
+      auto printOptionalTime = [](std::optional<float> time, int width) {
         if (time)
-          std::cout << std::format("{:>{}.0f}", time.value(), width);
+          std::cout << std::format("{:>{}.0f} |", time.value(), width);
         else
-          std::cout << std::format("{:>{}}", "", width);
-        if (trailingBar)
-          std::cout << " |";
+          std::cout << std::format("{:>{}} |", "", width);
       };
 
       // Calculate name width from all entries
@@ -399,21 +583,23 @@ namespace columnar
       for (const auto& [prep, call] : toolPerfData)
         nameWidth = std::max(nameWidth, prep.name.size());
 
-      // Print tool performance table with grouped columns
-      std::string groupHeader = std::format("{:{}} |{:^42}|{:^52}",
-        "", nameWidth, "prep", "call");
-      std::string colHeader = std::format("{:{}} | retr(ns) | copy(ns) | call(ns) | clr(ns) | retr(ns) | copy(ns) | call(ns) | 2nd(ns) | clr(ns)",
+      // Print tool performance table.  Markdown has no multi-row
+      // headers, so the column group (prep/call) goes into the first
+      // row after the header, repeated for each column.
+      std::string colHeader = std::format("| {:{}} | retr(ns) | copy(ns) | call(ns) | clr(ns) | retr(ns) | copy(ns) | call(ns) | 2nd(ns) | clr(ns) |",
         "tool name", nameWidth);
+      std::string groupRow = std::format("| {:{}} | {:>8} | {:>8} | {:>8} | {:>7} | {:>8} | {:>8} | {:>8} | {:>7} | {:>7} |",
+        "", nameWidth, "prep", "prep", "prep", "prep", "call", "call", "call", "call", "call");
 
-      std::cout << "\ntool benchmarks:" << std::endl;
-      std::cout << groupHeader << std::endl;
+      std::cout << "\ntool benchmarks:\n" << std::endl;
       std::cout << colHeader << std::endl;
-      std::cout << std::string(colHeader.size(), '-') << std::endl;
+      std::cout << markdownTableDelimiter(colHeader) << std::endl;
+      std::cout << groupRow << std::endl;
 
       // Print data rows
       for (const auto& [prep, call] : toolPerfData)
       {
-        std::cout << std::format("{:{}} |", prep.name, nameWidth);
+        std::cout << std::format("| {:{}} |", prep.name, nameWidth);
         printOptionalTime(prep.timeRetrieve, 9);
         printOptionalTime(prep.timeCopyRecord, 9);
         printOptionalTime(prep.timeCall, 9);
@@ -422,7 +608,7 @@ namespace columnar
         printOptionalTime(call.timeCopyRecord, 9);
         printOptionalTime(call.timeCall, 9);
         printOptionalTime(call.timeCall2, 8);
-        printOptionalTime(call.timeClear, 8, false);
+        printOptionalTime(call.timeClear, 8);
         std::cout << std::endl;
       }
 
@@ -453,8 +639,8 @@ namespace columnar
             totalRepeat = totalRepeat.value_or(0) + call.timeCall2.value();
         }
 
-        std::cout << std::string(colHeader.size(), '-') << std::endl;
-        std::cout << std::format("{:{}} |", "total", nameWidth);
+        std::cout << markdownTableDelimiter(colHeader, false) << std::endl;
+        std::cout << std::format("| {:{}} |", "total", nameWidth);
         printOptionalTime(totalPrepRetrieve, 9);
         printOptionalTime(totalPrepCopyRecord, 9);
         printOptionalTime(totalPrepCall, 9);
@@ -463,9 +649,11 @@ namespace columnar
         printOptionalTime(totalCallCopyRecord, 9);
         printOptionalTime(totalCallCall, 9);
         printOptionalTime(totalRepeat, 8);
-        printOptionalTime(totalCallClear, 8, false);
+        printOptionalTime(totalCallClear, 8);
         std::cout << std::endl;
       }
+
+      writePerfDataJson(userConfiguration, perfJson);
     }
   }
 }

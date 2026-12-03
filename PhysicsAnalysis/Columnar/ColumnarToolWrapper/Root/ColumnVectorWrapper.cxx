@@ -70,13 +70,23 @@ namespace columnar
         throw std::runtime_error("column " + columnInfo.name + " fixed dimensions mismatch");
       if (existingHeader.isEventIndex != columnInfo.isEventIndex)
         throw std::runtime_error("column " + columnInfo.name + " isEventIndex mismatch");
+      if (existingHeader.replacesColumn.empty())
+        existingHeader.replacesColumn = columnInfo.replacesColumn;
+      else if (!columnInfo.replacesColumn.empty() && existingHeader.replacesColumn != columnInfo.replacesColumn)
+        throw std::runtime_error("column " + columnInfo.name + " replacesColumn mismatch: " + existingHeader.replacesColumn + " vs " + columnInfo.replacesColumn);
 
       // Handle access mode conflicts
       if (columnInfo.accessMode == ColumnAccessMode::output && existingHeader.readOnly)
         throw std::runtime_error("column " + columnInfo.name + " already registered as input, cannot register as output");
-      // Promote to read-write if new column needs write access (update mode)
+      // Promote to read-write if new column needs write access (update
+      // mode), and to update mode, as for the accessors of a column (an
+      // update column has to come with its input value, even if some
+      // tools only write it)
       if (columnInfo.accessMode == ColumnAccessMode::update)
+      {
         existingHeader.readOnly = false;
+        existingHeader.accessMode = ColumnAccessMode::update;
+      }
       // If existing is already non-readOnly (output or update), keep it that way
 
       // the column is required if any tool requires it
@@ -95,6 +105,7 @@ namespace columnar
     header.typeCategory = columnInfo.typeCategory;
     header.accessMode = columnInfo.accessMode;
     header.offsetName = columnInfo.offsetName;
+    header.replacesColumn = columnInfo.replacesColumn;
     header.isEventIndex = columnInfo.isEventIndex;
     header.fixedDimensions = columnInfo.fixedDimensions;
 
@@ -358,6 +369,7 @@ namespace columnar
       info.typeCategory = header.typeCategory;
       info.accessMode = header.accessMode;
       info.offsetName = header.offsetName;
+      info.replacesColumn = header.replacesColumn;
       info.fixedDimensions = header.fixedDimensions;
       info.isOffset = header.isOffset;
       info.isOptional = header.isOptional;

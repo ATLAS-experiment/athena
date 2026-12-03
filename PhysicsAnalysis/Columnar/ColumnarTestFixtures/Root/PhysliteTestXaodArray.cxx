@@ -19,6 +19,8 @@
 #include <ColumnarToolWrapper/ColumnarToolHelpers.h>
 #include <ColumnarToolWrapper/ToolColumnVectorMap.h>
 
+#include "PerfDataJson.h"
+
 #include <xAODCaloEvent/CaloClusterContainer.h>
 #include <xAODCore/ShallowCopy.h>
 #include <xAODEgamma/ElectronContainer.h>
@@ -318,6 +320,9 @@ namespace columnar
     {
       using namespace asg::msgUserCode;
 
+      if (!testDefinition.outputColumns.empty() && !userConfiguration.outputNtupleDir.empty())
+        ANA_MSG_WARNING ("writing an output n-tuple is not supported in xAOD-array mode, skipping it");
+
       xAOD::TEvent event;
       xAOD::TStore store;
       ANA_CHECK_THROW (event.readFrom (file));
@@ -463,6 +468,19 @@ namespace columnar
       const float emptyTime = benchmarkEmpty.getEntryTime(0).value();
       std::cout << "Empty benchmark time: " << emptyTime << "ns (tick=" << Benchmark::getTickDuration() << "ns)" << std::endl;
       benchmarkEmpty.setSilence();
+      auto perfJson = makePerfDataJson (userConfiguration, "xaodarray");
+      perfJson["entriesInFile"] = numberOfEvents;
+      perfJson["entriesRead"] = entry;
+      perfJson["emptyTime"] = jsonFloat (emptyTime);
+      {
+        ToolPerfData eventPerfData;
+        eventPerfData.timeGetEntry = benchmarkGetEntry.getEntryTime(emptyTime);
+        eventPerfData.timeCheck = benchmarkCheck.getEntryTime(emptyTime);
+        eventPerfData.timeClear = benchmarkCallClear.getEntryTime(emptyTime);
+        eventPerfData.timeEmptyClear = benchmarkEmptyClear.getEntryTime(emptyTime);
+        perfJson["event"] = toJson (eventPerfData);
+        perfJson["event"].erase ("name");
+      }
       std::cout << "Average getEntry time: " << benchmarkGetEntry.getEntryTime(emptyTime).value() << "ns" << std::endl;
       benchmarkGetEntry.setSilence();
       std::cout << "Average clear time: " << benchmarkCallClear.getEntryTime(emptyTime).value() << "ns" << " (empty=" << benchmarkEmptyClear.getEntryTime(emptyTime).value() << "ns)" << std::endl;
@@ -491,17 +509,21 @@ namespace columnar
           }
         }
         std::sort(columnPerfData.begin(), columnPerfData.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
+        auto& columnsJson = perfJson["columns"] = nlohmann::json::array();
+        for (const auto& data : columnPerfData)
+          columnsJson.push_back (toJson (data));
         columnPerfData.push_back(summary);
 
-        const std::size_t nameWidth = std::max_element(columnPerfData.begin(), columnPerfData.end(), [](const auto& a, const auto& b) { return a.name.size() < b.name.size(); })->name.size();
-        std::string header = std::format("{:{}} | 1st(ns) | 2nd(ns) | shallow copy(ns)", "column name", nameWidth);
+        const std::string label = "column name";
+        const std::size_t nameWidth = std::max(label.size(), std::max_element(columnPerfData.begin(), columnPerfData.end(), [](const auto& a, const auto& b) { return a.name.size() < b.name.size(); })->name.size());
+        std::string header = std::format("| {:{}} | 1st(ns) | 2nd(ns) | shallow copy(ns) |", label, nameWidth);
         std::cout << "\n" << header << std::endl;
-        std::cout << std::string(header.size(), '-') << std::endl;
+        std::cout << markdownTableDelimiter(header) << std::endl;
         for (auto& data : columnPerfData)
         {
           if (data.name == "total")
-            std::cout << std::string(header.size(), '-') << std::endl;
-          std::cout << std::format("{:{}} |", data.name, nameWidth);
+            std::cout << markdownTableDelimiter(header, false) << std::endl;
+          std::cout << std::format("| {:{}} |", data.name, nameWidth);
           if (data.timeRead)
             std::cout << std::format("{:>8.0f} |", data.timeRead.value());
           else
@@ -511,7 +533,9 @@ namespace columnar
           else
             std::cout << "         |";
           if (data.timeShallowCopy || data.timeShallowRegister)
-            std::cout << std::format("{:>10.0f} +{:>5.0f}", data.timeShallowCopy.value_or(-1), data.timeShallowRegister  .value_or(-1));
+            std::cout << std::format("{:>10.0f} +{:>5.0f} |", data.timeShallowCopy.value_or(-1), data.timeShallowRegister  .value_or(-1));
+          else
+            std::cout << "                  |";
           std::cout << std::endl;
         }
       }
@@ -528,14 +552,18 @@ namespace columnar
         benchmarkCall.setSilence();
         benchmarkCall2.setSilence();
         benchmarkCheck.setSilence();
+        auto& toolsJson = perfJson["tools"] = nlohmann::json::array();
+        for (const auto& data : toolPerfData)
+          toolsJson.push_back (toJson (data));
 
-        const std::size_t nameWidth = std::max_element(toolPerfData.begin(), toolPerfData.end(), [](const auto& a, const auto& b) { return a.name.size() < b.name.size(); })->name.size();
-        std::string header = std::format("{:{}} | call(ns) | call2(ns) | check(ns)", "tool name", nameWidth);
+        const std::string label = "tool name";
+        const std::size_t nameWidth = std::max(label.size(), std::max_element(toolPerfData.begin(), toolPerfData.end(), [](const auto& a, const auto& b) { return a.name.size() < b.name.size(); })->name.size());
+        std::string header = std::format("| {:{}} | call(ns) | call2(ns) | check(ns) |", label, nameWidth);
         std::cout << "\n" << header << std::endl;
-        std::cout << std::string(header.size(), '-') << std::endl;
+        std::cout << markdownTableDelimiter(header) << std::endl;
         for (auto& data : toolPerfData)
         {
-          std::cout << std::format("{:{}} |", data.name, nameWidth);
+          std::cout << std::format("| {:{}} |", data.name, nameWidth);
           if (data.timeCall)
             std::cout << std::format("{:>9.0f} |", data.timeCall.value());
           else
@@ -545,10 +573,13 @@ namespace columnar
           else
             std::cout << "           |";
           if (data.timeCheck)
-            std::cout << std::format("{:>10.1f}", data.timeCheck.value());
+            std::cout << std::format("{:>10.1f} |", data.timeCheck.value());
+          else
+            std::cout << "           |";
           std::cout << std::endl;
         }
       }
+      writePerfDataJson (userConfiguration, perfJson);
     }
   }
 }
