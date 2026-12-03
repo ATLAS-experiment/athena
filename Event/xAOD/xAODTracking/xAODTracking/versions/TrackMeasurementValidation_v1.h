@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAODTRACKING_VERSIONS_TRACKMEASUREMENTVALIDATION_V1_H
@@ -10,6 +10,7 @@
 
 // Core include(s):
 #include "AthContainers/DataVector.h"
+#include "GeoPrimitives/GeoPrimitives.h"
 #include "AthContainers/AuxElement.h"
 
 // required to use SG::AuxElement as a base class
@@ -72,6 +73,8 @@ namespace xAOD {
     float globalY() const;
     /// Returns the z position
     float globalZ() const;
+    /// Returns the global position as a vector
+    Amg::Vector3D globalPosition() const;
     /// Sets the global position
     void setGlobalPosition(float globalX, float globalY, float globalZ);
     /// @}

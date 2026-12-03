@@ -14,6 +14,7 @@
 // Containers
 #include "xAODBase/IParticleContainer.h"
 #include "xAODTracking/TrackMeasurementValidationContainer.h"
+#include "xAODInDetMeasurement/SpacePointContainer.h"
 
 // Read and write handles
 #include "StoreGate/ReadHandleKey.h"
@@ -30,10 +31,13 @@
 
 namespace FlavorTagDiscriminants {
 
-  class JetHitAssociationAlg : public AthReentrantAlgorithm {
+  // Use a template for the pixel or SCT hit container type, so the same logic
+  // can be used for both xAOD::TrackMeasurementValidation and xAOD::SpacePoint.
+  template <class HitCont_t>
+  class JetHitAssociationBaseAlg : public AthReentrantAlgorithm {
     
     public:
-      JetHitAssociationAlg(const std::string& name,
+      JetHitAssociationBaseAlg(const std::string& name,
                             ISvcLocator* pSvcLocator);
 
       virtual StatusCode initialize() override;
@@ -53,16 +57,16 @@ namespace FlavorTagDiscriminants {
 
 
       // Hits input
-      SG::ReadHandleKey<xAOD::TrackMeasurementValidationContainer> m_inputHitCollectionKey {
+      SG::ReadHandleKey<HitCont_t> m_inputHitCollectionKey {
         this, "hitContainer", "PixelClusters", "Key for input hits"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_hitsXRelToVertexKey {
+      SG::ReadDecorHandleKey<HitCont_t> m_hitsXRelToVertexKey {
         this, "hitReaderX", m_inputHitCollectionKey, "HitsXRelToBeamspot", "Key for hits x coordinate relative to vertex"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_hitsYRelToVertexKey {
+      SG::ReadDecorHandleKey<HitCont_t> m_hitsYRelToVertexKey {
         this, "hitReaderY", m_inputHitCollectionKey, "HitsYRelToBeamspot", "Key for hits x coordinate relative to vertex"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_hitsZRelToVertexKey {
+      SG::ReadDecorHandleKey<HitCont_t> m_hitsZRelToVertexKey {
         this, "hitReaderZ", m_inputHitCollectionKey, "HitsZRelToBeamspot", "Key for hits x coordinate relative to vertex"};
 
 
@@ -98,8 +102,10 @@ namespace FlavorTagDiscriminants {
         this, "maxAbsJetEta", -1, "Jets above this |eta| get an empty association; negative to keep all"};
 
 
+      using HitElem_t = typename HitCont_t::base_value_type;
+
       struct Hit {
-        const xAOD::TrackMeasurementValidation* original_hit;
+        const HitElem_t* original_hit;
         float phi;
         float z;
         float r;
@@ -109,10 +115,23 @@ namespace FlavorTagDiscriminants {
       // Helper methods
 
       // hits must be sorted by phi.
-      const std::vector<std::pair<float, const xAOD::TrackMeasurementValidation*>>
+      const std::vector<std::pair<float, const HitElem_t*>>
       getJetHits(const xAOD::IParticle* jet,
                     const std::vector<Hit>& hits,
                     double zed) const;
+  };
+
+  // Concrete classes for the two hit containers
+  class JetHitAssociationAlg
+    : public JetHitAssociationBaseAlg<xAOD::TrackMeasurementValidationContainer> {
+    public:
+      using JetHitAssociationBaseAlg::JetHitAssociationBaseAlg;
+  };
+
+  class ACTSJetHitAssociationAlg
+    : public JetHitAssociationBaseAlg<xAOD::SpacePointContainer> {
+    public:
+      using JetHitAssociationBaseAlg::JetHitAssociationBaseAlg;
   };
 
 }

@@ -12,12 +12,14 @@
 
 namespace FlavorTagDiscriminants {
 
-  HitDecoratorAlg::HitDecoratorAlg(
+  template <class HitCont_t>
+  HitDecoratorBaseAlg<HitCont_t>::HitDecoratorBaseAlg(
     const std::string& name, ISvcLocator* loc )
     : AthReentrantAlgorithm(name, loc) {}
 
 
-  StatusCode HitDecoratorAlg::initialize() {
+  template <class HitCont_t>
+  StatusCode HitDecoratorBaseAlg<HitCont_t>::initialize() {
     ATH_MSG_INFO("Initializing " << name());
 
     // Initialize EventInfo/vertex/beamspot keys
@@ -46,7 +48,8 @@ namespace FlavorTagDiscriminants {
   }
 
 
-  StatusCode HitDecoratorAlg::execute(const EventContext& ctx) const {
+  template <class HitCont_t>
+  StatusCode HitDecoratorBaseAlg<HitCont_t>::execute(const EventContext& ctx) const {
     ATH_MSG_DEBUG("Executing " << name());
 
     // Get event vertex
@@ -54,29 +57,31 @@ namespace FlavorTagDiscriminants {
     ATH_CHECK(getEventVertex(ctx, vtx));
 
     // Read out hits
-    SG::ReadHandle<xAOD::TrackMeasurementValidationContainer> hits (m_HitContainerKey, ctx);
+    SG::ReadHandle<HitCont_t> hits (m_HitContainerKey, ctx);
     if(!hits.isValid()) {
       ATH_MSG_ERROR("Failed to retrieve hit container with key " << m_HitContainerKey.key());
       return StatusCode::FAILURE;
     }
 
     // Set up hit decorators
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, float> correctedHitX (m_OutputHitXKey, ctx);
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, float> correctedHitY (m_OutputHitYKey, ctx);
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, float> correctedHitZ (m_OutputHitZKey, ctx);
+    SG::WriteDecorHandle<HitCont_t, float> correctedHitX (m_OutputHitXKey, ctx);
+    SG::WriteDecorHandle<HitCont_t, float> correctedHitY (m_OutputHitYKey, ctx);
+    SG::WriteDecorHandle<HitCont_t, float> correctedHitZ (m_OutputHitZKey, ctx);
 
     // Calculate relative hit position to the vertex and decorate it to hits container
-    for(const xAOD::TrackMeasurementValidation* hit : *hits) {
-      correctedHitX(*hit) = hit->globalX() - vtx.X();
-      correctedHitY(*hit) = hit->globalY() - vtx.Y();
-      correctedHitZ(*hit) = hit->globalZ() - vtx.Z();
+    for(const auto* hit : *hits) {
+      const Amg::Vector3D pos = hit->globalPosition().template cast<double>();
+      correctedHitX(*hit) = pos.x() - vtx.X();
+      correctedHitY(*hit) = pos.y() - vtx.Y();
+      correctedHitZ(*hit) = pos.z() - vtx.Z();
     }
 
     return StatusCode::SUCCESS;
   }
 
   
-  StatusCode HitDecoratorAlg::getEventVertex(const EventContext& ctx, ROOT::Math::XYZVector& vtx) const {
+  template <class HitCont_t>
+  StatusCode HitDecoratorBaseAlg<HitCont_t>::getEventVertex(const EventContext& ctx, ROOT::Math::XYZVector& vtx) const {
     vtx.SetXYZ(0, 0, 0);
 
     if(!m_eventInfoKey.empty()) {
@@ -125,4 +130,8 @@ namespace FlavorTagDiscriminants {
     
     return StatusCode::SUCCESS;
   }
+
+  // Explicit instantiation for the two hit container types
+  template class HitDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer>;
+  template class HitDecoratorBaseAlg<xAOD::SpacePointContainer>;
 }

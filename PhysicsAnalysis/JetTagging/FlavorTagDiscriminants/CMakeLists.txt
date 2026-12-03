@@ -86,7 +86,7 @@ if (NOT XAOD_STANDALONE)
     src/CaloChargedFlowDecoratorAlg.cxx
     ${athena_only_algs}
     src/components/FlavorTagDiscriminants_entries.cxx
-    LINK_LIBRARIES FlavorTagDiscriminants RoiDescriptor xAODPFlow xAODCaloEvent xAODCore xAODTruth TruthUtils ${athena_only_libs}
+    LINK_LIBRARIES FlavorTagDiscriminants RoiDescriptor xAODPFlow xAODCaloEvent xAODCore xAODTruth TruthUtils xAODInDetMeasurement GeoPrimitives ${athena_only_libs}
     )
 
   # Suppress spurious warnings seen in the LTO build originating in

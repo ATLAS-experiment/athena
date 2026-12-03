@@ -10,6 +10,8 @@
 
 // Containers
 #include "xAODTracking/TrackMeasurementValidationContainer.h"
+#include "xAODInDetMeasurement/SpacePointContainer.h"
+#include "xAODTracking/VertexContainer.h"
 
 // Read and write handle keys
 #include "StoreGate/ReadHandleKey.h"
@@ -18,7 +20,10 @@
 
 namespace FlavorTagDiscriminants {
 
-  class CleanHitDecoratorAlg : public AthReentrantAlgorithm {
+  // Use a template for the pixel or SCT hit container type, so the same logic
+  // can be used for both xAOD::TrackMeasurementValidation and xAOD::SpacePoint.
+  template <class HitCont_t>
+  class CleanHitDecoratorBaseAlg : public AthReentrantAlgorithm {
     /** @name CleanHitDecoratorAlg
      *  @brief Flag each measurement in a TrackMeasurementValidationContainer as
      *         "clean" (isCleanHit). A hit is clean if it passes the per-hit
@@ -27,37 +32,41 @@ namespace FlavorTagDiscriminants {
      */
 
     public:
-      CleanHitDecoratorAlg(const std::string& name, ISvcLocator* svcLoc);
+      CleanHitDecoratorBaseAlg(const std::string& name, ISvcLocator* svcLoc);
 
       virtual StatusCode initialize() override;
       virtual StatusCode execute(const EventContext& ctx) const override;
 
     private:
       // Input hits
-      SG::ReadHandleKey<xAOD::TrackMeasurementValidationContainer> m_hitContainer{
+      SG::ReadHandleKey<HitCont_t> m_hitContainer{
         this, "hitContainer", "PixelClusters", "Input measurement container"};
 
+      // Primary vertex, the overlap removal orders the hits by |z| relative to it
+      SG::ReadHandleKey<xAOD::VertexContainer> m_vertex{
+        this, "Vertex", "PrimaryVertices", "Vertex"};
+
       // Per-hit decorations read to decide the clean flag
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_becKey{
+      SG::ReadDecorHandleKey<HitCont_t> m_becKey{
         this, "BECKey", m_hitContainer, "bec", "bec decoration"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_isFakeKey{
+      SG::ReadDecorHandleKey<HitCont_t> m_isFakeKey{
         this, "IsFakeKey", m_hitContainer, "isFake", "isFake decoration"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_hasBSErrKey{
+      SG::ReadDecorHandleKey<HitCont_t> m_hasBSErrKey{
         this, "HasBSErr", m_hitContainer, "hasBSError", "has BS error decoration"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_DCSStateKey{
+      SG::ReadDecorHandleKey<HitCont_t> m_DCSStateKey{
         this, "DCSState", m_hitContainer, "DCSState", "DCS state decoration"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_deidKey{
+      SG::ReadDecorHandleKey<HitCont_t> m_deidKey{
         this, "deidKey", m_hitContainer, "detectorElementID", "detector element ID decoration"};
 
-      SG::ReadDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_layerKey{
+      SG::ReadDecorHandleKey<HitCont_t> m_layerKey{
         this, "layerKey", m_hitContainer, "layer", "layer decoration key"};
 
       // Output decoration
-      SG::WriteDecorHandleKey<xAOD::TrackMeasurementValidationContainer> m_cleanHitKey{
+      SG::WriteDecorHandleKey<HitCont_t> m_cleanHitKey{
         this, "CleanHitKey", m_hitContainer, "isCleanHit", "clean hit decoration"};
 
       // Configurable behaviour
@@ -66,6 +75,19 @@ namespace FlavorTagDiscriminants {
 
       Gaudi::Property<bool> m_doOverlapRemoval{
         this, "DoOverlapRemoval", true, "Apply module-overlap tagging"};
+  };
+
+  // Concrete classes for the two hit containers
+  class CleanHitDecoratorAlg
+    : public CleanHitDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer> {
+    public:
+      using CleanHitDecoratorBaseAlg::CleanHitDecoratorBaseAlg;
+  };
+
+  class ACTSCleanHitDecoratorAlg
+    : public CleanHitDecoratorBaseAlg<xAOD::SpacePointContainer> {
+    public:
+      using CleanHitDecoratorBaseAlg::CleanHitDecoratorBaseAlg;
   };
 
 }
