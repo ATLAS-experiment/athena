@@ -1,0 +1,146 @@
+<?xml version="1.0" ?>
+<!--
+ DCube configuration XML file = dcube_config.xml
+ Statistics tests:
+ "['KS']"
+ Legend:
+ * KS    - Kolmogorov-Smirnov test (default)
+ * chi2  - chi2 test
+ * bbb   - bin-by-bin comparision
+ * meany - avg eff mean y [TProfiles only!]
+ * all   - all above tests
+ Tweaks:
+ [1] remove or comment out (using HTML comments tags) histograms not relevant
+     to your analysis
+ [2] provide a new content to "ref_desc" and "mon_desc" tags to something
+     more meaningful
+ [3] and of course feel free to change attribute "tests" in each "hist" tag
+ [4] limits of p-value warning and failure can be set by changing attributes
+     in <plimit> tag
+ [5] if you want to make plots FOR EVERY histogram in your monitored file
+     change attribute "inclusive" in <mode> tag to "true"
+-->
+<dcube_client_config>
+ <dcube branch="*" cmtconfig="*" install="*" jobId="*" project="*">
+  <!--
+  ###################################################
+  DCubeClient for:
+  [1] branch: *
+  [2] install: *
+  [3] cmtconfig: *
+  [4] project: *
+  [5] jobId: *
+  [6] p-values limits FAIL = 0.750000 WARN = 0.950000
+  ###################################################
+-->
+  <reference file="NTUP_MERGE_PHYSVAL.root"/>
+  <ref_desc>Last release</ref_desc>
+  <test_desc>PUT YOUR TEST DESCRIPTION HERE</test_desc>
+  <plimit fail="0.75" warn="0.95"/>
+  <TDirectory name="/">
+    <TDirectory name="Tau">
+    <TDirectory name="TauJets_Nominal">
+     <TDirectory name="Fake">
+      <hist1D name="Tau_TauJets_Nominal_Fake_Charge" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_NCoreTracks" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_NWideTracks" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_GNTauJetScore" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_GNTauJetScoreSigTrans" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptGNTauSigLoose" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptGNTauSigLooseHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptGNTauSigMedium" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptGNTauSigMediumHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptGNTauSigTight" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_ptGNTauSigTightHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_pt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_eta" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Fake_phi" plotopts="" tests="KS" type="TH1F"/>
+      <hist2D name="Tau_TauJets_Nominal_Fake_eta_pt" plotopts="" tests="KS" type="TH2F"/>
+      <hist2D name="Tau_TauJets_Nominal_Fake_eta_phi" plotopts="" tests="KS" type="TH2F"/>
+      <TDirectory name="Eff">
+       <TDirectory name="All">
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_Pt_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_Pt_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_Pt_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_Pt_jetGNTaulooseHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_Pt_jetGNTaumedHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_Pt_jetGNTautightHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Fake_Eff_All_Eff_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+       </TDirectory>
+      </TDirectory>
+     </TDirectory>
+     <TDirectory name="Matched">
+      <hist1D name="Tau_TauJets_Nominal_Matched_Charge" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_NCoreTracks" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_NWideTracks" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_GNTauJetScore" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_GNTauJetScoreSigTrans" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptGNTauSigLoose" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptGNTauSigLooseHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptGNTauSigMedium" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptGNTauSigMediumHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptGNTauSigTight" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_ptGNTauSigTightHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_pt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_eta" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_Matched_phi" plotopts="" tests="KS" type="TH1F"/>
+      <hist2D name="Tau_TauJets_Nominal_Matched_eta_pt" plotopts="" tests="KS" type="TH2F"/>
+      <hist2D name="Tau_TauJets_Nominal_Matched_eta_phi" plotopts="" tests="KS" type="TH2F"/>
+      <TDirectory name="Eff">
+       <TDirectory name="All">
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTaulooseHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTaumedHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTautightHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+       </TDirectory>
+      </TDirectory>
+     </TDirectory>
+     <TDirectory name="RecTau">
+      <hist1D name="Tau_TauJets_Nominal_RecTau_Charge" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_NCoreTracks" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_NWideTracks" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_GNTauJetScore" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_GNTauJetScoreSigTrans" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptGNTauSigLoose" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptGNTauSigLooseHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptGNTauSigMedium" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptGNTauSigMediumHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptGNTauSigTight" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_ptGNTauSigTightHighPt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_pt" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_eta" plotopts="" tests="KS" type="TH1F"/>
+      <hist1D name="Tau_TauJets_Nominal_RecTau_phi" plotopts="" tests="KS" type="TH1F"/>
+      <hist2D name="Tau_TauJets_Nominal_RecTau_eta_pt" plotopts="" tests="KS" type="TH2F"/>
+      <hist2D name="Tau_TauJets_Nominal_RecTau_eta_phi" plotopts="" tests="KS" type="TH2F"/>
+      <TDirectory name="Eff">
+       <TDirectory name="All">
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_Pt_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_Pt_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_Pt_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_Pt_jetGNTaulooseHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_Pt_jetGNTaumedHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_Pt_jetGNTautightHightPt" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+        <hist1D name="Tau_TauJets_Nominal_RecTau_Eff_All_Eff_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+       </TDirectory>
+      </TDirectory>
+     </TDirectory> 
+    </TDirectory>
+   </TDirectory> 
+  </TDirectory>
+ </dcube>
+</dcube_client_config>
+
+
+
