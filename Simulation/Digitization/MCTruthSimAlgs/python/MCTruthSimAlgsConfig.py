@@ -1,6 +1,6 @@
 """ComponentAccumulator configuration for Monte Carlo Truth simulation algorithms
 
-Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 """
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -322,6 +322,11 @@ def MergeCalibHitsCfg(flags, name="MergeCalibHitsTool", **kwargs):
     if flags.Digitization.DoXingByXingPileUp: # PileUpTool approach
         kwargs.setdefault("FirstXing", CalibHit_FirstXing())
         kwargs.setdefault("LastXing",  CalibHit_LastXing())
+    kwargs.setdefault("KeepPileUpHits", flags.Digitization.KeepPileUpCalibHits)
+    kwargs.setdefault("PileUpActiveHitEnergyThreshold",
+                      flags.Digitization.PileUpActiveCalibHitEnergyThreshold)
+    kwargs.setdefault("PileUpInactiveHitEnergyThreshold",
+                      flags.Digitization.PileUpInactiveCalibHitEnergyThreshold)
     tool = CompFactory.MergeCalibHitsTool(name, **kwargs)
     acc.merge(PileUpToolsCfg(flags, PileUpTools=tool))
     return acc

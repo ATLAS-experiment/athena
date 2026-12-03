@@ -1,11 +1,13 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MergeCalibHitsTool.h"
 
 #include "CaloSimEvent/CaloCalibrationHit.h"
 #include "CaloSimEvent/CaloCalibrationHitContainer.h"
+
+#include <array>
 
 MergeCalibHitsTool::MergeCalibHitsTool(const std::string& type,
                                        const std::string& name,
@@ -37,7 +39,19 @@ StatusCode MergeCalibHitsTool::initialize() {
     m_CalibrationHitContainer.push_back("TileCalibHitInactiveCell");
     m_CalibrationHitContainer.push_back("TileCalibHitDeadMaterial");
   }
-  m_outputContainers.reserve(m_CalibrationHitContainer.size());
+  m_isDeadMaterial.clear();
+  m_puThreshold.clear();
+  for (const std::string& name : m_CalibrationHitContainer) {
+    m_isDeadMaterial.push_back(name.find("DeadMaterial") != std::string::npos ||
+                               name == "TileCalibrationDMHitCnt");
+    const bool isInactive = name.find("Inactive") != std::string::npos;
+    m_puThreshold.push_back(isInactive ? m_puInactiveThreshold.value() : m_puActiveThreshold.value());
+  }
+  if (m_keepPileUp) {
+    ATH_MSG_INFO("Keeping in-time pile-up calibration hits in <name>_PU containers, PileUpIdStride "
+                 << m_pileUpIdStride.value() << ", energy thresholds: active " << m_puActiveThreshold.value()
+                 << " MeV, inactive " << m_puInactiveThreshold.value() << " MeV");
+  }
   return StatusCode::SUCCESS;
 }
 
@@ -46,11 +60,13 @@ StatusCode MergeCalibHitsTool::prepareEvent(const EventContext& /*ctx*/,unsigned
   ATH_MSG_VERBOSE ( "Calling prepareEvent()" );
   ATH_MSG_VERBOSE( "prepareEvent: there are " << nInputEvents << " subevents in this event.");
   m_firstSubEvent = true;
+  m_nPileUpSeen = 0;
+  m_nBadPileUpIds = 0;
   //clean up pointers from the last event
   m_outputContainers.clear();
-  for (unsigned int iHitContainer=0;iHitContainer<m_CalibrationHitContainer.size(); ++iHitContainer) {
-    m_outputContainers.push_back(NULL);
-  }
+  m_outputContainers.resize(m_CalibrationHitContainer.size());
+  m_outputContainersPU.clear();
+  m_outputContainersPU.resize(m_CalibrationHitContainer.size());
   return StatusCode::SUCCESS;
 }
 
@@ -58,66 +74,95 @@ StatusCode MergeCalibHitsTool::processBunchXing(int bunchXing,
                                                 SubEventIterator bSubEvents,
                                                 SubEventIterator eSubEvents)
 {
-  SubEventIterator iEvt(bSubEvents);
-  while (iEvt != eSubEvents) {
-    // MergeCalibHitsTool should only write out the hits from the signal event.
-    if(!m_firstSubEvent) {
-      ATH_MSG_VERBOSE ( " Have already seen a SubEvent marked as Signal! Don't need to look at any others! " );
-      break;
-    }
-
-    if( iEvt->type()==xAOD::EventInfo_v1::PileUpType::Signal ) {
+  for (SubEventIterator iEvt = bSubEvents; iEvt != eSubEvents; ++iEvt) {
+    const bool isSignal = (iEvt->type() == xAOD::EventInfo_v1::PileUpType::Signal);
+    const bool isInTimePileUp = !isSignal && m_keepPileUp && bunchXing == 0;
+    // the signal is copied once; pile-up only if requested and in time
+    if (isSignal ? !m_firstSubEvent : !isInTimePileUp) continue;
+    if (isSignal) {
       ATH_MSG_DEBUG ( " Found the Signal event! " );
     }
-    else {
-      // this is not the signal event, so we should skip it.
-      ++iEvt;
-      continue;
-    }
+
+    // k counts all in-time pile-up collisions, so that it matches the GenEvent position
+    // in the merged McEventCollection (signal = 0)
+    const unsigned int k = isSignal ? 0 : ++m_nPileUpSeen;
+    std::vector<std::unique_ptr<CaloCalibrationHitContainer>>& outputs =
+      isSignal ? m_outputContainers : m_outputContainersPU;
 
     // loop over containers
-    for (unsigned int iHitContainer=0;iHitContainer<m_CalibrationHitContainer.size();++iHitContainer) {
-      ATH_MSG_VERBOSE ( " Bunch Crossing: " <<bunchXing << ". Process CalibrationHit container " << m_CalibrationHitContainer[iHitContainer] );
-      const CaloCalibrationHitContainer* hitCont;
-      if (!m_pMergeSvc->retrieveSingleSubEvtData(m_CalibrationHitContainer[iHitContainer], hitCont,
-                                                 bunchXing, iEvt).isSuccess()){
-        ATH_MSG_VERBOSE("CaloCalibrationHitContainer not found for event key " << m_CalibrationHitContainer[iHitContainer]);
+    for (std::size_t iHitContainer = 0; iHitContainer < m_CalibrationHitContainer.size(); ++iHitContainer) {
+      // no dead-material hits for pile-up
+      if (!isSignal && m_isDeadMaterial[iHitContainer]) continue;
+      const std::string& name = m_CalibrationHitContainer[iHitContainer];
+      ATH_MSG_VERBOSE ( " Bunch Crossing: " << bunchXing << ". Process CalibrationHit container " << name );
+      const CaloCalibrationHitContainer* hitCont = nullptr;
+      if (!m_pMergeSvc->retrieveSingleSubEvtData(name, hitCont, bunchXing, iEvt).isSuccess()) {
+        ATH_MSG_VERBOSE("CaloCalibrationHitContainer not found for event key " << name);
         continue;
       }
 
-      //if this is the first SubEvent for this Event then create the hitContainers;
-      if(m_firstSubEvent) {
-        m_outputContainers[iHitContainer] = new CaloCalibrationHitContainer(m_CalibrationHitContainer[iHitContainer]);
+      if (!outputs[iHitContainer]) {
+        outputs[iHitContainer] = std::make_unique<CaloCalibrationHitContainer>(isSignal ? name : name + "_PU");
       }
       // loop over this container, perform a deep brute-force copy
-      int nhit=0;
-      ATH_MSG_VERBOSE ( " Start loop over calibration hits of signal event " );
-      CaloCalibrationHitContainer::const_iterator calibhititer = hitCont->begin();
-      CaloCalibrationHitContainer::const_iterator calibhitend  = hitCont->end();
-      while(calibhititer != calibhitend) {
-        ++nhit;
-        m_outputContainers[iHitContainer]->push_back(new CaloCalibrationHit(**calibhititer));
-        ++calibhititer;
-      }   // end of loop over calibration hits
-
-      ATH_MSG_DEBUG ( " Number of hits found in this " << m_CalibrationHitContainer[iHitContainer]
-                      << " container = " << nhit );
+      for (const CaloCalibrationHit* hit : *hitCont) {
+        if (isSignal) {
+          outputs[iHitContainer]->push_back(std::make_unique<CaloCalibrationHit>(*hit));
+          continue;
+        }
+        // skip low-energy pile-up hits
+        if (hit->energyEM() + hit->energyNonEM() < m_puThreshold[iHitContainer]) continue;
+        const int id = encodePileUpId(hit->particleID(), k);
+        // set the unique ID too, so that no truth link is created per hit
+        outputs[iHitContainer]->push_back(std::make_unique<CaloCalibrationHit>(
+          hit->cellID(), hit->energyEM(), hit->energyNonEM(), hit->energyInvisible(), hit->energyEscaped(), id, id));
+      }
+      ATH_MSG_DEBUG ( " Number of hits found in this " << name << (isSignal ? "" : "_PU")
+                      << " container = " << hitCont->size() );
     }
-    //we must have seen at least one event by now...
-    m_firstSubEvent = false;
-    ++iEvt;
+    if (isSignal) m_firstSubEvent = false;
   }
 
   return StatusCode::SUCCESS;
 }
+
+int MergeCalibHitsTool::encodePileUpId(int barcode, unsigned int k) {
+  if (barcode <= HepMC::UNDEFINED_ID) return barcode;
+  if (static_cast<unsigned int>(barcode) >= m_pileUpIdStride) ++m_nBadPileUpIds;
+  return barcode + static_cast<int>(k * m_pileUpIdStride);
+}
+
 StatusCode MergeCalibHitsTool::mergeEvent(const EventContext& /*ctx*/) {
-  for (unsigned int iHitContainer=0;iHitContainer<m_CalibrationHitContainer.size();++iHitContainer) {
-    if ( m_outputContainers[iHitContainer]==0 ) { continue; } //don't bother recording unused containers!
-    if (!(evtStore()->record(m_outputContainers[iHitContainer],m_CalibrationHitContainer[iHitContainer]).isSuccess())) {
+  for (std::size_t iHitContainer = 0; iHitContainer < m_CalibrationHitContainer.size(); ++iHitContainer) {
+    const std::string& name = m_CalibrationHitContainer[iHitContainer];
+    // the persistent format cannot store larger containers
+    const std::array<const CaloCalibrationHitContainer*, 2> toRecord{m_outputContainers[iHitContainer].get(),
+                                                                     m_outputContainersPU[iHitContainer].get()};
+    for (const CaloCalibrationHitContainer* cont : toRecord) {
+      if (cont && cont->size() > s_maxHitsPerContainer) {
+        ATH_MSG_ERROR ( cont->Name() << " has " << cont->size() << " hits, more than the "
+                        << s_maxHitsPerContainer << " the persistent format can store"
+                        << " (raise PileUp*HitEnergyThreshold)" );
+        return StatusCode::FAILURE;
+      }
+    }
+    //don't bother recording unused containers!
+    if (m_outputContainers[iHitContainer] &&
+        !evtStore()->record(std::move(m_outputContainers[iHitContainer]), name).isSuccess()) {
       ATH_MSG_ERROR ( " Cannot record new calibration hit in overlayed event " );
       return StatusCode::FAILURE;
     }
+    if (m_outputContainersPU[iHitContainer] &&
+        !evtStore()->record(std::move(m_outputContainersPU[iHitContainer]), name + "_PU").isSuccess()) {
+      ATH_MSG_ERROR ( " Cannot record pile-up calibration hits " << name << "_PU in overlayed event " );
+      return StatusCode::FAILURE;
+    }
   }   // end of loop over the various types of calo calibration hits
+  if (m_nBadPileUpIds > 0) {
+    ATH_MSG_WARNING ( m_nBadPileUpIds << " pile-up calibration hits have a barcode >= PileUpIdStride ("
+                      << m_pileUpIdStride.value() << "); their collision number cannot be decoded" );
+  }
+  ATH_MSG_DEBUG ( " In-time pile-up collisions seen: " << m_nPileUpSeen );
   return StatusCode::SUCCESS;
 }
 
