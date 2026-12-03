@@ -682,7 +682,7 @@ def makeHLTTree(flags, chainConfigs):
     acc = ComponentAccumulator()    
     steps = seqAND('HLTAllSteps')
     finalDecisions, CFseq_list, menuAcc = decisionTreeFromChains(flags, steps, chainConfigs, HLTMenuConfig.dictsList())
-    if log.getEffectiveLevel() <= logging.DEBUG:
+    if log.getEffectiveLevel() <= logging.VERBOSE:
         menuAcc.printConfig()
 
     acc.merge(menuAcc)
