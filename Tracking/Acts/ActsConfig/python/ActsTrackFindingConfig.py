@@ -295,6 +295,9 @@ def ActsTrackFindingCfg(flags,
         stripTpe = [acc.popToolsAndMerge(ActsTrackParamsEstimationToolCfg(flags, "StripTrackParamsEstimationTool", **tpe_tool_kwargs))]
 
     kwargs.setdefault("TrackParamsEstimationTool", seedOrder(flags, pixel=pixelTpe, strip=stripTpe))
+    # Do not count a missing hit predicted near a module edge as a hole. Primary passes only for now: in the
+    # LRT pass it adds about as many fake as genuine tracks.
+    kwargs.setdefault("EdgeHoleBorderWidth", 0. if flags.Tracking.ActiveConfig.isSecondaryPass else flags.Acts.edgeHoleBorderWidth)
     kwargs.setdefault('ACTSTracksLocation', f"{flags.Tracking.ActiveConfig.extension}Tracks")
     kwargs.setdefault('UncalibratedMeasurementContainerKeys', isdet(flags, pixel=[pixelClusters], strip=[stripClusters], hgtd=[hgtdClusters]))
     kwargs.setdefault('SeedLabels', seedOrder(flags, pixel=pixelSeedLabels, strip=stripSeedLabels))

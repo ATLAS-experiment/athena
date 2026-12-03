@@ -269,6 +269,7 @@ def createActsConfigFlags():
     actscf.addFlag('Acts.useHGTDClusterInTrackFinding', False) # use HGTD cluster in track finding
     actscf.addFlag('Acts.branchStopperMeasCutReduce', 2)
     actscf.addFlag('Acts.branchStopperAbsEtaMeasCut', 1.2)
+    actscf.addFlag('Acts.edgeHoleBorderWidth', 1.0)  # mm; in primary passes, a missing measurement predicted within this distance of a module edge is not counted as a hole
     actscf.addFlag('Acts.SeedRefitOutlierChi2Cut', float('inf'))  # OutlierChi2Cut for the seed refit Kalman fitter, applied whenever a seed refit is scheduled. inf == disabled.
     actscf.addFlag('Acts.LrtStripSeedRefit', False)  # Toggle the LRT strip-seed refit (KF on strip seeds before CKF).
     actscf.addFlag('Acts.stripCalibrationIterations', 1)  # Strip-SP calibration iterations in TrackParamsEstimationTool (all passes).
