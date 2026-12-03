@@ -12,6 +12,7 @@ from AthenaCommon.Constants import INFO
 from AthenaCommon.Logging import logging
 logIDTools = logging.getLogger('InDetToolsConfig')
 
+
 # Track collection merger
 def InDetLRTMergeCfg(flags, name="InDetLRTMerge", **kwargs):
     acc = ComponentAccumulator()
@@ -24,9 +25,8 @@ def InDetLRTMergeCfg(flags, name="InDetLRTMerge", **kwargs):
     acc.addEventAlgo(alg, primary=True)
     return acc
 
+
 # Used in vertex fit track decorator
-
-
 def UsedInVertexFitTrackDecoratorCfg(
         flags, name="UsedInVertexFitTrackDecorator", **kwargs):
     """Configure the UsedInVertexFitTrackDecorator"""
@@ -44,23 +44,22 @@ def UsedInVertexFitTrackDecoratorCfg(
     return acc
 
 
-
-def HardScatterVertexDecoratorCfg(flags, name = "DFCommonHSDecorator", **kwargs):
+def HardScatterVertexDecoratorCfg(flags, name="DFCommonHSDecorator", **kwargs):
     """Configure the hard process vertex decorator"""
     acc = ComponentAccumulator()
     from InDetConfig.InDetHardScatterSelectionToolConfig import InDetHardScatterSelectionToolCfg
-    kwargs.setdefault("HardScatterSelectionTool", acc.getPrimaryAndMerge(InDetHardScatterSelectionToolCfg(flags, name = "HSSelectionTool",
-                                                                                                                ReturnDeco = False)))
+    kwargs.setdefault("HardScatterSelectionTool", acc.getPrimaryAndMerge(InDetHardScatterSelectionToolCfg(flags, name="HSSelectionTool",
+                                                                                                          ReturnDeco=False)))
     kwargs.setdefault("VertexContainerName", "PrimaryVertices")
     kwargs.setdefault("HardScatterDecoName", "hardScatterVertexLink")
-    the_tool = CompFactory.DerivationFramework.HardScatterVertexDecorator(name = "HardScatterDecorTool", **kwargs)
+    the_tool = CompFactory.DerivationFramework.HardScatterVertexDecorator(name="HardScatterDecorTool", **kwargs)
     acc.addPublicTool(the_tool, primary=True)
     the_alg = CompFactory.DerivationFramework.CommonAugmentation(name, AugmentationTools=[the_tool])
     acc.addEventAlgo(the_alg)
     return acc
 
-# TrackStateOnSurface decorator
 
+# TrackStateOnSurface decorator
 def TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs):
     """Configure the TSOS decorator"""
     acc = ComponentAccumulator()
@@ -75,7 +74,7 @@ def TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs):
         from TrkConfig.TrkMeasurementUpdatorConfig import KalmanUpdatorCfg
         kwargs.setdefault("Updator", acc.popToolsAndMerge(
             KalmanUpdatorCfg(flags)))
-    
+
     if "TrackExtrapolator" not in kwargs:
         from TrkConfig.AtlasExtrapolatorConfig import AtlasExtrapolatorCfg
         kwargs.setdefault("TrackExtrapolator", acc.popToolsAndMerge(
@@ -117,6 +116,7 @@ def TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs):
             name, **kwargs), primary=True)
     return acc
 
+
 def TSOS_CommonKernelCfg(flags, name="TSOS_CommonKernel",
                          listOfExtensions=[]):
     acc = ComponentAccumulator()
@@ -128,17 +128,18 @@ def TSOS_CommonKernelCfg(flags, name="TSOS_CommonKernel",
             extension = "LargeD0"
         TrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
             TrackStateOnSurfaceDecoratorCfg(
-                flags, name = f"{extension}TrackStateOnSurfaceDecorator",
-                ContainerName = f"InDet{extension}TrackParticles",
-                PixelMsosName = f"{extension}PixelMSOSs",
-                SctMsosName = f"{extension}SCT_MSOSs",
-                TrtMsosName = f"{extension}TRT_MSOSs"))
+                flags, name=f"{extension}TrackStateOnSurfaceDecorator",
+                ContainerName=f"InDet{extension}TrackParticles",
+                PixelMsosName=f"{extension}PixelMSOSs",
+                SctMsosName=f"{extension}SCT_MSOSs",
+                TrtMsosName=f"{extension}TRT_MSOSs"))
         TrackStateOnSurfaceDecorator.DecorationPrefix = "Reco_"
         listOfAugmTools.append(TrackStateOnSurfaceDecorator)
 
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=listOfAugmTools))
     return acc
+
 
 def DFTrackStateOnSurfaceDecoratorCfg(
         flags, name="DFTrackStateOnSurfaceDecorator", **kwargs):
@@ -151,6 +152,7 @@ def DFTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("PRDtoTrackMap", "")
     kwargs.setdefault("OutputLevel", INFO)
     return TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
+
 
 def DFInDetTSOSKernelCfg(flags, name='DFInDetTSOSKernel'):
     acc = ComponentAccumulator()
@@ -167,10 +169,10 @@ def DFInDetTSOSKernelCfg(flags, name='DFInDetTSOSKernel'):
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         name,
         AugmentationTools=tsos_augmentationTools,
-        ThinningTools=[],
-        doChronoStat=(flags.Concurrency.NumThreads <= 1)))
-    
+        doChronoStat=(flags.Concurrency.NumThreads <= 1)))  # TODO DerivationKernel, but no skimming or thinning???
+
     return acc
+
 
 def ObserverTrackStateOnSurfaceDecoratorCfg(
         flags, name="ObserverTrackStateOnSurfaceDecorator", **kwargs):
@@ -183,6 +185,7 @@ def ObserverTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("StoreHoles", False)
     return TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def ObserverTSOS_CommonKernelCfg(flags, name="ObserverTSOS_CommonKernel"):
     acc = ComponentAccumulator()
     ObserverTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
@@ -190,6 +193,7 @@ def ObserverTSOS_CommonKernelCfg(flags, name="ObserverTSOS_CommonKernel"):
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=[ObserverTrackStateOnSurfaceDecorator]))
     return acc
+
 
 def PseudoTrackStateOnSurfaceDecoratorCfg(
         flags, name="PseudoTrackStateOnSurfaceDecorator", **kwargs):
@@ -202,6 +206,7 @@ def PseudoTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("StoreHoles", False)
     return TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def PseudoTSOS_CommonKernelCfg(flags, name="PseudoTSOS_CommonKernel"):
     acc = ComponentAccumulator()
     PseudoTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
@@ -209,6 +214,7 @@ def PseudoTSOS_CommonKernelCfg(flags, name="PseudoTSOS_CommonKernel"):
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=[PseudoTrackStateOnSurfaceDecorator]))
     return acc
+
 
 def SiSPSeedsTrackStateOnSurfaceDecoratorCfg(
         flags, name="SiSPSeedsTrackStateOnSurfaceDecorator", **kwargs):
@@ -221,24 +227,26 @@ def SiSPSeedsTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("StoreHoles", False)
     return TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def SiSPSeedsTSOS_CommonKernelCfg(flags, name="SiSPSeedsTSOS_CommonKernel",
-                             listOfExtensions=[]):
+                                  listOfExtensions=[]):
     acc = ComponentAccumulator()
 
     listOfAugmTools = []
     for extension in listOfExtensions:
         SiSPSeedsTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
             SiSPSeedsTrackStateOnSurfaceDecoratorCfg(
-                flags, name = f"SiSPSeeds{extension}TrackStateOnSurfaceDecorator",
-                ContainerName = f"SiSPSeedSegments{extension}TrackParticles",
-                PixelMsosName = f"SiSPSeedSegments{extension}_PixelMSOSs",
-                SctMsosName = f"SiSPSeedSegments{extension}_SCT_MSOSs",
-                TrtMsosName = f"SiSPSeedSegments{extension}_TRT_MSOSs"))
+                flags, name=f"SiSPSeeds{extension}TrackStateOnSurfaceDecorator",
+                ContainerName=f"SiSPSeedSegments{extension}TrackParticles",
+                PixelMsosName=f"SiSPSeedSegments{extension}_PixelMSOSs",
+                SctMsosName=f"SiSPSeedSegments{extension}_SCT_MSOSs",
+                TrtMsosName=f"SiSPSeedSegments{extension}_TRT_MSOSs"))
         listOfAugmTools.append(SiSPSeedsTrackStateOnSurfaceDecorator)
 
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=listOfAugmTools))
     return acc
+
 
 def SiSPTrackStateOnSurfaceDecoratorCfg(
         flags, name="SiSPTrackStateOnSurfaceDecorator", **kwargs):
@@ -251,24 +259,26 @@ def SiSPTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("StoreHoles", False)
     return TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def SiSPTSOS_CommonKernelCfg(flags, name="SiSPTSOS_CommonKernel",
                              listOfExtensions=[]):
     acc = ComponentAccumulator()
 
     listOfAugmTools = []
     for extension in listOfExtensions:
-        SiSPTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
+        listOfAugmTools.append(acc.getPrimaryAndMerge(
             SiSPTrackStateOnSurfaceDecoratorCfg(
-                flags, name = f"SiSP{extension}TrackStateOnSurfaceDecorator",
-                ContainerName = f"SiSPSeededTracks{extension}TrackParticles",
-                PixelMsosName = f"SiSP{extension}_PixelMSOSs",
-                SctMsosName = f"SiSP{extension}_SCT_MSOSs",
-                TrtMsosName = f"SiSP{extension}_TRT_MSOSs"))
-        listOfAugmTools.append(SiSPTrackStateOnSurfaceDecorator)
+                flags, name=f"SiSP{extension}TrackStateOnSurfaceDecorator",
+                ContainerName=f"SiSPSeededTracks{extension}TrackParticles",
+                PixelMsosName=f"SiSP{extension}_PixelMSOSs",
+                SctMsosName=f"SiSP{extension}_SCT_MSOSs",
+                TrtMsosName=f"SiSP{extension}_TRT_MSOSs")
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=listOfAugmTools))
     return acc
+
 
 def GSFTrackStateOnSurfaceDecoratorCfg(
         flags, name="GSFTrackStateOnSurfaceDecorator", **kwargs):
@@ -280,6 +290,7 @@ def GSFTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("PRDtoTrackMap", "")
     return TrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def GSFTSOS_CommonKernelCfg(flags, name="GSFTSOS_CommonKernel"):
     if flags.Detector.GeometryITk:
         return ITkGSFTSOS_CommonKernelCfg(flags)
@@ -289,6 +300,7 @@ def GSFTSOS_CommonKernelCfg(flags, name="GSFTSOS_CommonKernel"):
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=[GSFTrackStateOnSurfaceDecorator]))
     return acc
+
 
 def ITkTrackStateOnSurfaceDecoratorCfg(
         flags, name="TrackStateOnSurfaceDecorator", **kwargs):
@@ -304,7 +316,7 @@ def ITkTrackStateOnSurfaceDecoratorCfg(
         from TrkConfig.TrkMeasurementUpdatorConfig import KalmanUpdatorCfg
         kwargs.setdefault("Updator", acc.popToolsAndMerge(
             KalmanUpdatorCfg(flags)))
-    
+
     if "TrackExtrapolator" not in kwargs:
         from TrkConfig.AtlasExtrapolatorConfig import AtlasExtrapolatorCfg
         kwargs.setdefault("TrackExtrapolator", acc.popToolsAndMerge(
@@ -322,7 +334,7 @@ def ITkTrackStateOnSurfaceDecoratorCfg(
         kwargs.setdefault("ResidualPullCalculator", acc.popToolsAndMerge(
             ResidualPullCalculatorCfg(flags)))
 
-    kwargs.setdefault("AddExtraEventInfo", False) # Controls decoration of TrtPhaseTime
+    kwargs.setdefault("AddExtraEventInfo", False)  # Controls decoration of TrtPhaseTime
     kwargs.setdefault("PixelMapName", "ITkPixelClustersOffsets")
     kwargs.setdefault("SctMapName", "ITkStripClustersOffsets")
     kwargs.setdefault("PixelClustersName", "ITkPixelMeasurements")
@@ -337,19 +349,21 @@ def ITkTrackStateOnSurfaceDecoratorCfg(
             name, **kwargs), primary=True)
     return acc
 
+
 def ITkTSOS_CommonKernelCfg(flags, name="ITkTSOS_CommonKernel",
                             listOfExtensions=[]):
     acc = ComponentAccumulator()
     listOfAugmTools = []
     for extension in listOfExtensions:
-        TrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
+        listOfAugmTools.append(acc.getPrimaryAndMerge(
             ITkTrackStateOnSurfaceDecoratorCfg(flags,
-                                               DecorationPrefix = "Reco_"))
-        listOfAugmTools.append(TrackStateOnSurfaceDecorator)
+                                               DecorationPrefix="Reco_")
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=listOfAugmTools))
     return acc
+
 
 def DFITkTrackStateOnSurfaceDecoratorCfg(
         flags, name="DFITkTrackStateOnSurfaceDecorator", **kwargs):
@@ -359,6 +373,7 @@ def DFITkTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("PRDtoTrackMap", "")
     kwargs.setdefault("OutputLevel", INFO)
     return ITkTrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
+
 
 def DFITkTSOSKernelCfg(flags, name='DFITkTSOSKernel'):
     acc = ComponentAccumulator()
@@ -383,6 +398,7 @@ def DFITkTSOSKernelCfg(flags, name='DFITkTSOSKernel'):
         OutputLevel=INFO))
     return acc
 
+
 def ITkSiSPSeedsTrackStateOnSurfaceDecoratorCfg(
         flags, name="ITkSiSPSeedsTrackStateOnSurfaceDecorator", **kwargs):
     kwargs.setdefault("ContainerName", "SiSPSeedSegmentsTrackParticles")
@@ -394,23 +410,25 @@ def ITkSiSPSeedsTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("StoreHoles", False)
     return ITkTrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def ITkSiSPSeedsTSOS_CommonKernelCfg(flags, name="ITkSiSPSeedsTSOS_CommonKernel",
                                      listOfExtensions=[]):
     acc = ComponentAccumulator()
 
     listOfAugmTools = []
     for extension in listOfExtensions:
-        SiSPSeedsTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
+        listOfAugmTools.append(acc.getPrimaryAndMerge(
             ITkSiSPSeedsTrackStateOnSurfaceDecoratorCfg(
-                flags, name = f"SiSPSeeds{extension}TrackStateOnSurfaceDecorator",
-                ContainerName = f"SiSPSeedSegments{extension}TrackParticles",
-                PixelMsosName = f"SiSPSeedSegments{extension}_ITkPixelMSOSs",
-                SctMsosName = f"SiSPSeedSegments{extension}_ITkStripMSOSs"))
-        listOfAugmTools.append(SiSPSeedsTrackStateOnSurfaceDecorator)
+                flags, name=f"SiSPSeeds{extension}TrackStateOnSurfaceDecorator",
+                ContainerName=f"SiSPSeedSegments{extension}TrackParticles",
+                PixelMsosName=f"SiSPSeedSegments{extension}_ITkPixelMSOSs",
+                SctMsosName=f"SiSPSeedSegments{extension}_ITkStripMSOSs")
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=listOfAugmTools))
     return acc
+
 
 def ITkSiSPTrackStateOnSurfaceDecoratorCfg(
         flags, name="SiSPTrackStateOnSurfaceDecorator", **kwargs):
@@ -422,22 +440,24 @@ def ITkSiSPTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("StoreHoles", False)
     return ITkTrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def ITkSiSPTSOS_CommonKernelCfg(flags, name="ITkSiSPTSOS_CommonKernel",
                                 listOfExtensions=[]):
     acc = ComponentAccumulator()
     listOfAugmTools = []
     for extension in listOfExtensions:
-        ITkSiSPTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
+        listOfAugmTools.append(acc.getPrimaryAndMerge(
             ITkSiSPTrackStateOnSurfaceDecoratorCfg(
-                flags, name = f"SiSP{extension}TrackStateOnSurfaceDecorator",
-                ContainerName = f"SiSPSeededTracks{extension}TrackParticles",
-                PixelMsosName = f"SiSP{extension}_ITkPixel_MSOSs",
-                SctMsosName = f"SiSP{extension}_ITkStrip_MSOSs"))
-        listOfAugmTools.append(ITkSiSPTrackStateOnSurfaceDecorator)
+                flags, name=f"SiSP{extension}TrackStateOnSurfaceDecorator",
+                ContainerName=f"SiSPSeededTracks{extension}TrackParticles",
+                PixelMsosName=f"SiSP{extension}_ITkPixel_MSOSs",
+                SctMsosName=f"SiSP{extension}_ITkStrip_MSOSs")
+        ))
 
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
         name, AugmentationTools=listOfAugmTools))
     return acc
+
 
 def ITkGSFTrackStateOnSurfaceDecoratorCfg(
         flags, name="ITkGSFTrackStateOnSurfaceDecorator", **kwargs):
@@ -450,6 +470,7 @@ def ITkGSFTrackStateOnSurfaceDecoratorCfg(
     kwargs.setdefault("AddExtraEventInfo", flags.Beam.Type is BeamType.Cosmics)
     return ITkTrackStateOnSurfaceDecoratorCfg(flags, name, **kwargs)
 
+
 def ITkGSFTSOS_CommonKernelCfg(flags, name="ITkGSFTSOS_CommonKernel"):
     acc = ComponentAccumulator()
     GSFTrackStateOnSurfaceDecorator = acc.getPrimaryAndMerge(
@@ -458,9 +479,8 @@ def ITkGSFTSOS_CommonKernelCfg(flags, name="ITkGSFTSOS_CommonKernel"):
         name, AugmentationTools=[GSFTrackStateOnSurfaceDecorator]))
     return acc
 
+
 # Expression of Z0 at the primary vertex
-
-
 def TrackParametersAtPVCfg(flags, name, **kwargs):
     """Configure the TrackParametersAtPV tool"""
     acc = ComponentAccumulator()
@@ -468,9 +488,8 @@ def TrackParametersAtPVCfg(flags, name, **kwargs):
         name, **kwargs), primary=True)
     return acc
 
+
 # Pseudotrack selector
-
-
 def PseudoTrackSelectorCfg(flags, name, **kwargs):
     """Configure the pseudotrack selector"""
     acc = ComponentAccumulator()
@@ -485,9 +504,8 @@ def PseudoTrackSelectorCfg(flags, name, **kwargs):
             name, **kwargs), primary=True)
     return acc
 
+
 # Tool for decorating tracks with the outcome of the track selector tool
-
-
 def InDetTrackSelectionToolWrapperCfg(
         flags, name, CutLevel="TightPrimary", **kwargs):
     """Configure the InDetTrackSelectionToolWrapper"""
@@ -498,7 +516,7 @@ def InDetTrackSelectionToolWrapperCfg(
             InDetTrackSelectionToolCfg)
         kwargs.setdefault("TrackSelectionTool", acc.popToolsAndMerge(
             InDetTrackSelectionToolCfg(
-                flags, name="InDetTrackSelectionTool_"+CutLevel,
+                flags, name="InDetTrackSelectionTool_" + CutLevel,
                 CutLevel=CutLevel)))
 
     acc.addPublicTool(
@@ -506,20 +524,18 @@ def InDetTrackSelectionToolWrapperCfg(
             name, **kwargs), primary=True)
     return acc
 
+
 # Tool for decorating the track and calo isolation
-
-
 def IsolationTrackDecoratorCfg(flags, name, **kwargs):
     """Confiure the isolation track decorator tool"""
     acc = ComponentAccumulator()
     IsolationTrackDecorator = CompFactory.DerivationFramework.IsolationTrackDecorator
     acc.addPublicTool(IsolationTrackDecorator(name, **kwargs),
-                      primary = True)
+                      primary=True)
     return acc
 
+
 # Tool for thinning TrackParticle containers via string selection
-
-
 def TrackParticleThinningCfg(flags, name, **kwargs):
     """Configure the TrackParticleThining tool"""
     if flags.Detector.GeometryITk:
@@ -533,9 +549,8 @@ def TrackParticleThinningCfg(flags, name, **kwargs):
         name, **kwargs), primary=True)
     return acc
 
+
 # Tool for thinning TrackParticle containers via string selection
-
-
 def TrackParticleThinningPHYSCfg(flags, name, **kwargs):
     """Configure the TrackParticleThining tool"""
     if flags.Detector.GeometryITk:
@@ -548,9 +563,8 @@ def TrackParticleThinningPHYSCfg(flags, name, **kwargs):
         name, **kwargs), primary=True)
     return acc
 
+
 # Tool for thinning PixelClusters via string selection
-
-
 def PixelClusterThinningCfg(
         flags, name="PixelClusterThinningTool", **kwargs):
     pix_lumi_sel = "PixelClusters.bec == 0 && PixelClusters.layer >= 0 && PixelClusters.sizeZ > 1 && ( PixelClusters.nRDO < PixelClusters.sizeZ + 5 ) && PixelClusters.charge > 30000"
@@ -579,6 +593,7 @@ def IDTIDEThinningToolCfg(flags, name="IDTIDEThinningTool", **kwargs):
 
     return TrackParticleThinningCfg(flags, name, **kwargs)
 
+
 def ITkTrackParticleThinningCfg(flags, name, **kwargs):
     """Configure the TrackParticleThining tool"""
     # To produce ITkStripDetectorElementCollection
@@ -598,6 +613,7 @@ def ITkTrackParticleThinningCfg(flags, name, **kwargs):
         name, **kwargs), primary=True)
     return acc
 
+
 def ITkTrackParticleThinningPHYSCfg(flags, name, **kwargs):
     """Configure the TrackParticleThiningPHYS tool"""
     # To produce ITkStripDetectorElementCollection
@@ -616,6 +632,7 @@ def ITkTrackParticleThinningPHYSCfg(flags, name, **kwargs):
     acc.addPublicTool(CompFactory.DerivationFramework.TrackParticleThinningPHYS(
         name, **kwargs), primary=True)
     return acc
+
 
 def ITkTIDEThinningToolCfg(flags, name="ITkTIDEThinningTool", **kwargs):
     if not flags.Detector.EnableITkPixel:
@@ -642,9 +659,8 @@ def MuonTrackParticleThinningCfg(flags, name, **kwargs):
             name, **kwargs), primary=True)
     return acc
 
+
 # Tool for thinning TrackParticles that aren't associated with taus
-
-
 def TauTrackParticleThinningCfg(flags, name, **kwargs):
     """Configure the TauTrackParticleThinning tool"""
     acc = ComponentAccumulator()
@@ -652,9 +668,8 @@ def TauTrackParticleThinningCfg(flags, name, **kwargs):
         name, **kwargs), primary=True)
     return acc
 
+
 # Tool for thinning TrackParticles that aren't associated high-pt di-taus
-
-
 def DiTauTrackParticleThinningCfg(flags, name, **kwargs):
     """Configure the DiTauTrackParticleThinning tool"""
     acc = ComponentAccumulator()
@@ -663,9 +678,8 @@ def DiTauTrackParticleThinningCfg(flags, name, **kwargs):
             name, **kwargs), primary=True)
     return acc
 
+
 # Tool for thinning TrackParticles that are associated with jets
-
-
 def JetTrackParticleThinningCfg(flags, name, **kwargs):
     """Configure the JetTrackParticleThinning tool"""
     acc = ComponentAccumulator()
@@ -706,9 +720,8 @@ def TauJetLepRMParticleThinningCfg(flags, name, **kwargs):
             name, **kwargs), primary=True)
     return acc
 
+
 # Tool for thinning TrackParticles that aren't associated with egamma objects
-
-
 def EgammaTrackParticleThinningCfg(flags, name, **kwargs):
     """Configure the EgammaTrackParticleThinning tool"""
     acc = ComponentAccumulator()
@@ -717,9 +730,8 @@ def EgammaTrackParticleThinningCfg(flags, name, **kwargs):
             name, **kwargs), primary=True)
     return acc
 
+
 # Track to vertex wrapper
-
-
 def TrackToVertexWrapperCfg(flags, name, **kwargs):
     """Configure the TrackToVertexWrapper tool"""
     acc = ComponentAccumulator()
@@ -762,6 +774,7 @@ def IDTIDETruthThinningToolCfg(flags, name="IDTIDETruthThinningTool", **kwargs):
         MenuTruthThinningCfg)
     return MenuTruthThinningCfg(flags, name, **kwargs)
 
+
 def IDTRKVALIDTruthThinningToolCfg(
         flags, name="IDTRKVALIDTruthThinningTool", **kwargs):
 
@@ -774,12 +787,14 @@ def IDTRKVALIDTruthThinningToolCfg(
         MenuTruthThinningCfg)
     return MenuTruthThinningCfg(flags, name, **kwargs)
 
+
 def EventInfoBSErrDecoratorCfg(
         flags, name="EventInfoBSErrDecorator", **kwargs):
     acc = ComponentAccumulator()
     acc.addPublicTool(CompFactory.DerivationFramework.EventInfoBSErrDecorator(
         name, **kwargs), primary=True)
     return acc
+
 
 def UnassociatedHitsGetterToolCfg(
         flags, name="UnassociatedHitsGetterTool", **kwargs):
@@ -794,6 +809,7 @@ def UnassociatedHitsGetterToolCfg(
     acc.setPrivateTools(
         CompFactory.DerivationFramework.UnassociatedHitsGetterTool(name, **kwargs))
     return acc
+
 
 def UnassociatedHitsDecoratorCfg(
         flags, name="UnassociatedHitsDecorator", **kwargs):

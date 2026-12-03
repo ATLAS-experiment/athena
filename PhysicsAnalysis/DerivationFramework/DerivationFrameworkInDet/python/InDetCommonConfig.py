@@ -40,9 +40,9 @@ def InDetCommonCfg(flags, **kwargs):
         DFCommonTrackSelection = acc.getPrimaryAndMerge(
             InDetTrackSelectionToolWrapperCfg(
                 flags,
-                name           = "DFCommonTrackSelection",
-                CutLevel  = "TightPrimary",
-                DecorationName = "DFCommonTightPrimary"))
+                name="DFCommonTrackSelection",
+                CutLevel="TightPrimary",
+                DecorationName="DFCommonTightPrimary"))
 
         if kwargs['AddPseudoTracks']:
             from DerivationFrameworkInDet.InDetToolsConfig import (
@@ -50,18 +50,18 @@ def InDetCommonCfg(flags, **kwargs):
             PseudoTrackSelectorTool = acc.getPrimaryAndMerge(
                 PseudoTrackSelectorCfg(
                     flags,
-                    name                                 = "PseudoTrackSelectorTool",
-                    RecoTrackParticleLocation            = "InDetTrackParticles",
-                    PseudoTrackParticleLocation          = "InDetPseudoTrackParticles",
-                    OutputRecoReplacedWithPseudo         = "InDetReplacedWithPseudoTrackParticles",
-                    OutputRecoReplacedWithPseudoFromB    = "InDetReplacedWithPseudoFromBTrackParticles",
-                    OutputRecoReplacedWithPseudoNotFromB = "InDetReplacedWithPseudoNotFromBTrackParticles",
-                    OutputRecoPlusPseudo                 = "InDetPlusPseudoTrackParticles",
-                    OutputRecoPlusPseudoFromB            = "InDetPlusPseudoFromBTrackParticles",
-                    OutputRecoPlusPseudoNotFromB         = "InDetPlusPseudoNotFromBTrackParticles",
-                    OutputRecoNoFakes                    = "InDetNoFakesTrackParticles",
-                    OutputRecoNoFakesFromB               = "InDetNoFakesFromBTrackParticles",
-                    OutputRecoNoFakesNotFromB            = "InDetNoFakesNotFromBTrackParticles"))
+                    name="PseudoTrackSelectorTool",
+                    RecoTrackParticleLocation="InDetTrackParticles",
+                    PseudoTrackParticleLocation="InDetPseudoTrackParticles",
+                    OutputRecoReplacedWithPseudo="InDetReplacedWithPseudoTrackParticles",
+                    OutputRecoReplacedWithPseudoFromB="InDetReplacedWithPseudoFromBTrackParticles",
+                    OutputRecoReplacedWithPseudoNotFromB="InDetReplacedWithPseudoNotFromBTrackParticles",
+                    OutputRecoPlusPseudo="InDetPlusPseudoTrackParticles",
+                    OutputRecoPlusPseudoFromB="InDetPlusPseudoFromBTrackParticles",
+                    OutputRecoPlusPseudoNotFromB="InDetPlusPseudoNotFromBTrackParticles",
+                    OutputRecoNoFakes="InDetNoFakesTrackParticles",
+                    OutputRecoNoFakesFromB="InDetNoFakesFromBTrackParticles",
+                    OutputRecoNoFakesNotFromB="InDetNoFakesNotFromBTrackParticles"))
 
             acc.addEventAlgo(CommonAugmentation(
                 "InDetSelectedPseudo",
@@ -74,10 +74,10 @@ def InDetCommonCfg(flags, **kwargs):
             TrackParametersAtPVCfg)
         DFCommonZ0AtPV = acc.getPrimaryAndMerge(TrackParametersAtPVCfg(
             flags,
-            name                       = "DFCommonZ0AtPV",
-            TrackParticleContainerName = "InDetTrackParticles",
-            VertexContainerName        = "PrimaryVertices",
-            Z0SGEntryName              = "DFCommonInDetTrackZ0AtPV"))
+            name="DFCommonZ0AtPV",
+            TrackParticleContainerName="InDetTrackParticles",
+            VertexContainerName="PrimaryVertices",
+            Z0SGEntryName="DFCommonInDetTrackZ0AtPV"))
 
         # ====================================================================
         # DECORATE THE HARDSCATTER VERTEX WITH A FLAG
@@ -100,11 +100,11 @@ def InDetCommonCfg(flags, **kwargs):
         DFCommonUsedInFitDecoratorTool = acc.popToolsAndMerge(
             InDetUsedInFitTrackDecoratorToolCfg(
                 flags,
-                name                 = "DFCommonUsedInFitDecoratorTool",
-                AMVFVerticesDecoName = "TTVA_AMVFVertices",
-                AMVFWeightsDecoName  = "TTVA_AMVFWeights",
-                TrackContainer       = "InDetTrackParticles",
-                VertexContainer      = "PrimaryVertices"))
+                name="DFCommonUsedInFitDecoratorTool",
+                AMVFVerticesDecoName="TTVA_AMVFVertices",
+                AMVFWeightsDecoName="TTVA_AMVFWeights",
+                TrackContainer="InDetTrackParticles",
+                VertexContainer="PrimaryVertices"))
         acc.addPublicTool(DFCommonUsedInFitDecoratorTool)
 
         from DerivationFrameworkInDet.InDetToolsConfig import (
@@ -159,11 +159,11 @@ def InDetCommonCfg(flags, **kwargs):
             DFCommonUsedInFitDecoratorToolLRT = acc.popToolsAndMerge(
                 InDetUsedInFitTrackDecoratorToolCfg(
                     flags,
-                    name                 = "DFCommonUsedInFitDecoratorToolLRT",
-                    AMVFVerticesDecoName = "TTVA_AMVFVertices",
-                    AMVFWeightsDecoName  = "TTVA_AMVFWeights",
-                    TrackContainer       = "InDetLargeD0TrackParticles",
-                    VertexContainer      = "PrimaryVertices"))
+                    name="DFCommonUsedInFitDecoratorToolLRT",
+                    AMVFVerticesDecoName="TTVA_AMVFVertices",
+                    AMVFWeightsDecoName="TTVA_AMVFWeights",
+                    TrackContainer="InDetLargeD0TrackParticles",
+                    VertexContainer="PrimaryVertices"))
 
             DFCommonUsedInFitDecoratorLRT = acc.getPrimaryAndMerge(
                 UsedInVertexFitTrackDecoratorCfg(
@@ -174,10 +174,10 @@ def InDetCommonCfg(flags, **kwargs):
             # CREATE THE DERIVATION KERNEL ALGORITHM
             # =======================================
             for tool in [DFCommonTrackSelection,
-                                   DFCommonZ0AtPV,
-                                   DFCommonUsedInFitDecorator,
-                                   DFCommonUsedInFitDecoratorLRT]:
-                acc.addEventAlgo(CommonAugmentation("InDetCommonKernel"+tool.name,
+                         DFCommonZ0AtPV,
+                         DFCommonUsedInFitDecorator,
+                         DFCommonUsedInFitDecoratorLRT]:
+                acc.addEventAlgo(CommonAugmentation("InDetCommonKernel" + tool.name,
                                  AugmentationTools=[tool]))
         else:
             AugTools = [DFCommonTrackSelection,
@@ -186,12 +186,12 @@ def InDetCommonCfg(flags, **kwargs):
             if kwargs['AddPseudoTracks']:
                 AugTools += PseudoTrackDecorators
             for tool in AugTools:
-                acc.addEventAlgo(CommonAugmentation("InDetCommonKernel"+tool.name,
-                                                AugmentationTools=[tool]))
+                acc.addEventAlgo(CommonAugmentation("InDetCommonKernel" + tool.name,
+                                                    AugmentationTools=[tool]))
 
     # Add LRT merger job to the sequence when the LRT track particle is supposed to be made already
     if (kwargs['MergeLRT'] and kwargs['DoR3LargeD0'] and
-        kwargs['StoreSeparateLargeD0Container']):
+            kwargs['StoreSeparateLargeD0Container']):
         # ====================================================================
         # Merge the LRT and standard track using track particle merger
         # ====================================================================

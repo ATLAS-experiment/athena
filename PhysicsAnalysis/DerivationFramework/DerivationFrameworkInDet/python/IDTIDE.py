@@ -28,10 +28,11 @@ IDTIDE_AOD_EXCLUDED_AUXDATA = [
     'IDTIDE_unbiased_d0', 'IDTIDE_unbiased_d0Sigma',
     'IDTIDE_unbiased_z0', 'IDTIDE_unbiased_z0Sigma',
     'IDTIDE_unbiased_z0SigmaSinTheta', 'IDTIDE_unbiased_z0SinTheta'
-    ]
+]
 IDTIDE_AOD_EXCLUDED_AUXDATA_TRUTH = [
     'd0', 'z0', 'phi', 'theta', 'z0st', 'qOverP', 'prodR', 'prodZ', 'nSilHits', 'time'
-    ]
+]
+
 
 def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
     acc = ComponentAccumulator()
@@ -44,27 +45,26 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
     # Add unbiased track parameters to track particles
     from DerivationFrameworkInDet.InDetToolsConfig import (
         TrackToVertexWrapperCfg)
-    IDTIDETrackToVertexWrapper = acc.getPrimaryAndMerge(
+    augmentationTools.append(acc.getPrimaryAndMerge(
         TrackToVertexWrapperCfg(
             flags, name="IDTIDETrackToVertexWrapper",
             DecorationPrefix="IDTIDE")
-    )
-    augmentationTools.append(IDTIDETrackToVertexWrapper)
+    ))
 
     from DerivationFrameworkInDet.InDetToolsConfig import (
         UsedInVertexFitTrackDecoratorCfg)
-    IDTIDEUsedInFitDecorator = acc.getPrimaryAndMerge(
-        UsedInVertexFitTrackDecoratorCfg(flags))
-    augmentationTools.append(IDTIDEUsedInFitDecorator)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        UsedInVertexFitTrackDecoratorCfg(flags)
+    ))
 
     # @TODO eventually computed for other extra outputs. Possible to come  up with a solution to use a common Z0AtPV if there is more than one client ?
     from DerivationFrameworkInDet.InDetToolsConfig import (
         TrackParametersAtPVCfg)
-    DFCommonZ0AtPV = acc.getPrimaryAndMerge(TrackParametersAtPVCfg(
-        flags, name="IDTIDE_DFCommonZ0AtPV",
-        Z0SGEntryName="IDTIDEInDetTrackZ0AtPV")
-    )
-    augmentationTools.append(DFCommonZ0AtPV)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        TrackParametersAtPVCfg(
+            flags, name="IDTIDE_DFCommonZ0AtPV",
+            Z0SGEntryName="IDTIDEInDetTrackZ0AtPV")
+    ))
 
     # ====================================================================
     # SKIMMING TOOLS
@@ -80,7 +80,7 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
         sel_jet800 = 'AntiKt4EMPFlowJets.JetConstitScaleMomentum_pt >= 800.*GeV'
         sel_jet1000 = 'AntiKt4EMPFlowJets.JetConstitScaleMomentum_pt >= 1000.*GeV'
 
-        #Phase1 Calo version of Jet triggers
+        # Phase1 Calo version of Jet triggers
         jetA_ph1 = '( HLT_j110_pf_ftf_preselj80_L1jJ60 || HLT_j175_pf_ftf_preselj140_L1jJ90 || HLT_j260_pf_ftf_preselj200_L1jJ125 )'
         jetC_ph1 = '( HLT_j360_pf_ftf_preselj225_L1jJ160 )'
         jetD_ph1 = '( HLT_j400_pf_ftf_preselj225_L1jJ160 && !HLT_j460_pf_ftf_preselj225_L1jJ160 )'
@@ -89,7 +89,6 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
         jetG_ph1 = ' HLT_j460_pf_ftf_preselj225_L1jJ160 '
         jetH_ph1 = ' HLT_j460_pf_ftf_preselj225_L1jJ160 '
 
-        
         desd_jetA = f'( HLT_j110_pf_ftf_preselj80_L1J30 || HLT_j175_pf_ftf_preselj140_L1J50 || HLT_j260_pf_ftf_preselj200_L1J75 ) || {jetA_ph1} '
         desd_jetC = f'( HLT_j360_pf_ftf_preselj225_L1J100 ) || {jetC_ph1} '
         desd_jetD = f'( HLT_j420_pf_ftf_preselj225_L1J100 && !HLT_j460_pf_ftf_preselj225_L1J100 ) || {jetD_ph1} '
@@ -99,7 +98,6 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
         desd_jetG = \
             f'(( HLT_j460_pf_ftf_preselj225_L1J100 || {jetG_ph1} ) && count({sel_jet800})>0 && count({sel_jet1000})==0 )'
         desd_jetH = f'(( HLT_j460_pf_ftf_preselj225_L1J100 || {jetH_ph1} ) && count({sel_jet1000})>0 )'
-
 
         prescaleA = 20
         prescaleC = 40
@@ -195,7 +193,6 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
         name,
         AugmentationTools=augmentationTools,
         SkimmingTools=skimmingTools,
-        ThinningTools=[],
         RunSkimmingFirst=True,
         doChronoStat=(flags.Concurrency.NumThreads <= 1)))
 
@@ -231,10 +228,10 @@ def IDTIDEThinningKernelCfg(flags, name="IDTIDEThinningKernel", StreamName=""):
 
     acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
         name,
-        AugmentationTools=[],
         ThinningTools=thinningTools,
         doChronoStat=(flags.Concurrency.NumThreads <= 1)))
     return acc
+
 
 def IDTIDEKernelCfg(flags, StreamName=""):
     """Configure the derivation framework driving algorithm (kernel) for IDTIDE"""
@@ -243,7 +240,7 @@ def IDTIDEKernelCfg(flags, StreamName=""):
     # Sequence for skimming kernel (if running on data) -> PrepDataToxAOD -> IDTIDE kernel
     # sequence to be used for algorithm which should run before the IDTIDEPresel
     # Disabled as currently blocks decoration of Z0 and thus crashes thinning
-    IDTIDEPreselSequenceName='IDTIDEPreselSequence'
+    IDTIDEPreselSequenceName = 'IDTIDEPreselSequence'
     acc.addSequence(seqAND(IDTIDEPreselSequenceName))
 
     acc.merge(IDTIDEKernelCommonCfg(flags), sequenceName=IDTIDEPreselSequenceName)
@@ -265,7 +262,7 @@ def IDTIDEKernelCfg(flags, StreamName=""):
     #    else :
     #        logger.info('IDPVM decorations to track particles already applied to input file not adding again.')
 
-    IDTIDEPreselAlgSequenceName='IDTIDEPreselAlgSequence'
+    IDTIDEPreselAlgSequenceName = 'IDTIDEPreselAlgSequence'
     acc.addSequence(parAND(IDTIDEPreselAlgSequenceName),
                     parentName=IDTIDEPreselSequenceName)
 
@@ -273,7 +270,7 @@ def IDTIDEKernelCfg(flags, StreamName=""):
     acc.merge(InDetPrepDataToxAODCfg(flags),
               sequenceName=IDTIDEPreselAlgSequenceName)
 
-    IDTIDEPostProcSequenceName='IDTIDEPostProcSequence'
+    IDTIDEPostProcSequenceName = 'IDTIDEPostProcSequence'
     acc.addSequence(parAND(IDTIDEPostProcSequenceName),
                     parentName=IDTIDEPreselSequenceName)
 
@@ -291,16 +288,17 @@ def IDTIDEKernelCfg(flags, StreamName=""):
               sequenceName=IDTIDEPostProcSequenceName)
     return acc
 
+
 def ITkTIDEKernelCfg(flags, StreamName=""):
     """Configure the derivation framework driving algorithm (kernel) for IDTIDE"""
     acc = ComponentAccumulator()
 
-    IDTIDEPreselSequenceName='IDTIDEPreselSequence'
+    IDTIDEPreselSequenceName = 'IDTIDEPreselSequence'
     acc.addSequence(seqAND(IDTIDEPreselSequenceName))
-    
+
     acc.merge(IDTIDEKernelCommonCfg(flags), sequenceName=IDTIDEPreselSequenceName)
 
-    IDTIDEPreselAlgSequenceName='IDTIDEPreselAlgSequence'
+    IDTIDEPreselAlgSequenceName = 'IDTIDEPreselAlgSequence'
     acc.addSequence(parAND(IDTIDEPreselAlgSequenceName),
                     parentName=IDTIDEPreselSequenceName)
 
@@ -308,14 +306,14 @@ def ITkTIDEKernelCfg(flags, StreamName=""):
     acc.merge(ITkPrepDataToxAODCfg(flags),
               sequenceName=IDTIDEPreselAlgSequenceName)
 
-    IDTIDEPostProcSequenceName='IDTIDEPostProcSequence'
+    IDTIDEPostProcSequenceName = 'IDTIDEPostProcSequence'
     acc.addSequence(parAND(IDTIDEPostProcSequenceName),
                     parentName=IDTIDEPreselSequenceName)
 
     # if the flags.Tracking.writeExtendedSi_PRDInfo is enabled
     # the TSOS_CommonKernelCfg( is scheduled, which would do the same
     # augemntation as the (DFITkTSOSKernel
-    if not  flags.Tracking.writeExtendedSi_PRDInfo:
+    if not flags.Tracking.writeExtendedSi_PRDInfo:
         from DerivationFrameworkInDet.InDetToolsConfig import DFITkTSOSKernelCfg
         acc.merge(DFITkTSOSKernelCfg(flags),
                   sequenceName=IDTIDEPostProcSequenceName)
@@ -331,6 +329,7 @@ def ITkTIDEKernelCfg(flags, StreamName=""):
     return acc
 
 # Main config
+
 
 def IDTIDECfg(flags):
     """Main config fragment for IDTIDE"""
@@ -521,8 +520,8 @@ def IDTIDECfg(flags):
                     "HBosons", "Partons", "TQuarksFinal", "TausFinal",
                     "WBosons", "ZBosons"]
         for item in list_aux:
-            label = "TruthLabel"+item
-            labelAux = label+"Aux"
+            label = "TruthLabel" + item
+            labelAux = label + "Aux"
             IDTIDESlimmingHelper.AppendToDictionary.update(
                 {label: "xAOD::TruthParticleContainer",
                  labelAux: "xAOD::TruthParticleAuxContainer"})
