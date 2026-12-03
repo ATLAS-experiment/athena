@@ -54,6 +54,10 @@ class ElectronMomentumCalibrationConfig (ConfigBlock) :
             "`CP::EgammaCalibrationAndSmearingAlg` on the nominal. If `False` "
             "the nominal stored in the PHYSLITE is used, and only the "
             "systematic variations are recomputed.")
+        self.addOption ('selectAuthor', False, type=bool,
+            info="whether to select electrons with a given author value")
+        self.addOption ('author', 1, type=int,
+            info="the electron author cut value. Only used if selectAuthor is true.")
         self.addOption ('minPt', 4.5*GeV, type=float,
             info=r"the minimum $p_\mathrm{T}$ cut (in MeV) to apply to calibrated electrons.")
         self.addOption ('maxEta', 2.47, type=float,
@@ -204,6 +208,18 @@ class ElectronMomentumCalibrationConfig (ConfigBlock) :
         alg.particles = config.readName (self.containerName)
         alg.preselection = config.getPreselection (self.containerName, '')
         config.addSelection (self.containerName, '', alg.selectionDecoration)
+
+        # Electron author selection
+        if (self.selectAuthor):
+            alg = config.createAlgorithm( 'CP::AsgSelectionAlg', 'ElectronAuthorAlg' )
+            alg.selectionDecoration = 'selectElectronAuthor' + self.postfix + ',as_char'
+            config.addPrivateTool( 'selectionTool', 'CP::AsgNumDecorationSelectionToolUInt16' )
+            alg.selectionTool.decorationName = "author"
+            alg.selectionTool.doEqual = True
+            alg.selectionTool.equal = self.author
+            alg.particles = config.readName (self.containerName)
+            alg.preselection = config.getPreselection (self.containerName, '')
+            config.addSelection (self.containerName, '', alg.selectionDecoration)
 
         if not self.splitCalibrationAndSmearing :
             # Set up the calibration and smearing algorithm:
