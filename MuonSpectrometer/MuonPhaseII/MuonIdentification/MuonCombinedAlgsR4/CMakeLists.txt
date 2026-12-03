@@ -11,7 +11,7 @@ atlas_add_component( MuonCombinedAlgsR4
                                     MuonTrackEvent xAODMuonViews ActsEventLib xAODTracking
                                     MuonAnalysisInterfacesLib MuonRecToolInterfacesR4
                                     ActsToolInterfacesLib InDetTrackSelectionToolLib
-                                    FourMomUtils ActsCalibratorsLib
+                                    FourMomUtils ActsCalibratorsLib MuonStationIndexLib
                                     MuonCombinedEvent xAODCaloEvent CaloEvent CaloConditions CaloDetDescrLib TrackToCaloLib TrkCaloExtension
                                     )
 # Install files from the package:

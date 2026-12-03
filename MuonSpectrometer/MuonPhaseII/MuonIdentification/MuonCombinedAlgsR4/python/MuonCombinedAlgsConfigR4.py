@@ -67,6 +67,30 @@ def LRT_MuonCombinedFitAlgCfg(flags, name = "LRT_MuonCombinedFitAlg", **kwargs):
     kwargs.setdefault("MeTrackKey", "MuonMeTracksLRT")
     return MuonCombinedFitAlgCfg(flags, name = name, **kwargs)
 
+def MuonInsideOutCombinedFitAlgCfg(flags, name="MuonInsideOutCombinedFitAlg", **kwargs):
+    """Inside-out (MuGirl-like) combined fit: refits the ID track together with the
+       measurements of the segments tagged by the SegmentTaggingAlg."""
+    result = ComponentAccumulator()
+    from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
+    result.merge(ActsTrackingGeometrySvcCfg(flags))
+    from MuonTrackFindingAlgs.TrackFindingConfig import MSTrackFitterCfg, TrackSummaryToolCfg
+    from ActsConfig.ActsConfigFlags import TrackFitterType
+    fitterArgs = {}
+    if flags.Muon.TrackFitterType == TrackFitterType.GlobalChiSquareFitter:
+        ### Segment-tagged candidates frequently have a single MS station. The default MS fitter
+        ### aborts such fits, which is what we explicitly want to recover here.
+        fitterArgs["abortOnSingleStation"] = False
+    kwargs.setdefault("FittingTool", result.popToolsAndMerge(MSTrackFitterCfg(flags, name="MSInsideOutFitTool",
+                                                                                **fitterArgs)))
+    from MuonSpacePointCalibrator.CalibrationConfig import MuonSpacePointCalibratorCfg
+    kwargs.setdefault("Calibrator", result.popToolsAndMerge(MuonSpacePointCalibratorCfg(flags)))
+    kwargs.setdefault("SummaryTool", result.popToolsAndMerge(TrackSummaryToolCfg(flags)))
+    from ActsConfig.ActsEventCnvConfig import ActsTrackToTrackParticleCnvToolCfg
+    kwargs.setdefault("TrackToTrackParticleCnvTool", result.popToolsAndMerge(ActsTrackToTrackParticleCnvToolCfg(flags)))
+    the_alg = CompFactory.MuonCombinedR4.InsideOutCombinedFitAlg(name, **kwargs)
+    result.addEventAlgo(the_alg, primary = True)
+    return result
+
 def MuonInDetTrackSelectionAlgCfg(flags, name="MuonCombinedInDetCandidateAlgR4", **kwargs):
     result = ComponentAccumulator()
     if not flags.Acts.TrackingGeometry.UseBlueprint:
