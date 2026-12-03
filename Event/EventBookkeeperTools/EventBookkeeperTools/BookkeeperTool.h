@@ -96,6 +96,10 @@ private:
   Gaudi::Property<std::string> m_outputCollName{this, "OutputCollName", "CutBookkeepers",
     "The default name of the xAOD::CutBookkeeperContainer for output files"};
 
+  /// Merge the input CutBookkeepers into the output ones
+  Gaudi::Property<bool> m_propagateInput{this, "PropagateInput", true,
+    "Read the input CutBookkeepers and merge them into the output ones"};
+
   /// Number of event weight variations
   size_t m_numberOfWeightVariations{};
 

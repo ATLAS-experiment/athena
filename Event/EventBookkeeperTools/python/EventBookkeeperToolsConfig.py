@@ -7,11 +7,12 @@ from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaServices.MetaDataSvcConfig import MetaDataSvcCfg
 
 
-def BookkeeperToolCfg(flags, name='BookkeeperTool', output_name='CutBookkeepers'):
+def BookkeeperToolCfg(flags, name='BookkeeperTool', output_name='CutBookkeepers', propagate_input=True):
     """BookkeeperTool config"""
     tool = CompFactory.BookkeeperTool(name,
-                                      InputCollName = output_name,
-                                      OutputCollName = output_name)
+                                      InputCollName=output_name,
+                                      OutputCollName=output_name,
+                                      PropagateInput=propagate_input)
     acc = MetaDataSvcCfg(flags, tools=[tool])
     acc.addPublicTool(tool)
     return acc
@@ -22,9 +23,9 @@ def BookkeeperDumperToolCfg(flags):
     return MetaDataSvcCfg(flags, toolNames=['BookkeeperDumperTool'])
 
 
-def CutFlowSvcCfg(flags, **kwargs):
+def CutFlowSvcCfg(flags, propagate_input=True, **kwargs):
     """CutFlowSvc configuration"""
-    acc = BookkeeperToolCfg(flags)
+    acc = BookkeeperToolCfg(flags, propagate_input=propagate_input)
 
     kwargs.setdefault('Configured', True)
     # Determine current input stream name
