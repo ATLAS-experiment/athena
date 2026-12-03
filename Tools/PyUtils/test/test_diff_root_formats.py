@@ -9,7 +9,7 @@ from array import array
 from unittest.mock import patch
 
 import PyUtils.acmdlib as acmdlib
-from PyUtils.RootUtils import _getLeaf, import_root
+from PyUtils.RootUtils import RootFileDumper, _getLeaf, import_root
 from PyUtils.scripts import diff_root_files
 
 
@@ -130,6 +130,68 @@ class DiffRootFormatsTest(unittest.TestCase):
         self.assertEqual(_getLeaf(tree.GetLeaf('signed')), -1)
         self.assertEqual(_getLeaf(tree.GetLeaf('unsigned64')), 2**64 - 1)
         f.Close()
+
+    def test_character_fields(self):
+        root = self.root
+        tree_file = os.path.join(self.tmpdir.name, 'chars-tree.root')
+        ntuple_file = os.path.join(self.tmpdir.name, 'chars-ntuple.root')
+        f = root.TFile.Open(tree_file, 'RECREATE')
+        tree = root.TTree('CollectionTree', 'CollectionTree')
+        signed = array('b', [0])
+        unsigned = array('B', [0])
+        plain = array('b', [0])
+        changed = array('b', [1])
+        text = array('b', [65])
+        tree.Branch('CharsAuxDyn.signed', signed, 'signed/B')
+        tree.Branch('CharsAuxDyn.unsigned', unsigned, 'unsigned/b')
+        tree.Branch('CharsAuxDyn.plain', plain, 'plain/B')
+        tree.Branch('CharsAuxDyn.changed', changed, 'changed/B')
+        tree.Branch('CharsAuxDyn.text', text, 'text/B')
+        values = [(0, 0), (1, 1), (127, 127), (-1, 255), (-128, 128)]
+        plain_signed = bool(root.std.numeric_limits('char').is_signed)
+        for signed_value, unsigned_value in values:
+            signed[0], unsigned[0] = signed_value, unsigned_value
+            plain[0] = signed_value if plain_signed else min(unsigned_value, 127)
+            tree.Fill()
+        tree.Write()
+        f.Close()
+
+        model = root.RNTupleModel.CreateBare()
+        model.MakeField['signed char']('CharsAuxDyn:signed')
+        model.MakeField['unsigned char']('CharsAuxDyn:unsigned')
+        model.MakeField['char']('CharsAuxDyn:plain')
+        model.MakeField['signed char']('CharsAuxDyn:changed')
+        model.MakeField['std::string']('CharsAuxDyn:text')
+        root.gInterpreter.Declare('''
+            #include <ROOT/REntry.hxx>
+            void setDiffRootTestChar(ROOT::REntry& entry, int value) {
+                *entry.GetPtr<char>("CharsAuxDyn:plain") = static_cast<char>(value);
+            }
+        ''')
+        with root.RNTupleWriter.Recreate(model, 'EventData', ntuple_file) as writer:
+            entry = writer.CreateEntry()
+            for signed_value, unsigned_value in values:
+                entry['CharsAuxDyn:signed'] = signed_value
+                entry['CharsAuxDyn:unsigned'] = unsigned_value
+                root.setDiffRootTestChar(entry, signed_value if plain_signed else min(unsigned_value, 127))
+                entry['CharsAuxDyn:changed'] = 0
+                entry['CharsAuxDyn:text'].assign('A')
+                writer.Fill(entry)
+
+        dumper = RootFileDumper(ntuple_file, 'EventData')
+        for name, expected in (('signed', -1), ('unsigned', 255), ('plain', -1 if plain_signed else 127),
+                               ('text', 'A')):
+            result = list(dumper.dump('EventData', [3], [f'CharsAuxDyn:{name}']))
+            self.assertEqual(result, [('EventData', 3, [f'CharsAuxDyn:{name}'], expected)])
+
+        for old, new in ((tree_file, ntuple_file), (ntuple_file, tree_file)):
+            self.assertEqual(self.compare(
+                old, new, '--branches-of-interest', 'CharsAuxDyn.signed',
+                'CharsAuxDyn.unsigned', 'CharsAuxDyn.plain'), 0)
+            self.assertEqual(self.compare(
+                old, new, '--branches-of-interest', 'CharsAuxDyn.changed'), 2)
+            self.assertEqual(self.compare(
+                old, new, '--branches-of-interest', 'CharsAuxDyn.text'), 2)
 
     def test_differences_filters_and_tolerances(self):
         self.assertEqual(self.compare(self.tree, self.different), 2)
