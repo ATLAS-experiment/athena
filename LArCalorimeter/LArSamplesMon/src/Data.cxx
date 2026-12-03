@@ -13,7 +13,7 @@
 #include "LArCafJobs/EventData.h"
 #include "LArSamplesMon/ShapeErrorData.h"
 #include "LArSamplesMon/OFC.h"
-#include "LArSamplesMon/ClassCounts.h"
+#include "ClassCounts.h"
 #include "TMath.h"
 #include <iostream>
 #include <fstream>

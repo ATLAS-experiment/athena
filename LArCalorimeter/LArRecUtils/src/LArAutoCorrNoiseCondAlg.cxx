@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArAutoCorrNoiseCondAlg.h"
@@ -10,27 +10,6 @@
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 
 #include "GaudiKernel/EventIDRange.h"
-
-LArAutoCorrNoiseCondAlg::LArAutoCorrNoiseCondAlg( const std::string& name, ISvcLocator* pSvcLocator )
-    : ::AthCondAlgorithm( name, pSvcLocator )
-    , m_LArOnOffIdMappingObjKey( "LArOnOffIdMap" )
-    , m_LArMCSymObjKey( "LArMCSym" )
-    , m_LArAutoCorrObjKey( "LArAutoCorrSym" )
-    , m_LArAutoCorrNoiseObjKey( "LArAutoCorrNoise" )
-    , m_isSuperCell( false )
-    , m_MCsym( true )
-    , m_nSampl( 4 )
-{
-  declareProperty( "LArOnOffIdMappingObjKey", m_LArOnOffIdMappingObjKey, "Key to read LArOnOffIdMapping object" );
-  declareProperty( "LArMCSymObjKey", m_LArMCSymObjKey, "Key to read LArMCSym object" );
-  declareProperty( "LArAutoCorrObjKey", m_LArAutoCorrObjKey, "Key to read LArAutoCorr object" );
-  declareProperty( "LArAutoCorrNoiseObjKey", m_LArAutoCorrNoiseObjKey, "Key to write LArAutoCorrNoise object" );
-  declareProperty( "isSuperCell", m_isSuperCell );
-  declareProperty( "MCsym", m_MCsym );
-  declareProperty( "nSampl", m_nSampl );
-}
-
-LArAutoCorrNoiseCondAlg::~LArAutoCorrNoiseCondAlg() {}
 
 StatusCode LArAutoCorrNoiseCondAlg::initialize()
 {

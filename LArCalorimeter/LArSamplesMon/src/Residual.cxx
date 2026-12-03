@@ -8,7 +8,7 @@
 #include <algorithm>
 #include "LArSamplesMon/Averager.h"
 #include "LArSamplesMon/ShapeErrorData.h"
-#include "LArSamplesMon/ClassCounts.h"
+#include "ClassCounts.h"
 
 #include "TRandom.h"
 #include "TH1D.h"

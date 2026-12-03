@@ -1,7 +1,7 @@
 //Dear emacs, this is -*- c++ -*-
 
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCALIBUTILS_LAROFPEAKRECOTOOL_H
@@ -14,6 +14,7 @@
 #include "CaloIdentifier/CaloGain.h"
 #include "LArRawEvent/LArOFIterResults.h"
 #include "StoreGate/ReadCondHandleKey.h"
+#include "GaudiKernel/SystemOfUnits.h"
 
 class LArOnlineID_Base;
 
@@ -37,7 +38,6 @@ class LArOFPeakRecoTool: public AthAlgTool
 		    const IInterface* parent); 
   
   // destructor 
-  virtual ~LArOFPeakRecoTool();
   
   // Retrieve interface ID
   static const InterfaceID& interfaceID() { return IID_LArOFPeakRecoTool;}
@@ -60,15 +60,17 @@ class LArOFPeakRecoTool: public AthAlgTool
   enum { ERROR = -99999999 } ;
 
  private:
-  bool m_iterate;
+  BooleanProperty m_iterate{this, "Iterate", false};
   SG::ReadCondHandleKey<ILArOFC>    m_keyOFC {this, "OFCKey", "LArOFC", "SG key for OFC object"};
   SG::ReadCondHandleKey<ILArShape>  m_keyShape {this, "ShapeKey", "LArShape", "SG key for Shape object"};
-  bool m_useShape;
-  bool m_useShapeDer;
-  int m_delayShift;
-  float m_samplingPeriod;
-  bool m_forceHighGain;
-  bool m_isSC;
+  BooleanProperty m_useShape{this, "UseShape", false, "Use the LArShape to compute quality factor"};
+  BooleanProperty m_useShapeDer{this, "UseShapeDer", true, "Use the shape derivative in the quality factor computation"};
+  // DelayShift = different with delay run in 25/24 ns units
+  //   23 is the ad-hoc value for run 5640-5641
+  IntegerProperty m_delayShift{this, "DelayShift", 23};
+  FloatProperty m_samplingPeriod{this, "SamplingPeriod", 1./(40.08*Gaudi::Units::megahertz)};
+  BooleanProperty m_forceHighGain{this, "forceHighGain", false, "Force use of high gain for all shapes and OFC (default=false)"};
+  BooleanProperty m_isSC{this, "isSuperCell", false, "switch to use SuperCells"};
   const LArOnlineID_Base*        m_lar_on_id = nullptr; 
 
 };

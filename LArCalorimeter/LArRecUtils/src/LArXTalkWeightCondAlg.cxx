@@ -1,10 +1,10 @@
 /*
- *  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+ *  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 #include "./LArXTalkWeightCondAlg.h"
 #include "AthenaKernel/IOVInfiniteRange.h"
-#include "LArRecUtils/LArXTalkWeightConstants.h"
+#include "LArXTalkWeightConstants.h"
 
 StatusCode LArXTalkWeightCondAlg::initialize(){
    ATH_MSG_DEBUG("LArXTalkWeightCondAlg::initialize");

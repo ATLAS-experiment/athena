@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCALIBUTILS_LARPARABOLAPEAKRECOTOOL_H
@@ -53,8 +53,9 @@ class LArParabolaPeakRecoTool: public AthAlgTool
  private:
 
   // jobOptions for bias correction 
-  bool m_correctBias{true};
-  std::string m_fileShapeName, m_fileADCcorName;
+  BooleanProperty m_correctBias{this, "correctBias", true};
+  StringProperty m_fileShapeName{this, "fileShape", "parabola_Shape.dat"};
+  StringProperty m_fileADCcorName{this, "fileADCcor", "parabola_adccor.dat"};
 
   // file and tables for corrections
   float m_QT_Shape[4][26]{};

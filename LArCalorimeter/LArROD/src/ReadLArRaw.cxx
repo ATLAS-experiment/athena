@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /*
@@ -44,17 +44,6 @@ using namespace std ;
 
 /////////////////////////////////////////////////////////////////////////////
 
-ReadLArRaw::ReadLArRaw(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_ChannelContainerName("LArRawChannelContainer"), 
-  m_onlineID(nullptr),
-  m_larem_id(nullptr)
-{
-  // Declare the properties
-  declareProperty("LArRawChannelContainerName",m_ChannelContainerName);
-  declareProperty("DumpFile",m_dumpFile="");
-}
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 
 
 StatusCode ReadLArRaw::initialize()
@@ -73,7 +62,7 @@ StatusCode ReadLArRaw::initialize()
 
 
   if (!m_dumpFile.empty()) {
-    m_outFile.open(m_dumpFile.c_str());
+    m_outFile.open(m_dumpFile.value().c_str());
   }
 
   // after all these ...

@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArSamplesMon/LArShapeCompleteMakerAlg.h"
+#include "LArShapeCompleteMakerAlg.h"
 
 #include "LArIdentifier/LArOnlineID.h"
 #include "StoreGate/StoreGateSvc.h"
@@ -18,28 +18,6 @@
 #include "StoreGate/ReadCondHandle.h"
 
 using namespace LArSamples;
-
-LArShapeCompleteMakerAlg::LArShapeCompleteMakerAlg(const std::string & name, ISvcLocator * pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator),
-  m_template(nullptr),
-  m_dumperTool("LArShapeDumperTool")
-{
-  //declareProperty("NSamples", m_nSamples = 5);
-  //declareProperty("NPhases",  m_nPhases = 17);
-  //declareProperty("IPhase",   m_iPhase = 8);
-  //declareProperty("ShapeErrorFileName", m_shapeErrorFileName);
-  //declareProperty("OutputFileName", m_outputFileName);
-  //declareProperty("OutputTemplateFileName", m_outputTemplateFileName);
-  //declareProperty("StoreGateKey", m_sgKey = "LArResiduals");
-  //declareProperty("MinNPulses", m_minNPulses = 0);
-  //declareProperty("GroupingType", m_groupingType = "ExtendedSubDetector");
-}
-
-
-LArShapeCompleteMakerAlg::~LArShapeCompleteMakerAlg() 
-{
-}
-
 
 StatusCode LArShapeCompleteMakerAlg::initialize()
 {
@@ -128,7 +106,7 @@ StatusCode LArShapeCompleteMakerAlg::execute(const EventContext& ctx)
     delete history; 
   }
 
-  ATH_MSG_INFO("Writing LArShapeComplete output to " << m_outputFileName );
+  ATH_MSG_INFO("Writing LArShapeComplete output to " << m_outputFileName.value() );
   //TFile* out = TFile::Open(m_outputFileName.c_str(), "RECREATE");
   //out->WriteObjectAny(lsc, "LArShapeComplete", "LArShape");
   //delete out;

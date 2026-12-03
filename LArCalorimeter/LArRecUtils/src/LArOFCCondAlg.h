@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
   /**
@@ -41,34 +41,33 @@
 
 class LArOFCCondAlg : public AthCondAlgorithm {
 public:
-  LArOFCCondAlg(const std::string &name, ISvcLocator *pSvcLocator);
-  virtual ~LArOFCCondAlg() override;
+  using AthCondAlgorithm::AthCondAlgorithm;
 
   virtual StatusCode initialize() override;
   virtual StatusCode execute(const EventContext& ctx) const override;
 
 private:
-  SG::ReadCondHandleKey<LArOnOffIdMapping> m_LArOnOffIdMappingObjKey;
-  SG::ReadCondHandleKey<ILArShape> m_LArShapeObjKey;
-  SG::ReadCondHandleKey<ILArNoise> m_LArNoiseObjKey;
-  SG::ReadCondHandleKey<ILArPedestal> m_LArPedestalObjKey;
-  SG::ReadCondHandleKey<LArAutoCorrTotal> m_LArAutoCorrTotalObjKey;
+  SG::ReadCondHandleKey<LArOnOffIdMapping> m_LArOnOffIdMappingObjKey{this, "LArOnOffIdMappingObjKey", "LArOnOffIdMap", "Key to read LArOnOffIdMapping object"};
+  SG::ReadCondHandleKey<ILArShape> m_LArShapeObjKey{this, "LArShapeObjKey", "LArShapeSym", "Key to read LArShape object"};
+  SG::ReadCondHandleKey<ILArNoise> m_LArNoiseObjKey{this, "LArNoiseObjKey", "LArNoiseSym", "Key to read LArNoise object"};
+  SG::ReadCondHandleKey<ILArPedestal> m_LArPedestalObjKey{this, "LArPedestalObjKey", "LArPedestal", "Key to read LArPedestal object"};
+  SG::ReadCondHandleKey<LArAutoCorrTotal> m_LArAutoCorrTotalObjKey{this, "LArAutoCorrTotalObjKey", "LArAutoCorrTotal", "Key to read LArAutoCorrTotal object"};
 
-  SG::WriteCondHandleKey<LArOFC> m_LArOFCObjKey;
+  SG::WriteCondHandleKey<LArOFC> m_LArOFCObjKey{this, "LArOFCObjKey", "LArOFC", "Key to write LArOFC object"};
 
-  float m_Nminbias;
-  bool m_isMC;
-  bool m_isSuperCell;
-  unsigned int m_firstSample;
-  bool m_useHighestGainAutoCorr;
+  FloatProperty m_Nminbias{this, "Nminbias", 0};
+  BooleanProperty m_isMC{this, "isMC", true};
+  BooleanProperty m_isSuperCell{this, "isSuperCell", false};
+  UnsignedIntegerProperty m_firstSample{this, "firstSample", 0, "First sample to use for in-time event on the full pulse shape"};
+  BooleanProperty m_useHighestGainAutoCorr{this, "useHighestGainAutoCorr", false};
 
   unsigned int findTheNSamples(ILArShape::ShapeRef_t Shape,
                            unsigned int nsamples_AC_OFC,
                                            unsigned int nsamples_shape) const;
 
-  bool m_Dump;
+  BooleanProperty m_Dump{this, "DumpOFCCondAlg", false};
 
-  size_t m_nGains = 3UL;
+  Gaudi::Property<size_t> m_nGains{this, "NGains", 3UL};
 };
 
 #endif

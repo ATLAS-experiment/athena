@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArRecUtils/LArOFPeakRecoTool.h"
@@ -18,26 +18,11 @@
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 
-LArOFPeakRecoTool::LArOFPeakRecoTool(const std::string& type, const std::string& name, 
-				     const IInterface* parent) : 
+LArOFPeakRecoTool::LArOFPeakRecoTool(const std::string& type, const std::string& name,
+				     const IInterface* parent) :
   AthAlgTool(type, name, parent)
-  //m_nSamples(0xFFFFFFFF) //shall compare false to any possible number of samples
 {
-  declareProperty("Iterate",m_iterate=false) ;
-  declareProperty("UseShape",m_useShape=false,"Use the LArShape to compute quality factor");
-  declareProperty("UseShapeDer",m_useShapeDer=true,"Use the shape derivative in the quality factor computation");
-  declareProperty("isSuperCell",m_isSC=false,"switch to use SuperCells");
-// DelayShift = different with delay run in 25/24 ns units
-//   23 is the ad-hoc value for run 5640-5641
-  declareProperty("DelayShift",m_delayShift=23);
-  declareProperty("SamplingPeriod",m_samplingPeriod=1./(40.08*Gaudi::Units::megahertz));
-  declareProperty("forceHighGain",m_forceHighGain=false,"Force use of high gain for all shapes and OFC (default=false)");
   declareInterface<LArOFPeakRecoTool>(this);
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////////
-
-LArOFPeakRecoTool::~LArOFPeakRecoTool() {
 }
 
 StatusCode LArOFPeakRecoTool::initialize() {

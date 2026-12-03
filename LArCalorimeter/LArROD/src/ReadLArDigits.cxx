@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "ReadLArDigits.h"
@@ -14,22 +14,6 @@ ReadLArDigits::SortDigits::SortDigits(const LArOnlineID* onlineHelper)
 {m_onlineHelper=onlineHelper;
 }
 
-ReadLArDigits::ReadLArDigits(const std::string& name, ISvcLocator* pSvcLocator) : AthAlgorithm(name, pSvcLocator),
-  m_emId(nullptr),
-  m_onlineHelper(nullptr),
-  m_ntuplePtr(nullptr)
-       
-{m_count=0;
- declareProperty("DumpFile",m_dumpFile="");
- declareProperty("PrintCellLocation",m_printCellLoc=false);
- declareProperty("PrintFebChan",m_printFebChan=true);
- 
-}
-
-ReadLArDigits::~ReadLArDigits() 
-{//empty
-}
-
 StatusCode ReadLArDigits::initialize()
 {
   ATH_MSG_INFO( "Initialize"  );
@@ -42,7 +26,7 @@ StatusCode ReadLArDigits::initialize()
   ATH_CHECK( detStore()->retrieve(m_onlineHelper, "LArOnlineID") );
 
   if (!m_dumpFile.empty())
-    m_outfile.open(m_dumpFile.c_str(),std::ios::out);
+    m_outfile.open(m_dumpFile.value().c_str(),std::ios::out);
   //Ntuple booking
  
 

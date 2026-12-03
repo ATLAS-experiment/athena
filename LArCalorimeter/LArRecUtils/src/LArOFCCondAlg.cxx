@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
    */
 
 #include <cmath>
@@ -18,43 +18,6 @@
 
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
-
-LArOFCCondAlg::LArOFCCondAlg(const std::string &name,
-        ISvcLocator *pSvcLocator)
-    : ::AthCondAlgorithm(name, pSvcLocator),
-    m_LArOnOffIdMappingObjKey("LArOnOffIdMap"),
-    m_LArShapeObjKey("LArShapeSym"),
-    m_LArNoiseObjKey("LArNoiseSym"),
-    m_LArPedestalObjKey("LArPedestal"),
-    m_LArAutoCorrTotalObjKey("LArAutoCorrTotal"),
-    m_LArOFCObjKey("LArOFC"),
-    m_Nminbias(0), m_isMC(true),
-    m_isSuperCell(false), m_firstSample(0), 
-    m_useHighestGainAutoCorr(false), m_Dump(false) {
-        declareProperty("LArOnOffIdMappingObjKey", m_LArOnOffIdMappingObjKey,
-                "Key to read LArOnOffIdMapping object");
-        declareProperty("LArShapeObjKey", m_LArShapeObjKey,
-                "Key to read LArShape object");
-        declareProperty("LArNoiseObjKey", m_LArNoiseObjKey,
-                "Key to read LArNoise object");
-        declareProperty("LArPedestalObjKey", m_LArPedestalObjKey,
-                "Key to read LArPedestal object");
-        declareProperty("LArAutoCorrTotalObjKey", m_LArAutoCorrTotalObjKey,
-                "Key to read LArAutoCorrTotal object");
-        declareProperty("LArOFCObjKey", m_LArOFCObjKey,
-                "Key to write LArOFC object");
-        declareProperty("Nminbias", m_Nminbias);
-        declareProperty("isMC", m_isMC);
-        declareProperty("isSuperCell", m_isSuperCell);
-        declareProperty(
-                "firstSample", m_firstSample,
-                "First sample to use for in-time event on the full pulse shape");
-        declareProperty("useHighestGainAutoCorr",m_useHighestGainAutoCorr);
-        declareProperty("DumpOFCCondAlg",m_Dump);
-	declareProperty("NGains",m_nGains);
-    }
-
-LArOFCCondAlg::~LArOFCCondAlg() {}
 
 StatusCode LArOFCCondAlg::initialize() {
     ATH_MSG_DEBUG("initialize " << name());
@@ -307,7 +270,7 @@ StatusCode LArOFCCondAlg::execute(const EventContext& ctx) const {
                     { 
                         std::cout<<larOnlineID
                             ->show_to_string(larOnOffIdMapping->cnvToIdentifier(chid))
-                            <<" gain="<<igain<<" Nminbias="<<m_Nminbias<<std::endl;
+                            <<" gain="<<igain<<" Nminbias="<<m_Nminbias.value()<<std::endl;
                         std::cout<<"Shape: ";
                         for(c=0;c<nsamples_shape;++c)
                             std::cout<<Shape[c]<<" ";

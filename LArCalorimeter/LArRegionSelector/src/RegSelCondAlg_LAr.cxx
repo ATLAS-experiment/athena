@@ -8,7 +8,7 @@
  **   @date   Sun 22 Sep 2019 10:21:50 BST
  **
  **
- **   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+ **   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  **/
 
 
@@ -29,19 +29,6 @@
 #include <iostream>
 #include <fstream>
 #include <string>
-
-
-RegSelCondAlg_LAr::RegSelCondAlg_LAr(const std::string& name, ISvcLocator* pSvcLocator):
-  AthCondAlgorithm( name, pSvcLocator ),
-  m_managerName(""),
-  m_printTable(false)
-{ 
-  ATH_MSG_DEBUG( "RegSelCondAlg_LAr::RegSelCondAlg_LAr() " << name );
-  declareProperty( "PrintTable",  m_printTable=false );  
-  declareProperty( "ManagerName", m_managerName );  
-}
-
-
 
 
 StatusCode RegSelCondAlg_LAr::initialize() {

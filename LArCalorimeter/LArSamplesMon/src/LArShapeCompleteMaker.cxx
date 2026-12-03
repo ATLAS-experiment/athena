@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArSamplesMon/LArShapeCompleteMaker.h"
+#include "LArShapeCompleteMaker.h"
 
 #include "CaloIdentifier/CaloGain.h"
 #include "LArCafJobs/DataStore.h"
@@ -20,28 +20,6 @@
 #include <memory>
 
 using namespace LArSamples;
-
-LArShapeCompleteMaker::LArShapeCompleteMaker(const std::string & name, ISvcLocator * pSvcLocator) : 
-  AthAlgorithm(name, pSvcLocator),
-  m_template(nullptr),
-  m_dumperTool("LArShapeDumperTool")
-{
-  declareProperty("NSamples", m_nSamples = 5);
-  declareProperty("NPhases",  m_nPhases = 17);
-  declareProperty("IPhase",   m_iPhase = 8);
-  declareProperty("ShapeErrorFileName", m_shapeErrorFileName);
-  declareProperty("OutputFileName", m_outputFileName);
-  declareProperty("OutputTemplateFileName", m_outputTemplateFileName);
-  declareProperty("StoreGateKey", m_sgKey = "LArResiduals");
-  declareProperty("MinNPulses", m_minNPulses = 0);
-  declareProperty("GroupingType", m_groupingType = "ExtendedSubDetector");
-}
-
-
-LArShapeCompleteMaker::~LArShapeCompleteMaker() 
-{
-}
-
 
 StatusCode LArShapeCompleteMaker::initialize()
 {
@@ -68,7 +46,7 @@ StatusCode LArShapeCompleteMaker::execute(const EventContext& ctx)
 
   SG::ReadCondHandle<LArOnOffIdMapping> onOffMap (m_onOffMapKey, ctx);
 
-  auto errorGetter = std::make_unique<TreeShapeErrorGetter>(m_shapeErrorFileName);
+  auto errorGetter = std::make_unique<TreeShapeErrorGetter>(m_shapeErrorFileName.value());
   
   for (unsigned int k = 0; k < LArSamples::Definitions::nChannels; k++) {   
     
@@ -124,7 +102,7 @@ StatusCode LArShapeCompleteMaker::execute(const EventContext& ctx)
     delete history; 
   }
 
-  ATH_MSG_INFO("Writing LArShapeComplete output to " << m_outputFileName );
+  ATH_MSG_INFO("Writing LArShapeComplete output to " << m_outputFileName.value() );
   //TFile* out = TFile::Open(m_outputFileName.c_str(), "RECREATE");
   //out->WriteObjectAny(lsc, "LArShapeComplete", "LArShape");
   //delete out;
@@ -142,7 +120,7 @@ StatusCode LArShapeCompleteMaker::execute(const EventContext& ctx)
 StatusCode LArShapeCompleteMaker::finalize()
 {
   ATH_MSG_INFO( "Writing template..." );
-  m_template->writeTrees(m_outputTemplateFileName.c_str());
+  m_template->writeTrees(m_outputTemplateFileName.value().c_str());
   ATH_MSG_INFO("done..." );
   return StatusCode::SUCCESS;
 }
