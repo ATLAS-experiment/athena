@@ -228,19 +228,14 @@ def hitZRoICfg(flags, inputJets, RoIs):
     from TrigInDetConfig.utils import getFlagsForActiveConfig
     from TrigInDetConfig.ITkTrigSequence import ITkTrigSequence
     trkFlags = getFlagsForActiveConfig(flags, 'jetSuper', logging.getLogger(__name__))
-    ca.merge(ITkTrigSequence(trkFlags, signature, RoIs, 'VDVHitZ')
-             .viewDataVerifier('VDVHitZ'))
+    itkTrigSeq = ITkTrigSequence(trkFlags, signature, RoIs, 'VDVHitZ')
+    ca.merge(itkTrigSeq.viewDataVerifier('VDVHitZ'))
     ca.addEventAlgo(CompFactory.AthViews.ViewDataVerifier(
         name='VDVHitZJets',
         DataObjects={('xAOD::JetContainer', f'StoreGateSvc+{inputJets}')},
     ))
+    ca.merge(itkTrigSeq.dataPreparation())
 
-    from InDetConfig.InDetPrepRawDataFormationConfig import (
-        ITkTrigPixelClusterizationCfg,
-        ITkTrigStripClusterizationCfg,
-    )
-    ca.merge(ITkTrigPixelClusterizationCfg(trkFlags, roisKey=RoIs, signature=signature))
-    ca.merge(ITkTrigStripClusterizationCfg(trkFlags, roisKey=RoIs, signature=signature))
 
     ca.merge(hitZTaggingCfg(flags, inputJets))
     return ca
