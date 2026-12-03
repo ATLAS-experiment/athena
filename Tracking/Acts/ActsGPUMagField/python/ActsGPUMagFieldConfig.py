@@ -46,7 +46,7 @@ def JSONDeviceMagFieldProviderSvcCfg(flags, **kwargs) -> ComponentAccumulator:
 
     acc = ComponentAccumulator()
 
-    kwargs.setdefault("MagFieldFile",     "dev/ACTS/detray-itk/ITk_bfield.cvf")
+    kwargs.setdefault("MagFieldFile",     "ACTS/detray-itk/ITk_bfield.cvf")
     kwargs.setdefault("DeviceMagFieldObjectName", "TracccDeviceMagField")
     kwargs.setdefault("HostMagFieldObjectName", "TracccHostMagField")
 

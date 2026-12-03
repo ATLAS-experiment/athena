@@ -53,7 +53,6 @@ if [ -z "$inputRDO" ]; then usage ; fi
 if [ -z "$outputAOD" ]; then usage ; fi
 
 ## running reconstruction
-export PATHRESOLVER_DEVAREARESPONSE="WARNING"
 conditionsTag=$(python -c "from AthenaConfiguration.TestDefaults import defaultConditionsTags; print(defaultConditionsTags.RUN4_MC)")
 run Reco_tf.py \
     --conditionsTag "default:${conditionsTag}" \

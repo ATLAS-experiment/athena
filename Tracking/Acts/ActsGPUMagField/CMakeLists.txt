@@ -59,13 +59,10 @@ atlas_install_python_modules( python/*.py test/*.py POST_BUILD_CMD ${ATLAS_FLAKE
 atlas_install_scripts( test/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 
 
-#Need to set environment to change PathResolver ERROR about using the dev area to a WARNING (Locating dev file dev/ACTS/detray-itk/ITk_bfield.cvf. Do not let this propagate to a release!)
-
 #need to check for presence of compilers again because the library might not have been built
 if (TARGET traccc::cuda)
 atlas_add_test( CUDAGPUMagFieldExample
    PRE_EXEC_SCRIPT "nvidia-check.sh || exit 2"
-   ENVIRONMENT "PATHRESOLVER_DEVAREARESPONSE=WARNING"
    SCRIPT athena.py ${CMAKE_CURRENT_SOURCE_DIR}/test/ActsDeviceMagFieldTest.py Device.Backend=DeviceBackend.CUDA
    POST_EXEC_SCRIPT noerror.sh
    PROPERTIES SKIP_RETURN_CODE 2 )
@@ -74,7 +71,6 @@ endif()
 if (TARGET traccc::hip_utils)
 atlas_add_test( HIPGPUMagFieldExample
    PRE_EXEC_SCRIPT "amd-check.sh || exit 2"
-   ENVIRONMENT "PATHRESOLVER_DEVAREARESPONSE=WARNING"
    SCRIPT athena.py ${CMAKE_CURRENT_SOURCE_DIR}/test/ActsDeviceMagFieldTest.py Device.Backend=DeviceBackend.HIPAMD
    POST_EXEC_SCRIPT noerror.sh
    PROPERTIES SKIP_RETURN_CODE 2 )
