@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/CaloCondBlob2Ntuple.h"
+#include "CaloCondBlob2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 #include "CaloIdentifier/CaloCell_ID.h"
 #include "LArIdentifier/LArOnlineID.h"
@@ -10,18 +10,14 @@
 #include "CaloCondBlobObjs/CaloCondBlobFlt.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
 
-CaloCondBlob2Ntuple::CaloCondBlob2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator) { 
-  declareProperty("Folder",m_folder);
-
-  m_ntTitle="CaloCondBlob";
-  m_ntpath="/NTUPLES/FILE1/CaloCondBlob";
-   
-
-}
-
 CaloCondBlob2Ntuple::~CaloCondBlob2Ntuple() 
 = default;
+
+StatusCode CaloCondBlob2Ntuple::initialize() {
+  m_ntTitle="CaloCondBlob";
+  m_ntpath="/NTUPLES/FILE1/CaloCondBlob";
+  return LArCond2NtupleBase::initialize();
+}
 
 StatusCode CaloCondBlob2Ntuple::stop () {
   StatusCode sc;
@@ -52,7 +48,7 @@ StatusCode CaloCondBlob2Ntuple::stop () {
   const AthenaAttributeList* attrList=nullptr;
   sc=detStore()->retrieve(attrList,m_folder);
   if (sc.isFailure()) {
-    ATH_MSG_ERROR( "Failed to retrieve AthenaAttributeList with key " << m_folder );
+    ATH_MSG_ERROR( "Failed to retrieve AthenaAttributeList with key " << m_folder.value() );
     return sc;
   }
 

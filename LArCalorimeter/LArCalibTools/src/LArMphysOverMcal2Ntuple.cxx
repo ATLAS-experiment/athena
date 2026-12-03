@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArMphysOverMcal2Ntuple.h"
+#include "LArMphysOverMcal2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 
 #include "LArIdentifier/LArOnlineID.h"

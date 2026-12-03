@@ -1,25 +1,9 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibDataQuality/LArCaliWaveValidationAlg.h"
+#include "LArCaliWaveValidationAlg.h"
 #include <cmath>
-
-LArCaliWaveValidationAlg::LArCaliWaveValidationAlg(const std::string& name, ISvcLocator* pSvcLocator) :
-  LArCaliWaveValidationBase(name,pSvcLocator) {
-  
-  declareProperty("TimeShiftDetection",m_timeShift=false,
-		  "Enable detection of Pulse timeShift");
-  declareProperty("AmplitudeTolerance",m_ampToleranceInit,
-		  "CaloCellGroup of allowed deviation of the amplitude (in permills)");
-  declareProperty("CaliWaveFWHMTolerance",m_fwhmToleranceInit,
-		  "CaloCellGroup of llowed deviation of the FWHM (in permills)");
-  declareProperty("AmplitudeToleranceFEB",m_ampToleranceFEBInit,
-		  "CaloCellGroup of llowed deviation of the amplitude (average over one FEB, in permills)");
-  declareProperty("CaliWaveFWHMToleranceFEB",m_fwhmToleranceFEBInit,
-		  "CaloCellGroup of allowed deviation of the FWHM (average over one FEB, in permills)");
-}
-
 
 StatusCode LArCaliWaveValidationAlg::preLoop() {
   m_ampGlobalRef=0.;
@@ -172,7 +156,7 @@ bool LArCaliWaveValidationAlg::validateChannel(const LArCondObj& ref, const LArC
     }
   }
   if (!retval && m_nFailedValidation==m_maxmessages)
-    msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages << " times. Now silent..." << endmsg;
+    msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages.value() << " times. Now silent..." << endmsg;
   
   return retval;
 }

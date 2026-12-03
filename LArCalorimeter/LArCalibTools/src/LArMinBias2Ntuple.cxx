@@ -1,24 +1,18 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArMinBias2Ntuple.h"
+#include "LArMinBias2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 
-
-LArMinBias2Ntuple::LArMinBias2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator),
-  m_isPileup(false) { 
-
-  declareProperty("NtupleTitle",m_ntTitle="MinBias");
-  declareProperty("NtupleName",m_ntpath="/NTUPLES/FILE1/MINBIAS");
-
-}
 
 LArMinBias2Ntuple::~LArMinBias2Ntuple() 
 = default;
 
 StatusCode LArMinBias2Ntuple::initialize() {
+  m_ntTitle=m_ntTitleProp;
+  m_ntpath=m_ntpathProp;
+
   m_isPileup = m_contKey.key().empty() && (m_contKeyAv.key().find("Pileup") != std::string::npos);
   ATH_CHECK(m_contKey.initialize(!m_isPileup));
   ATH_CHECK(m_contKeyAv.initialize());

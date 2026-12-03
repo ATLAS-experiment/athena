@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArAverages2Ntuple.h"
+#include "LArAverages2Ntuple.h"
 
 #include "CaloIdentifier/CaloCell_ID.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"

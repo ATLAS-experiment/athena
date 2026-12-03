@@ -2,20 +2,16 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArNoise2Ntuple.h"
+#include "LArNoise2Ntuple.h"
+#include "LArRawConditions/LArNoiseComplete.h"
+#include "LArRawConditions/LArNoiseMC.h"
 #include "CaloIdentifier/CaloGain.h"
-
-
-LArNoise2Ntuple::LArNoise2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator) { 
-  m_ntTitle="Noise";
-}
 
 LArNoise2Ntuple::~LArNoise2Ntuple() 
 = default;
 
 StatusCode LArNoise2Ntuple::initialize() {
-
+  m_ntTitle="Noise";
   m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName.value();
   ATH_CHECK(m_contKey.initialize());
   return LArCond2NtupleBase::initialize();

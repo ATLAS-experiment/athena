@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArCompleteToFlat.h"
+#include "LArCompleteToFlat.h"
 
 #include "AthenaBaseComps/AthCheckMacros.h"
 #include "LArRawConditions/LArPedestalComplete.h"
@@ -40,23 +40,6 @@
 
 // Constructors
 ////////////////
-LArCompleteToFlat::LArCompleteToFlat( const std::string& name, 
-			  ISvcLocator* pSvcLocator ) : 
-  ::AthReentrantAlgorithm( name, pSvcLocator )
-{
-  declareProperty("OFCInput",m_OFCInput);//="LArOFC");
-  declareProperty("OFCCaliInput",m_OFCCaliInput);//="LArOFC");
-  declareProperty("ShapeInput",m_ShapeInput);//="LArShape");
-  declareProperty("DSPThresholdsInput",m_DSPThresholdsInput);//="LArDSPThresholds");
-  declareProperty("NameOfSet",m_nameOfSet); // for DSPThreshold
-
-  declareProperty("ForceStop",m_forceStop=true);
-
-  declareProperty("FakeEMBPSLowGain",m_fakeEMBPSLowGain=false);
-
-
-}
-
 // Destructor
 ///////////////
 LArCompleteToFlat::~LArCompleteToFlat() = default;

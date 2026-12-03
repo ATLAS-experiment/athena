@@ -1,26 +1,19 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArPedestals2Ntuple.h"
+#include "LArPedestals2Ntuple.h"
 #include "LArRawConditions/LArPedestalComplete.h"
 #include "CaloIdentifier/CaloGain.h"
 
-
-LArPedestals2Ntuple::LArPedestals2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator),
-  m_pedKey("Pedestal"){
- 
-  declareProperty("ContainerKey",m_pedKey);
-  m_ntTitle="Pedestals";
-  m_ntpath="/NTUPLES/FILE1/PEDESTALS";
-    
-}
 
 LArPedestals2Ntuple::~LArPedestals2Ntuple() 
 = default;
 
 StatusCode LArPedestals2Ntuple::initialize() {
+  m_ntTitle="Pedestals";
+  m_ntpath="/NTUPLES/FILE1/PEDESTALS";
+
   ATH_CHECK(m_pedKey.initialize());
   return LArCond2NtupleBase::initialize();
 }

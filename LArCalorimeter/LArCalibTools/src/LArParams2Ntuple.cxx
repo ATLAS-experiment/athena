@@ -2,30 +2,17 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArParams2Ntuple.h"
+#include "LArParams2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 
 using namespace LArParamsProperties ;
 
 const unsigned LArParams2Ntuple::m_nClasses = LArParamsProperties::END_OF_LIST ;
 
-LArParams2Ntuple::LArParams2Ntuple(const std::string& name, ISvcLocator* pSvcLocator)
- : LArCond2NtupleBase(name, pSvcLocator),
-   m_completeCaliPulseParams(nullptr), m_completeDetCellParams(nullptr), m_completePhysCaliTdiff(nullptr),
-   m_completeTdrift(nullptr), m_completeMphysOverMcal(nullptr), m_completeRinj(nullptr), m_completeTshaper(nullptr),
-   m_completeEMEC_Cphi(nullptr), m_completeEMEC_HValpha(nullptr), m_completeEMEC_HVbeta(nullptr),
-   m_completeCableLength(nullptr), m_completeCableAttenuation(nullptr),
-   m_completeOFCBin(nullptr)
-{ 
-  //declareProperty("DumpAllOnlineChannels",m_dumpAllOnlineChannels=std::string("")) ;
-  declareProperty("DetStoreSuffix",m_suffix=std::string("")) ;
-  declareProperty("AllChannels2Ntuple",m_allChannels2Ntuple=false) ;
-  declareProperty("UseAbstractInterface",m_useAbstractInterface=false) ;
-  declareProperty("NtupleName",m_ntName="PARAMS");
-  m_keylist.clear() ;
-  declareProperty("KeyList",m_keylist);
-  m_detStoreJo.clear();
-  declareProperty("DBKeysList",m_detStoreJo);
+LArParams2Ntuple::~LArParams2Ntuple() 
+= default;
+
+StatusCode LArParams2Ntuple::initialize() {
 
   m_classNames = LArParamsProperties::ClassNames() ;
 
@@ -35,15 +22,8 @@ LArParams2Ntuple::LArParams2Ntuple(const std::string& name, ISvcLocator* pSvcLoc
   for ( unsigned i=0 ; i<m_nClasses ; i++ ) 
     m_detStoreKeys[i] = LArParamsProperties::keyword( m_classNames[i] ) ;
 
-}
-
-LArParams2Ntuple::~LArParams2Ntuple() 
-= default;
-
-StatusCode LArParams2Ntuple::initialize() {
-
   m_ntTitle=m_ntName;
-  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName;
+  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName.value();
 
   if ( m_classNames.size() != m_nClasses ) { // should never happen! but just to be sure...
     ATH_MSG_FATAL( "List of class names does not match foreseen number of classes, cannot go on!" ) ;

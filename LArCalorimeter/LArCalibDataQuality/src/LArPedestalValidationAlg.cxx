@@ -1,29 +1,9 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibDataQuality/LArPedestalValidationAlg.h"
+#include "LArPedestalValidationAlg.h"
 #include <cmath>
-
-LArPedestalValidationAlg::LArPedestalValidationAlg(const std::string& name, ISvcLocator* pSvcLocator) :
-  LArPedestalValidationBase(name,pSvcLocator) {
-
-  declareProperty("PedestalTolerance",m_pedToleranceInit,
-		  "CaloCellGroup of allowed deviation of the pedestal (in ADC counts)");
-  declareProperty("PedestalRMSTolerance",m_rmsToleranceInit,
-		  "CaloCellGroup of allowed deviation of the pedestal RMS (in ADC counts)");
-
-  declareProperty("PedestalToleranceFEB",m_pedToleranceFEBInit,
-		  "CaloCellGroup of allowed deviation of the pedestal (average over one FEB, in ADC counts)");
-  declareProperty("PedestalRMSToleranceFEB",m_rmsToleranceFEBInit,
-		  "CaloCellGroup Allowed deviation of the pedestal RMS (average over one FEB, in ADC counts)");
-  m_pedGlobalRef=0.;
-  m_rmsGlobalRef=0.;
-  m_pedGlobalVal=0.;
-  m_rmsGlobalVal=0.;
-  m_nEntriesGlobal=0;
-}
-
 
 StatusCode LArPedestalValidationAlg::preLoop() {
   m_pedGlobalRef=0.;
@@ -146,7 +126,7 @@ bool LArPedestalValidationAlg::validateChannel(const LArCondObj& ref, const LArC
       ATH_MSG_DEBUG ( "Pedestal Tolerance: " <<  pedTolerance << " RMS Tolerance:" <<  rmsTolerance ) ;
     }
     if (m_nFailedValidation==m_maxmessages)
-      msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages << " times. Now silent..." << endmsg;
+      msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages.value() << " times. Now silent..." << endmsg;
     return false;
   }
   else

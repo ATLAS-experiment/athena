@@ -1,25 +1,21 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/CaloCellGroup2Ntuple.h"
+#include "CaloCellGroup2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 #include "CaloIdentifier/CaloCell_ID.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "StoreGate/StoreGateSvc.h"
 
-CaloCellGroup2Ntuple::CaloCellGroup2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): 
-  LArCond2NtupleBase(name, pSvcLocator) { 
-  declareProperty("group",m_groupInit);
-
-  m_ntTitle="CaloCellGroup";
-  m_ntpath="/NTUPLES/FILE1/CaloCellGroup";
-   
-
-}
-
 CaloCellGroup2Ntuple::~CaloCellGroup2Ntuple() 
 = default;
+
+StatusCode CaloCellGroup2Ntuple::initialize() {
+  m_ntTitle="CaloCellGroup";
+  m_ntpath="/NTUPLES/FILE1/CaloCellGroup";
+  return LArCond2NtupleBase::initialize();
+}
 
 StatusCode CaloCellGroup2Ntuple::stop () {
   StatusCode sc;

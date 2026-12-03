@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArADC2MeV2Ntuple.h"
+#include "LArADC2MeV2Ntuple.h"
 
 StatusCode LArADC2MeV2Ntuple::initialize() {
   m_ntTitle="ADC2MeV";

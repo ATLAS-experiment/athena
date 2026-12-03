@@ -1,31 +1,9 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibDataQuality/LArRampValidationAlg.h"
+#include "LArRampValidationAlg.h"
 #include <cmath>
-
-LArRampValidationAlg::LArRampValidationAlg(const std::string& name, ISvcLocator* pSvcLocator) :
-  LArRampValidationBase(name,pSvcLocator),
-  m_hasRawRampContainer(false),
-  m_rawRampContainer(0),
-  m_rampGlobalVal(0),
-  m_rmsGlobalVal(0),
-  m_rampGlobalRef(0),
-  m_rmsGlobalRef(0),
-  m_nEntriesGlobal(0)
-{
-  declareProperty("KeyList", m_contKey);
-  declareProperty("RawRampTimeMinADC",m_rawrampTimeADC=100,
-		  "Minimal ADC, where the RampTime is computed");
-  declareProperty("RampTolerance",m_toleranceInit,
-		  "Allowed deviation of ramp (%)");
-  declareProperty("RampToleranceFEB",m_toleranceInitFEB,
-		  "Allowed deviation of ramp (average over one FEB,");
-  declareProperty("RawRampTimeTolerance",m_rawrampTimeTolerance=1.,
-		  "Allowed deviation of the reconstructed time (ns)");
-}
-
 
 StatusCode LArRampValidationAlg::preLoop() {
 
@@ -150,7 +128,7 @@ bool LArRampValidationAlg::validateChannel(const LArCondObj& ref, const LArCondO
       ATH_MSG_DEBUG ( "Ramp Tolerance: " << tolerance ) ;
     }
     else if ( m_nFailedValidation==m_maxmessages)
-      msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages << " times. Now silent..." << endmsg;
+      msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages.value() << " times. Now silent..." << endmsg;
     
     return false;
   } 

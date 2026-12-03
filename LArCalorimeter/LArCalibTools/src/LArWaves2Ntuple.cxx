@@ -1,16 +1,10 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArRawConditions/LArWaveCumul.h"
 
-#include "LArCalibTools/LArWaves2Ntuple.h"
-
-LArWaves2Ntuple::LArWaves2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): LArCond2NtupleBase(name, pSvcLocator)
-{ 
-
-  declareProperty("SaveDerivedInfo",m_saveDerivedInfo=false);
-}
+#include "LArWaves2Ntuple.h"
 
 LArWaves2Ntuple::~LArWaves2Ntuple()
 = default;

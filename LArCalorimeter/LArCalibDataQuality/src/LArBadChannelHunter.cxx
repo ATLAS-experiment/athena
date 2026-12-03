@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibDataQuality/LArBadChannelHunter.h"
+#include "LArBadChannelHunter.h"
 
 #include "LArElecCalib/ILArPedestal.h"
 #include "LArRawConditions/LArCaliWaveContainer.h"
@@ -16,86 +16,36 @@
 #include <fstream>
 #include <cmath>
 
-LArBadChannelHunter::LArBadChannelHunter(const std::string& name, ISvcLocator* pSvcLocator) : 
-  AthAlgorithm(name,pSvcLocator),
-  m_onlineId(0),
-  m_caloId(0),
-  m_avgType(FEB) {
-
-  declareProperty("PedestalKey",	m_pedKey="", 		"Key of the pedestal container");
-  declareProperty("CaliWaveKey",	m_caliWaveKey="",	"Key of the CaliWave container");
-
-  declareProperty("OutFileName",	m_outFileName="",	"File for text output");
-  declareProperty("OutOnlyNew",		m_outOnlyNew=false,	"remove all known bad channels in output list");
-  declareProperty("AverageType",	m_avgTypeProp="FEB",	"Reference options: average over 'FEB' or 'PHI'");
-  declareProperty("UndoCorrections",	m_undoCorr=false,	"go back to unpatched values for cali-waves");
-
-  declareProperty("CutType",		m_cutType="SIG",	"Cut criteria: bad if deviation > X 'SIG' (sigma) or 'PER' (percent)");
-  declareProperty("RecalcPer",		m_recalcPer=0.03,	"Condition cuts to do recalculation, <=0 means NO recalculation");
-
-
-//////
-  declareProperty("LowNoiseThresholdHG",m_lowNoiseTh[CaloGain::LARHIGHGAIN]=6.0,
-		  "Channels with pedestal rms x sigma or percent above average are tagged 'low noise' (in high gain) ");
-  declareProperty("LowNoiseThresholdMG",m_lowNoiseTh[CaloGain::LARMEDIUMGAIN]=6.0,
-		  "Channels with pedestal rms x sigma or percent above average are tagged 'low noise' (in medium gain) ");
-  declareProperty("LowNoiseThresholdLG",m_lowNoiseTh[CaloGain::LARLOWGAIN]=6.0,
-		  "Channels with pedestal rms x sigma or percent above average are tagged 'low noise' (in low gain) ");
-
-  declareProperty("HighNoiseThresholdHG",m_highNoiseTh[CaloGain::LARHIGHGAIN]=50.0,
-		  "Channels with pedestal rms x sigma or percent above average are tagged 'High noise' (in high gain) ");
-  declareProperty("HighNoiseThresholdMG",m_highNoiseTh[CaloGain::LARMEDIUMGAIN]=50.0,
-		  "Channels with pedestal rms x sigma or percent above average are tagged 'High noise' (in medium gain) ");
-  declareProperty("HighNoiseThresholdLG",m_highNoiseTh[CaloGain::LARLOWGAIN]=50.0,
-		  "Channels with pedestal rms x sigma or percent above average are tagged 'High noise' (in low gain) ");
-
-//////
-  declareProperty("DeadThresholdAmpHG",m_amplTh[CaloGain::LARHIGHGAIN]=60.0,
-		  "Channels with amplitudes x sigma or percent above the average are tagged as 'deadReadout' or 'deadCalib' (H gain)");
-  declareProperty("DeadThresholdAmpMG",m_amplTh[CaloGain::LARMEDIUMGAIN]=60.0,
-		  "Channels with amplitudes x sigma or percent above the average are tagged as 'deadReadout' or 'deadCalib' (M gain)");
-  declareProperty("DeadThresholdAmpLG",m_amplTh[CaloGain::LARLOWGAIN]=60.0,
-		  "Channels with amplitudes x sigma or percent above the average are tagged as 'deadReadout' or 'deadCalib' (L gain)");
-
-  declareProperty("DistortThresholdAmpHG",m_distampTh[CaloGain::LARHIGHGAIN]=5.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'distorted' (H gain)");
-  declareProperty("DistortThresholdAmpMG",m_distampTh[CaloGain::LARMEDIUMGAIN]=5.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'distorted' (M gain)");
-  declareProperty("DistortThresholdAmpLG",m_distampTh[CaloGain::LARLOWGAIN]=5.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'distorted' (L gain)");
-
-//////
-  declareProperty("DeadThresholdWidHG",m_widTh[CaloGain::LARHIGHGAIN]=100.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'deadReadout' or 'deadCalib' (H gain)");
-  declareProperty("DeadThresholdWidMG",m_widTh[CaloGain::LARMEDIUMGAIN]=100.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'deadReadout' or 'deadCalib' (M gain)");
-  declareProperty("DeadThresholdWidLG",m_widTh[CaloGain::LARLOWGAIN]=100.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'deadReadout' or 'deadCalib' (L gain)");
-
-  declareProperty("DistortThresholdWidHG",m_distwidTh[CaloGain::LARHIGHGAIN]=4.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'distorted' (H gain)");
-  declareProperty("DistortThresholdWidMG",m_distwidTh[CaloGain::LARMEDIUMGAIN]=4.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'distorted' (M gain)");
-  declareProperty("DistortThresholdWidLG",m_distwidTh[CaloGain::LARLOWGAIN]=4.0,
-		  "Channels with a width x sigma or percent above the average are tagged as 'distorted' (L gain)");
-
-//////
-  declareProperty("DistortThresholdTmaxHG",m_tmaxampTh[CaloGain::LARHIGHGAIN]=5.0,
-		  "Distorted with a TamxAmpl x sigma or percent above the average are tagged as 'distorted' (H gain)");
-  declareProperty("DistortThresholdTmaxMG",m_tmaxampTh[CaloGain::LARMEDIUMGAIN]=5.0,
-		  "Distorted with a TamxAmpl x sigma or percent above the average are tagged as 'distorted' (M gain)");
-  declareProperty("DistortThresholdTmaxLG",m_tmaxampTh[CaloGain::LARLOWGAIN]=5.0,
-		  "Distorted with a TamxAmpl x sigma or percent above the average are tagged as 'distorted' (L gain)");
-}
-
 //////
 StatusCode LArBadChannelHunter::initialize() {
+  m_lowNoiseTh[CaloGain::LARHIGHGAIN]=m_lowNoiseThHG;
+  m_lowNoiseTh[CaloGain::LARMEDIUMGAIN]=m_lowNoiseThMG;
+  m_lowNoiseTh[CaloGain::LARLOWGAIN]=m_lowNoiseThLG;
+  m_highNoiseTh[CaloGain::LARHIGHGAIN]=m_highNoiseThHG;
+  m_highNoiseTh[CaloGain::LARMEDIUMGAIN]=m_highNoiseThMG;
+  m_highNoiseTh[CaloGain::LARLOWGAIN]=m_highNoiseThLG;
+  m_amplTh[CaloGain::LARHIGHGAIN]=m_amplThHG;
+  m_amplTh[CaloGain::LARMEDIUMGAIN]=m_amplThMG;
+  m_amplTh[CaloGain::LARLOWGAIN]=m_amplThLG;
+  m_distampTh[CaloGain::LARHIGHGAIN]=m_distampThHG;
+  m_distampTh[CaloGain::LARMEDIUMGAIN]=m_distampThMG;
+  m_distampTh[CaloGain::LARLOWGAIN]=m_distampThLG;
+  m_widTh[CaloGain::LARHIGHGAIN]=m_widThHG;
+  m_widTh[CaloGain::LARMEDIUMGAIN]=m_widThMG;
+  m_widTh[CaloGain::LARLOWGAIN]=m_widThLG;
+  m_distwidTh[CaloGain::LARHIGHGAIN]=m_distwidThHG;
+  m_distwidTh[CaloGain::LARMEDIUMGAIN]=m_distwidThMG;
+  m_distwidTh[CaloGain::LARLOWGAIN]=m_distwidThLG;
+  m_tmaxampTh[CaloGain::LARHIGHGAIN]=m_tmaxampThHG;
+  m_tmaxampTh[CaloGain::LARMEDIUMGAIN]=m_tmaxampThMG;
+  m_tmaxampTh[CaloGain::LARLOWGAIN]=m_tmaxampThLG;
+
   if (m_avgTypeProp=="FEB") 
     m_avgType=FEB;
   else if (m_avgTypeProp=="PHI") 
     m_avgType=PHI;
   else {
-    ATH_MSG_ERROR ( "Unknown AverageType " << m_avgTypeProp << ". Allowed values are 'FEB' or 'PHI'" ) ;
+    ATH_MSG_ERROR ( "Unknown AverageType " << m_avgTypeProp.value() << ". Allowed values are 'FEB' or 'PHI'" ) ;
     return StatusCode::FAILURE;
   }
 
@@ -119,10 +69,10 @@ StatusCode LArBadChannelHunter::stop ATLAS_NOT_THREAD_SAFE () {
   ATH_CHECK( detStore()->retrieve(m_caloId, "CaloCell_ID") );
 
   const ILArPedestal* pedestal = nullptr;
-  ATH_CHECK( detStore()->retrieve(pedestal,m_pedKey) );
+  ATH_CHECK( detStore()->retrieve(pedestal,m_pedKey.value()) );
 
   const LArCaliWaveContainer* caliwave = nullptr;
-  ATH_CHECK( detStore()->retrieve(caliwave,m_caliWaveKey) );
+  ATH_CHECK( detStore()->retrieve(caliwave,m_caliWaveKey.value()) );
 
   if (m_undoCorr) {
     LArCaliWaveContainer* caliwavecomplete= const_cast<LArCaliWaveContainer*>(caliwave);
@@ -405,9 +355,9 @@ StatusCode LArBadChannelHunter::stop ATLAS_NOT_THREAD_SAFE () {
   }//end loop over calibline vector
 
   if (m_outFileName.size()) {
-    std::ofstream outfile(m_outFileName.c_str());
+    std::ofstream outfile(m_outFileName.value().c_str());
     if (!outfile.is_open()) {
-      ATH_MSG_ERROR ( "Failed to open output file " << m_outFileName << ". No output will be written." ) ;
+      ATH_MSG_ERROR ( "Failed to open output file " << m_outFileName.value() << ". No output will be written." ) ;
     }
     else {
       BCV_t::const_iterator bcvit=badChanVec.begin();

@@ -1,24 +1,16 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArAutoCorr2Ntuple.h"
+#include "LArAutoCorr2Ntuple.h"
 #include "LArRawConditions/LArAutoCorrComplete.h"
 #include "CaloIdentifier/CaloGain.h"
 #include "LArIdentifier/LArOnlineID.h"
 #include "StoreGate/StoreGateSvc.h"
 
-LArAutoCorr2Ntuple::LArAutoCorr2Ntuple(const std::string& name, ISvcLocator* pSvcLocator)
-  : LArCond2NtupleBase(name, pSvcLocator)
-{
-  declareProperty("Nsamples",    m_nsamples=32);
-  
+StatusCode LArAutoCorr2Ntuple::initialize() {
   m_ntTitle="AutoCorrelation";
   m_ntpath="/NTUPLES/FILE1/AUTOCORR";
-
-}
-
-StatusCode LArAutoCorr2Ntuple::initialize() {
    ATH_CHECK(m_objKey.initialize());
    return LArCond2NtupleBase::initialize();
 }

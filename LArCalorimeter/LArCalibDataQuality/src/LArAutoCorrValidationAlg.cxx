@@ -1,29 +1,10 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibDataQuality/LArAutoCorrValidationAlg.h"
+#include "LArAutoCorrValidationAlg.h"
 #include <cmath>
 #include "CaloIdentifier/CaloCell_ID.h"
-
-LArAutoCorrValidationAlg::LArAutoCorrValidationAlg(const std::string& name, ISvcLocator* pSvcLocator) :
-  LArAutoCorrValidationBase(name,pSvcLocator) {
-
-  declareProperty("AutoCorrTolerance",m_covToleranceInit,
-		  "CaloCellGroup of allowed deviation of cov[i]");
-  declareProperty("AutoCorrToleranceFEB",m_covToleranceFEBInit,
-		  "CaloCellGroup of allowed deviation of cov[i] (average over one FEB,");
-
-  declareProperty("NSamplesToCheck",m_nSamplesToCheck=1, 
-		  "Number of samples (covr elements) to check");
-
-  
-  declareProperty("CheckFifthSample",m_checkFifthSample=false); 
-  m_covGlobalRef=0.;
-  m_covGlobalVal=0.;
-  m_nEntriesGlobal=0;
-}
-
 
 StatusCode LArAutoCorrValidationAlg::preLoop() {
   m_covGlobalRef=0.;
@@ -128,7 +109,7 @@ if (gain<0 || gain>2) {
 	  ATH_MSG_DEBUG ( "Covariance Tolerance: " <<  covTolerance ) ;
 	}
 	if (m_nFailedValidation==m_maxmessages)
-	  msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages << " times. Now silent..." << endmsg;
+	  msg() <<  this->m_myMsgLvl << "Channel deviation message has already been printed " << m_maxmessages.value() << " times. Now silent..." << endmsg;
 	return false;
       }//end if > tolerance
     }//end if nSamplesToCheck

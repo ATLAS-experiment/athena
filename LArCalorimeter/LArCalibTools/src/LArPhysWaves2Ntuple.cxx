@@ -1,19 +1,10 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCalibTools/LArPhysWaves2Ntuple.h"
+#include "LArPhysWaves2Ntuple.h"
 #include "CaloIdentifier/CaloGain.h"
 
-
-LArPhysWaves2Ntuple::LArPhysWaves2Ntuple(const std::string& name, ISvcLocator* pSvcLocator): LArWaves2Ntuple(name, pSvcLocator)
-{ 
-  m_keylist.clear() ;
-  declareProperty("KeyList",        m_keylist);
-  declareProperty("NtupleName",     m_ntName); 
-  declareProperty("AddCorrUndo",   m_addCorrUndo=true);
-  declareProperty("ApplyCorrection",m_applyCorr=false);
-}
 
 LArPhysWaves2Ntuple::~LArPhysWaves2Ntuple()
 = default;
@@ -21,7 +12,7 @@ LArPhysWaves2Ntuple::~LArPhysWaves2Ntuple()
 
 StatusCode LArPhysWaves2Ntuple::initialize() {
   m_ntTitle="Physics Wave";
-  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName;
+  m_ntpath=std::string("/NTUPLES/FILE1/")+m_ntName.value();
   return LArWaves2Ntuple::initialize();
 }
 
