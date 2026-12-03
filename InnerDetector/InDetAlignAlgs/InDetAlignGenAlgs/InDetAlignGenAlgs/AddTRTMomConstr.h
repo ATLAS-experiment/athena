@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // @file AddTRTMomConstr.cxx
@@ -21,14 +21,14 @@
 #include "GaudiKernel/ToolHandle.h"
 #include "TrkFitterUtils/FitterTypes.h"
 #include "TrkParameters/TrackParameters.h"
+#include "TrkFitterInterfaces/ITrackFitter.h"
+#include "TrkToolInterfaces/ITrackSummaryTool.h"
 
 class TRT_ID ;
 class AtlasDetectorID ;
 
 namespace Trk {
-  class ITrackFitter ;
   class Track ;
-  class ITrackSummaryTool ;
   class TrackStateOnSurface ;
   class PseudoMeasurementOnTrack ;
 }
@@ -41,8 +41,7 @@ class AddTRTMomConstr: public AthAlgorithm {
       taken into account while refitting the Si-only part of the track or read in by the alignment algorithms
       directly, can serve to eliminate the alignment weak modes from the Si tracker of ATLAS.
       More details can be found at: https://twiki.cern.ch/twiki/bin/view/Atlas/TRTMomConstraint */
-  AddTRTMomConstr(const std::string& name, ISvcLocator* pSvcLocator) ;
-  ~AddTRTMomConstr() ;
+  using AthAlgorithm::AthAlgorithm;
   StatusCode initialize() ; //!< initialize method of this algorithm.   
   StatusCode execute(const EventContext& ctx)    ; //!< execute method of this algorithm that is called for each event  
   StatusCode finalize()   ; //!< finalize method of this algorithm. Prints out a summary of all events
@@ -69,34 +68,34 @@ class AddTRTMomConstr: public AthAlgorithm {
   Trk::Track* addTRTMomentumConstraint( const Trk::Track* track ) ;
 
   // infrastructure  
-  const AtlasDetectorID*  m_idHelper  ; //!< Detector ID helper
-  const TRT_ID*     m_trtid     ; //!< Identifier helper class for the TRT
-  std::string m_trackListInput  ; //!< Name of the TrackCollection (input)
-  std::string m_trackListOutput ; //!< Name of the TrackCollection (Output)
-  ToolHandle<Trk::ITrackSummaryTool> m_trackSummaryTool ; //!<The summary tool to make the track selection
-  ToolHandle<Trk::ITrackFitter> m_trackFitter ; //!< The TrackFitter to refit the tracks (segment, momentum constraint)
+  const AtlasDetectorID*  m_idHelper{nullptr}  ; //!< Detector ID helper
+  const TRT_ID*     m_trtid{nullptr}     ; //!< Identifier helper class for the TRT
+  StringProperty m_trackListInput{this, "TrackListInput", "ExtendedTracks"}  ; //!< Name of the TrackCollection (input)
+  StringProperty m_trackListOutput{this, "TrackListOutput", "SiTracksWithTRTMomConstr"} ; //!< Name of the TrackCollection (Output)
+  PublicToolHandle<Trk::ITrackSummaryTool> m_trackSummaryTool{this, "TrackSummaryTool", "Trk::ITrackSummaryTool/ITrackSummaryTool"} ; //!<The summary tool to make the track selection
+  PublicToolHandle<Trk::ITrackFitter> m_trackFitter{this, "TrackFitter", "Trk::KalmanFitter/TrkKalmanFitter"} ; //!< The TrackFitter to refit the tracks (segment, momentum constraint)
 
   // algorithm-internal members
-  bool   m_useThetaCorrection ; //!< correct theta after TRT+PM(z0,theta) refit, small diff. typically < o(3x10e-4)
-  double m_thetaCorr          ; //!< theta can be different after TRT+PM fit by < o(10e-4). Correct q/p optionally
-  bool   m_applyTrkSel        ; //!< apply a selection on tracks or not
-  double m_selPtMin           ; //!< minimal pT cut value for the TrackSelection
-  double m_selEtaMin          ; //!< minimal eta cut value for the TrackSelection
-  double m_selEtaMax          ; //!< maximal eta cut value for the TrackSelection
-  int    m_selNHitPIXMin      ; //!< minimal number of PIX hits cut value for the TrackSelection
-  int    m_selNHitSCTMin      ; //!< minimal number of SCT hits cut value for the TrackSelection
-  int    m_selNHitTRTMin      ; //!< minimal number of TRT hits cut value for the TrackSelection
-  int    m_selNHitTRTMinCrack ; //!< minimal number of TRT hits cut value in trans. region for the TrackSelection
-  double m_selEtaCrackMin     ; //!< minimum |eta| to define the transition region
-  double m_selEtaCrackMax     ; //!< maximum |eta| to define the transition region
-  double m_selChiSqPerDOFMin  ; //!< maximal Chisquare per degree of freedom cut value for the TrackSelection
-  size_t m_nTracksProcessed   ; //!< Counter for number of tracks processed
-  size_t m_nTracksPresel      ; //!< Counter for number of tracks passing the preselection
-  size_t m_nTracksAccepted    ; //!< Counter for number of tracks passing the preselection and with PM
-  size_t m_nRejectPIX         ; //!< Counter for number of tracks failing the min number of PIX hits req.
-  size_t m_nRejectSCT         ; //!< Counter for number of tracks failing the min number of SCT hits req.
-  size_t m_nRejectTRT         ; //!< Counter for number of tracks failing the min number of TRT hits req.
-  size_t m_nRejectPM          ; //!< Counter for number of tracks failing the addition of a pseudo-measurement (PM)
+  BooleanProperty m_useThetaCorrection{this, "UseThetaCorrection", false} ; //!< correct theta after TRT+PM(z0,theta) refit, small diff. typically < o(3x10e-4)
+  double m_thetaCorr{1.}          ; //!< theta can be different after TRT+PM fit by < o(10e-4). Correct q/p optionally
+  BooleanProperty m_applyTrkSel{this, "ApplyTrkSel", false}        ; //!< apply a selection on tracks or not
+  DoubleProperty m_selPtMin{this, "SelPtMin", 0}           ; //!< minimal pT cut value for the TrackSelection
+  DoubleProperty m_selEtaMin{this, "SelEtaMin", -2.5}          ; //!< minimal eta cut value for the TrackSelection
+  DoubleProperty m_selEtaMax{this, "SelEtaMax", 2.5}          ; //!< maximal eta cut value for the TrackSelection
+  IntegerProperty m_selNHitPIXMin{this, "SelNHitPIXMin", 0}      ; //!< minimal number of PIX hits cut value for the TrackSelection
+  IntegerProperty m_selNHitSCTMin{this, "SelNHitSCTMin", 0}      ; //!< minimal number of SCT hits cut value for the TrackSelection
+  IntegerProperty m_selNHitTRTMin{this, "SelNHitTRTMin", 20}      ; //!< minimal number of TRT hits cut value for the TrackSelection
+  IntegerProperty m_selNHitTRTMinCrack{this, "SelNHitTRTMinCrack", 15} ; //!< minimal number of TRT hits cut value in trans. region for the TrackSelection
+  DoubleProperty m_selEtaCrackMin{this, "SelEtaCrackMin", 0.7}     ; //!< minimum |eta| to define the transition region
+  DoubleProperty m_selEtaCrackMax{this, "SelEtaCrackMax", 1.}     ; //!< maximum |eta| to define the transition region
+  DoubleProperty m_selChiSqPerDOFMin{this, "SelChiSqPerDOFMin", 100}  ; //!< maximal Chisquare per degree of freedom cut value for the TrackSelection
+  size_t m_nTracksProcessed{0} ; //!< Counter for number of tracks processed
+  size_t m_nTracksPresel{0}   ; //!< Counter for number of tracks passing the preselection
+  size_t m_nTracksAccepted{0} ; //!< Counter for number of tracks passing the preselection and with PM
+  size_t m_nRejectPIX{0}      ; //!< Counter for number of tracks failing the min number of PIX hits req.
+  size_t m_nRejectSCT{0}      ; //!< Counter for number of tracks failing the min number of SCT hits req.
+  size_t m_nRejectTRT{0}      ; //!< Counter for number of tracks failing the min number of TRT hits req.
+  size_t m_nRejectPM{0}       ; //!< Counter for number of tracks failing the addition of a pseudo-measurement (PM)
 } ;
 
 MsgStream& operator<<( MsgStream& outst, const AddTRTMomConstr& alg ) ;

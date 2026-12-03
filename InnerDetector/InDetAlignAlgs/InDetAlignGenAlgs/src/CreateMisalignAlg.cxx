@@ -71,81 +71,6 @@ namespace{
 namespace InDetAlignment
 {
 	
-	// Constructor
-	CreateMisalignAlg::CreateMisalignAlg(const std::string& name, ISvcLocator* pSvcLocator):
-	AthAlgorithm(name,pSvcLocator),
-    m_idHelper(nullptr),
-    m_pixelIdHelper(nullptr),
-    m_sctIdHelper(nullptr),
-    m_trtIdHelper(nullptr),
-	m_IDAlignDBTool("InDetAlignDBTool",this),
-	m_trtaligndbservice("TRT_AlignDbSvc",name),
-	m_asciiFileNameBase("MisalignmentSet"),
-	m_SQLiteTag("test_tag"),
-	m_firstEvent(true),
-	m_createFreshDB(true),
-	m_MisalignmentMode(0),
-	m_nEvents(0),
-	m_translation{0.1, 0.1, 0.1},
-	m_rotation{0.1, 0.1, 0.1},
-	m_local_translation{0., 0., 0.},
-	m_local_rotation{0., 0., 0.},
-	m_index(""),
-	m_Misalign_maxShift(1*CLHEP::mm),
-    m_Misalign_maxShift_Inner(50*CLHEP::micrometer),
-    m_ScalePixelIBL(1.),
-    m_ScalePixelDBM(1.),
-	m_IBLBowingTshift(0.),
-	m_targetLayer(0),
-	m_targetLayerMax(-999),
-	m_endcapShiftConvention("outward"),
-	m_radialShift(0.),
-	m_radialShiftConvention("outward"),
-	m_radialSubdetector("Pixel"),
-	m_ScalePixelBarrel(1.),
-	m_ScalePixelEndcap(1.),
-	m_ScaleSCTBarrel(1.),
-	m_ScaleSCTEndcap(1.),
-	m_ScaleTRTBarrel(1.),
-	m_ScaleTRTEndcap(1.),
-    m_VisualizationLookupTree(nullptr),
-    m_AthenaHashedID(-1),
-    m_HumanReadableID(-1),
-    m_doPix(true),
-    m_doStrip(true),
-    m_doTRT(true)
-	{
-		declareProperty("ASCIIFilenameBase"             ,     m_asciiFileNameBase);
-		declareProperty("SQLiteTag"                     ,     m_SQLiteTag);
-		declareProperty("MisalignMode"                  ,     m_MisalignmentMode);
-		declareProperty("Translation_Scale"                   ,     m_translation);
-		declareProperty("Rotation_Scale"                      ,     m_rotation);
-		declareProperty("Local_Translation"                   ,     m_local_translation);
-                declareProperty("Local_Rotation"                      ,     m_local_rotation);
-		declareProperty("Index"                         ,     m_index);
-		declareProperty("MaxShift"                      ,     m_Misalign_maxShift);
-        declareProperty("MaxShiftInner"                 ,     m_Misalign_maxShift_Inner);
-		declareProperty("CreateFreshDB"                 ,     m_createFreshDB);
-		declareProperty("IDAlignDBTool"                 ,     m_IDAlignDBTool);
-		declareProperty("TRTAlignDBService"             ,     m_trtaligndbservice);
-        declareProperty("ScalePixelIBL"                 ,     m_ScalePixelIBL);
-        declareProperty("ScalePixelDBM"                 ,     m_ScalePixelDBM);
-		declareProperty("IBLBowingTshift"               ,     m_IBLBowingTshift);
-		declareProperty("TargetLayer"                   ,     m_targetLayer);
-		declareProperty("TargetLayerMax"                ,     m_targetLayerMax);
-		declareProperty("EndcapShiftConvention"         ,     m_endcapShiftConvention);
-		declareProperty("RadialShift"                   ,     m_radialShift);
-		declareProperty("RadialShiftConvention"         ,     m_radialShiftConvention);
-		declareProperty("RadialSubdetector"             ,     m_radialSubdetector);
-		declareProperty("ScalePixelBarrel"              ,     m_ScalePixelBarrel);
-		declareProperty("ScalePixelEndcap"              ,     m_ScalePixelEndcap);
-		declareProperty("ScaleSCTBarrel"                ,     m_ScaleSCTBarrel);
-		declareProperty("ScaleSCTEndcap"                ,     m_ScaleSCTEndcap);
-		declareProperty("ScaleTRTBarrel"                ,     m_ScaleTRTBarrel);
-		declareProperty("ScaleTRTEndcap"                ,     m_ScaleTRTEndcap);
-	}
-	
-	//__________________________________________________________________________
 	// Destructor
 	CreateMisalignAlg::~CreateMisalignAlg(void)
 	{
@@ -222,7 +147,7 @@ namespace InDetAlignment
 		}
 		
 		if (m_MisalignmentMode) {
-			ATH_MSG_INFO( "Misalignment mode chosen: " << m_MisalignmentMode );
+			ATH_MSG_INFO( "Misalignment mode chosen: " << m_MisalignmentMode.value() );
 			if (m_MisalignmentMode == 1) {
 				ATH_MSG_INFO( "MisalignmentX     : " << m_Misalign_x / CLHEP::micrometer << " micrometer" );
 				ATH_MSG_INFO( "MisalignmentY     : " << m_Misalign_y / CLHEP::micrometer << " micrometer" );
@@ -744,7 +669,7 @@ namespace InDetAlignment
                             } else if (m_endcapShiftConvention == "minusZ") {
                               deltaZ = -inputZ;
                             } else {
-                              ATH_MSG_WARNING( "Unknown EndcapShiftConvention " << m_endcapShiftConvention
+                              ATH_MSG_WARNING( "Unknown EndcapShiftConvention " << m_endcapShiftConvention.value()
                                                << "; using outward" );
                               deltaZ = sideSign * inputZ;
                             }
@@ -817,7 +742,7 @@ namespace InDetAlignment
                             } else if (m_radialShiftConvention == "signed") {
                               deltaR = m_radialShift;
                             } else {
-                              ATH_MSG_WARNING( "Unknown RadialShiftConvention " << m_radialShiftConvention
+                              ATH_MSG_WARNING( "Unknown RadialShiftConvention " << m_radialShiftConvention.value()
                                                << "; using outward" );
                               deltaR = m_radialShift;
                             }
@@ -1201,7 +1126,7 @@ namespace InDetAlignment
 			ATH_MSG_INFO( "Writing IoV information for TRT to mysql file" );
 			if ( StatusCode::SUCCESS
                              != m_trtaligndbservice->registerAlignObjects(m_SQLiteTag+"_TRT",IOVTime::MINRUN,IOVTime::MINEVENT,IOVTime::MAXRUN,IOVTime::MAXEVENT)) {
-                          ATH_MSG_ERROR( "Write of AIoV information (TRT) to mysql failed (tag=" << m_SQLiteTag << "_TRT)");
+                          ATH_MSG_ERROR( "Write of AIoV information (TRT) to mysql failed (tag=" << m_SQLiteTag.value() << "_TRT)");
                         }
 		 }
         }
