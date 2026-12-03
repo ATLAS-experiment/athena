@@ -1,6 +1,6 @@
 """Construct ConfigFlags for Digitization
 
-Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 """
 from AthenaConfiguration.AutoConfigFlags import GetFileMD
 from AthenaConfiguration.AthConfigFlags import AthConfigFlags
@@ -54,6 +54,11 @@ def createDigitizationCfgFlags():
     flags.addFlag("Digitization.DoCaloNoise", lambda prevFlags: not prevFlags.Common.isOverlay)
     # Produce inputs for Calorimeter hard scatter truth reconstruction
     flags.addFlag("Digitization.EnableCaloHSTruthRecoInputs", False)
+    # Keep the in-time pile-up calorimeter calibration hits, in separate <name>_PU containers
+    flags.addFlag("Digitization.KeepPileUpCalibHits", False)
+    # Minimum visible energy of the pile-up calibration hits kept, active / inactive containers
+    flags.addFlag("Digitization.PileUpActiveCalibHitEnergyThreshold", 0.)
+    flags.addFlag("Digitization.PileUpInactiveCalibHitEnergyThreshold", 0.)
     # Use high-gain Forward Calorimeters
     flags.addFlag("Digitization.HighGainFCal", False)
     # Model FCal signal degradation (HL-LHC ion build-up) in LAr digitization
