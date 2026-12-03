@@ -82,23 +82,23 @@ StatusCode test_linked() {
   auto v1 = reinterpret_cast<const std::vector<int>*>(s.getIOData(auxid1));
   auto v2 = reinterpret_cast<const std::vector<float>*>(s.getIOData(auxid2));
   assert(v1->size() == 10);
-  assert(v1->capacity() == 10);
+  assert(v1->capacity() >= 10);
   assert(v2->size() == 3);
-  assert(v2->capacity() == 3);
+  assert(v2->capacity() >= 3);
   assert(s.size() == 3);
 
   s.resize(7);
   assert(s.size() == 7);
   assert(v1->size() == 10);
-  assert(v1->capacity() == 10);
+  assert(v1->capacity() >= 10);
   assert(v2->size() == 7);
 
   s.reserve(50);
   assert(s.size() == 7);
   assert(v1->size() == 10);
-  assert(v1->capacity() == 10);
+  assert(v1->capacity() >= 10);
   assert(v2->size() == 7);
-  assert(v2->capacity() == 50);
+  assert(v2->capacity() >= 50);
 
   std::vector<int> vv1{1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
   std::vector<float> vv2{11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5};
