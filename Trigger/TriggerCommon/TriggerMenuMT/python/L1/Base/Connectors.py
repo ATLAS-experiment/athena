@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from enum import Enum
 
@@ -72,7 +72,7 @@ class MenuConnectorsCollection:
         if name in self.connectors:
             raise RuntimeError("Connector %s has already been defined" % name)
 
-        log.debug("Adding connector %s, format %s, legacy set to %s, and connType %s", name, cformat, ctype)
+        log.debug("Adding connector %s, format %s, and connType %s", name, cformat, ctype)
         if CType.from_str(ctype) is CType.ELEC:
             newConnector = ElectricalConnector(name, cformat, connDef)
         elif CType.from_str(ctype) is CType.CTPIN:
