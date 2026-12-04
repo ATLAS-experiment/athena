@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef INDETALIGNGENALGS_INDETALIGNCOG_H
@@ -39,7 +39,7 @@ namespace InDetDD {
 
 class InDetAlignCog : public AthAlgorithm {
  public:
-  InDetAlignCog(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
   StatusCode initialize();
   StatusCode execute(const EventContext& ctx);
   StatusCode finalize();
@@ -90,80 +90,80 @@ class InDetAlignCog : public AthAlgorithm {
 
   
   // helpers
-  const PixelID *m_pixid;
-  const SCT_ID *m_sctid;
-  const TRT_ID *m_trtid;
+  const PixelID *m_pixid{nullptr};
+  const SCT_ID *m_sctid{nullptr};
+  const TRT_ID *m_trtid{nullptr};
 
   // IInDetAlignDBTool
-  ToolHandle <IInDetAlignDBTool> m_IDAlignDBTool; 
+  PublicToolHandle <IInDetAlignDBTool> m_IDAlignDBTool{this, "InDetAlignDBTool", "InDetAlignDBTool"}; 
 
   // TRTAlignDbTool
   // ToolHandle<ITRTAlignDbTool> m_TRTAlignDbTool; 
-  ServiceHandle<ITRT_AlignDbSvc> m_TRTAlignDbTool; 
+  ServiceHandle<ITRT_AlignDbSvc> m_TRTAlignDbTool{this, "TRTAlignDbTool", "TRT_AlignDbSvc"}; 
 
   SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_pixelDetEleCollKey{this, "PixelDetEleCollKey", "PixelDetectorElementCollection", "Key of SiDetectorElementCollection for Pixel"};
   SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_SCTDetEleCollKey{this, "SCTDetEleCollKey", "SCT_DetectorElementCollection", "Key of SiDetectorElementCollection for SCT"};
   SG::ReadCondHandleKey<InDetDD::TRT_DetElementContainer> m_trtDetEleContKey{this, "TRTDetEleContKey", "TRT_DetElementContainer", "Key of TRT_DetElementContainer for TRT"};
   
   // Select which detectors will be considered for cog calculation 
-  int m_det;       //!< Pixel=1, SCT=2, Pixel+SCT=12, TRT=3, all (silicon and TRT)=99
-  int m_Si_bec;    //!< Barrel=1, Endcaps=+-2, all (silicon)=99
-  int m_TRT_bec;   //!< Barrel=-1, Endcaps=+-2, all (TRT)=99
-  int m_Si_layer;  //!< a particular silicon layer or all (silicon)=99
-  int m_TRT_layer; //!< a particular TRT layer or all (TRT)=99
+  IntegerProperty m_det{this, "Det", 99};       //!< Pixel=1, SCT=2, Pixel+SCT=12, TRT=3, all (silicon and TRT)=99
+  IntegerProperty m_Si_bec{this, "SiBec", 99};    //!< Barrel=1, Endcaps=+-2, all (silicon)=99
+  IntegerProperty m_TRT_bec{this, "TRT_Bec", 99};   //!< Barrel=-1, Endcaps=+-2, all (TRT)=99
+  IntegerProperty m_Si_layer{this, "SiLayer", 99};  //!< a particular silicon layer or all (silicon)=99
+  IntegerProperty m_TRT_layer{this, "TRT_Layer", 99}; //!< a particular TRT layer or all (TRT)=99
 
-  bool m_firstEvent;
-  bool m_fullMatrix;
-  bool m_printDB;
-  bool m_SiTxtOutput;  //!< output  Si constants to txt file ?
-  bool m_TRT_TxtOutput;//!< output TRT constants to txt file ?
-  bool m_useChi2;      // if to use the Chi2 fit
+  bool m_firstEvent{true};
+  BooleanProperty m_fullMatrix{this, "PrintFullMatrix", false};
+  BooleanProperty m_printDB{this, "PrintDB", false};
+  BooleanProperty m_SiTxtOutput{this, "SiTextOutput", false};  //!< output  Si constants to txt file ?
+  BooleanProperty m_TRT_TxtOutput{this, "TRT_TextOutput", false};//!< output TRT constants to txt file ?
+  BooleanProperty m_useChi2{this, "UseChi2", true};      // if to use the Chi2 fit
 
-  double  m_errTrans; //!< acceptable value for residual global translation
-  double  m_errRot;   //!< acceptable value for residual global rotation angles
-  double  m_sigXpixB; //!< assumed error for Pixel barrel local X matchnig in the Xi2 method
-  double  m_sigYpixB;
-  double  m_sigZpixB;
-  double  m_sigXpixE; //!< assumed error for Pixel endcap local X matchnig in the Xi2 method
-  double  m_sigYpixE;
-  double  m_sigZpixE;
-  double  m_sigXsctB; //!< assumed error for SCT barrel local X matchnig in the Xi2 method
-  double  m_sigYsctB;
-  double  m_sigZsctB;
-  double  m_sigXsctE;
-  double  m_sigYsctE;
-  double  m_sigZsctE;
-  double  m_sigXtrtB; //!< assumed error for TRT barrel local X matchnig in the Xi2 method
-  double  m_sigYtrtB;
-  double  m_sigZtrtB;
-  double  m_sigXtrtE;
-  double  m_sigYtrtE;
-  double  m_sigZtrtE;
+  DoubleProperty m_errTrans{this, "ErrorTranslation", 1e-3}; //!< acceptable value for residual global translation
+  DoubleProperty m_errRot{this, "ErrorRotation", 1e-6};   //!< acceptable value for residual global rotation angles
+  DoubleProperty m_sigXpixB{this, "SXpixBarrel", 0.1}; //!< assumed error for Pixel barrel local X matchnig in the Xi2 method
+  DoubleProperty m_sigYpixB{this, "SYpixBarrel", 0.1};
+  DoubleProperty m_sigZpixB{this, "SZpixBarrel", 0.1};
+  DoubleProperty m_sigXpixE{this, "SXpixEndcap", 0.1}; //!< assumed error for Pixel endcap local X matchnig in the Xi2 method
+  DoubleProperty m_sigYpixE{this, "SYpixEndcap", 0.1};
+  DoubleProperty m_sigZpixE{this, "SZpixEndcap", 0.1};
+  DoubleProperty m_sigXsctB{this, "SXsctBarrel", 0.1}; //!< assumed error for SCT barrel local X matchnig in the Xi2 method
+  DoubleProperty m_sigYsctB{this, "SYsctBarrel", 0.1};
+  DoubleProperty m_sigZsctB{this, "SZsctBarrel", 0.1};
+  DoubleProperty m_sigXsctE{this, "SXsctEndcap", 0.1};
+  DoubleProperty m_sigYsctE{this, "SYsctEndcap", 0.1};
+  DoubleProperty m_sigZsctE{this, "SZsctEndcap", 0.1};
+  DoubleProperty m_sigXtrtB{this, "SXtrtBarrel", 0.1}; //!< assumed error for TRT barrel local X matchnig in the Xi2 method
+  DoubleProperty m_sigYtrtB{this, "SYtrtBarrel", 0.1};
+  DoubleProperty m_sigZtrtB{this, "SZtrtBarrel", 0.1};
+  DoubleProperty m_sigXtrtE{this, "SXtrtEndcap", 0.1};
+  DoubleProperty m_sigYtrtE{this, "SYtrtEndcap", 0.1};
+  DoubleProperty m_sigZtrtE{this, "SZtrtEndcap", 0.1};
 
-  bool    m_doTX;
-  bool    m_doTY;
-  bool    m_doTZ;      //!< enable/disable writing of indivitual DoF's to the db
-  bool    m_doRX;
-  bool    m_doRY;
-  bool    m_doRZ;
+  BooleanProperty m_doTX{this, "DoTX", true};
+  BooleanProperty m_doTY{this, "DoTY", true};
+  BooleanProperty m_doTZ{this, "DoTZ", true};      //!< enable/disable writing of indivitual DoF's to the db
+  BooleanProperty m_doRX{this, "DoRX", true};
+  BooleanProperty m_doRY{this, "DoRY", true};
+  BooleanProperty m_doRZ{this, "DoRZ", true};
 
-  bool    m_doCoG;    //!< enable/disable introducing the CoG correction to the output objects
-  bool    m_doL1;     //!< enable/disable introducing the arbitrary L1 correction to the output objects
-
-
-  double  m_traX;
-  double  m_traY;
-  double  m_traZ;     //!< translation/rotation values (CLHEP::mm, CLHEP::rad) for the arbitrary transformation
-  double  m_rotX;
-  double  m_rotY;
-  double  m_rotZ;
+  BooleanProperty m_doCoG{this, "DoCoG", true};    //!< enable/disable introducing the CoG correction to the output objects
+  BooleanProperty m_doL1{this, "DoL1", false};     //!< enable/disable introducing the arbitrary L1 correction to the output objects
 
 
-  int     m_counter;  //!< normalization factor
+  DoubleProperty m_traX{this, "TraX", 0.0};
+  DoubleProperty m_traY{this, "TraY", 0.0};
+  DoubleProperty m_traZ{this, "TraZ", 0.0};     //!< translation/rotation values (CLHEP::mm, CLHEP::rad) for the arbitrary transformation
+  DoubleProperty m_rotX{this, "RotX", 0.0};
+  DoubleProperty m_rotY{this, "RotY", 0.0};
+  DoubleProperty m_rotZ{this, "RotZ", 0.0};
 
-  std::string m_sitxtfile; //!< text file with dump of Si alignment constants after cog shift
-  std::string m_trt_txtfile; //!< text file with dump of TRT alignment constants after cog shift
-  std::string m_SQLiteTag; //!< SQLite tag name
+
+  int     m_counter{};  //!< normalization factor
+
+  StringProperty m_sitxtfile{this, "SiTextFile", "cog_si_file.txt"}; //!< text file with dump of Si alignment constants after cog shift
+  StringProperty m_trt_txtfile{this, "TRT_TextFile", "cog_trt_file.txt"}; //!< text file with dump of TRT alignment constants after cog shift
+  StringProperty m_SQLiteTag{this, "SQLiteTag", "cog_tag"}; //!< SQLite tag name
 
   // infinitesimal global transformations used to calculate derivatives
   Amg::Transform3D m_glob_x;

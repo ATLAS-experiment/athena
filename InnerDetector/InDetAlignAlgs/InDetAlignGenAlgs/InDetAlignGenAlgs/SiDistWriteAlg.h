@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef INDETALIGNGENALGS_SIDISTWRITEALG_H
@@ -15,8 +15,7 @@ class SCT_ID;
 
 class SiDistWriteAlg : public AthAlgorithm {
  public:
-  SiDistWriteAlg(const std::string& name, ISvcLocator* pSvcLocator);
-  ~SiDistWriteAlg();
+  using AthAlgorithm::AthAlgorithm;
 
   StatusCode  initialize();    
   StatusCode  execute(const EventContext& ctx);
@@ -24,14 +23,14 @@ class SiDistWriteAlg : public AthAlgorithm {
 
 private:
 
-  const PixelID* m_pixid;
-  const SCT_ID* m_sctid;
-  bool m_first; // first event flag
+  const PixelID* m_pixid{nullptr};
+  const SCT_ID* m_sctid{nullptr};
+  bool m_first{true}; // first event flag
   // parameters
-  bool m_par_print; // flag to print out information 
-  int m_par_size; // size of distortion array
-  std::string m_par_readfile; // text file to read for information
-  std::string m_par_distkey; // SG key for distortion information
+  BooleanProperty m_par_print{this, "Print", false}; // flag to print out information 
+  IntegerProperty m_par_size{this, "ArraySize", 3}; // size of distortion array
+  StringProperty m_par_readfile{this, "ReadFile", ""}; // text file to read for information
+  StringProperty m_par_distkey{this, "KeyName", "/Indet/PixelDist"}; // SG key for distortion information
 
   // private methods
   bool readFile();

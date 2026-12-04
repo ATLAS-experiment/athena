@@ -31,56 +31,6 @@
 
 
 
-AddTRTMomConstr::AddTRTMomConstr( const std::string& name, ISvcLocator* pSvcLocator )
-  : AthAlgorithm   (name, pSvcLocator)
-  , m_idHelper(nullptr)
-  , m_trtid(nullptr)
-  , m_trackListInput("ExtendedTracks")
-  , m_trackListOutput("SiTracksWithTRTMomConstr")
-  , m_trackSummaryTool("Trk::ITrackSummaryTool/ITrackSummaryTool")
-  , m_trackFitter("Trk::KalmanFitter/TrkKalmanFitter")
-  , m_useThetaCorrection(false)
-  , m_thetaCorr(1.)
-  , m_applyTrkSel(false)
-  , m_selPtMin(0)
-  , m_selEtaMin(-2.5)
-  , m_selEtaMax(2.5)
-  , m_selNHitPIXMin(0)
-  , m_selNHitSCTMin(0)
-  , m_selNHitTRTMin(20)
-  , m_selNHitTRTMinCrack(15)
-  , m_selEtaCrackMin(0.7)
-  , m_selEtaCrackMax(1.)
-  , m_selChiSqPerDOFMin(100)
-  , m_nTracksProcessed(0)
-  , m_nTracksPresel(0)
-  , m_nTracksAccepted(0)
-  , m_nRejectPIX(0)
-  , m_nRejectSCT(0)
-  , m_nRejectTRT(0)
-  , m_nRejectPM(0)
-{
-  // declare algorithm parameters
-  declareProperty("TrackListInput"     , m_trackListInput) ;
-  declareProperty("TrackListOutput"    , m_trackListOutput) ;
-  declareProperty("TrackFitter"        , m_trackFitter) ;
-  declareProperty("TrackSummaryTool"   , m_trackSummaryTool) ;
-  declareProperty("UseThetaCorrection" , m_useThetaCorrection) ;
-  declareProperty("ApplyTrkSel"        , m_applyTrkSel) ;
-  declareProperty("SelPtMin"           , m_selPtMin) ;
-  declareProperty("SelEtaMin"          , m_selEtaMin) ;
-  declareProperty("SelEtaMax"          , m_selEtaMax) ;
-  declareProperty("SelNHitPIXMin"      , m_selNHitPIXMin) ;
-  declareProperty("SelNHitSCTMin"      , m_selNHitSCTMin) ;
-  declareProperty("SelNHitTRTMin"      , m_selNHitTRTMin) ;
-  declareProperty("SelNHitTRTMinCrack" , m_selNHitTRTMinCrack) ;
-  declareProperty("SelEtaCrackMin"     , m_selEtaCrackMin) ;
-  declareProperty("SelEtaCrackMax"     , m_selEtaCrackMax) ;
-  declareProperty("SelChiSqPerDOFMin"  , m_selChiSqPerDOFMin) ;
-}
-
-AddTRTMomConstr::~AddTRTMomConstr() {}
-
 StatusCode AddTRTMomConstr::initialize() {
   //retrieve the DetectorStore service
   ATH_CHECK(detStore().retrieve()) ;
@@ -94,14 +44,14 @@ StatusCode AddTRTMomConstr::initialize() {
   if( m_applyTrkSel ) {
     ATH_MSG_DEBUG(
              "Track selection will be applied:"
-          << "\n " << m_selEtaMin << " < eta < " << m_selEtaMax
-          << "\n trans. region: " << m_selEtaCrackMin << " < |eta| < " << m_selEtaCrackMax
+          << "\n " << m_selEtaMin.value() << " < eta < " << m_selEtaMax.value()
+          << "\n trans. region: " << m_selEtaCrackMin.value() << " < |eta| < " << m_selEtaCrackMax.value()
           << "\n pT                            >  " << m_selPtMin/Gaudi::Units::GeV << " GeV"
-          << "\n number_of_PIXEL_hits          >= " << m_selNHitPIXMin
-          << "\n number_of_SCT_hits            >= " << m_selNHitSCTMin
-          << "\n number_of_TRT_hits            >= " << m_selNHitTRTMin
-          << "\n number_of_TRT_hits in crack   >= " << m_selNHitTRTMinCrack
-          << "\n chi2/dof                      <  " << m_selChiSqPerDOFMin
+          << "\n number_of_PIXEL_hits          >= " << m_selNHitPIXMin.value()
+          << "\n number_of_SCT_hits            >= " << m_selNHitSCTMin.value()
+          << "\n number_of_TRT_hits            >= " << m_selNHitTRTMin.value()
+          << "\n number_of_TRT_hits in crack   >= " << m_selNHitTRTMinCrack.value()
+          << "\n chi2/dof                      <  " << m_selChiSqPerDOFMin.value()
                 ) ;
   } else {
     ATH_MSG_DEBUG( "NO selection will be applied to tracks" ) ;
@@ -117,7 +67,7 @@ StatusCode AddTRTMomConstr::finalize() {
 StatusCode AddTRTMomConstr::execute(const EventContext& /*ctx*/) {
   if( !m_trackListOutput.empty() && !m_trackListInput.empty() ) {
     const TrackCollection* inputtracks = nullptr;
-    ATH_CHECK(evtStore()->retrieve( inputtracks, m_trackListInput) );
+    ATH_CHECK(evtStore()->retrieve( inputtracks, m_trackListInput.value()) );
     auto outputtracks = std::make_unique<ConstDataVector<TrackCollection> >( SG::VIEW_ELEMENTS ) ;
     for (const auto it : *inputtracks){
       auto track=it;
@@ -139,8 +89,8 @@ StatusCode AddTRTMomConstr::execute(const EventContext& /*ctx*/) {
     m_nTracksProcessed += inputtracks->size() ;
     m_nTracksAccepted += outputtracks->size() ;
 
-    if( evtStore()->record( std::move(outputtracks), m_trackListOutput ).isFailure() ) {
-      ATH_MSG_ERROR( "Failed to record trackcollection with name " << m_trackListOutput );
+    if( evtStore()->record( std::move(outputtracks), m_trackListOutput.value() ).isFailure() ) {
+      ATH_MSG_ERROR( "Failed to record trackcollection with name " << m_trackListOutput.value() );
     }
   }
   return StatusCode::SUCCESS;
@@ -355,7 +305,7 @@ Trk::Track* AddTRTMomConstr::addTRTMomentumConstraint(const Trk::Track* track) {
   ATH_MSG_DEBUG("TRTMomConstr() : Found " << setTRT.size() << " TRT measurm's!") ;
   if( int(setTRT.size()) < m_selNHitTRTMin ) {
     ATH_MSG_DEBUG( "TRTMomConstr() : fewer TRT measurements than required: "
-               << setTRT.size() << " < " << m_selNHitTRTMin << ", skip track" ) ;
+               << setTRT.size() << " < " << m_selNHitTRTMin.value() << ", skip track" ) ;
     return nullptr ;
   }
 

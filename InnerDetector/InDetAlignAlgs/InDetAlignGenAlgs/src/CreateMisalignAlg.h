@@ -18,6 +18,7 @@
 // CLHEP includes
 #include "CLHEP/Matrix/Vector.h"
 #include "CLHEP/Geometry/Transform3D.h"
+#include "CLHEP/Units/SystemOfUnits.h"
 
 #include "Identifier/Identifier.h"
 #include "InDetAlignGenTools/IInDetAlignDBTool.h"
@@ -43,7 +44,7 @@ public:
 
     //Gaudi style constructor and execution methods
     /** Standard Athena-Algorithm Constructor */
-    CreateMisalignAlg(const std::string& name, ISvcLocator* pSvcLocator);
+    using AthAlgorithm::AthAlgorithm;
     /** Default Destructor */
     ~CreateMisalignAlg();
 
@@ -56,28 +57,28 @@ public:
 
 private:
     // Data Members m_*
-    const AtlasDetectorID                 *m_idHelper;
-    const PixelID                         *m_pixelIdHelper;
-    const SCT_ID                          *m_sctIdHelper;
-    const TRT_ID                          *m_trtIdHelper;
+    const AtlasDetectorID                 *m_idHelper{nullptr};
+    const PixelID                         *m_pixelIdHelper{nullptr};
+    const SCT_ID                          *m_sctIdHelper{nullptr};
+    const TRT_ID                          *m_trtIdHelper{nullptr};
 
-    ToolHandle< IInDetAlignDBTool >        m_IDAlignDBTool;
-    ServiceHandle<ITRT_AlignDbSvc>          m_trtaligndbservice;
+    ToolHandle< IInDetAlignDBTool >        m_IDAlignDBTool{this, "IDAlignDBTool", "InDetAlignDBTool"};
+    ServiceHandle<ITRT_AlignDbSvc>          m_trtaligndbservice{this, "TRTAlignDBService", "TRT_AlignDbSvc"};
 
     // algorithm parameters, possible to declare at runtime
-    std::string                            m_asciiFileNameBase;  ///< filename basis for ASCII files with alignment constants
-    std::string                            m_SQLiteTag;          ///< tag name for the ConditionsDB
+    StringProperty                         m_asciiFileNameBase{this, "ASCIIFilenameBase", "MisalignmentSet"};  ///< filename basis for ASCII files with alignment constants
+    StringProperty                         m_SQLiteTag{this, "SQLiteTag", "test_tag"};          ///< tag name for the ConditionsDB
 
-    bool                                   m_firstEvent;         //!< Flag for Setup of AlignModuleList (1st event)
-    bool                                   m_createFreshDB;      ///< Flag to call the createDB method of DBTool
+    bool                                   m_firstEvent{true};         //!< Flag for Setup of AlignModuleList (1st event)
+    BooleanProperty                        m_createFreshDB{this, "CreateFreshDB", true};      ///< Flag to call the createDB method of DBTool
                                                                  ///< (to be switched off when adding misalignments to a given geometry)
-    int                                    m_MisalignmentMode;   //!< Flag which Misalignment mode is to be generated
-    long int                               m_nEvents;
-    std::vector<double>                    m_translation;        ///< Flag which turns on misalignment with translation 
-    std::vector<double>                    m_rotation;           ///< Flag which turns on misalignment with rotation 
-    std::vector<double>                    m_local_translation;        ///< Specify misalignment with translation
-    std::vector<double>                    m_local_rotation;           ///< Specify misalignment with rotation
-    std::string                            m_index;              ///< Generate misalignment according to module indices
+    IntegerProperty                        m_MisalignmentMode{this, "MisalignMode", 0};   //!< Flag which Misalignment mode is to be generated
+    long int                               m_nEvents{0};
+    DoubleArrayProperty                    m_translation{this, "Translation_Scale", {0.1, 0.1, 0.1}};        ///< Flag which turns on misalignment with translation 
+    DoubleArrayProperty                    m_rotation{this, "Rotation_Scale", {0.1, 0.1, 0.1}};           ///< Flag which turns on misalignment with rotation 
+    DoubleArrayProperty                    m_local_translation{this, "Local_Translation", {0., 0., 0.}};        ///< Specify misalignment with translation
+    DoubleArrayProperty                    m_local_rotation{this, "Local_Rotation", {0., 0., 0.}};           ///< Specify misalignment with rotation
+    StringProperty                         m_index{this, "Index", ""};              ///< Generate misalignment according to module indices
     Gaudi::Property<double> m_Misalign_x {this,"MisalignmentX",0.0,"Fixed X shift (mode 1 and 2)"};
     Gaudi::Property<double> m_Misalign_y {this,"MisalignmentY",0.0,"Fixed Y shif (model 1 and 2)"};       
     Gaudi::Property<double> m_Misalign_z {this,"MisalignmentZ",0.0,"Fixed Z shift (mode 1 and 2)"};
@@ -90,32 +91,32 @@ private:
     Gaudi::Property<double> m_RndmMisalignWidth_alpha {this,"RandomMisalignmentWidthAplha",0.1,"Gaussian width of Alpha random misalignments (mode 2)"};
     Gaudi::Property<double> m_RndmMisalignWidth_beta {this,"RandomMisalignmentWidthBeta",0.1,"Gaussian width of Beta random misalignments (mode 2)"};
     Gaudi::Property<double> m_RndmMisalignWidth_gamma {this,"RandomMisalignmentWidthGamma",0.1,"Gaussian width of Gamma random misalignments (mode 2)"};
-    double                                 m_Misalign_maxShift;  //!< Maximum shift for global modes
-    double                                 m_Misalign_maxShift_Inner;  //!< Maximum shift of the Pixel B-layer in curl (d0 bias!)
-    double                                 m_ScalePixelIBL;
-    double                                 m_ScalePixelDBM;
-    double                                 m_IBLBowingTshift;    //!< The relative temp shift of set point that intriduces bowing (sign is important)
-    int                                    m_targetLayer;         //!< ITk barrel layer selector for dedicated ITk modes (-1 means all layers)
-    int                                    m_targetLayerMax;      //!< Upper ITk barrel layer selector for layer-range modes (-999 means unused)
-    std::string                            m_endcapShiftConvention; //!< Endcap z-shift convention for mode 41
-    double                                 m_radialShift;        //!< Barrel radial shift for mode 43
-    std::string                            m_radialShiftConvention; //!< Barrel radial shift convention for mode 43
-    std::string                            m_radialSubdetector;  //!< Subdetector selector for mode 43: Pixel, Strip, or Both
-    double                                 m_ScalePixelBarrel;
-    double                                 m_ScalePixelEndcap;
-    double                                 m_ScaleSCTBarrel;
-    double                                 m_ScaleSCTEndcap;
-    double                                 m_ScaleTRTBarrel;
-    double                                 m_ScaleTRTEndcap;
+    DoubleProperty                         m_Misalign_maxShift{this, "MaxShift", 1*CLHEP::mm};  //!< Maximum shift for global modes
+    DoubleProperty                         m_Misalign_maxShift_Inner{this, "MaxShiftInner", 50*CLHEP::micrometer};  //!< Maximum shift of the Pixel B-layer in curl (d0 bias!)
+    DoubleProperty                         m_ScalePixelIBL{this, "ScalePixelIBL", 1.};
+    DoubleProperty                         m_ScalePixelDBM{this, "ScalePixelDBM", 1.};
+    DoubleProperty                         m_IBLBowingTshift{this, "IBLBowingTshift", 0.};    //!< The relative temp shift of set point that intriduces bowing (sign is important)
+    IntegerProperty                        m_targetLayer{this, "TargetLayer", 0};         //!< ITk barrel layer selector for dedicated ITk modes (-1 means all layers)
+    IntegerProperty                        m_targetLayerMax{this, "TargetLayerMax", -999};      //!< Upper ITk barrel layer selector for layer-range modes (-999 means unused)
+    StringProperty                         m_endcapShiftConvention{this, "EndcapShiftConvention", "outward"}; //!< Endcap z-shift convention for mode 41
+    DoubleProperty                         m_radialShift{this, "RadialShift", 0.};        //!< Barrel radial shift for mode 43
+    StringProperty                         m_radialShiftConvention{this, "RadialShiftConvention", "outward"}; //!< Barrel radial shift convention for mode 43
+    StringProperty                         m_radialSubdetector{this, "RadialSubdetector", "Pixel"};  //!< Subdetector selector for mode 43: Pixel, Strip, or Both
+    DoubleProperty                         m_ScalePixelBarrel{this, "ScalePixelBarrel", 1.};
+    DoubleProperty                         m_ScalePixelEndcap{this, "ScalePixelEndcap", 1.};
+    DoubleProperty                         m_ScaleSCTBarrel{this, "ScaleSCTBarrel", 1.};
+    DoubleProperty                         m_ScaleSCTEndcap{this, "ScaleSCTEndcap", 1.};
+    DoubleProperty                         m_ScaleTRTBarrel{this, "ScaleTRTBarrel", 1.};
+    DoubleProperty                         m_ScaleTRTEndcap{this, "ScaleTRTEndcap", 1.};
 
 
     std::map<Identifier, HepGeom::Point3D<double> >  m_ModuleList;        //!< map of all SiIdentifiers to be misaligned and their centerpoints in global coordinates
 
     // Generated Initial Alignment NTuple
-    TTree * m_VisualizationLookupTree;
+    TTree * m_VisualizationLookupTree{nullptr};
 
-    int         m_AthenaHashedID;
-    int         m_HumanReadableID;
+    int         m_AthenaHashedID{-1};
+    int         m_HumanReadableID{-1};
 
     NTuple::Item<double> m_AlignResults_x;                    //!< Alignment parameter sensitive coordinate
     NTuple::Item<double> m_AlignResults_y;                    //!< AP not-so-sensitive coordinate
@@ -158,9 +159,9 @@ private:
     /// the main function which calculates and applies a transformation to each detector element
     StatusCode GenerateMisaligment();
     
-    bool m_doPix;
-    bool m_doStrip;
-    bool m_doTRT;
+    bool m_doPix{true};
+    bool m_doStrip{true};
+    bool m_doTRT{true};
 
     SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_pixelDetEleCollKey{this, "PixelDetEleCollKey", "PixelDetectorElementCollection", "Key of SiDetectorElementCollection for Pixel"};
     SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_SCTDetEleCollKey{this, "SCTDetEleCollKey", "SCT_DetectorElementCollection", "Key of SiDetectorElementCollection for SCT"};

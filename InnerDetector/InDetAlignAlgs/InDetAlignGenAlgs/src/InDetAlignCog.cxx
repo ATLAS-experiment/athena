@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /** @file InDetAlignCog.cxx
@@ -79,110 +79,6 @@ namespace {
 
 static const double tenmu    = 0.010; 
 static const double onemrad  = 0.001;
-
-InDetAlignCog::InDetAlignCog(const std::string& name, ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator), 
-    m_pixid(nullptr),
-    m_sctid(nullptr),
-    m_trtid(nullptr),
-    m_IDAlignDBTool("InDetAlignDBTool"),
-    m_TRTAlignDbTool("TRT_AlignDbSvc",name),
-    //m_TRTAlignDbTool("TRTAlignDbTool"),
-    m_firstEvent(true),
-    //m_useChi2(true),
-    m_sigXpixB(0.1),
-    m_sigYpixB(0.1),
-    m_sigZpixB(0.1),
-    m_sigXpixE(0.1),
-    m_sigYpixE(0.1),
-    m_sigZpixE(0.1),
-    m_sigXsctB(0.1),
-    m_sigYsctB(0.1),
-    m_sigZsctB(0.1),
-    m_sigXsctE(0.1),
-    m_sigYsctE(0.1),
-    m_sigZsctE(0.1),
-    m_sigXtrtB(0.1),
-    m_sigYtrtB(0.1),
-    m_sigZtrtB(0.1),
-    m_sigXtrtE(0.1),
-    m_sigYtrtE(0.1),
-    m_sigZtrtE(0.1),
-    m_doTX(true),
-    m_doTY(true),
-    m_doTZ(true),
-    m_doRX(true),
-    m_doRY(true),
-    m_doRZ(true),
-    m_doCoG(true),
-    m_doL1(false),
-    m_traX(0.0),
-    m_traY(0.0),
-    m_traZ(0.0),
-    m_rotX(0.0),
-    m_rotY(0.0),
-    m_rotZ(0.0),
-    m_counter{}
-{  
-
- 
-  declareProperty("Det",m_det=99);// Pixel, SCT and TRT
-  declareProperty("SiBec",m_Si_bec=99);// silicon barrel and end-caps
-  declareProperty("TRT_Bec",m_TRT_bec=99);// TRT barrel and end-caps
-  declareProperty("SiLayer",m_Si_layer=99);// all silicon layers
-  declareProperty("TRT_Layer",m_TRT_layer=99);// all TRT layers
-
-  declareProperty("PrintFullMatrix", m_fullMatrix=false);
-  declareProperty("PrintDB", m_printDB=false);
-  declareProperty("ErrorTranslation",m_errTrans=1e-3);  // one micron
-  declareProperty("ErrorRotation",m_errRot=1e-6);     // one microrad
-  declareProperty("InDetAlignDBTool",m_IDAlignDBTool);
-  declareProperty("TRTAlignDbTool",m_TRTAlignDbTool);
-
-  declareProperty("SiTextOutput",m_SiTxtOutput=false);
-  declareProperty("TRT_TextOutput",m_TRT_TxtOutput=false);
-  declareProperty("SiTextFile",m_sitxtfile="cog_si_file.txt");
-  declareProperty("TRT_TextFile",m_trt_txtfile="cog_trt_file.txt");
-
-  declareProperty("SQLiteTag",m_SQLiteTag="cog_tag");
-
-  declareProperty("UseChi2",m_useChi2=true);
-  declareProperty("SXpixBarrel",m_sigXpixB=0.1);
-  declareProperty("SYpixBarrel",m_sigYpixB=0.1);
-  declareProperty("SZpixBarrel",m_sigZpixB=0.1);
-  declareProperty("SXpixEndcap",m_sigXpixE=0.1);
-  declareProperty("SYpixEndcap",m_sigYpixE=0.1);
-  declareProperty("SZpixEndcap",m_sigZpixE=0.1);
-  declareProperty("SXsctBarrel",m_sigXsctB=0.1);
-  declareProperty("SYsctBarrel",m_sigYsctB=0.1);
-  declareProperty("SZsctBarrel",m_sigZsctB=0.1);
-  declareProperty("SXsctEndcap",m_sigXsctE=0.1);
-  declareProperty("SYsctEndcap",m_sigYsctE=0.1);
-  declareProperty("SZsctEndcap",m_sigZsctE=0.1);
-  declareProperty("SXtrtBarrel",m_sigXtrtB=0.1);
-  declareProperty("SYtrtBarrel",m_sigYtrtB=0.1);
-  declareProperty("SZtrtBarrel",m_sigZtrtB=0.1);
-  declareProperty("SXtrtEndcap",m_sigXtrtE=0.1);
-  declareProperty("SYtrtEndcap",m_sigYtrtE=0.1);
-  declareProperty("SZtrtEndcap",m_sigZtrtE=0.1);
-
-  declareProperty("DoTX",m_doTX=true);
-  declareProperty("DoTY",m_doTY=true);
-  declareProperty("DoTZ",m_doTZ=true);
-  declareProperty("DoRX",m_doRX=true);
-  declareProperty("DoRY",m_doRY=true);
-  declareProperty("DoRZ",m_doRZ=true);
-
-  declareProperty("DoCoG",m_doCoG=true);
-  declareProperty("DoL1",m_doL1=false);
-  declareProperty("TraX",m_traX=0.0);
-  declareProperty("TraY",m_traY=0.0);
-  declareProperty("TraZ",m_traZ=0.0);
-  declareProperty("RotX",m_rotX=0.0);
-  declareProperty("RotY",m_rotY=0.0);
-  declareProperty("RotZ",m_rotZ=0.0);
-
-}
 
 //===================================================
 // initialize
@@ -876,7 +772,7 @@ void InDetAlignCog::prepareDerivative(const Amg::Transform3D &trans, const bool 
 // shiftIDbyCog
 //===================================================
 StatusCode InDetAlignCog::shiftIDbyCog(){
-  ATH_MSG_DEBUG("in ShiftIDbyCog with det = " << m_det );
+  ATH_MSG_DEBUG("in ShiftIDbyCog with det = " << m_det.value() );
 
   const Amg::Transform3D &cogAMG  = m_CoG;
     
@@ -1072,7 +968,7 @@ bool InDetAlignCog::testIdentity(const Amg::Transform3D &transform,
 				 double errRot, 
 				 double errTrans) const {
   ATH_MSG_DEBUG ("in testIdentity for transform " << printTransform(transform));
-  ATH_MSG_DEBUG ("errTrans=" << m_errTrans << " errRot=" << m_errRot );
+  ATH_MSG_DEBUG ("errTrans=" << m_errTrans.value() << " errRot=" << m_errRot.value() );
 
   bool pass = true;
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // SiDistWriteAlg.cxx
@@ -13,27 +13,6 @@
 #include "InDetIdentifier/SCT_ID.h"
 #include "DetDescrConditions/DetCondCFloat.h"
 #include "InDetAlignGenAlgs/SiDistWriteAlg.h"
-
-SiDistWriteAlg::SiDistWriteAlg(const std::string& name, ISvcLocator* pSvcLocator)
-    :AthAlgorithm   (name, pSvcLocator),
-        
-     m_pixid(nullptr),m_sctid(nullptr),
-     m_first(true),
-     m_par_print(false),
-     m_par_size(3),
-     m_par_readfile(""),
-     m_par_distkey("/Indet/PixelDist")
-{
-
- 
-  declareProperty("Print",m_par_print);
-  declareProperty("ReadFile",m_par_readfile);
-  declareProperty("ArraySize",m_par_size);
-  declareProperty("KeyName",m_par_distkey);
-}
-
-SiDistWriteAlg::~SiDistWriteAlg()
-{}
 
 StatusCode SiDistWriteAlg::initialize()
 {
@@ -51,10 +30,10 @@ StatusCode SiDistWriteAlg::initialize()
     ATH_MSG_ERROR( "Could not get helpers from detector store");
   }
    ATH_MSG_DEBUG( "Distortion information in TDS at key " <<
-    m_par_distkey );
+    m_par_distkey.value() );
   if (!m_par_readfile.empty())
      ATH_MSG_DEBUG ( "Read distortion parameters from file" 
-    << m_par_readfile );
+    << m_par_readfile.value() );
   if (m_par_print) ATH_MSG_DEBUG ( 
     "Distortion information will be printed on first event" );
   return StatusCode::SUCCESS;
@@ -75,14 +54,14 @@ StatusCode SiDistWriteAlg::execute(const EventContext& /*ctx*/) {
 
 bool SiDistWriteAlg::readFile() {
   // create structure in TDS
-  ATH_MSG_DEBUG ( "Create new DetCondCFloat of size " << m_par_size
+  ATH_MSG_DEBUG ( "Create new DetCondCFloat of size " << m_par_size.value()
   << " in TDS" );
-  std::unique_ptr<DetCondCFloat> pdist(new DetCondCFloat(m_par_size,m_par_distkey));
+  std::unique_ptr<DetCondCFloat> pdist(new DetCondCFloat(m_par_size,m_par_distkey.value()));
   // read data from text file
-  ATH_MSG_DEBUG ( "Opening text file " << m_par_readfile << 
+  ATH_MSG_DEBUG ( "Opening text file " << m_par_readfile.value() << 
     " to get distortion data" );
   std::ifstream infile;
-  infile.open(m_par_readfile.c_str());
+  infile.open(m_par_readfile.value().c_str());
   if (!infile) {
     ATH_MSG_ERROR( "Problem opening input file" );
     return false;
@@ -119,10 +98,10 @@ bool SiDistWriteAlg::readFile() {
   ATH_MSG_DEBUG ( "Read distortions for " << nline << " modules" << 
       " of which " << nadd << " successfully added" );
   // record in StoreGate
-  if (StatusCode::SUCCESS==detStore()->record(std::move(pdist),m_par_distkey)) {
-    ATH_MSG_DEBUG ( "Recorded DetCondCFloat " << m_par_distkey << " in TDS" );
+  if (StatusCode::SUCCESS==detStore()->record(std::move(pdist),m_par_distkey.value())) {
+    ATH_MSG_DEBUG ( "Recorded DetCondCFloat " << m_par_distkey.value() << " in TDS" );
   } else {
-    ATH_MSG_ERROR("Failed to record DetCondCFloat " << m_par_distkey << " in TDS");
+    ATH_MSG_ERROR("Failed to record DetCondCFloat " << m_par_distkey.value() << " in TDS");
     return false;
   }
   return true;
@@ -157,10 +136,10 @@ bool SiDistWriteAlg::makeIdent(const std::string& ident,
 }
 
 void SiDistWriteAlg::print() {
-  ATH_MSG_DEBUG ( "Print distortion parameters at " << m_par_distkey );
+  ATH_MSG_DEBUG ( "Print distortion parameters at " << m_par_distkey.value() );
   // retrieve distortions from Storegate and print in detail
   const DetCondCFloat* pdist=nullptr;
-  if (StatusCode::SUCCESS==detStore()->retrieve(pdist,m_par_distkey)) {
+  if (StatusCode::SUCCESS==detStore()->retrieve(pdist,m_par_distkey.value())) {
     pdist->print2();
   } else {
     ATH_MSG_ERROR( "Unable to retrieve distortion parameters " );
