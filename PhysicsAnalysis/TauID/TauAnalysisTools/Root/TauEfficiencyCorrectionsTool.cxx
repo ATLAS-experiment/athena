@@ -390,9 +390,9 @@ StatusCode TauEfficiencyCorrectionsTool::initializeTools_2025_prerec()
           }
 	} else if(m_sCampaign=="mc23d"){
           
-	  // for tau20 the SFs exists only for RNN and not for the v1 version     	
+	  // for tau20 the SFs exists only for RNN     	
           if (m_sTriggerName.value().find("tau20") != std::string::npos) {
-	    m_sInputFilePathTriggerHadTau = sDirectory+"Trigger/RNN_R22/Trigger_TrueHadTau_data2023"+GetTriggerSFMeasurementString()+m_sTriggerName+".root"; 	  
+	    m_sInputFilePathTriggerHadTau = sDirectory+"Trigger/RNN_R22/Trigger_TrueHadTau_data2023"+GetTriggerSFMeasurementString()+m_sTriggerName+"_v1.root"; 	  
 	  }
 	  else if (m_sTriggerName.value().find("mediumRNN_tracktwoMVA") != std::string::npos) {
             std::string version = m_useGNTau ? "" : "_v1";		  
