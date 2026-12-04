@@ -217,7 +217,8 @@ def _getLeaf (l):
 class RootFileDumper(object):
     """
     A helper class to dump in more or less human readable form the content of
-    a TTree or RNTuple.
+    a TTree or RNTuple. Scalar RNTuple character fields are returned as
+    integers, matching TTree character leaves.
     """
     
     def __init__(self, fname, tree_name=None):
@@ -484,6 +485,14 @@ class RootFileDumper(object):
                 # See ATEAM-1000.
                 getattr(ROOT, typeName)
                 val = entry[token]
+                # PyROOT exposes scalar chars as strings; match TTree's integer leaves.
+                if (typeName in ('char', 'signed char', 'unsigned char', 'std::int8_t', 'std::uint8_t')
+                    and isinstance(val, (str, bytes))):
+                    val = ord(val)
+                    signed = (typeName in ('signed char', 'std::int8_t') or
+                              typeName == 'char' and ROOT.std.numeric_limits('char').is_signed)
+                    if signed and val >= 128:
+                        val -= 256
                 if val is not None:
                     try:
                         vals = _pythonize(val, py_name, True, retvecs)
