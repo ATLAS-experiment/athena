@@ -28,7 +28,8 @@ StatusCode AthAsynchronousAlgorithm::sysExecute(const EventContext& ctx) {
   return Gaudi::AsynchronousAlgorithm::sysExecute(ctx);
 }
 
-StatusCode AthAsynchronousAlgorithm::restoreAfterSuspend() const {
+StatusCode AthAsynchronousAlgorithm::postResumption() const {
+  ATH_CHECK(Gaudi::AsynchronousAlgorithm::postResumption());
   auto* currentCtx = m_currentCtx.get();
   ATH_MSG_DEBUG("Setting current context to {}", static_cast<void*>(currentCtx));
   Gaudi::Hive::setCurrentContext(currentCtx);
