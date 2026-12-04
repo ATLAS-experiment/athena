@@ -43,7 +43,9 @@ def Pythia8BaseCfg(flags, name="Pythia8_i", **kwargs):
     base_cmds = [
         "Main:timesAllowErrors = 500",
         "ParticleDecays:limitTau0 = on",
-        "ParticleDecays:tau0Max = 10.0"
+        "ParticleDecays:tau0Max = 10.0",
+        "TimeShower:recoilStrategyRF = 1", #In 8.314, the default option was changed to 0, 'recoil to top' and we revert it back unless 'recoil to top' needed for the sample 
+        "StringFragmentation:stopMass = 1.0" #used to be Py8 default till 8.316
     ]
 
     # Collision energy
