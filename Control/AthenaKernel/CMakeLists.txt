@@ -13,10 +13,10 @@ find_package( TBB )
 atlas_add_library( AthenaKernel
    AthenaKernel/*.h AthenaKernel/*.icc src/*.cxx
    PUBLIC_HEADERS AthenaKernel
-   INCLUDE_DIRS ${Boost_INCLUDE_DIRS} ${UUID_INCLUDE_DIRS}
+   INCLUDE_DIRS ${Boost_INCLUDE_DIRS} ${TBB_INCLUDE_DIRS} ${UUID_INCLUDE_DIRS}
    PRIVATE_INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS}
-   LINK_LIBRARIES ${Boost_LIBRARIES} ${UUID_LIBRARIES} CxxUtils DataModelRoot SGCoreLib GaudiKernel
-   PRIVATE_LINK_LIBRARIES ${CLHEP_LIBRARIES} ${CMAKE_DL_LIBS} RootUtils )
+   LINK_LIBRARIES ${Boost_LIBRARIES} ${TBB_LIBRARIES} ${UUID_LIBRARIES} CxxUtils DataModelRoot SGCoreLib GaudiKernel
+   PRIVATE_LINK_LIBRARIES ${CLHEP_LIBRARIES} ${CMAKE_DL_LIBS} )
 
 atlas_add_dictionary( AthenaKernelDict
    AthenaKernel/AthenaKernelDict.h
@@ -31,11 +31,11 @@ atlas_install_joboptions( share/*.txt )
 atlas_add_test( getMessageSvc_test
    SOURCES test/getMessageSvc_test.cxx
    LOG_IGNORE_PATTERN "^Wall clock time"
-   LINK_LIBRARIES GaudiKernel TestTools AthenaKernel )
+   LINK_LIBRARIES AthenaKernel GaudiKernel TestTools )
 
 atlas_add_test( Chrono_test
    SOURCES test/Chrono_test.cxx
-   LINK_LIBRARIES GaudiKernel AthenaKernel )
+   LINK_LIBRARIES GaudiKernel AthenaKernel CxxUtils )
 
 atlas_add_test( errorcheck_test
    SOURCES test/errorcheck_test.cxx
@@ -61,12 +61,11 @@ atlas_add_test( IRCUSvc_test
 
 atlas_add_test( RCUObject_test
    SOURCES test/RCUObject_test.cxx
-   INCLUDE_DIRS ${Boost_INCLUDE_DIRS}
-   LINK_LIBRARIES ${Boost_LIBRARIES} AthenaKernel )
+   LINK_LIBRARIES AthenaKernel CxxUtils )
 
 atlas_add_test( CondCont_test
    SOURCES test/CondCont_test.cxx
-   LINK_LIBRARIES AthenaKernel TestTools )
+   LINK_LIBRARIES AthenaKernel CxxUtils GaudiKernel TestTools )
 
 atlas_add_test( CLIDRegistry_test
    SOURCES test/CLIDRegistry_test.cxx
@@ -78,7 +77,7 @@ atlas_add_test( ClassName_test
 
 atlas_add_test( safe_clid_test
    SOURCES test/safe_clid_test.cxx
-   LINK_LIBRARIES AthenaKernel )
+   LINK_LIBRARIES AthenaKernel GaudiKernel )
 
 atlas_add_test( Bases_test
    SOURCES test/Bases_test.cxx
@@ -90,13 +89,13 @@ atlas_add_test( BaseInfo_test
 
 atlas_add_test( SlotSpecificObj_test
    SOURCES test/SlotSpecificObj_test.cxx
-   LINK_LIBRARIES AthenaKernel TestTools
+   LINK_LIBRARIES AthenaKernel CxxUtils GaudiKernel TestTools
    ENVIRONMENT "JOBOPTSEARCHPATH=${CMAKE_CURRENT_SOURCE_DIR}/share" )
 
 atlas_add_test( DataBucket_test
    SOURCES
    test/DataBucket_test.cxx
-   LINK_LIBRARIES AthenaKernel SGCoreLib TestTools
+   LINK_LIBRARIES AthenaKernel CxxUtils GaudiKernel SGCoreLib TestTools
    LOG_IGNORE_PATTERN "DataObject 0x" )
 
 atlas_add_test( TypelessDataBucket_test
@@ -107,24 +106,23 @@ atlas_add_test( TypelessDataBucket_test
 
 atlas_add_test( RCUUpdater_test
    SOURCES test/RCUUpdater_test.cxx
-   LINK_LIBRARIES AthenaKernel TestTools )
+   LINK_LIBRARIES AthenaKernel )
 
 atlas_add_test( MetaContDataBucket_test
    SOURCES test/MetaContDataBucket_test.cxx
-   LINK_LIBRARIES AthenaKernel TestTools )
+   LINK_LIBRARIES AthenaKernel GaudiKernel )
 
 atlas_add_test( TopBase_test
    SOURCES test/TopBase_test.cxx
-   LINK_LIBRARIES AthenaKernel TestTools )
+   LINK_LIBRARIES AthenaKernel )
 
 atlas_add_test( RecyclableDataObject_test
   SOURCES test/RecyclableDataObject_test.cxx
-  INCLUDE_DIRS ${TBB_INCLUDE_DIRS}
-  LINK_LIBRARIES AthenaKernel TestTools ${TBB_LIBRARIES} )
+  LINK_LIBRARIES AthenaKernel GaudiKernel )
 
 atlas_add_test( ExtendedEventContext_test
   SOURCES test/ExtendedEventContext_test.cxx
-  LINK_LIBRARIES AthenaKernel TestTools )
+  LINK_LIBRARIES AthenaKernel GaudiKernel )
 
 atlas_add_test( ThinningDecisionBase_test
   SOURCES test/ThinningDecisionBase_test.cxx
@@ -136,11 +134,11 @@ atlas_add_test( ThinningCache_test
 
 atlas_add_test( ThinningInfo_test
   SOURCES test/ThinningInfo_test.cxx
-  LINK_LIBRARIES AthenaKernel TestTools )
+  LINK_LIBRARIES AthenaKernel )
 
 atlas_add_test( getThinningCache_test
   SOURCES test/getThinningCache_test.cxx
-  LINK_LIBRARIES AthenaKernel TestTools )
+  LINK_LIBRARIES AthenaKernel GaudiKernel )
 
 atlas_add_test( ILockableTool_test
   SOURCES test/ILockableTool_test.cxx
@@ -161,7 +159,7 @@ atlas_add_test( IOVEntryT_test
 
 atlas_add_test( IOVTime_test
   SOURCES test/IOVTime_test.cxx
-  LINK_LIBRARIES AthenaKernel )
+  LINK_LIBRARIES AthenaKernel GaudiKernel )
 
 atlas_add_test( IOVRange_test
   SOURCES test/IOVRange_test.cxx
