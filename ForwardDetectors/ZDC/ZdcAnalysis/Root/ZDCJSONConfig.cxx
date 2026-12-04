@@ -124,7 +124,8 @@ template<typename T> std::pair<bool, std::string> ZDCJSONConfig::ParsePerChannel
 	      //  same as paramType, then we have a set of per-channel "values"
 	      //  the value could be an array or object
 	      //
-	      if (arrayLength == m_numChannelsPerSide && elementType == paramType && int(elementSize) == paramSize) {
+	      if (arrayLength == m_numChannelsPerSide && elementType == paramType &&
+		  (int(elementSize) == paramSize || paramSize == -1)) {
 		//
 		// set the channel values
 		//
