@@ -281,6 +281,11 @@ struct TopCollection {
       return (m_nextSlot < m_maxSlots);
    }
 
+   // Keep only the n best candidates.
+   void truncate(IndexType n) {
+      m_nextSlot = std::min(n, m_nextSlot);
+   }
+
    bool empty() const {
       return m_nextSlot==0;
    }
@@ -540,6 +545,19 @@ protected:
          }
       }
       else {
+         // Keep at most one outlier: it does not update the track parameters, so further ones only duplicate the
+         // branch. Next to a measurement it continues the track without that hit.
+         if (selected_measurements.size() > 1) {
+            auto iter = selected_measurements.begin();
+            typename TopCollection<NMeasMax, TheMatchingMeasurement >::IndexType n_keep = 1;
+            for (; n_keep < selected_measurements.size()
+                    && selected_measurements.getSlot(*iter).m_chi2 < maxChi2Cut.first; ++iter) {
+               ++n_keep;
+            }
+            ACTS_VERBOSE("At most one outlier branch: keep " << n_keep << " of " << selected_measurements.size()
+                         << " measurements");
+            selected_measurements.truncate(n_keep);
+         }
 
          // apply final calibration to n-best measurements
          // First Create states without setting information about the calibrated measurement for the selected measurements
