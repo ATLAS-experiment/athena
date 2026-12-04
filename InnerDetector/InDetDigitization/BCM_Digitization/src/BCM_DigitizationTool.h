@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef BCM_DIGITIZATION_BCM_DIGITIZATIONTOOL_H
@@ -36,7 +36,7 @@ class BCM_DigitizationTool : public PileUpToolBase {
  public:
 
   /** Constructor with parameters */
-  BCM_DigitizationTool(const std::string& type, const std::string& name,const IInterface* parent);
+  using PileUpToolBase::PileUpToolBase;
 
   virtual StatusCode initialize() override final;
   /** alternative interface which uses the PileUpMergeSvc to obtain
@@ -77,9 +77,9 @@ class BCM_DigitizationTool : public PileUpToolBase {
   void fillRDO(unsigned int chan, int p1x, int p1w, int p2x, int p2w);
 
   // Digitization parameters
-  std::vector<float> m_modNoise;  //!< RMS Gaussian noise
-  std::vector<float> m_modSignal; //!< Most probable MIP signal
-  std::vector<float> m_ninoThr;   //!< NINO threshold
+  Gaudi::Property<std::vector<float>> m_modNoise{this, "ModNoise", {}, "RMS noise averaged over modules"};  //!< RMS Gaussian noise
+  Gaudi::Property<std::vector<float>> m_modSignal{this, "ModSignal", {}, "Average MIP signal in modules"}; //!< Most probable MIP signal
+  Gaudi::Property<std::vector<float>> m_ninoThr{this, "NinoThr", {}, "NINO threshold voltage"};   //!< NINO threshold
   Gaudi::Property<float> m_mipDeposit{this, "MIPDeposit", 0.0f, "Most probable MIP deposit in BCM pad"};
   Gaudi::Property<float> m_effPrmDistance{this, "EffDistanceParam", 0.0f, "Distance parameter for efficiency calculation"};
   Gaudi::Property<float> m_effPrmSharpness{this, "EffSharpnessParam", 0.0f, "Sharpness parameter for efficiency calculation"};

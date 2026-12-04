@@ -5,7 +5,7 @@
  **   @author  sutt
  **   @date    Tue  4 Feb 2020 15:25:00 CET
  **
- **   Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+ **   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  **/
  
 #ifndef TRT_RegSelCondAlg_h
@@ -38,14 +38,14 @@ class TRT_RegSelCondAlg : public AthCondAlgorithm {
 
 public:
 
-  TRT_RegSelCondAlg( const std::string& name, ISvcLocator* pSvcLocator );
+  using AthCondAlgorithm::AthCondAlgorithm;
 
   virtual StatusCode  initialize() override;
   virtual StatusCode  execute (const EventContext& ctx) const override;
 
  private:
 
-  bool        m_printTable;
+  BooleanProperty m_printTable{this, "PrintTable", false};
 
   SG::ReadCondHandleKey<InDetDD::TRT_DetElementContainer> m_trtDetEleContKey
     {this, "TRTDetEleContKey", "TRT_DetElementContainer", "Key of TRT_DetElementContainer"};

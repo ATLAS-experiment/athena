@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -112,13 +112,13 @@ public:
   const PixelID* m_pixel_ID;                             //!< Handle to the ID helper
   const SCT_ID* m_sct_ID;                             //!< Handle to the ID helper
 
-  std::string                m_randomEngineName;         //!< Name of the random number stream
+  StringProperty             m_randomEngineName{this, "RndmEngine", "SiSmearedDigitization", "Random engine name"};         //!< Name of the random number stream
 
-  float m_pitch_X;
-  float m_pitch_Y;
+  FloatProperty m_pitch_X{this, "pitch_X", 0};
+  FloatProperty m_pitch_Y{this, "pitch_Y", 0};
 
-  bool m_merge;
-  double m_nSigma;
+  BooleanProperty m_merge{this, "MergeClusters", false};
+  DoubleProperty m_nSigma{this, "Nsigma", 0.};
 
   bool m_useDiscSurface;
 
@@ -127,7 +127,7 @@ public:
   InDet::SCT_ClusterContainer*  m_sctClusterContainer;               //!< the SCT_ClusterContainer
 
   ServiceHandle<PileUpMergeSvc> m_mergeSvc;      /**< PileUp Merge service */
-  int                       m_HardScatterSplittingMode; /**< Process all SiHit or just those from signal or background events */
+  IntegerProperty           m_HardScatterSplittingMode{this, "HardScatterSplittingMode", 0, "Control pileup & signal splitting"}; /**< Process all SiHit or just those from signal or background events */
   bool                      m_HardScatterSplittingSkipper;
 
   PRD_MultiTruthCollection* m_pixelPrdTruth{};
@@ -137,7 +137,7 @@ public:
   std::string               m_prdTruthNameSCT;
 
   SiHitCollection* m_simHitColl{};
-  std::string      m_inputObjectName;     //! name of the sub event  hit collections.
+  StringProperty   m_inputObjectName{this, "InputObjectName", "PixelHits", "Input Object name"};     //! name of the sub event  hit collections.
 
   std::vector<SiHitCollection*> m_siHitCollList;
 
@@ -145,14 +145,14 @@ public:
 
   SCT_detElement_RIO_map* m_sctClusterMap{};
 
-  bool m_SmearPixel;
+  BooleanProperty m_SmearPixel{this, "SmearPixel", true, "Enable Pixel or SCT Smearing"}; //true: smear pixel --- false: smear SCT
 
   bool m_emulateAtlas;
 
-  std::string                           m_pixel_SiClustersName;
-  std::string                           m_Sct_SiClustersName;
+  StringProperty                        m_pixel_SiClustersName{this, "PixelClusterContainerName", "PixelClusters"};
+  StringProperty                        m_Sct_SiClustersName{this, "SCT_ClusterContainerName", "SCT_Clusters"};
 
-  bool       m_checkSmear;
+  BooleanProperty m_checkSmear{this, "CheckSmear", false};
 
   ServiceHandle<ITHistSvc> m_thistSvc{this, "THistSvc", "THistSvc"};
   TFile*              m_outputFile;  //!< the root file

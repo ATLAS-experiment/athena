@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "TRT_PAI_Process.h"
@@ -36,8 +36,6 @@ TRT_PAI_Process::TRT_PAI_Process( const std::string& type,
   : base_class( type, name, parent )
   , m_deltaGamExp( (m_gamExpMax-m_gamExpMin)/m_nTabulatedGammaValues )
 {
-  //Properties:
-  declareProperty( "GasType", m_gasType, "Gas Type" );
 }
 //__________________________________________________________________________
 StatusCode TRT_PAI_Process::initialize() {
@@ -54,7 +52,7 @@ StatusCode TRT_PAI_Process::initialize() {
   //
   // Figure out which type of gas we are having:
 
-  ATH_MSG_DEBUG ( "Gastype read as " << m_gasType );
+  ATH_MSG_DEBUG ( "Gastype read as " << m_gasType.value() );
 
   std::string gasType = "NotSet";
   // Here m_gasType="Auto" was previously used to prompt a
@@ -68,12 +66,12 @@ StatusCode TRT_PAI_Process::initialize() {
     }
   else if ( m_gasType == "Xenon" || m_gasType == "Argon" || m_gasType == "Krypton" )
     {
-      ATH_MSG_DEBUG ( "Gastype is overriden from joboptions to be " << m_gasType );
+      ATH_MSG_DEBUG ( "Gastype is overriden from joboptions to be " << m_gasType.value() );
       gasType = m_gasType;
     }
   else
     {
-      ATH_MSG_FATAL ( "GasType property set to '" << m_gasType
+      ATH_MSG_FATAL ( "GasType property set to '" << m_gasType.value()
                      << "'. Must be one of 'Auto', 'Xenon', 'Argon' or 'Krypton'." );
       return StatusCode::FAILURE;
     };

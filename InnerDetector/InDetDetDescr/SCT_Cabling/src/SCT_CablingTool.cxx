@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -24,7 +24,6 @@
 //constants in file scope
 static const std::string coracool("CORACOOL");
 static const std::string coolVectorPayload("COOLVECTOR");
-static const std::string defaultSource(coracool);
 static const std::string file("SCT_Sept08Cabling_svc.dat");
 //invalid identifiers to return in case of error
 static const SCT_OnlineId invalidId;
@@ -37,13 +36,6 @@ namespace {
   IdentifierHash even(const IdentifierHash& hash) {
     return (hash>>1) << 1;
   }
-}
-
-// Constructor
-SCT_CablingTool::SCT_CablingTool(const std::string& type, const std::string& name, const IInterface* parent) :
-  base_class(type, name, parent)
-{
-  declareProperty("DataSource", m_cablingDataSource=defaultSource);
 }
 
 //

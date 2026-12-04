@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -38,22 +38,12 @@ PURPOSE: Tool
 FillAlignTRTHits::FillAlignTRTHits(const std::string& type, const std::string& name, const IInterface* parent) :
 	AthAlgTool(type, name, parent),
 	m_DetID(nullptr), m_TRTID(nullptr),
-	m_maxDistance(2.8),
-	m_maxTimeResidual(150),
-	m_minTimebinsOverThreshold(2),
-	m_maxTrackChisquarePerDof(10),
 	m_numOfHitsTotal(0),
 	m_numOfHitsAccepted(0),
 	m_numOfProcessedTracks(0),
-	m_DoMCCosmicTimeShift(0),
 	m_f(nullptr), m_ntuple(nullptr)
 {
 	declareInterface<IFillAlignTrkInfo>(this);
-	declareProperty("maxDistance",m_maxDistance) ;
-	declareProperty("maxTimeResidual",m_maxTimeResidual) ;
-	declareProperty("minTimebinsOverThreshold",m_minTimebinsOverThreshold) ;
-	declareProperty("maxTrackChisquarePerDof",m_maxTrackChisquarePerDof) ;
-	declareProperty("DoMCCosmicTimeShift",m_DoMCCosmicTimeShift);
 }
 
 StatusCode FillAlignTRTHits::initialize(){

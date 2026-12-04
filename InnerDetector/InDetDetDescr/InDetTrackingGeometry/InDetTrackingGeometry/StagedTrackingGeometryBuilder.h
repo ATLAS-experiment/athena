@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef INDETTRACKINGGEOMETRY_STAGEDTRACKINGGEOMETRYBUILDER_H
@@ -47,7 +47,7 @@ namespace InDet {
 
     public:
       /** Constructor */
-      StagedTrackingGeometryBuilder(const std::string&,const std::string&,const IInterface*);
+      using base_class::base_class;
 
       /** Destructor */
       virtual ~StagedTrackingGeometryBuilder() = default;
@@ -65,7 +65,7 @@ namespace InDet {
 
     private:
       // helper tools for the geometry building
-      ToolHandleArray<Trk::ILayerProvider>           m_layerProviders;          //!< Helper Tools for the Layer creation, includes beam pipe builder
+      PublicToolHandleArray<Trk::ILayerProvider> m_layerProviders{this, "LayerBuilders", {}};          //!< Helper Tools for the Layer creation, includes beam pipe builder
   };
 
 } // end of namespace

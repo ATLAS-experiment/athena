@@ -66,22 +66,14 @@ SiSmearedDigitizationTool::SiSmearedDigitizationTool(const std::string &type, co
   PileUpToolBase(type, name, parent),
   m_pixel_ID(nullptr),
   m_sct_ID(nullptr),
-  m_randomEngineName("SiSmearedDigitization"),
-  m_pitch_X(0),
-  m_pitch_Y(0),
-  m_merge(false),
-  m_nSigma(0.),
   m_useDiscSurface(false),
   m_pixelClusterContainer(nullptr),
   m_sctClusterContainer(nullptr),
   m_mergeSvc("PileUpMergeSvc",name),
-  m_HardScatterSplittingMode(0),
   m_HardScatterSplittingSkipper(false),
   m_prdTruthNamePixel("PRD_MultiTruthPixel"),
   m_prdTruthNameSCT("PRD_MultiTruthSCT"),
-  m_SmearPixel(true), //true: smear pixel --- false: smear SCT
   m_emulateAtlas(true), // error rotation for endcap SCT
-  m_checkSmear(false),
   m_outputFile(nullptr),
   m_currentTree(nullptr),
   m_x_pixel(0),
@@ -113,19 +105,6 @@ SiSmearedDigitizationTool::SiSmearedDigitizationTool(const std::string &type, co
   m_Err_x_SCT(0),
   m_Err_y_SCT(0)
 {
-  declareProperty("RndmEngine",                   m_randomEngineName, "Random engine name");
-  declareProperty("InputObjectName",              m_inputObjectName="PixelHits", "Input Object name" );
-  declareProperty("pitch_X",                      m_pitch_X);
-  declareProperty("pitch_Y",                      m_pitch_Y);
-  declareProperty("MergeClusters",                m_merge);
-  declareProperty("Nsigma",                       m_nSigma);
-  declareProperty("SmearPixel",                   m_SmearPixel, "Enable Pixel or SCT Smearing");
-  declareProperty("PixelClusterContainerName",    m_pixel_SiClustersName="PixelClusters");
-  declareProperty("SCT_ClusterContainerName",     m_Sct_SiClustersName="SCT_Clusters");
-  declareProperty("CheckSmear",                   m_checkSmear);
-
-  declareProperty("HardScatterSplittingMode"     , m_HardScatterSplittingMode, "Control pileup & signal splitting" );
-
 }
 
 
@@ -167,7 +146,7 @@ StatusCode SiSmearedDigitizationTool::initialize()
     }
   else
     {
-      ATH_MSG_DEBUG ( "Input objects: '" << m_inputObjectName << "'" );
+      ATH_MSG_DEBUG ( "Input objects: '" << m_inputObjectName.value() << "'" );
     }
 
   //locate the PileUpMergeSvc and initialize our local ptr
@@ -281,14 +260,14 @@ StatusCode SiSmearedDigitizationTool::processBunchXing(int bunchXing,
   using TimedHitCollList = PileUpMergeSvc::TimedList<SiHitCollection>::type;
   TimedHitCollList hitCollList;
 
-  if (!(m_mergeSvc->retrieveSubSetEvtData(m_inputObjectName, hitCollList, bunchXing,
+  if (!(m_mergeSvc->retrieveSubSetEvtData(m_inputObjectName.value(), hitCollList, bunchXing,
                                           bSubEvents, eSubEvents).isSuccess()) &&
       hitCollList.empty()) {
     ATH_MSG_ERROR("Could not fill TimedHitCollList");
     return StatusCode::FAILURE;
   } else {
     ATH_MSG_VERBOSE(hitCollList.size() << " SiHitCollections with key " <<
-                    m_inputObjectName << " found");
+                    m_inputObjectName.value() << " found");
   }
 
   TimedHitCollList::iterator iColl(hitCollList.begin());
@@ -353,11 +332,11 @@ StatusCode SiSmearedDigitizationTool::processAllSubEvents(const EventContext& ct
   //this is a list<pair<time_t, DataLink<SCTUncompressedHitCollection> > >
   TimedHitCollList hitCollList;
   unsigned int numberOfSimHits(0);
-  if ( !(m_mergeSvc->retrieveSubEvtsData(m_inputObjectName, hitCollList, numberOfSimHits).isSuccess()) && hitCollList.empty() ) {
+  if ( !(m_mergeSvc->retrieveSubEvtsData(m_inputObjectName.value(), hitCollList, numberOfSimHits).isSuccess()) && hitCollList.empty() ) {
     ATH_MSG_ERROR ( "Could not fill TimedHitCollList" );
     return StatusCode::FAILURE;
   } else {
-    ATH_MSG_DEBUG ( hitCollList.size() << " SiHitCollections with key " << m_inputObjectName << " found" );
+    ATH_MSG_DEBUG ( hitCollList.size() << " SiHitCollections with key " << m_inputObjectName.value() << " found" );
   }
 
   // Define Hit Collection
@@ -713,7 +692,7 @@ StatusCode SiSmearedDigitizationTool::digitize(const EventContext& ctx,
 {
   // Set the RNG to use for this event.
   ATHRNG::RNGWrapper* rngWrapper = m_rndmSvc->getEngine(this, m_randomEngineName);
-  const std::string rngName = name()+m_randomEngineName;
+  const std::string rngName = name()+m_randomEngineName.value();
   rngWrapper->setSeed( rngName, ctx );
   CLHEP::HepRandomEngine *rndmEngine = rngWrapper->getEngine(ctx);
 
@@ -916,8 +895,8 @@ StatusCode SiSmearedDigitizationTool::digitize(const EventContext& ctx,
       ATH_MSG_DEBUG( "--- SiSmearedDigitizationTool: ProbY --- " << ProbY );
 
       // create the errors
-      ATH_MSG_DEBUG( "--- SiSmearedDigitizationTool: pitch X --- " << m_pitch_X );
-      ATH_MSG_DEBUG( "--- SiSmearedDigitizationTool: pitch Y --- " << m_pitch_Y );
+      ATH_MSG_DEBUG( "--- SiSmearedDigitizationTool: pitch X --- " << m_pitch_X.value() );
+      ATH_MSG_DEBUG( "--- SiSmearedDigitizationTool: pitch Y --- " << m_pitch_Y.value() );
 
       double sigmaX = m_pitch_X/sqrt(12.);
       double sigmaY = m_pitch_Y/sqrt(12.);

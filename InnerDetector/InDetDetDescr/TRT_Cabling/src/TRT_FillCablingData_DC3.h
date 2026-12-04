@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //
@@ -62,7 +62,7 @@ class TRT_FillCablingData_DC3: public AthAlgTool {
 
 
    const TRT_ID* m_TRTHelper;
-   StringProperty m_inputFilename;
+   StringProperty m_inputFilename{this, "Filename", ""};
 
    bool m_PartialDetector;
    
@@ -80,7 +80,7 @@ class TRT_FillCablingData_DC3: public AthAlgTool {
    void defineTables_broken_FDR();
 
    bool m_broken_FDR_Cabling = false;
-   bool m_RealData;
+   BooleanProperty m_RealData{this, "RealData", false};
 
    int m_numberOfRings = 0;
    int m_numberOfLayers[3]{};

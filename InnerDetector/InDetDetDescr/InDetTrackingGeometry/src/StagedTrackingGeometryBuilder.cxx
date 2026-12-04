@@ -25,14 +25,6 @@
 #include "GaudiKernel/MsgStream.h"
 #include <iterator> //std::advance
 
-// constructor
-InDet::StagedTrackingGeometryBuilder::StagedTrackingGeometryBuilder(const std::string& t, const std::string& n, const IInterface* p) :
-  base_class(t,n,p)
-{
-  // layer builders and their configurations
-  declareProperty("LayerBuilders",                    m_layerProviders);
-}
-
 // Athena standard methods
 // initialize
 StatusCode InDet::StagedTrackingGeometryBuilder::initialize()

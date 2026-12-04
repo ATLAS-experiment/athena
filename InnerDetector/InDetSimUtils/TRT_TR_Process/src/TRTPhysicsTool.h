@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRTPhysicsTool_H
@@ -50,7 +50,7 @@ class TRTPhysicsTool final : public extends<AthAlgTool, IPhysicsOptionTool> {
 
  private:
 
-  std::string m_xmlFile;
+  StringProperty m_xmlFile{this, "XMLFile", "TRgeomodelgeometry.xml"};
 };
 
 #endif

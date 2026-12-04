@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /* *******************************************************************
@@ -13,18 +13,6 @@
 
 #include "StoreGate/ReadHandle.h"
 #include "CxxUtils/checker_macros.h"
-
-TRTOccupancyInclude::TRTOccupancyInclude(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm   (name, pSvcLocator),
-  m_LocalOccTool()
-{
-  declareProperty("TRT_LocalOccupancyTool", m_LocalOccTool);
-}
-
-//---------------------------------------------------------------------
-
-TRTOccupancyInclude::~TRTOccupancyInclude(void)
-{}
 
 //--------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include <cmath>
@@ -19,17 +19,6 @@
 #include "xAODEventInfo/EventInfo.h"             // NEW EDM
 #include "xAODEventInfo/EventAuxInfo.h"          // NEW EDM
 #include "TruthUtils/HepMCHelpers.h"
-
-//----------------------------------------------------------------------
-// Constructor with parameters:
-//----------------------------------------------------------------------
-BCM_DigitizationTool::BCM_DigitizationTool(const std::string &type, const std::string &name, const IInterface *parent) :
-  PileUpToolBase(type,name,parent)
-{
-  declareProperty("ModNoise", m_modNoise, "RMS noise averaged over modules");
-  declareProperty("ModSignal", m_modSignal, "Average MIP signal in modules");
-  declareProperty("NinoThr", m_ninoThr, "NINO threshold voltage");
-}
 
 //----------------------------------------------------------------------
 // Initialize method:

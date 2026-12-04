@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GaudiKernel/StatusCode.h"
@@ -13,17 +13,6 @@
 
 #include <vector>
 using namespace std;
-
-BCM_ZeroSuppression::BCM_ZeroSuppression(const std::string& name,
-                                         ISvcLocator* pSvcLocator)
-  : AthReentrantAlgorithm(name, pSvcLocator)
-{
-  declareProperty("BcmContainerName",     m_bcmContainerName = "BCM_RDOs");
-  declareProperty("BcmOutputContainerName",     m_bcmOutputName = "BCM_CompactDOs");
-}
-
-BCM_ZeroSuppression::~BCM_ZeroSuppression()
-= default;
 
 StatusCode BCM_ZeroSuppression::initialize() {
   ATH_CHECK( m_bcmContainerName.initialize() );

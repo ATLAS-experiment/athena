@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRT_PAI_Process_h
@@ -103,7 +103,7 @@ class TRT_PAI_Process final : public extends<AthAlgTool, ITRT_PAITool> {
    */
   double ScaledEkin2GamVarTab(double scaledKineticEnergy) const;
 
-  std::string m_gasType{"Auto"};
+  StringProperty m_gasType{this, "GasType", "Auto", "Gas Type"};
 
 };
 

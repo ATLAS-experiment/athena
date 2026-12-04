@@ -25,14 +25,6 @@
 #include "GaudiKernel/SystemOfUnits.h"
 #include <iterator> //std::advance
 
-// constructor
-InDet::StagedTrackingGeometryBuilderCond::StagedTrackingGeometryBuilderCond(const std::string& t, const std::string& n, const IInterface* p) :
-  base_class(t,n,p)
-{
-  // layer builders and their configurations
-  declareProperty("LayerBuilders",                    m_layerProviders);
-}
-
 // Athena standard methods
 // initialize
 StatusCode InDet::StagedTrackingGeometryBuilderCond::initialize()

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // SCT Sensitive Detector Tool.
@@ -20,12 +20,6 @@
 #include <exception>
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
-
-SctSensorSDTool::SctSensorSDTool(const std::string& type, const std::string& name, const IInterface* parent)
-  : SensitiveDetectorBase( type , name , parent ),m_isGmxSensor(false)
-{
-  declareProperty("GmxSensor",m_isGmxSensor);
-}
 
 StatusCode SctSensorSDTool::SetupEvent(HitCollectionMap& hitCollections)
 {
