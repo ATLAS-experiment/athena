@@ -53,8 +53,9 @@ namespace ActsTrk::detail {
   struct TrackStateIndex {
       std::size_t trackIndex;
       std::size_t stateIndex;
+      std::size_t nSharing;  // later tracks sharing the hit
     };
-    static constexpr TrackStateIndex s_noTrackState{std::numeric_limits<std::size_t>::max(), std::numeric_limits<std::size_t>::max()};
+    static constexpr TrackStateIndex s_noTrackState{std::numeric_limits<std::size_t>::max(), std::numeric_limits<std::size_t>::max(), 0};
     std::vector<TrackStateIndex> m_firstTrackStateOnTheHit;
   };
 

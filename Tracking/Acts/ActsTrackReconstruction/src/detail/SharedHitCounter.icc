@@ -37,7 +37,7 @@ inline auto SharedHitCounter::computeSharedHitsDynamic(typename track_container_
      tracks : the track container. Used to check what hits are used. Both tracks that share hits will get the shared states set and nShared hits updated
      indexSize : the size of measurements to be used fo shared hit counting
      indexFun  : template param to get the index from the hit
-     removeSharedHits : if true this function will remove the shared hits from the track and the matching tracks and reset the states sharedHit flag.
+     removeSharedHits : if true, undo the bookkeeping of the track, which must be the last one added: release its hits and reset the shared hits it caused.
    */  
 template <Acts::TrackContainerFrontend track_container_t, typename IndexFun>
 inline auto SharedHitCounter::computeSharedHits(typename track_container_t::TrackProxy &track,
@@ -63,9 +63,6 @@ inline auto SharedHitCounter::computeSharedHits(typename track_container_t::Trac
     if (!state.hasUncalibratedSourceLink())
       continue;
     
-    if (removeSharedHits and !state.typeFlags().isSharedHit())
-      continue;
-    
     auto hit = detail::xAODUncalibMeasCalibrator::unpack(state.getUncalibratedSourceLink());
     if (!hit) {
       continue;
@@ -79,15 +76,26 @@ inline auto SharedHitCounter::computeSharedHits(typename track_container_t::Trac
       continue;
     }
 
+    if (removeSharedHits) {
+      // Release the hits this track used first
+      TrackStateIndex& firstUse = m_firstTrackStateOnTheHit[hitIndex];
+      if (firstUse.trackIndex == track.index() && firstUse.stateIndex == state.index()) {
+        firstUse = s_noTrackState;
+        continue;
+      }
+      if (!state.typeFlags().isSharedHit())
+        continue;
+    }
+
     // Check if hit not already used
     if (m_firstTrackStateOnTheHit[hitIndex].trackIndex == s_noTrackState.trackIndex) {
       state.typeFlags().setIsSharedHit(false);
-      m_firstTrackStateOnTheHit[hitIndex] = {track.index(), state.index()};
+      m_firstTrackStateOnTheHit[hitIndex] = {track.index(), state.index(), 0};
       continue;
     }
 
     // if already used, control if first track state has been marked as shared
-    const TrackStateIndex& indexFirstTrackState = m_firstTrackStateOnTheHit[hitIndex];
+    TrackStateIndex& indexFirstTrackState = m_firstTrackStateOnTheHit[hitIndex];
     if (!(indexFirstTrackState.trackIndex < tracks.size())) {
       state.typeFlags().setIsSharedHit(false);
       //std::cout << "ERROR track index " << indexFirstTrackState.trackIndex << " past end of " << tracks.size() << " tracks in container\n";
@@ -119,6 +127,7 @@ inline auto SharedHitCounter::computeSharedHits(typename track_container_t::Trac
           firstTrack.nSharedHits()++;
           ++nShared;
         }
+        ++indexFirstTrackState.nSharing;
         // Decorate this track state
         state.typeFlags().setIsSharedHit();
         track.nSharedHits()++;
@@ -129,7 +138,9 @@ inline auto SharedHitCounter::computeSharedHits(typename track_container_t::Trac
       }
 
     } else { // remove shared hits mode
-      if (firstState.typeFlags().isSharedHit()) {
+      --indexFirstTrackState.nSharing;
+      // The first track keeps the flag while another track shares the hit
+      if (indexFirstTrackState.nSharing == 0 && firstState.typeFlags().isSharedHit()) {
         firstState.typeFlags().setIsSharedHit(false);
         
         //We should not find more shared measurements than initially attached to the track
@@ -146,10 +157,6 @@ inline auto SharedHitCounter::computeSharedHits(typename track_container_t::Trac
       state.typeFlags().setIsSharedHit(false);
       track.nSharedHits()--;
       ++nShared;
-
-      // clear up the firstTrackStateOnTheHit vector from the update
-      if (m_firstTrackStateOnTheHit[hitIndex].trackIndex == track.index() && m_firstTrackStateOnTheHit[hitIndex].stateIndex == state.index())
-        m_firstTrackStateOnTheHit[hitIndex] = s_noTrackState;
     }
     
   } // loop on the track states
