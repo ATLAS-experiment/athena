@@ -69,8 +69,7 @@ namespace Muon {
         typedef StSet::const_iterator StCit;
 
     public:
-        /** default AlgTool constructor */
-        MuonTrackSteering(const std::string&, const std::string&, const IInterface*);
+        using base_class::base_class;
 
         /** destructor */
         virtual ~MuonTrackSteering() = default;
@@ -149,15 +148,18 @@ namespace Muon {
         ToolHandle<Trk::IExtendedTrackSummaryTool> m_trackSummaryTool{this, "TrackSummaryTool", "MuonTrackSummaryTool"};
 
         std::vector<std::unique_ptr<const MuonTrackSteeringStrategy>> m_strategies;
-        std::vector<std::string> m_stringStrategies;
+        StringArrayProperty m_stringStrategies{this, "StrategyList", {}, "List of strategies to be used by the track steering"};
 
         std::array<int, 3> m_segQCut{};  //!< Required segment quality for seed, 2nd, and other segments
-        bool m_outputSingleStationTracks;
-        bool m_combinedSLOverlaps;
-        bool m_doSummary;
-        bool m_useTightMatching;
-        bool m_onlyMDTSeeding;
-        int m_segThreshold;
+        IntegerProperty m_segSeedQCut{this, "SegSeedQCut", -2, "Required quality for segments to be a seed"};
+        IntegerProperty m_seg2ndQCut{this, "Seg2ndQCut", -2, "Required quality for segments to be the second on a track"};
+        IntegerProperty m_segOtherQCut{this, "SegOtherQCut", -2, "Required quality for segments to be added to a track"};
+        BooleanProperty m_outputSingleStationTracks{this, "OutputSingleStationTracks", false};
+        bool m_combinedSLOverlaps{false};
+        BooleanProperty m_doSummary{this, "DoSummary", false};
+        BooleanProperty m_useTightMatching{this, "UseTightSegmentMatching", true};
+        BooleanProperty m_onlyMDTSeeding{this, "OnlyMdtSeeding", true};
+        IntegerProperty m_segThreshold{this, "SegmentThreshold", 8};
     };
 
 }  // namespace Muon

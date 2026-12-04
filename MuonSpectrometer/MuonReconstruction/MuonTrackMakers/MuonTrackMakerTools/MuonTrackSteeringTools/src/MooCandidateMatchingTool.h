@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MOOCANDIDATEMATCHINGTOOL_H
@@ -152,20 +152,20 @@ namespace Muon {
         bool areInNeighbouringChambers(const MuPatSegment& seg1, const MuPatSegment& seg2) const;
 
     private:
-        double m_minimumSideMatchRadius;
-        double m_matchAngXCut;
-        double m_matchAngYCut;
-        double m_matchAngXPullCut;
-        double m_matchAngYPullCut;
-        double m_matchPosXCut;
-        double m_matchPosYCut;
-        double m_matchPosPullCut;
-        double m_alignErrorPosX;
-        double m_alignErrorPosY;
-        double m_alignErrorAngleX;
-        double m_alignErrorAngleY;
-        double m_matchChiSquaredCut;
-        double m_matchChiSquaredCutTight;
+        DoubleProperty m_minimumSideMatchRadius{this, "MinimumRadiusSideMatch", 4000., "All intersects outside the radius will be accepted"};
+        DoubleProperty m_matchAngXCut{this, "MatchAngleXCut", 0.1, "Local X (phi) angle difference cut for track-segment matching. Disabled if 0"};
+        DoubleProperty m_matchAngYCut{this, "MatchAngleYCut", 0.01, "Local Y (theta) angle difference cut for track-segment matching. Disabled if 0"};
+        DoubleProperty m_matchAngXPullCut{this, "MatchAngleXPullCut", 10.0, "Local X (phi) angle difference pull cut for track-segment matching. Disabled if 0"};
+        DoubleProperty m_matchAngYPullCut{this, "MatchAngleYPullCut", 25.0, "Local Y (theta) angle difference pull cut for track-segment matching. Disabled if 0"};
+        DoubleProperty m_matchPosXCut{this, "MatchPosXCut", 100.0, "Local X (2nd coord) position difference cut (mm) for track-segment matching. Disabled if 0"};
+        DoubleProperty m_matchPosYCut{this, "MatchPosYCut", 30.0, "Local Y (precision) position difference cut (mm) for track-segment matching. Disabled if 0"};
+        DoubleProperty m_matchPosPullCut{this, "MatchPosPullCut", 10.0, "Local position pull cut for track-segment matching. Disabled if 0"};
+        DoubleProperty m_alignErrorPosX{this, "AlignmentErrorPosX", 0.0, "Alignment precision in local X direction"};
+        DoubleProperty m_alignErrorPosY{this, "AlignmentErrorPosY", 0.0, "Alignment precision in local Y direction"};
+        DoubleProperty m_alignErrorAngleX{this, "AlignmentErrorAngleX", 0.0, "Alignment precision in local X angle"};
+        DoubleProperty m_alignErrorAngleY{this, "AlignmentErrorAngleY", 0.0, "Alignment precision in local Y angle"};
+        DoubleProperty m_matchChiSquaredCut{this, "MatchChiSquaredCut", 100.0, "Cut on the track-segment matching chi-squared"};
+        DoubleProperty m_matchChiSquaredCutTight{this, "MatchChiSquaredCutTight", 25.0, "Cut on the track-segment matching chi-squared in case a tight cut is requested"};
 
         ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
         ServiceHandle<IMuonEDMHelperSvc> m_edmHelperSvc{this, "edmHelper", "Muon::MuonEDMHelperSvc/MuonEDMHelperSvc",
@@ -205,10 +205,10 @@ namespace Muon {
         mutable std::atomic_ulong m_reasonsForMatchOk[TrackSegmentMatchResult::NumberOfReasons] {0};
         mutable std::atomic_ulong m_reasonsForMatchNotOk[TrackSegmentMatchResult::NumberOfReasons] {0};
 
-        double m_caloMatchZ;  //!< Z position of calo end-cap disks. Used to determine
+        DoubleProperty m_caloMatchZ{this, "CaloMatchZ", 6500., "limit in Z to determine Calo crossing"};  //!< Z position of calo end-cap disks. Used to determine
                               //!< if segments are on same side of Calo
 
-        bool m_requireSameSide;  //!< require entries to be on the same side of the
+        BooleanProperty m_requireSameSide{this, "RequireSameSide", false, "require entries to be on the same side of the Perigee or Calorimeter"};  //!< require entries to be on the same side of the
                                  //!< Perigee or Calorimeter
     };
 
