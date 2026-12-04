@@ -59,7 +59,7 @@ checkstep "AODtoDAOD_PHYSVAL"
 run "NTUP_TAU_PHYSVAL" Derivation_tf.py \
   --inputDAOD_PHYSVALFile "DAOD_PHYSVAL.OUT.root" \
   --outputNTUP_PHYSVALFile "NTUP_PHYSVAL.root" \
-  --validationFlags doTau \
+  --validationFlags doTau doDiTau \
   --format NTUP_PHYSVAL \
   --maxEvents ${number_of_events}
 
