@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONSEGMENTFITTINGTOOL_H
@@ -77,7 +77,7 @@ namespace Muon {
             "Muon::MuonTrackCleaner/MuonTrackCleaner",
         };
 
-        bool m_updatePrecisionCoordinate;  //<! flag to select update of precision coordinate in fit
+        BooleanProperty m_updatePrecisionCoordinate{this, "UpdatePrecisionCoordinate", false};  //<! flag to select update of precision coordinate in fit
     };
 
 }  // namespace Muon
