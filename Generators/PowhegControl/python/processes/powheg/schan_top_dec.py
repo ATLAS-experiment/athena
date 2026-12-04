@@ -1,6 +1,7 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from ... import Logging
+from ...parameters import powheg_atlas_common
 from ..powheg_RES import PowhegRES
 
 ## Get handle to Athena logging
@@ -8,12 +9,16 @@ logger = Logging.logging.getLogger("PowhegControl")
 
 
 # Dictionary to convert the PowhegControl decay mode names to the appropriate
-# decay mode numbers understood by Powheg
+# (lepflavour, conjugate) numbers understood by Powheg
 _decay_mode_lookup = {
-    "t > b l vl": 3,
-    "t > b e ve": 1,
-    "t > b mu vmu": 0,
-    "t > b tau vtau": 2,
+    "t > b l+ vl": (3, 0),
+    "t > b e+ ve": (1, 0),
+    "t > b mu+ vmu": (0, 0),
+    "t > b tau+ vtau": (2, 0),
+    "t~ > b~ l- vl~": (3, 1),
+    "t~ > b~ e- ve~": (1, 1),
+    "t~ > b~ mu- vmu~": (0, 1),
+    "t~ > b~ tau- vtau~": (2, 1),
 }
 
 
@@ -43,6 +48,7 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("allrad", 1)
         self.add_keyword("alpha")
         self.add_keyword("alphaem_inv") 
+        self.add_keyword("alphas_from_pdf", 1) # if 1, uses alphas from PDF evolution tool (e.g. lhapdf)
         self.add_keyword("bmass") 
         self.add_keyword("bornktmin")
         self.add_keyword("bornonly")
@@ -68,21 +74,21 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("clobberlhe")
         self.add_keyword("colltest")
         self.add_keyword("collinearcut",0.01)
-        self.add_keyword("conjugate")
+        self.add_keyword("conjugate", hidden=True)
         self.add_keyword("compress_lhe")
         self.add_keyword("compress_upb")
         self.add_keyword("compute_rwgt")
         self.add_keyword("diagonalCKM",1)
         self.add_keyword("doublefsr",0)
-        self.add_keyword("emscales")
+        self.add_keyword("emscales",0)
         self.add_keyword("evenmaxrat")
         self.add_keyword("ewscheme")
         self.add_keyword("facscfact", self.default_scales[0])
         self.add_keyword("fastbtlbound")
         self.add_keyword("flg_debug")
-        self.add_keyword("foldcsi", 2)
-        self.add_keyword("foldphi", 5)
-        self.add_keyword("foldy", 5)
+        self.add_keyword("foldcsi", 5)
+        self.add_keyword("foldphi", 2)
+        self.add_keyword("foldy", 2)
         self.add_keyword("for_reweighting")
         self.add_keyword("fullrwgt")
         self.add_keyword("gfermi")
@@ -91,7 +97,7 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("hfact")
         self.add_keyword("hmass")
         self.add_keyword("hwidth")
-        self.add_keyword("icsimax")
+        self.add_keyword("icsimax",1)
         self.add_keyword("ih1")
         self.add_keyword("ih2")
         self.add_keyword("itmx1", 3)
@@ -104,8 +110,8 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("itmx2rm")
         self.add_keyword("iupperfsr",1)
         self.add_keyword("iupperisr")
-        self.add_keyword("iymax")
-        self.add_keyword("lepflavour", self.allowed_decay_modes[1], name="decay_mode") # default decay is all three lepton families together
+        self.add_keyword("iymax",1)
+        self.add_keyword("lepflavour", "t > b l+ vl", name="decay_mode") # default decay is top to all three lepton families together
         self.add_keyword("lhans1", self.default_PDFs)
         self.add_keyword("lhans2", self.default_PDFs)
         self.add_keyword("lhrwgt_descr")
@@ -120,7 +126,7 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("ncall1btl")
         self.add_keyword("ncall1btlbrn")
         self.add_keyword("ncall1rm")
-        self.add_keyword("ncall2", 20000)
+        self.add_keyword("ncall2", 30000)
         self.add_keyword("ncall2btl")
         self.add_keyword("ncall2btlbrn")
         self.add_keyword("ncall2rm")
@@ -135,7 +141,7 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("parallelstage")
         self.add_keyword("pdfreweight")
         self.add_keyword("process",2,frozen=True)
-        self.add_keyword("ptsqmin")
+        self.add_keyword("ptsqmin",powheg_atlas_common.mass.b**2)
         self.add_keyword("ptsupp")
         self.add_keyword("radregion")
         self.add_keyword("rand1")
@@ -182,13 +188,15 @@ class schan_top_dec(PowhegRES):
         self.add_keyword("zwidth")
 
     def validate_decays(self):
-        """! Validate lepflavour keyword."""
+        """! Validate lepflavour and conjugate keywords."""
         self.expose()  # convenience call to simplify syntax
         if self.decay_mode not in self.allowed_decay_modes:
             error_message = "Decay mode '{given}' not recognised, valid choices are: '{choices}'!".format(given=self.decay_mode, choices="', '".join(self.allowed_decay_modes))
             logger.warning(error_message)
             raise ValueError(error_message)
 
-        # Calculate appropriate decay mode numbers
-        self.parameters_by_keyword("lepflavour")[0].value = _decay_mode_lookup[self.decay_mode]
+        # Calculate appropriate decay mode and top/antitop conjugate numbers
+        lepflavour, conjugate = _decay_mode_lookup[self.decay_mode]
+        self.parameters_by_keyword("lepflavour")[0].value = lepflavour
+        self.parameters_by_keyword("conjugate")[0].value = conjugate
 
