@@ -30,12 +30,14 @@ class AthAsynchronousAlgorithm
       Gaudi::AsynchronousAlgorithm>::AthCommonAlgorithm;
 
  public:
-  StatusCode sysExecute(const EventContext& ctx) override;
-
-  /// Restore after suspend
-  virtual StatusCode restoreAfterSuspend() const override;
+  virtual StatusCode sysExecute(const EventContext& ctx) override;
 
  protected:
+
+  /// Customized hook called internally by base class
+  /// to restore state after resumption from suspension.
+  virtual StatusCode postResumption() const override;
+
   // This is local to each fiber so it can't be accessed from multiple threads
   // at once
   /// Pointer to current context

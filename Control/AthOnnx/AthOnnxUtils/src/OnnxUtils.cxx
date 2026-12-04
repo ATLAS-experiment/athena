@@ -128,8 +128,13 @@ std::string asyncInference(Ort::Session& session,
                    inputData.size(), outputNamesArray.data(), outputData.data(),
                    outputData.size(), callback, static_cast<void*>(&promise));
   // Suspends fiber while waiting
+  parentAlg
+      ->decorateSuspension([&future]() {
+        future.wait();
+        return StatusCode::SUCCESS;
+      })
+      .orThrow("Failed to restore after suspension", "AsyncAlg");
   std::string errorMsg = future.get();
-  parentAlg->restoreAfterSuspend().orThrow("Failed to restore after suspension", "AsyncAlg");
   return errorMsg;
 }
 #endif

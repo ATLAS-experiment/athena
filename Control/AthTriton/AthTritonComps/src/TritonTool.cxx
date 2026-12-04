@@ -154,8 +154,11 @@ struct TritonTool::Impl : public AthMessaging {
         err = client.AsyncInfer(callback, *m_options, rawInputs, {},
                                 httpHeaders, compressionAlgorithm);
         if (err.IsOk()) {
+          ATH_CHECK(m_parentAsyncAlg->decorateSuspension([&future]() {
+            future.wait();
+            return StatusCode::SUCCESS;
+          }));
           results.reset(future.get());
-          ATH_CHECK(m_parentAsyncAlg->restoreAfterSuspend());
           if (results != nullptr) {
             err = results->RequestStatus();
           } else {
