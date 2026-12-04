@@ -45,7 +45,7 @@
 
 #include "CaloEvent/CaloCellContainer.h"
 
-#include "LArCafJobs/LArNoiseBursts.h"
+#include "LArNoiseBursts.h"
 
 
 
@@ -63,126 +63,6 @@ std::vector<IdentifierHash>  v_IdHash;
 std::vector<int> v_cellpartlayerindex;
 std::vector<Identifier> v_cellIdentifier;
 std::vector<HWIdentifier> v_onlIdentifier;
-
-//////////////////////////////////////////////////////////////////////////////////////
-/// Constructor
-
-
-LArNoiseBursts::LArNoiseBursts(const std::string& name,
-			 ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_tree(nullptr),
-    m_LArOnlineIDHelper(nullptr),
-    m_LArHVLineIDHelper(nullptr),
-    m_LArElectrodeIDHelper(nullptr),
-    m_LArEM_IDHelper(nullptr),
-    m_LArFCAL_IDHelper(nullptr),
-    m_LArHEC_IDHelper(nullptr),
-    m_CosmicCaloStream(false),
-    m_nb_sat(0),
-    m_lowqfactor(0),
-    m_medqfactor(0),
-    m_hiqfactor(0),
-    m_noisycell(0),
-    m_nt_larcellsize(0),
-    m_nt_cellsize(0),
-    m_nt_run(0),
-    m_nt_evtId(0),
-    m_nt_evtTime(0),
-    m_nt_evtTime_ns(0),
-    m_nt_lb(0),
-    m_nt_bcid(0),
-    //m_nt_ntracks(0),
-    m_nt_isbcidFilled(0),
-    m_nt_isbcidInTrain(0),
-    m_nt_isBunchesInFront(0),
-    m_nt_bunchtype(0),
-    m_nt_bunchtime(0),
-    m_nt_atlasready(0),
-    m_nt_stablebeams(0),
-    m_nt_streamTagName(0),
-    m_nt_streamTagType(0),
-    m_nt_larflag_badFEBs(false),
-    m_nt_larflag_mediumSaturatedDQ(false),
-    m_nt_larflag_tightSaturatedDQ(false),
-    m_nt_larflag_noiseBurstVeto(false),
-    m_nt_larflag_dataCorrupted(false),
-    m_nt_larflag_dataCorruptedVeto(false),
-    m_nt_larflag_badFEBS_w(false),
-    m_nt_larflag_mnbLoose(false),
-    m_nt_larflag_mnbTight(false),
-    m_nt_larflag_mnbTight_psveto(false),
-    m_nt_larflag_badHVlines(false),
-    m_nt_badHVPartitions(0),
-    m_nt_L1_J75(false),
-    m_nt_L1_J10_EMPTY(false),
-    m_nt_L1_J30_FIRSTEMPTY(false),
-    m_nt_L1_J30_EMPTY(false),
-    m_nt_L1_XE40(false),
-    m_nt_L1_XE50(false),
-    m_nt_L1_XE50_BGRP7(false),
-    m_nt_L1_XE70(false),
-    m_nt_EF_j165_u0uchad_LArNoiseBurst(false),
-    m_nt_EF_j30_u0uchad_empty_LArNoiseBurst(false),
-    m_nt_EF_j55_u0uchad_firstempty_LArNoiseBurst(false),
-    m_nt_EF_j55_u0uchad_empty_LArNoiseBurst(false),
-    m_nt_EF_xe45_LArNoiseBurst(false),
-    m_nt_EF_xe55_LArNoiseBurst(false),
-    m_nt_EF_xe60_LArNoiseBurst(false),
-    m_nt_EF_j55_u0uchad_firstempty_LArNoiseBurstT(false),
-    m_nt_EF_j100_u0uchad_LArNoiseBurstT(false),
-    m_nt_EF_j165_u0uchad_LArNoiseBurstT(false),
-    m_nt_EF_j130_u0uchad_LArNoiseBurstT(false),
-    m_nt_EF_j35_u0uchad_empty_LArNoiseBurst(false),
-    m_nt_EF_j35_u0uchad_firstempty_LArNoiseBurst(false),
-    m_nt_EF_j80_u0uchad_LArNoiseBurstT(false),
-    m_nt_ECTimeDiff(0),
-    m_nt_ECTimeAvg(0),
-    m_nt_nCellA(0),
-    m_nt_nCellC(0),
-    m_nt_energycell(0),
-    m_nt_qfactorcell(0),
-    m_nt_phicell(0),
-    m_nt_etacell(0),
-    m_nt_signifcell(0),
-    //m_nt_noisycellpercent(0),
-    m_nt_barrelec_noisy(0),
-    m_nt_posneg_noisy(0),
-    m_nt_ft_noisy(0),
-    m_nt_slot_noisy(0),
-    m_nt_channel_noisy(0),
-    m_nt_cellpartlayerindex(0),
-    m_nt_cellIdentifier(0),
-    m_nt_onlIdentifier(0),
-    m_nt_noisycellpart(0),
-    m_nt_noisycellHVphi(0),
-    m_nt_noisycellHVeta(0),
-    m_nt_samples(0),
-    m_nt_gain(0),
-    m_nt_isbadcell(0),
-    m_nt_partition(0),
-    m_nt_layer(0),
-    m_nt_isbadcell_sat(0),
-    m_nt_barrelec_sat(0),
-    m_nt_posneg_sat(0),
-    m_nt_ft_sat(0),
-    m_nt_slot_sat(0),
-    m_nt_channel_sat(0),
-    m_nt_partition_sat(0),
-    m_nt_energy_sat(0),
-    m_nt_phicell_sat(0),
-    m_nt_etacell_sat(0),
-    m_nt_layer_sat(0),
-    m_nt_cellIdentifier_sat(0)
- {
-
-   //event cuts
-   declareProperty("SigmaCut", m_sigmacut = 3.0);
-   declareProperty("NumberOfBunchesInFront",m_frontbunches = 36);
-   
-   // Keep cell properties
-   declareProperty("KeepOnlyCellID",          m_keepOnlyCellID = false);
- }
 
 StatusCode LArNoiseBursts::initialize() {
 
@@ -677,7 +557,7 @@ StatusCode LArNoiseBursts::doEventProperties(){
     ATH_MSG_ERROR("distanceFromFront returned "<<distFromFront);
     return StatusCode::FAILURE;
   }
-  if(std::cmp_less(m_frontbunches, distFromFront)) distFromFront=static_cast<int>(m_frontbunches);
+  if(std::cmp_less(m_frontbunches.value(), distFromFront)) distFromFront=static_cast<int>(m_frontbunches);
   
   bool checkfirstbunch = true;
   for(int i=1;i<=distFromFront;i++){

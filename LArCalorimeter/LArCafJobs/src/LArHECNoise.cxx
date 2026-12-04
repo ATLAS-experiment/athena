@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCafJobs/LArHECNoise.h"
+#include "LArHECNoise.h"
 
 #include "LArIdentifier/LArOnlineID.h"
 #include "LArRawEvent/LArDigit.h"
@@ -20,60 +20,6 @@
 #include "TTree.h"
 #include "GaudiKernel/MsgStream.h"
 
-
-//////////////////////////////////////////////////////////////////////////////////////
-/// Constructor
-
-LArHECNoise::LArHECNoise(const std::string& name,
-			 ISvcLocator* pSvcLocator) 
-  : AthAlgorithm(name, pSvcLocator),
-    m_tree(nullptr),
-    m_LArOnlineIDHelper(nullptr),
-    m_calocell_id(nullptr),
-    m_nt_run(0),
-    m_nt_evtId(0),
-    m_nt_evtCount(0),
-    m_nt_evtTime(0),
-    m_nt_evtTime_ns(0),
-    m_nt_lb(0),
-    m_nt_bcid(0),
-    m_nt_gain(0),
-    m_nt_side(0),
-    m_nt_samp(0),
-    m_nt_reg(0),
-    m_nt_ieta(0),
-    m_nt_iphi(0),
-    m_nt_quality(0),
-    m_nt_digi(),
-    m_nt_max(0),
-    m_nt_min(0),
-    m_nt_OID(0),
-    m_nt_avgMu(0),
-    m_nt_actMu(0),
-    m_nt_e(0),
-    m_nt_t(0),
-    m_nt_eta(0),
-    m_nt_phi(0),
-    m_nt_z(0),
-    m_nt_r(0),
-    m_nt_ped(0),
-    m_nt_pedRMS(0)
- {
-
-   // Trigger
-   
-   /** switches to control the analysis through job options */
-   
-   declareProperty("TriggerLines",m_TriggerLines={"L1_J5", "L1_J10", "L1_J12", "L1_J30", "L1_TAU5", "L1_TAU8", "L1_J5_EMPTY", "L1_J10_EMPTY", "L1_J12_EMPTY", "L1_J30_EMPTY", "L1_TAU5_EMPTY", "L1_TAU8_EMPTY", "L1_J5_FIRSTEMPTY", "L1_J10_FIRSTEMPTY", "L1_J12_FIRSTEMPTY", "L1_J30_FIRSTEMPTY", "L1_TAU5_FIRSTEMPTY", "L1_TAU8_FIRSTEMPTY"});
-
-   declareProperty("MinDigitADC",m_MinDigitADC=20);
-   declareProperty("MaxDeltaT",m_MaxDeltaT=5);
-
-   
- }
-
-
-LArHECNoise::~LArHECNoise() = default;
 
 StatusCode LArHECNoise::initialize() {
 
