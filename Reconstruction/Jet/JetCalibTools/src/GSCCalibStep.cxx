@@ -54,8 +54,7 @@ StatusCode GSCCalibStep::calibrate(xAOD::JetContainer& jets) const {
   ATH_MSG_DEBUG("Calibrating jet collection with GSC.");
 
   // Retrieve the primary vertex location:
-  int PVindex = 0;
-
+  int PVindex = -1;
   // Check if an analysis choose their own PV vertex ("PVIndex")
   static const SG::ConstAccessor<int> pvIndexAccessor("PVIndex");
   SG::ReadHandle<xAOD::EventInfo> eventInfo(m_eventInfo_key);
@@ -64,7 +63,7 @@ StatusCode GSCCalibStep::calibrate(xAOD::JetContainer& jets) const {
       PVindex = pvIndexAccessor(*eventInfo);
     }
   }
-  else{
+  if(PVindex < 0){
     // Get the PV index directly from the vertices
     SG::ReadHandle<xAOD::VertexContainer> vertexHandle = SG::makeHandle (m_vertexContainer_key);
     const xAOD::VertexContainer& vertices = *vertexHandle;
