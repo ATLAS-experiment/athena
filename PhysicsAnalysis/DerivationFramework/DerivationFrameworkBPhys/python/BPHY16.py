@@ -207,9 +207,9 @@ def BPHY16Cfg(flags):
     # we have to disable vxTrackAtVertex branch since it is not xAOD compatible
     StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % acc.getPublicTool("BPHY16FourTrackSelectAndWrite").OutputVtxContainerName]
 
-    StaticContent += ["xAOD::VertexContainer#%s" % acc.getPublicTool("BPHY16_Revertex").OutputVtxContainerName]
+    StaticContent += ["xAOD::VertexContainer#%s" % acc.getPublicTool("BPHY16_ReVertex").OutputVtxContainerName]
     # we have to disable vxTrackAtVertex branch since it is not xAOD compatible
-    StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % acc.getPublicTool("BPHY16_Revertex").OutputVtxContainerName]
+    StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % acc.getPublicTool("BPHY16_ReVertex").OutputVtxContainerName]
 
     # Truth information for MC only
     if isSimulation:
