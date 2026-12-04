@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # Declare the package name:
 atlas_subdir( RngComps )
@@ -11,7 +11,7 @@ find_package( TBB )
 atlas_add_component( RngComps src/*.h src/*.cxx src/components/*.cxx
    INCLUDE_DIRS  ${CLHEP_INCLUDE_DIRS}
    LINK_LIBRARIES  ${CLHEP_LIBRARIES}
-   AthenaBaseComps AthenaKernel StoreGateLib GaudiKernel
+   AthenaBaseComps AthenaKernel CxxUtils StoreGateLib GaudiKernel
    AtlasCLHEP_RandomGenerators )
 
 # Test(s) in the package:
@@ -46,7 +46,7 @@ atlas_add_test( TestSeedRunEvent
 
 atlas_add_test( RNGWrapper_test
    SOURCES test/RNGWrapper_test.cxx
-   INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS}
+   INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS} ${TBB_INCLUDE_DIRS}
    LINK_LIBRARIES ${CLHEP_LIBRARIES} ${TBB_LIBRARIES} AthenaKernel AtlasCLHEP_RandomGenerators TestTools CxxUtils )
 
 # This test takes way too long to run in the dbg build.
@@ -54,7 +54,7 @@ if ( NOT "${CMAKE_BUILD_TYPE}" STREQUAL "Debug" )
   atlas_add_test( RNGSeeding_test
      SOURCES test/RNGSeeding_test.cxx
      INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS}
-     LINK_LIBRARIES ${CLHEP_LIBRARIES} ${TBB_LIBRARIES} AthenaKernel AtlasCLHEP_RandomGenerators TestTools )
+     LINK_LIBRARIES ${CLHEP_LIBRARIES} AthenaKernel AtlasCLHEP_RandomGenerators CxxUtils )
  endif()
 
 atlas_add_test( RandomServices_test
