@@ -41,9 +41,9 @@
 #include <type_traits>
 #include <unordered_map>
 
+namespace MuonExperimental {
 using namespace Acts;
 using namespace Acts::UnitLiterals;
-namespace MuonExperimental {
 
 /// Forward declaration
 struct Gx2fSystem;
