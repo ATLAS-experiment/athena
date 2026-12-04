@@ -27,6 +27,7 @@ StatusCode xAODToTracccSpacePointConverterAlg::initialize()
   ATH_CHECK(m_inputMeasToClusterKey.initialize());
 
   ATH_CHECK(m_outputSPKey.initialize());
+  ATH_CHECK(m_outputStripCalibKey.initialize(not m_outputStripCalibKey.empty()));
   ATH_CHECK(m_outputSPContainerKey.initialize());
   ATH_CHECK(m_outputSPIndexKey.initialize());
 
@@ -71,6 +72,23 @@ StatusCode xAODToTracccSpacePointConverterAlg::execute(const EventContext& ctx) 
 
   // Create a "device" collection around the buffer to work on it
   traccc::edm::spacepoint_collection::device spacepoints{*spHostBuffer};
+
+  // The strip calibrations are produced only when a consumer asks for them.
+  const bool writeStripCalibrations = not m_outputStripCalibKey.empty();
+  std::unique_ptr<traccc::strip_spacepoint_calibration_collection_types::buffer>
+      calibHostBuffer;
+  if (writeStripCalibrations) {
+    calibHostBuffer = std::make_unique<
+        traccc::strip_spacepoint_calibration_collection_types::buffer>(
+        nSpacePoints, hostMR ? *hostMR : m_MRs->mainMR());
+    hostCopy->setup(*calibHostBuffer)->wait();
+  }
+  traccc::strip_spacepoint_calibration_collection_types::view calibView{};
+  if (writeStripCalibrations) {
+    calibView = *calibHostBuffer;
+  }
+  traccc::strip_spacepoint_calibration_collection_types::device calibrations{
+      calibView};
 
   auto spToContainer = std::make_unique<std::vector<unsigned int>>(nSpacePoints, invalidIndex);
   auto spToIndex = std::make_unique<std::vector<unsigned int>>(nSpacePoints, invalidIndex);
@@ -119,6 +137,26 @@ StatusCode xAODToTracccSpacePointConverterAlg::execute(const EventContext& ctx) 
       sp.global() = {xsp->x(), xsp->y(), xsp->z()};
       sp.z_variance() = xsp->varianceZ();
       sp.radius_variance() = xsp->varianceR();
+      if (writeStripCalibrations) {
+        if (type == xAOD::UncalibMeasType::StripClusterType) {
+          // Strip geometry for the strip aware triplet finding, in the global
+          // frame of the space point position
+          const Eigen::Vector3f outerCenter = xsp->topStripCenter();
+          const Eigen::Vector3f innerHalfVector =
+              xsp->bottomHalfStripLength() * xsp->bottomStripDirection();
+          const Eigen::Vector3f outerHalfVector =
+              xsp->topHalfStripLength() * xsp->topStripDirection();
+          const Eigen::Vector3f separation = xsp->stripCenterDistance();
+          calibrations[spIndex] = traccc::make_strip_spacepoint_calibration(
+              {outerCenter.x(), outerCenter.y(), outerCenter.z()},
+              {outerHalfVector.x(), outerHalfVector.y(), outerHalfVector.z()},
+              {innerHalfVector.x(), innerHalfVector.y(), innerHalfVector.z()},
+              {separation.x(), separation.y(), separation.z()});
+        } else {
+          // Pixel space points are not formed from a strip pair
+          calibrations[spIndex] = {};
+        }
+      }
 
       (*spToContainer)[spIndex] = c;
       (*spToIndex)[spIndex] = j;
@@ -139,6 +177,21 @@ StatusCode xAODToTracccSpacePointConverterAlg::execute(const EventContext& ctx) 
   } else {
     ATH_CHECK(spHandle.record(std::move(spHostBuffer)));
   }
+  if (writeStripCalibrations) {
+    auto calibHandle = SG::makeHandle(m_outputStripCalibKey, ctx);
+    if (hostMR) {
+      auto deviceCopy = m_copiesTool->deviceCopy(ctx);
+      auto calibDeviceBuffer = std::make_unique<
+          traccc::strip_spacepoint_calibration_collection_types::buffer>(
+          calibHostBuffer->capacity(), m_MRs->mainMR());
+      deviceCopy->setup(*calibDeviceBuffer)->ignore();
+      (*deviceCopy)(*calibHostBuffer, *calibDeviceBuffer)->wait();
+      ATH_CHECK(calibHandle.record(std::move(calibDeviceBuffer)));
+    } else {
+      ATH_CHECK(calibHandle.record(std::move(calibHostBuffer)));
+    }
+  }
+
   auto spToContainerHandle = SG::makeHandle(m_outputSPContainerKey, ctx);
   ATH_CHECK(spToContainerHandle.record(std::move(spToContainer)));
   auto spToIndexHandle = SG::makeHandle(m_outputSPIndexKey, ctx);
