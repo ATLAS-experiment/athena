@@ -50,7 +50,9 @@ public:
         RepassPulseBit        = 17, // 0x20000
         ArmSumIncludeBit      = 18, // 0x40000
 	FailSigCutBit         = 19, // 0x80000
+	//
 	UnderFlowExclusionBit = 20, // 0x100000
+	FITFPEBit             = 21, // 0x200000
         N_STATUS_BITS
        };
 
@@ -312,6 +314,7 @@ private:
   bool m_repassPulse{false};
   bool m_failSigCut{false};
   bool m_underflowExclusion{false};
+  unsigned int m_fitFPE{0};
 
   // -----------------------
 
@@ -371,7 +374,7 @@ private:
   float m_fitTau2{};
   float m_fitChisq{};
   float m_chisqRatio{};
-  float m_fitNDoF{};
+  int   m_fitNDoF{};
   float m_fitPreT0{};
   float m_fitPreAmp{};
   float m_fitPostT0{};
@@ -390,6 +393,7 @@ private:
   std::vector<float> m_shapeParameters;
   
   bool m_evtLGRefit{false};
+  float m_LGRefitMinHGAmp{};
   float m_refitLGAmpl{0};
   float m_refitLGFitAmpl{0};
   float m_refitLGAmplCorr{0};
@@ -398,6 +402,7 @@ private:
   float m_refitLGChisqRatio{0};
   float m_refitLGTime{0};
   float m_refitLGTimeSub{0};
+  unsigned int m_refitLGFPE{0};
   
   int m_lastHGOverFlowSample{-1};
   int m_firstHGOverFlowSample{-1};
@@ -526,6 +531,8 @@ private:
   
   void DoFit(bool refitLG = false);
   void DoFitCombined(bool refitLG = false);
+
+  std::tuple<TFitResultPtr, bool, unsigned int> FPEWrapFit(TH1* hist_p, ZDCFitWrapper*, std::string options, float tlow, float thigh);
 
   static std::unique_ptr<TFitter> MakeCombinedFitter(TF1* func);
 
@@ -700,7 +707,7 @@ public:
   bool armSumInclude() const {return havePulse() && !(failed() || fitFailed() || badChisq() || badT0() || fitMinimumAmplitude() || LGOverflow() || LGUnderflow() || failSigCut());}
   bool failSigCut() const {return m_failSigCut;}
   bool underflowExclusion() const {return m_underflowExclusion;}
-
+  bool haveFitFPE() const {return m_fitFPE != 0;}
   // ------------------------------------------------------------
 
 
@@ -713,6 +720,7 @@ public:
   float GetT0Corr()       const {return m_fitTimeCorr;}
   float getTimeSig()      const {return m_timeSig;}
   float GetChisq()        const {return m_fitChisq;}
+  float GetFitNDoF()      const {return m_fitNDoF;}
   float GetChisqRatio()   const {return m_chisqRatio;}
   float GetFitTau1()      const {return m_fitTau1;}
   float GetFitTau2()      const {return m_fitTau2;}
@@ -727,7 +735,9 @@ public:
   float GetAmplitude() const {return m_amplitude;}
   float GetAmpError() const {return m_ampError;}
   float GetPreExpAmp() const {return m_expAmplitude;}
+  unsigned int GetFitFPE() const {return m_fitFPE;}
 
+  
   std::vector<float> GetShapeParameters() const {return m_shapeParameters;}
   
   float getRefitLGAmp() const

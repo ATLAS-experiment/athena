@@ -848,7 +848,10 @@ bool ZDCDataAnalyzer::FinishEvent()
       }
 
       // subtract the fraction of LGOverflow events if we have fraction available (<0 means unavailable)
-      if (pulseAna_p->LGOverflow() && m_moduleAmpFractionLG[side][module] > 0) {tempFraction -= m_moduleAmpFractionLG[side][module];}
+      //
+      if (pulseAna_p->LGOverflow() && m_moduleAmpFractionLG[side][module] > 0) {
+	tempFraction -= m_moduleAmpFractionLG[side][module];
+      }
     }
 
     
