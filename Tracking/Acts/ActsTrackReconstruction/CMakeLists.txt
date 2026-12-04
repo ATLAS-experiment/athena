@@ -64,6 +64,11 @@ atlas_add_test ( TrackFindingMeasurementsTest
   LINK_LIBRARIES ActsEventLib xAODInDetMeasurement ActsCalibratorsLib
   POST_EXEC_SCRIPT noerror.sh )
 
+atlas_add_test ( SharedHitCounterTest
+  SOURCES test/SharedHitCounterTest.cxx
+  LINK_LIBRARIES Acts::Core ActsEventLib ActsCalibratorsLib xAODInDetMeasurement
+  POST_EXEC_SCRIPT noerror.sh )
+
 atlas_add_test ( NNHelpersTest
   SOURCES test/NNHelpersTest.cxx
   LINK_LIBRARIES xAODInDetMeasurement InDetIdentifier Identifier TestTools InDetReadoutGeometry
