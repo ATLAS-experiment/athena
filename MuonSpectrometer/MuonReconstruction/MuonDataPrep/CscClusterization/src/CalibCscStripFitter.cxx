@@ -18,12 +18,6 @@ using ChargeList = ICscStripFitter::ChargeList;
 CalibCscStripFitter::CalibCscStripFitter(const std::string& type, const std::string& aname, const IInterface* parent) :
     AthAlgTool(type, aname, parent), m_noiseOption(rms) {
     declareInterface<ICscStripFitter>(this);
-    declareProperty("timeError", m_terr = 5.0);
-    declareProperty("failTimeError", m_terr_fail = 50.0);
-    declareProperty("chargeCalibrationError", m_qerrprop = 0.000);
-    declareProperty("noiseOption", m_noiseOptionStr = "f001");
-    declareProperty("doCorrection", m_doCorrection = true);
-    declareProperty("chargeErrorScaler", m_chargeErrorScaler = 1.0);
 }
 
 //**********************************************************************
@@ -32,12 +26,12 @@ StatusCode CalibCscStripFitter::initialize() {
     ATH_MSG_DEBUG("Initializing " << name());
 
     ATH_MSG_DEBUG("Properties for " << name() << ":");
-    ATH_MSG_DEBUG("                Time error: " << m_terr);
-    ATH_MSG_DEBUG("           Fail time error: " << m_terr_fail);
-    ATH_MSG_DEBUG("  Charge calibration error: " << m_qerrprop);
-    ATH_MSG_DEBUG("  Charge Error Option is " << m_noiseOptionStr);
-    ATH_MSG_DEBUG("  Charge Error Scaler is " << m_chargeErrorScaler);
-    ATH_MSG_DEBUG("  Correction applied for para to bipolar is " << m_doCorrection);
+    ATH_MSG_DEBUG("                Time error: " << m_terr.value());
+    ATH_MSG_DEBUG("           Fail time error: " << m_terr_fail.value());
+    ATH_MSG_DEBUG("  Charge calibration error: " << m_qerrprop.value());
+    ATH_MSG_DEBUG("  Charge Error Option is " << m_noiseOptionStr.value());
+    ATH_MSG_DEBUG("  Charge Error Scaler is " << m_chargeErrorScaler.value());
+    ATH_MSG_DEBUG("  Correction applied for para to bipolar is " << m_doCorrection.value());
 
     if (m_noiseOptionStr != "rms" && m_noiseOptionStr != "sigma" && m_noiseOptionStr != "f001") {
         ATH_MSG_DEBUG(" noiseOption is not among rms/sigma/f001. rms is used for default!!");
@@ -120,7 +114,7 @@ Result CalibCscStripFitter::fit(const ChargeList& chgs, double period, bool samp
     }
 
     if (showDetail)
-        ATH_MSG_DEBUG("noiseOption " << m_noiseOptionStr << " noise= " << noise << " pedestal= " << ped << " strIdentifier= " << stripId
+        ATH_MSG_DEBUG("noiseOption " << m_noiseOptionStr.value() << " noise= " << noise << " pedestal= " << ped << " strIdentifier= " << stripId
                                      << "  strHash= " << (unsigned int)stripHash << " zsec:phisec:istation  sector " << zsec << ":"
                                      << phisec << ":" << station << " " << sector << " wlay:measphi:istr = " << wlay << " " << measphi
                                      << " " << istrip << " Charges: " << chgs << "  (Sample time: " << period << " ns)");

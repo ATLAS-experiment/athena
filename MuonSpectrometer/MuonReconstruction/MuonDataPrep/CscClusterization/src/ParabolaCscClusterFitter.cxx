@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "ParabolaCscClusterFitter.h"
@@ -102,17 +102,6 @@ double ParabolaCscClusterFitter::ParabolaCorrection(CscPlane& plane, double& raw
 ParabolaCscClusterFitter::ParabolaCscClusterFitter(const std::string& type, const std::string& aname, const IInterface* parent) :
     AthAlgTool(type, aname, parent) {
     declareInterface<ICscClusterFitter>(this);
-    m_max_width.push_back(5);                                                // CSS eta
-    m_max_width.push_back(5);                                                // CSL eta
-    m_max_width.push_back(3);                                                // CSS phi
-    m_max_width.push_back(3);                                                // CSL phi
-    declareProperty("max_width", m_max_width);                               // Maximum width (strips) for unspoiled clusters
-    declareProperty("error_tantheta", m_error_tantheta = 0.57);              // in mm
-    declareProperty("xtan_css_eta_offset", m_xtan_css_eta_offset = 0.0015);  // in mm
-    declareProperty("xtan_css_eta_slope", m_xtan_css_eta_slope = 0.000137);  // in mm
-    declareProperty("xtan_csl_eta_offset", m_xtan_csl_eta_offset = -.0045);  // in mm
-    declareProperty("xtan_csl_eta_slope", m_xtan_csl_eta_slope = 0.000131);  // in mm
-    declareProperty("multi", m_multi = 3.1);                                 //  threshold multiplier  for cluster peak finding
 }
 
 //**********************************************************************
@@ -122,11 +111,11 @@ StatusCode ParabolaCscClusterFitter::initialize() {
     ATH_CHECK(m_idHelperSvc.retrieve());
 
     ATH_MSG_DEBUG("Properties for " << name() << ":");
-    ATH_MSG_DEBUG("    tan(theta) error coeff: " << m_error_tantheta);
-    ATH_MSG_DEBUG("  CSS eta pos-slope offset: " << m_xtan_css_eta_offset);
-    ATH_MSG_DEBUG("   CSS eta pos-slope slope: " << m_xtan_css_eta_slope);
-    ATH_MSG_DEBUG("  CSL eta pos-slope offset: " << m_xtan_csl_eta_offset);
-    ATH_MSG_DEBUG("   CSL eta pos-slope slope: " << m_xtan_csl_eta_slope);
+    ATH_MSG_DEBUG("    tan(theta) error coeff: " << m_error_tantheta.value());
+    ATH_MSG_DEBUG("  CSS eta pos-slope offset: " << m_xtan_css_eta_offset.value());
+    ATH_MSG_DEBUG("   CSS eta pos-slope slope: " << m_xtan_css_eta_slope.value());
+    ATH_MSG_DEBUG("  CSL eta pos-slope offset: " << m_xtan_csl_eta_offset.value());
+    ATH_MSG_DEBUG("   CSL eta pos-slope slope: " << m_xtan_csl_eta_slope.value());
     // retrieve MuonDetectorManager from the conditions store
     ATH_CHECK(m_DetectorManagerKey.initialize());
 

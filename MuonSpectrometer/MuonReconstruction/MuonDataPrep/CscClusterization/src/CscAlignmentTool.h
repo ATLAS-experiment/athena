@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CscAlignmentTool_H
@@ -37,9 +37,9 @@ private:  // data
     const CscIdHelper* m_phelper;
 
     // Strip fitter.
-    bool m_useAlignment;
-    std::vector<double> m_etaposAlignconsts;
-    std::vector<double> m_phiposAlignconsts;
+    BooleanProperty m_useAlignment{this, "useAlignment", false};
+    DoubleArrayProperty m_etaposAlignconsts{this, "etaposAlignConsts", {}};
+    DoubleArrayProperty m_phiposAlignconsts{this, "phiposAlignConsts", {}};
 };
 
 #endif

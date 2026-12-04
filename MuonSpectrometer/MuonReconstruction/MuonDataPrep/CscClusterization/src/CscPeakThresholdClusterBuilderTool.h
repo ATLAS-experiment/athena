@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // CscPeakThresholdClusterBuilderTool.h
@@ -103,11 +103,11 @@ private:  // Private methods.
 
 private:  // data
     // Properties.
-    double m_qpeak_threshold_eta;                                    // Charge qpeak threshold to include strip in cluster
-    double m_qpeak_threshold_phi;                                    // Charge qpeak threshold to include strip in cluster
-    double m_q3sum_threshold_eta;                                    // Charge qleft+qpeak+qright threshold to include strip in cluster
-    double m_q3sum_threshold_phi;                                    // Charge qleft+qpeak+qright threshold to include strip in cluster
-    SG::ReadHandleKey<Muon::CscStripPrepDataContainer> m_digit_key;  // SG key for input digits
+    DoubleProperty m_qpeak_threshold_eta{this, "qpeak_threshold_eta", 21000.0};                                    // Charge qpeak threshold to include strip in cluster
+    DoubleProperty m_qpeak_threshold_phi{this, "qpeak_threshold_phi", 33000.0};                                    // Charge qpeak threshold to include strip in cluster
+    DoubleProperty m_q3sum_threshold_eta{this, "q3sum_threshold_eta", 38000.0};                                    // Charge qleft+qpeak+qright threshold to include strip in cluster
+    DoubleProperty m_q3sum_threshold_phi{this, "q3sum_threshold_phi", 33000.0};                                    // Charge qleft+qpeak+qright threshold to include strip in cluster
+    SG::ReadHandleKey<Muon::CscStripPrepDataContainer> m_digit_key{this, "digit_key", "CSC_Measurements"};  // SG key for input digits
     SG::WriteHandle<Muon::CscPrepDataContainer> m_cluster_handle;    // SG key for output clusters
 
     // Strip fitter.

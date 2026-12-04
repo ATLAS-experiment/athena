@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CscSplitClusterFitter.h"
@@ -31,8 +31,6 @@ enum CscPlane { CSS_ETA, CSL_ETA, CSS_PHI, CSL_PHI, UNKNOWN_PLANE };
 CscSplitClusterFitter::CscSplitClusterFitter(const std::string& type, const std::string& aname, const IInterface* parent) :
     AthAlgTool(type, aname, parent) {
     declareInterface<ICscClusterFitter>(this);
-    declareProperty("min_dist", m_min_dist = 2);         // Minimum distance between peaks and valley
-    declareProperty("max_qratio", m_max_qratio = 0.15);  // Maximum charge ratio between peak strip and valley strip
 }
 
 //**********************************************************************
@@ -55,8 +53,8 @@ StatusCode CscSplitClusterFitter::initialize() {
     ATH_MSG_DEBUG("Properties for " << name() << ":");
     ATH_MSG_DEBUG("  Default cluster fitter is " << m_pfitter_def.typeAndName());
     ATH_MSG_DEBUG("  Precision cluster fitter is " << m_pfitter_prec.typeAndName());
-    ATH_MSG_DEBUG("    Min dist peak to valley: " << m_min_dist);
-    ATH_MSG_DEBUG("    Max qratio qval / qpeak: " << m_max_qratio);
+    ATH_MSG_DEBUG("    Min dist peak to valley: " << m_min_dist.value());
+    ATH_MSG_DEBUG("    Max qratio qval / qpeak: " << m_max_qratio.value());
 
     return StatusCode::SUCCESS;
 }
@@ -185,7 +183,7 @@ Results CscSplitClusterFitter::fit(const StripFitList& sfits) const {
         float qrpeak = sfits[int(istrip_peak1)].charge;
 
         ATH_MSG_DEBUG("qlpk:qval:qrpk " << qlpeak << " " << qval << " " << qrpeak << "  " << qval / qlpeak << "  " << qval / qrpeak
-                                        << "    " << m_max_qratio);
+                                        << "    " << m_max_qratio.value());
 
         if (dist_ptov < m_min_dist || dist_vtop < m_min_dist || qval / qlpeak > m_max_qratio || qval / qrpeak > m_max_qratio)
             splitOnValley.push_back(0);

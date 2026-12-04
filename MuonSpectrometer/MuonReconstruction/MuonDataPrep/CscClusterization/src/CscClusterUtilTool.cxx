@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CscClusterUtilTool.h"
@@ -22,9 +22,8 @@ using Muon::CscStripPrepDataContainer;
 //**********************************************************************
 
 CscClusterUtilTool::CscClusterUtilTool(const std::string& type, const std::string& aname, const IInterface* parent) :
-    AthAlgTool(type, aname, parent), m_phelper(nullptr), m_cscStripLocation("CSC_Measurements") {
+    AthAlgTool(type, aname, parent), m_phelper(nullptr) {
     declareInterface<ICscClusterUtilTool>(this);
-    declareProperty("CscStripPrepDataLocation", m_cscStripLocation);
 }
 
 //**********************************************************************
