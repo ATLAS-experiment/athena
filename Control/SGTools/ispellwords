@@ -541,7 +541,6 @@ finalReset
 abi
 ActiveStoreSvc
 AthLinks
-CurrentEventStore
 gcc5
 setStorePtr
 TestStore

@@ -12,9 +12,10 @@
 #include "SGTools/DataProxy.h"
 #include "SGTools/DataProxy_cast.h"
 #include "SGTools/TestStore.h"
-#include "SGTools/CurrentEventStore.h"
 #include "SGTools/T2pMap.h"
+#include "SGTools/WithEventContext.h"
 #include "AthenaKernel/StorableConversions.h"
+#include "AthenaKernel/proxyDictFromEventContext.h"
 #include "AthenaKernel/CLASS_DEF.h"
 #include "AthenaKernel/IProxyDict.h"
 #include "AthenaKernel/IResetable.h"
@@ -217,7 +218,7 @@ public:
 
   virtual StatusCode createObj(IOpaqueAddress* /*pAddress*/, DataObject*& refpObject) override
   {
-    m_store = SG::CurrentEventStore::store();
+    m_store = Atlas::proxyDictFromEventContext();
     refpObject = m_bucket;
     return StatusCode::SUCCESS;
   }
@@ -250,10 +251,10 @@ void test3()
   dp1.setStore (&store1);
   SG::T2pMap t2pmap;
   dp1.setT2p (&t2pmap);
-  SG::CurrentEventStore::setStore (&store2);
-  assert (SG::CurrentEventStore::store() == &store2);
+  SG::WithEventContext push (&store2);
+  assert (Atlas::proxyDictFromEventContext() == &store2);
   assert (dp1.accessData() == loader.m_bucket);
-  assert (SG::CurrentEventStore::store() == &store2);
+  assert (Atlas::proxyDictFromEventContext() == &store2);
   assert (loader.m_store == &store1);
 }
 

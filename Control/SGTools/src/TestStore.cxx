@@ -258,7 +258,6 @@ void TestStore::alias (SG::DataProxy* proxy,
 
 void initTestStore ATLAS_NOT_THREAD_SAFE ()
 {
-  SG::CurrentEventStore::setStore (&store);
   Atlas::setProxyDictInEventContext (&store);
 }
 
@@ -266,7 +265,6 @@ void initTestStore ATLAS_NOT_THREAD_SAFE ()
 std::unique_ptr<TestStore> getTestStore()
 {
   auto store = std::make_unique<TestStore>();
-  SG::CurrentEventStore::setStore (store.get());
   Atlas::setProxyDictInEventContext (store.get());
   return store;
 }

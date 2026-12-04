@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef SGTOOLS_SGTOOLSDICT_H
@@ -9,7 +9,6 @@
 
 #include <vector>
 #include "SGTools/DataProxy.h"
-#include "SGTools/CurrentEventStore.h"
 
 // Need to instantiate iterators
 namespace SGToolsDict
