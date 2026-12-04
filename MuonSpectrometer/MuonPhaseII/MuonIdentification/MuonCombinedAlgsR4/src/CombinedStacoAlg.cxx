@@ -11,6 +11,7 @@
 #include "Acts/Utilities/VectorHelpers.hpp"
 #include "MuonTrackEvent/TrackMatchingUtils.h"
 #include "ActsInterop/Logger.h"
+#include "ActsInterop/UnitConverters.h"
 
 namespace {
     constexpr Acts::HashedString caloExitParKey = Acts::hashString("@CaloExit");
@@ -40,10 +41,11 @@ namespace MuonCombinedR4 {
             ATH_MSG_VERBOSE(__func__<<"() "<<__LINE__<<" - Attempt to fetch the energy loss from "
                            <<caloExt->associatedClusters().size()<<" associated clusters. ");
             for (const xAOD::CaloCluster* clust : caloExt->associatedClusters()) {
-                eLoss += clust->e();
+                /// Cluster energy in Athena units (MeV), momenta below in Acts units (GeV)
+                eLoss += ActsTrk::energyToActs(clust->e());
             }
             if (!caloExt->associatedClusters().empty()) {
-                ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Measured E-loss: "<<eLoss);
+                ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Measured E-loss: "<<eLoss<<" [GeV]");
                 return eLoss;
             }
         }
