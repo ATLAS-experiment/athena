@@ -11,11 +11,14 @@ if( XAOD_STANDALONE )
       INTERFACE
       PUBLIC_HEADERS TestTools )
 else()
+   find_package( TBB )
+
    atlas_add_library( TestTools
       TestTools/*.h src/*.cxx
       PUBLIC_HEADERS TestTools
+      INCLUDE_DIRS ${TBB_INCLUDE_DIRS}
       LINK_LIBRARIES GaudiKernel
-      PRIVATE_LINK_LIBRARIES ${CMAKE_DL_LIBS} )
+      PRIVATE_LINK_LIBRARIES ${CMAKE_DL_LIBS} ${TBB_LIBRARIES} )
 endif()
 
 # Install files from the package:
@@ -23,11 +26,10 @@ atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 atlas_install_scripts( share/post.sh share/nopost.sh share/noerror.sh share/amd-check.sh share/nvidia-check.sh )
 
 if( NOT XAOD_STANDALONE )
-   find_package( TBB )
    atlas_add_test( ParallelCallTest_test
-      INCLUDE_DIRS ${TBB_INCLUDE_DIRS}
       SOURCES test/test_ParallelCallTestExample.cxx
-      LINK_LIBRARIES ${TBB_LIBRARIES}  TestTools  )
+      INCLUDE_DIRS ${TBB_INCLUDE_DIRS}
+      LINK_LIBRARIES ${TBB_LIBRARIES} TestTools  )
 endif()
 
 # Unit tests for post.sh script:
