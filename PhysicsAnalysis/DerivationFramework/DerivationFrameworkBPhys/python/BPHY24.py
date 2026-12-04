@@ -272,10 +272,10 @@ def BPHY24Cfg(flags):
                              RelinkTracks=originalTrackCond)
     )))
 
-    outVtxList += acc.getPublicTool("BPHY24JpsimmKshort").CascadeVertexCollections
+    outVtxList += acc.getPublicTool("BPHY24mmKshort").CascadeVertexCollections
     outVtxList += ["BPHY24RefittedPrimaryVertices_mm"]
-    thinTrkVtxList += acc.getPublicTool("BPHY24JpsimmKshort").CascadeVertexCollections
-    finalCandidateList += acc.getPublicTool("BPHY24JpsimmKshort").CascadeVertexCollections
+    thinTrkVtxList += acc.getPublicTool("BPHY24mmKshort").CascadeVertexCollections
+    finalCandidateList += acc.getPublicTool("BPHY24mmKshort").CascadeVertexCollections
 
     augsList.append(acc.addPublicTool(acc.popToolsAndMerge(
         JpsiPlusV0CascadeCfg(flags,
@@ -303,10 +303,10 @@ def BPHY24Cfg(flags):
                              RelinkTracks=originalTrackCond)
     )))
 
-    finalCandidateList += acc.getPublicTool("BPHY24JpsieeKshort").CascadeVertexCollections
-    outVtxList += acc.getPublicTool("BPHY24JpsieeKshort").CascadeVertexCollections
+    finalCandidateList += acc.getPublicTool("BPHY24eeKshort").CascadeVertexCollections
+    outVtxList += acc.getPublicTool("BPHY24eeKshort").CascadeVertexCollections
     outVtxList += ["BPHY24RefittedPrimaryVertices_ee"]
-    thinTrkVtxList += acc.getPublicTool("BPHY24JpsieeKshort").CascadeVertexCollections
+    thinTrkVtxList += acc.getPublicTool("BPHY24eeKshort").CascadeVertexCollections
 
     from TrackVertexAssociationTool.TrackVertexAssociationToolConfig import isoTTVAToolCfg
     TTVATool = acc.popToolsAndMerge(isoTTVAToolCfg(flags,
