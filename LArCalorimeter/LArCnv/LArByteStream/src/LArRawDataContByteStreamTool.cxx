@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArByteStream/LArRawDataContByteStreamTool.h"
+#include "LArRawDataContByteStreamTool.h"
 #include "LArByteStream/LArRodEncoder.h"
 #include "LArByteStream/LArRodDecoder.h"
 
@@ -40,13 +40,6 @@ LArRawDataContByteStreamTool::LArRawDataContByteStreamTool
 ( const std::string& type, const std::string& name,const IInterface* parent )
   :  AthAlgTool(type,name,parent)
 { declareInterface< LArRawDataContByteStreamTool  >( this );
-  declareProperty("DSPRunMode",m_DSPRunMode=4);
-  declareProperty("RodBlockVersion",m_RodBlockVersion=0);
-  declareProperty("FebNoiseCut",m_nfebsigma=2);
-  declareProperty("InitializeForWriting",m_initializeForWriting=false);
-  declareProperty("SubDetectorId",m_subDetId=0);
-  declareProperty("IncludeDigits",m_includeDigits=false);
-  declareProperty("DigitsContainer",m_DigitContName="LArDigitContainer_MC_Thinned");
 }
 
 LArRawDataContByteStreamTool::~LArRawDataContByteStreamTool() {
@@ -115,8 +108,8 @@ LArRawDataContByteStreamTool::WriteLArRawChannels(const LArRawChannelContainer* 
  FEA_t::RODDATA*  theROD;
  fea.setRodMinorVersion(m_RodBlockVersion);
  fea.setDetEvtType(m_DSPRunMode);
- ATH_MSG_DEBUG ( "Setting Detector Event Type to " << m_DSPRunMode 
-                 << "and Minor Version Number to " << m_RodBlockVersion );
+ ATH_MSG_DEBUG ( "Setting Detector Event Type to " << m_DSPRunMode.value() 
+                 << "and Minor Version Number to " << m_RodBlockVersion.value() );
  LArRawChannelContainer::const_iterator it = channelCont->begin(); 
  LArRawChannelContainer::const_iterator it_e= channelCont->end(); 
  if ( it==it_e) {
@@ -150,7 +143,7 @@ LArRawDataContByteStreamTool::WriteLArRawChannels(const LArRawChannelContainer* 
    // I may want to also include the digits
    if ( m_includeDigits ) {
         const LArDigitContainer* digitCont = nullptr;
-    if ( evtStore()->retrieve(digitCont,m_DigitContName).isFailure() ){
+    if ( evtStore()->retrieve(digitCont,m_DigitContName.value()).isFailure() ){
           ATH_MSG_ERROR ( "Digits required but not really found" );
     } else {
       if ( blstruct->canIncludeRawData() ){
@@ -222,7 +215,7 @@ LArRawDataContByteStreamTool::prepareRobIndex(const RawEvent* re,
 std::unique_ptr<LArRodBlockStructure>
 LArRawDataContByteStreamTool::makeRodBlockStructure() const
 {
-  switch(m_DSPRunMode) {
+  switch(m_DSPRunMode.value()) {
   case 0:  // Obsolete; shouldn't get here.
     std::abort();
 
@@ -241,13 +234,13 @@ LArRawDataContByteStreamTool::makeRodBlockStructure() const
       return std::make_unique<LArRodBlockPhysicsV6>(this->msgSvc().get());
     }
     else {
-      ATH_MSG_ERROR ( "Unsupported Rod block version " << m_RodBlockVersion << " for physics assembly mode (#4)" );
+      ATH_MSG_ERROR ( "Unsupported Rod block version " << m_RodBlockVersion.value() << " for physics assembly mode (#4)" );
       std::abort();
     }
     break;
 
   default:
-    ATH_MSG_ERROR ( "DSP runmode " << m_DSPRunMode << " is unknown." );
+    ATH_MSG_ERROR ( "DSP runmode " << m_DSPRunMode.value() << " is unknown." );
     std::abort();
   }
 }

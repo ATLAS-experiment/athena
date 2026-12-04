@@ -123,23 +123,23 @@ private:
       This is equivalent to the DetectorEventType word in the ROD block header.
       Only for writing. 
    */
-  unsigned m_DSPRunMode;
+  Gaudi::Property<unsigned> m_DSPRunMode{this, "DSPRunMode", 4};
 
   /** Minor ROD block version
       This is equivalent to the lower 16 bits of the version word in the
       ROD block header. Only for writing.
    */
-  unsigned short m_RodBlockVersion;
+  Gaudi::Property<unsigned short> m_RodBlockVersion{this, "RodBlockVersion", 0};
 
  /** JobOption to intitialize services needed only for writing
   */
-  bool m_initializeForWriting;
-  uint16_t m_subDetId;
-  double m_nfebsigma;
+  BooleanProperty m_initializeForWriting{this, "InitializeForWriting", false};
+  Gaudi::Property<uint16_t> m_subDetId{this, "SubDetectorId", 0};
+  DoubleProperty m_nfebsigma{this, "FebNoiseCut", 2};
   // want to process digits together with RawChannel
-  bool m_includeDigits;
+  BooleanProperty m_includeDigits{this, "IncludeDigits", false};
   // Name of Digit container to retrieve
-  std::string m_DigitContName;
+  StringProperty m_DigitContName{this, "DigitsContainer", "LArDigitContainer_MC_Thinned"};
 
   const LArOnlineID*    m_onlineHelper = nullptr;
 
@@ -157,6 +157,6 @@ private:
 };
 
 
-#include "LArByteStream/LArRawDataContByteStreamTool.icc" 
+#include "LArRawDataContByteStreamTool.icc" 
 
 #endif

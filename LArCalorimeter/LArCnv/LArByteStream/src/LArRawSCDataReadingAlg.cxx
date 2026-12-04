@@ -12,14 +12,6 @@
 #include "eformat/index.h"
 
 
-LArRawSCDataReadingAlg::LArRawSCDataReadingAlg(const std::string& name, ISvcLocator* pSvcLocator) :  
-  AthReentrantAlgorithm(name, pSvcLocator),
-  m_latomeDecoder ("LArByteStream/LATOMEDecoder", this) {
-
-	declareProperty("LATOMEDecoder", m_latomeDecoder);
-}
-
-
 StatusCode LArRawSCDataReadingAlg::initialize() {
 
   m_doAdc = !m_adcCollKey.empty();

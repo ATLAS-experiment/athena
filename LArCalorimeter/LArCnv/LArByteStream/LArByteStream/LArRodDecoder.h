@@ -15,6 +15,7 @@
 
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "GaudiKernel/ToolHandle.h"
+#include "GaudiKernel/SystemOfUnits.h"
 
 #include "LArRawEvent/LArRawChannelContainer.h"
 #include "LArRawEvent/LArDigit.h"
@@ -179,12 +180,14 @@ private:
 
   
   SG::ReadHandleKey<xAOD::EventInfo>    m_evt  {this, "EvtInfo", "EventInfo", "EventInfo name"};
-  float	m_LArCellEthreshold ;
-  bool m_readtdc; // set to True if the tdc phase is read from the upper byte of the nsamples word.
-  bool m_febExchange; //HW cause, can not be fixed otherwise: Ugly hack for swapped FEB
-  unsigned int m_febId1, m_febId2, m_febIdHLT = 0U;
+  FloatProperty m_LArCellEthreshold{this, "LArCellEthreshold", -100.};
+  BooleanProperty m_readtdc{this, "ReadTDC", false}; // set to True if the tdc phase is read from the upper byte of the nsamples word.
+  BooleanProperty m_febExchange{this, "FebExchange", false}; //HW cause, can not be fixed otherwise: Ugly hack for swapped FEB
+  UnsignedIntegerProperty m_febId1{this, "FebId1", 0};
+  UnsignedIntegerProperty m_febId2{this, "FebId2", 0};
+  unsigned int m_febIdHLT = 0U;
 
-  int m_firstSample; // FIXED but kept for backward compatibility
+  IntegerProperty m_firstSample{this, "FirstSample", 0}; // FIXED but kept for backward compatibility
   // In Auto-Gain mode, the FEB does not send the samples in the right order, but the one first that 
   // was used for the gain selection. Unfortunatly, there is no way to extract the index if this sample 
   // form the raw data, one has to know it in advance (from the FEB configuration). 
@@ -192,23 +195,24 @@ private:
   // sample to put in front. 
 
 
-  std::vector<int> m_vFTPreselection;
-  std::vector<int> m_vBEPreselection;
-  std::vector<int> m_vPosNegPreselection;
+  Gaudi::Property<std::vector<int>> m_vFTPreselection{this, "FTNumPreselection", {}, "For channel-selection: Feedthrough numbers (e.g. 0 - 31 for barrel)"};
+  Gaudi::Property<std::vector<int>> m_vBEPreselection{this, "BEPreselection", {}, "For channel-selection: Barrel=0, Endcap=1"};
+  Gaudi::Property<std::vector<int>> m_vPosNegPreselection{this, "PosNegPreselection", {}, "For channel-selection: C-Side:0, A-Side: 1"};
   std::vector<unsigned int> m_vFinalPreselection;
-  uint32_t m_StatusMask, m_StatusNMask = 0U;
+  Gaudi::Property<uint32_t> m_StatusMask{this, "StatusMask", 0x00000212};
+  uint32_t m_StatusNMask = 0U;
   const LArOnlineID*       m_onlineHelper; 
-  std::vector<std::string> m_LArCellCorrNames;
-  std::vector<unsigned int> m_IgnoreCheckFEBs;
+  StringArrayProperty m_LArCellCorrNames{this, "CellCorrections", {}};
+  Gaudi::Property<std::vector<unsigned int>> m_IgnoreCheckFEBs{this, "IgnoreCheckFEBs", {}};
   std::vector<const CaloCellCorrection*> m_LArCellCorrTools;
   
-  double m_delayScale;
+  DoubleProperty m_delayScale{this, "DelayScale", (25./240.)*Gaudi::Units::nanosecond};
   mutable SG::SlotSpecificObj<std::vector<std::unique_ptr<LArRodBlockStructure> > >
     m_blstructs ATLAS_THREAD_SAFE;
 
-  bool m_MultiDSPMode;
-  bool m_CheckSum;
-  unsigned short m_requiredPhysicsNSamples;
+  BooleanProperty m_MultiDSPMode{this, "MultiDSPMode", false};
+  BooleanProperty m_CheckSum{this, "CheckSum", false};
+  Gaudi::Property<unsigned short> m_requiredPhysicsNSamples{this, "RequiredPhysicsNSamples", 0};
 } ; 
 
 template <class T>

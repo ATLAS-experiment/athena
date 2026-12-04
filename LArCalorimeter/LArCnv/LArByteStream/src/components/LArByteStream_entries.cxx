@@ -1,6 +1,6 @@
 #include "LArByteStream/LArLATOMEHeaderContByteStreamCnv.h"
 #include "LArByteStream/LArRawChannelContByteStreamCnv.h"
-#include "LArByteStream/LArRawDataContByteStreamTool.h"
+#include "../LArRawDataContByteStreamTool.h"
 #include "LArByteStream/LArRodDecoder.h"
 #include "LArByteStream/LArLATOMEDecoder.h"
 #include "../LArRawDataReadingAlg.h"

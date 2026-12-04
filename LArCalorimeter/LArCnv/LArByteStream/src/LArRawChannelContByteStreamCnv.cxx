@@ -3,7 +3,7 @@
 */
 
 #include "LArByteStream/LArRawChannelContByteStreamCnv.h"
-#include "LArByteStream/LArRawDataContByteStreamTool.h"
+#include "LArRawDataContByteStreamTool.h"
 
 #include "ByteStreamCnvSvcBase/IByteStreamCnvSvc.h"
 #include "ByteStreamCnvSvcBase/ByteStreamCnvSvcBase.h"
