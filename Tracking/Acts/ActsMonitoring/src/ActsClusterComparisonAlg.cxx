@@ -58,6 +58,10 @@ StatusCode ActsClusterComparisonAlg::initialize()
 
     ATH_CHECK(m_referenceSpacepointsKey.initialize(m_checkSpacepoints));
     ATH_CHECK(m_monitoredSpacepointsKey.initialize(m_checkSpacepoints));
+    ATH_CHECK(m_referenceStripSpacepointsKey.initialize(m_checkStripSpacepoints));
+    ATH_CHECK(m_monitoredStripSpacepointsKey.initialize(m_checkStripSpacepoints));
+    ATH_CHECK(m_referenceStripOverlapSpacepointsKey.initialize(m_checkStripSpacepoints));
+    ATH_CHECK(m_monitoredStripOverlapSpacepointsKey.initialize(m_checkStripSpacepoints));
 
     ATH_MSG_INFO("ActsClusterComparisonAlg::initialize complete");
     return StatusCode::SUCCESS;
@@ -110,8 +114,13 @@ StatusCode ActsClusterComparisonAlg::execute(const EventContext& ctx) const
     
     ATH_CHECK(validateClusters(ctx, pixel_cluster_matches, strip_cluster_matches));
 
-    if (m_checkSpacepoints)
-        ATH_CHECK(validatePixelSpacepoints(ctx, pixel_cluster_matches));
+    if (m_checkSpacepoints) {
+      ATH_CHECK(validatePixelSpacepoints(ctx, pixel_cluster_matches));
+    }
+    if (m_checkStripSpacepoints) {
+      ATH_CHECK(validateStripSpacepoints(ctx, strip_cluster_matches, false));
+      ATH_CHECK(validateStripSpacepoints(ctx, strip_cluster_matches, true));
+    }
 
     return StatusCode::SUCCESS;
 }
@@ -331,12 +340,10 @@ StatusCode ActsClusterComparisonAlg::validateClusters(
     ATH_MSG_DEBUG(
         "============================================================");
     // retrieve the clusters in form of xAOD containers
-    ATH_MSG_INFO("Reading monitored clusters: " << m_monitoredPixelClustersKey.key()
-                                             << " and "
-                                             << m_monitoredStripClustersKey.key());
-    ATH_MSG_INFO("Reading reference clusters: " << m_referencePixelClustersKey.key()
-                                           << " and "
-                                           << m_referenceStripClustersKey.key());
+    ATH_MSG_DEBUG("Reading monitored clusters: " << m_monitoredPixelClustersKey.key() << " and "
+                                                 << m_monitoredStripClustersKey.key());
+    ATH_MSG_DEBUG("Reading reference clusters: " << m_referencePixelClustersKey.key() << " and "
+                                                 << m_referenceStripClustersKey.key());
     ATH_MSG_DEBUG(
         "============================================================");
 
@@ -860,9 +867,8 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
 {
 
     // retrieve the spacepoints in form of xAOD containers
-    ATH_MSG_INFO(
-        "Reading monitored spacepoints: " << m_monitoredSpacepointsKey.key());
-    ATH_MSG_INFO("Reading reference spacepoints: " << m_referenceSpacepointsKey.key());
+    ATH_MSG_DEBUG("Reading monitored spacepoints: " << m_monitoredSpacepointsKey.key());
+    ATH_MSG_DEBUG("Reading reference spacepoints: " << m_referenceSpacepointsKey.key());
 
     SG::ReadHandle<xAOD::SpacePointContainer> monitoredSpacepointsHandle =
         SG::makeHandle(m_monitoredSpacepointsKey, eventContext);
@@ -907,6 +913,9 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
         // Find matching ACTS spacepoint by comparing cluster content
         bool found_match = false;
         for (const auto* reference_sp : *referenceSpacepoints) {
+          if (matched_reference_sp.contains(reference_sp)) {
+            continue;
+          }
 
             const auto& reference_measurements = reference_sp->measurements();
 
@@ -930,10 +939,10 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
 
                 if (monitored_pixel && reference_pixel) {
                     auto it = pixel_cluster_matches.find(monitored_pixel);
-                    if (it == pixel_cluster_matches.end() ||
-                        it->second != reference_pixel) {
-                        all_clusters_match = false;
-                        break;
+                    if (monitored_pixel != reference_pixel &&
+                        (it == pixel_cluster_matches.end() || it->second != reference_pixel)) {
+                      all_clusters_match = false;
+                      break;
                     }
                 } else {
                     // Only pixel spacepoints are supported for now
@@ -1015,43 +1024,30 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
     unmatched_reference_sp = referenceSpacepoints->size() - matched_reference_sp.size();
 
     // Print statistics
-    ATH_MSG_INFO(
-        "============================================================");
-    ATH_MSG_INFO("SPACEPOINT MATCHING STATISTICS:");
-    ATH_MSG_INFO("  Total monitored spacepoints: " << t_n_sp);
-    ATH_MSG_INFO("  Total reference spacepoints: " << a_n_sp);
-    ATH_MSG_INFO("  Matched spacepoints: " << matched_sp);
-    ATH_MSG_INFO("  Unmatched monitored spacepoints: " << unmatched_monitored_sp);
-    ATH_MSG_INFO("  Unmatched reference spacepoints: " << unmatched_reference_sp);
-    ATH_MSG_INFO(
-        "============================================================");
-    ATH_MSG_INFO("SPACEPOINT POSITION COMPARISON:");
-    ATH_MSG_INFO(
-        "  Spacepoints with global pos diff > 1 mm: "
-        << sp_global_pos_diff_1mm << " ("
-        << (matched_sp > 0 ? 100.0 * sp_global_pos_diff_1mm / matched_sp : 0.0)
-        << "%)");
-    ATH_MSG_INFO(
-        "  Spacepoints with global pos diff > 5 mm: "
-        << sp_global_pos_diff_5mm << " ("
-        << (matched_sp > 0 ? 100.0 * sp_global_pos_diff_5mm / matched_sp : 0.0)
-        << "%)");
-    ATH_MSG_INFO(
-        "============================================================");
-    ATH_MSG_INFO("SPACEPOINT VARIANCE COMPARISON:");
-    ATH_MSG_INFO(
-        "  Spacepoints with >10% variance R difference: "
-        << sp_variance_r_diff << " ("
-        << (matched_sp > 0 ? 100.0 * sp_variance_r_diff / matched_sp : 0.0)
-        << "%)");
-    ATH_MSG_INFO(
-        "  Spacepoints with >10% variance Z difference: "
-        << sp_variance_z_diff << " ("
-        << (matched_sp > 0 ? 100.0 * sp_variance_z_diff / matched_sp : 0.0)
-        << "%)");
-    ATH_MSG_INFO(
-        "============================================================");
-
+    ATH_MSG_DEBUG("============================================================");
+    ATH_MSG_DEBUG("PIXEL SPACEPOINT MATCHING STATISTICS:");
+    ATH_MSG_DEBUG("  Total monitored spacepoints: " << t_n_sp);
+    ATH_MSG_DEBUG("  Total reference spacepoints: " << a_n_sp);
+    ATH_MSG_DEBUG("  Matched spacepoints: " << matched_sp);
+    ATH_MSG_DEBUG("  Unmatched monitored spacepoints: " << unmatched_monitored_sp);
+    ATH_MSG_DEBUG("  Unmatched reference spacepoints: " << unmatched_reference_sp);
+    ATH_MSG_DEBUG("============================================================");
+    ATH_MSG_DEBUG("PIXEL SPACEPOINT POSITION COMPARISON:");
+    ATH_MSG_DEBUG("  Spacepoints with global pos diff > 1 mm: "
+                  << sp_global_pos_diff_1mm << " ("
+                  << (matched_sp > 0 ? 100.0 * sp_global_pos_diff_1mm / matched_sp : 0.0) << "%)");
+    ATH_MSG_DEBUG("  Spacepoints with global pos diff > 5 mm: "
+                  << sp_global_pos_diff_5mm << " ("
+                  << (matched_sp > 0 ? 100.0 * sp_global_pos_diff_5mm / matched_sp : 0.0) << "%)");
+    ATH_MSG_DEBUG("============================================================");
+    ATH_MSG_DEBUG("PIXEL SPACEPOINT VARIANCE COMPARISON:");
+    ATH_MSG_DEBUG("  Spacepoints with >10% variance R difference: "
+                  << sp_variance_r_diff << " (" << (matched_sp > 0 ? 100.0 * sp_variance_r_diff / matched_sp : 0.0)
+                  << "%)");
+    ATH_MSG_DEBUG("  Spacepoints with >10% variance Z difference: "
+                  << sp_variance_z_diff << " (" << (matched_sp > 0 ? 100.0 * sp_variance_z_diff / matched_sp : 0.0)
+                  << "%)");
+    ATH_MSG_DEBUG("============================================================");
 
     m_nMonSp += t_n_sp;
     m_nRefSp += a_n_sp;
@@ -1064,6 +1060,176 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
     m_nSpVarZDiff += sp_variance_z_diff;
 
     return StatusCode::SUCCESS;
+}
+
+StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
+    const EventContext& eventContext,
+    const std::unordered_map<const xAOD::StripCluster*, const xAOD::StripCluster*>& strip_cluster_matches,
+    bool overlap) const {
+  const auto& monitoredKey = overlap ? m_monitoredStripOverlapSpacepointsKey : m_monitoredStripSpacepointsKey;
+  const auto& referenceKey = overlap ? m_referenceStripOverlapSpacepointsKey : m_referenceStripSpacepointsKey;
+  const std::string label = overlap ? "OVERLAP STRIP" : "STANDARD STRIP";
+
+  SG::ReadHandle<xAOD::SpacePointContainer> monitoredHandle = SG::makeHandle(monitoredKey, eventContext);
+  ATH_CHECK(monitoredHandle.isValid());
+  SG::ReadHandle<xAOD::SpacePointContainer> referenceHandle = SG::makeHandle(referenceKey, eventContext);
+  ATH_CHECK(referenceHandle.isValid());
+
+  const xAOD::SpacePointContainer* monitored = monitoredHandle.cptr();
+  const xAOD::SpacePointContainer* reference = referenceHandle.cptr();
+  // Match by both constituent clusters, accepting either storage order.
+  // Pointer identity handles shared GPU-cluster inputs; the RDO-derived map
+  // also allows comparisons between independently reconstructed clusters.
+  std::vector<std::pair<const xAOD::SpacePoint*, const xAOD::SpacePoint*>> matches;
+  std::set<const xAOD::SpacePoint*> matchedReference;
+  std::size_t unmatchedMonitored = 0;
+
+  for (const xAOD::SpacePoint* monitoredSp : *monitored) {
+    const auto& monitoredMeasurements = monitoredSp->measurements();
+    if (monitoredMeasurements.size() != 2u) {
+      ATH_MSG_DEBUG(label << " SP has " << monitoredMeasurements.size() << " constituent clusters instead of two");
+      ++unmatchedMonitored;
+      continue;
+    }
+    const auto* monitoredFirst = dynamic_cast<const xAOD::StripCluster*>(monitoredMeasurements[0]);
+    const auto* monitoredSecond = dynamic_cast<const xAOD::StripCluster*>(monitoredMeasurements[1]);
+    if (!monitoredFirst || !monitoredSecond) {
+      ++unmatchedMonitored;
+      continue;
+    }
+    const auto firstMatch = strip_cluster_matches.find(monitoredFirst);
+    const auto secondMatch = strip_cluster_matches.find(monitoredSecond);
+    bool found = false;
+    for (const xAOD::SpacePoint* referenceSp : *reference) {
+      if (matchedReference.contains(referenceSp)) {
+        continue;
+      }
+      const auto& referenceMeasurements = referenceSp->measurements();
+      if (referenceMeasurements.size() != 2u) {
+        continue;
+      }
+      const auto* referenceFirst = dynamic_cast<const xAOD::StripCluster*>(referenceMeasurements[0]);
+      const auto* referenceSecond = dynamic_cast<const xAOD::StripCluster*>(referenceMeasurements[1]);
+      if (!referenceFirst || !referenceSecond) {
+        continue;
+      }
+
+      // Both constituent clusters must match. Accept either storage order;
+      // this is an AND match in both the direct and swapped cases.
+      const bool haveClusterMatches =
+          firstMatch != strip_cluster_matches.end() && secondMatch != strip_cluster_matches.end();
+      const bool mappedDirect =
+          haveClusterMatches && firstMatch->second == referenceFirst && secondMatch->second == referenceSecond;
+      const bool mappedSwapped =
+          haveClusterMatches && firstMatch->second == referenceSecond && secondMatch->second == referenceFirst;
+      const bool identicalDirect = monitoredFirst == referenceFirst && monitoredSecond == referenceSecond;
+      const bool identicalSwapped = monitoredFirst == referenceSecond && monitoredSecond == referenceFirst;
+      if (mappedDirect || mappedSwapped || identicalDirect || identicalSwapped) {
+        matches.emplace_back(monitoredSp, referenceSp);
+        matchedReference.insert(referenceSp);
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      ATH_MSG_DEBUG(label << " unmatched monitored SP: position=(" << monitoredSp->x() << ", " << monitoredSp->y()
+                          << ", " << monitoredSp->z() << "), cluster hashes=(" << monitoredFirst->identifierHash()
+                          << ", " << monitoredSecond->identifierHash() << ")");
+      ++unmatchedMonitored;
+    }
+  }
+
+  // Coordinate/variance checks are separate from cluster-pair matching:
+  // a matched pair can still expose a numerical difference in SP formation.
+  std::size_t posDiff1mm = 0;
+  std::size_t posDiff5mm = 0;
+  std::size_t varianceRDiff = 0;
+  std::size_t varianceZDiff = 0;
+  double distanceSum = 0.;
+  double distanceSquaredSum = 0.;
+  double maxDistance = 0.;
+  for (const auto& [monitoredSp, referenceSp] : matches) {
+    const double dx = monitoredSp->x() - referenceSp->x();
+    const double dy = monitoredSp->y() - referenceSp->y();
+    const double dz = monitoredSp->z() - referenceSp->z();
+    const double distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (!std::isfinite(distance)) {
+      ATH_MSG_ERROR(label << " SP has a non-finite position difference");
+      return StatusCode::FAILURE;
+    }
+    distanceSum += distance;
+    distanceSquaredSum += distance * distance;
+    maxDistance = std::max(maxDistance, distance);
+    ATH_MSG_DEBUG(label << " SP difference: dx=" << dx << ", dy=" << dy << ", dz=" << dz << ", distance=" << distance);
+    if (distance > 1.0) {
+      const auto& monitoredMeasurements = monitoredSp->measurements();
+      const auto& referenceMeasurements = referenceSp->measurements();
+      const auto* monitoredFirst = dynamic_cast<const xAOD::StripCluster*>(monitoredMeasurements[0]);
+      const auto* monitoredSecond = dynamic_cast<const xAOD::StripCluster*>(monitoredMeasurements[1]);
+      const auto* referenceFirst = dynamic_cast<const xAOD::StripCluster*>(referenceMeasurements[0]);
+      const auto* referenceSecond = dynamic_cast<const xAOD::StripCluster*>(referenceMeasurements[1]);
+      ATH_MSG_DEBUG(label << " matched SP position difference > 1 mm: distance=" << distance << ", delta=(" << dx
+                          << ", " << dy << ", " << dz << "), monitored position=(" << monitoredSp->x() << ", "
+                          << monitoredSp->y() << ", " << monitoredSp->z() << "), reference position=("
+                          << referenceSp->x() << ", " << referenceSp->y() << ", " << referenceSp->z()
+                          << "), monitored cluster hashes=(" << monitoredFirst->identifierHash() << ", "
+                          << monitoredSecond->identifierHash() << "), reference cluster hashes=("
+                          << referenceFirst->identifierHash() << ", " << referenceSecond->identifierHash() << ")");
+    }
+    posDiff1mm += distance > 1.0;
+    posDiff5mm += distance > 5.0;
+    if (referenceSp->varianceR() > 0.f) {
+      varianceRDiff += std::abs(monitoredSp->varianceR() - referenceSp->varianceR()) / referenceSp->varianceR() > 0.1;
+    }
+    if (referenceSp->varianceZ() > 0.f) {
+      varianceZDiff += std::abs(monitoredSp->varianceZ() - referenceSp->varianceZ()) / referenceSp->varianceZ() > 0.1;
+    }
+  }
+
+  const std::size_t unmatchedReference = reference->size() - matchedReference.size();
+  const auto percentage = [matched = matches.size()](std::size_t count) {
+    return matched > 0u ? 100. * count / matched : 0.;
+  };
+  ATH_MSG_DEBUG("============================================================");
+  ATH_MSG_DEBUG(label << " SPACEPOINT MATCHING STATISTICS:");
+  ATH_MSG_DEBUG("  Total monitored spacepoints: " << monitored->size());
+  ATH_MSG_DEBUG("  Total reference spacepoints: " << reference->size());
+  ATH_MSG_DEBUG("  Matched spacepoints: " << matches.size());
+  ATH_MSG_DEBUG("  Unmatched monitored spacepoints: " << unmatchedMonitored);
+  ATH_MSG_DEBUG("  Unmatched reference spacepoints: " << unmatchedReference);
+  ATH_MSG_DEBUG("  Position difference [mm]: max="
+                << maxDistance << ", mean=" << (matches.empty() ? 0. : distanceSum / matches.size())
+                << ", RMS=" << (matches.empty() ? 0. : std::sqrt(distanceSquaredSum / matches.size())));
+  ATH_MSG_DEBUG("  Spacepoints with global pos diff > 1 mm: " << posDiff1mm << " (" << percentage(posDiff1mm) << "%)");
+  ATH_MSG_DEBUG("  Spacepoints with global pos diff > 5 mm: " << posDiff5mm << " (" << percentage(posDiff5mm) << "%)");
+  ATH_MSG_DEBUG("  Spacepoints with >10% variance R difference: " << varianceRDiff << " (" << percentage(varianceRDiff)
+                                                                  << "%)");
+  ATH_MSG_DEBUG("  Spacepoints with >10% variance Z difference: " << varianceZDiff << " (" << percentage(varianceZDiff)
+                                                                  << "%)");
+  ATH_MSG_DEBUG("============================================================");
+
+  if (overlap) {
+    m_nMonStripOverlapSp += monitored->size();
+    m_nRefStripOverlapSp += reference->size();
+    m_nMatchedStripOverlapSp += matches.size();
+    m_nUnmatchedMonStripOverlapSp += unmatchedMonitored;
+    m_nUnmatchedRefStripOverlapSp += unmatchedReference;
+    m_nStripOverlapSpPosDiff1mm += posDiff1mm;
+    m_nStripOverlapSpPosDiff5mm += posDiff5mm;
+    m_nStripOverlapSpVarRDiff += varianceRDiff;
+    m_nStripOverlapSpVarZDiff += varianceZDiff;
+  } else {
+    m_nMonStripSp += monitored->size();
+    m_nRefStripSp += reference->size();
+    m_nMatchedStripSp += matches.size();
+    m_nUnmatchedMonStripSp += unmatchedMonitored;
+    m_nUnmatchedRefStripSp += unmatchedReference;
+    m_nStripSpPosDiff1mm += posDiff1mm;
+    m_nStripSpPosDiff5mm += posDiff5mm;
+    m_nStripSpVarRDiff += varianceRDiff;
+    m_nStripSpVarZDiff += varianceZDiff;
+  }
+  return StatusCode::SUCCESS;
 }
 
 StatusCode ActsClusterComparisonAlg::finalize()
@@ -1129,7 +1295,7 @@ StatusCode ActsClusterComparisonAlg::finalize()
         ATH_MSG_INFO("ValSum   Unmatched monitored spacepoints: " << m_nUnmatchedMonSp);
         ATH_MSG_INFO("ValSum   Unmatched reference spacepoints: " << m_nUnmatchedRefSp);
         ATH_MSG_INFO("ValSum ============================================================");
-        ATH_MSG_INFO("ValSum SPACEPOINT POSITION COMPARISON:");
+        ATH_MSG_INFO("ValSum PIXEL SPACEPOINT POSITION COMPARISON:");
         ATH_MSG_INFO("ValSum   Spacepoints with global pos diff > 1 mm: "
                     << m_nSpPosDiff1mm << " ("
                     << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpPosDiff1mm.value() / m_nMatchedSp.value() : 0.0)
@@ -1139,7 +1305,7 @@ StatusCode ActsClusterComparisonAlg::finalize()
                     << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpPosDiff5mm.value() / m_nMatchedSp.value() : 0.0)
                     << "%)");
         ATH_MSG_INFO("ValSum ============================================================");
-        ATH_MSG_INFO("ValSum SPACEPOINT VARIANCE COMPARISON:");
+        ATH_MSG_INFO("ValSum PIXEL SPACEPOINT VARIANCE COMPARISON:");
         ATH_MSG_INFO("ValSum   Spacepoints with >10% variance R difference: "
                     << m_nSpVarRDiff << " ("
                     << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpVarRDiff.value() / m_nMatchedSp.value() : 0.0)
@@ -1149,6 +1315,43 @@ StatusCode ActsClusterComparisonAlg::finalize()
                     << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpVarZDiff.value() / m_nMatchedSp.value() : 0.0)
                     << "%)");
         ATH_MSG_INFO("ValSum ============================================================");
+    }
+    if (m_checkStripSpacepoints) {
+      const auto printStripSpacepointSummary =
+          [this](const char* label, const auto& monitored, const auto& reference, const auto& matched,
+                 const auto& unmatchedMonitored, const auto& unmatchedReference, const auto& posDiff1mm,
+                 const auto& posDiff5mm, const auto& varianceRDiff, const auto& varianceZDiff) {
+            const auto percentage = [&matched](const auto& count) {
+              return matched.value() > 0 ? 100. * count.value() / matched.value() : 0.;
+            };
+            ATH_MSG_INFO(
+                "ValSum "
+                "============================================================");
+            ATH_MSG_INFO("ValSum " << label << " SPACEPOINT MATCHING STATISTICS:");
+            ATH_MSG_INFO("ValSum   Total monitored spacepoints: " << monitored);
+            ATH_MSG_INFO("ValSum   Total reference spacepoints: " << reference);
+            ATH_MSG_INFO("ValSum   Matched spacepoints: " << matched);
+            ATH_MSG_INFO("ValSum   Unmatched monitored spacepoints: " << unmatchedMonitored);
+            ATH_MSG_INFO("ValSum   Unmatched reference spacepoints: " << unmatchedReference);
+            ATH_MSG_INFO("ValSum   Spacepoints with global pos diff > 1 mm: " << posDiff1mm << " ("
+                                                                              << percentage(posDiff1mm) << "%)");
+            ATH_MSG_INFO("ValSum   Spacepoints with global pos diff > 5 mm: " << posDiff5mm << " ("
+                                                                              << percentage(posDiff5mm) << "%)");
+            ATH_MSG_INFO("ValSum   Spacepoints with >10% variance R difference: " << varianceRDiff << " ("
+                                                                                  << percentage(varianceRDiff) << "%)");
+            ATH_MSG_INFO("ValSum   Spacepoints with >10% variance Z difference: " << varianceZDiff << " ("
+                                                                                  << percentage(varianceZDiff) << "%)");
+            ATH_MSG_INFO(
+                "ValSum "
+                "============================================================");
+          };
+      printStripSpacepointSummary("STANDARD STRIP", m_nMonStripSp, m_nRefStripSp, m_nMatchedStripSp,
+                                  m_nUnmatchedMonStripSp, m_nUnmatchedRefStripSp, m_nStripSpPosDiff1mm,
+                                  m_nStripSpPosDiff5mm, m_nStripSpVarRDiff, m_nStripSpVarZDiff);
+      printStripSpacepointSummary("OVERLAP STRIP", m_nMonStripOverlapSp, m_nRefStripOverlapSp, m_nMatchedStripOverlapSp,
+                                  m_nUnmatchedMonStripOverlapSp, m_nUnmatchedRefStripOverlapSp,
+                                  m_nStripOverlapSpPosDiff1mm, m_nStripOverlapSpPosDiff5mm, m_nStripOverlapSpVarRDiff,
+                                  m_nStripOverlapSpVarZDiff);
     }
 
     return StatusCode::SUCCESS;

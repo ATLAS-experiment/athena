@@ -6,10 +6,21 @@
 #   RDO -> traccc cells -> traccc measurements -> xAOD clusters
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
-from AthenaCommon.Constants import DEBUG
 
-from ActsGPUDataPreparation.ActsGPUDataPreparationConfig import DeviceClusterizationAlgCfg
-from ActsGPUEventCnv.ActsGPUEventCnvConfig import TracccMeasurementConverterAlgCfg
+from ActsConfig.ActsSpacePointFormationConfig import (
+    ActsPixelSpacePointFormationAlgCfg,
+    ActsStripSpacePointFormationAlgCfg,
+)
+from ActsGPUDataPreparation.ActsGPUDataPreparationConfig import (
+    DeviceClusterizationAlgCfg,
+    DeviceSPFormationAlgCfg,
+    DeviceStripSPFormationAlgCfg,
+)
+from ActsGPUEventCnv.ActsGPUEventCnvConfig import (
+    TracccMeasurementConverterAlgCfg,
+    TracccPixelSpacepointConverterAlgCfg,
+    TracccStripSpacepointConverterAlgCfg,
+)
 from ActsGPUGeometry.ActsGPUGeometryConfig import DeviceDetectorDescriptionCondAlgCfg
 
 def GPUClusterizationCfg(flags) -> ComponentAccumulator:
@@ -29,13 +40,13 @@ def GPUClusterizationCfg(flags) -> ComponentAccumulator:
         from ActsGPUEventCnv.ActsGPUEventCnvConfig import PhaseIIRDOtoTracccCellConverterAlgCfg
         acc.merge(PhaseIIRDOtoTracccCellConverterAlgCfg(flags,
             TracccCells = "TracccCellCollection",
-            OutputLevel = DEBUG
+            OutputLevel = flags.Exec.OutputLevel
         ))
     else:
         from ActsGPUEventCnv.ActsGPUEventCnvConfig import RDOtoTracccCellConverterAlgCfg
         acc.merge(RDOtoTracccCellConverterAlgCfg(flags,
             TracccCells = "TracccCellCollection",
-            OutputLevel = DEBUG
+            OutputLevel = flags.Exec.OutputLevel
         ))
 
     acc.merge(DeviceClusterizationAlgCfg(flags,
@@ -43,7 +54,7 @@ def GPUClusterizationCfg(flags) -> ComponentAccumulator:
         OutputTracccMeasurements="TracccMeasurementCollection",
         OutputTracccClusters="TracccClusterCollection",
         RetrieveClusterCells=flags.Tracking.doTruth,
-        OutputLevel = DEBUG,
+        OutputLevel = flags.Exec.OutputLevel,
             
     ))
 
@@ -54,8 +65,30 @@ def GPUClusterizationCfg(flags) -> ComponentAccumulator:
         ConvertClustersWithCells = flags.Tracking.doTruth,
         OutputPixelClusters="ITkTracccPixelClusters",
         OutputStripClusters="ITkTracccStripClusters",
-        OutputLevel = DEBUG
+        OutputMeasToStripCl="ITkTracccMeasToStripCl",
+        OutputLevel = flags.Exec.OutputLevel
     ))
+
+    # Compare SP formation independently of CPU/GPU clustering differences:
+    # both SP producers use the positions of the converted GPU clusters.
+    if flags.Acts.Device.doSpacePointFormation:
+        acc.merge(ActsPixelSpacePointFormationAlgCfg(
+            flags,
+            name="ActsPixelSpacePointFormationFromGPUClustersAlg",
+            PixelClusters="ITkTracccPixelClusters"))
+        acc.merge(DeviceSPFormationAlgCfg(
+            flags, InputTracccMeasurements="TracccMeasurementCollection",
+            OutputTracccPixelSpacepoints="TracccPixelSpacepoints"))
+        acc.merge(TracccPixelSpacepointConverterAlgCfg(flags))
+
+    if flags.Acts.Device.doStripSpacePointFormation:
+        acc.merge(ActsStripSpacePointFormationAlgCfg(
+            flags,
+            name="ActsStripSpacePointFormationFromGPUClustersAlg",
+            StripClusters="ITkTracccStripClusters"))
+        acc.merge(DeviceStripSPFormationAlgCfg(
+            flags, InputTracccMeasurements="TracccMeasurementCollection"))
+        acc.merge(TracccStripSpacepointConverterAlgCfg(flags))
 
     from SiLorentzAngleTool.ITkPixelLorentzAngleConfig import ITkPixelLorentzAngleToolCfg
     from SiLorentzAngleTool.ITkStripLorentzAngleConfig import ITkStripLorentzAngleToolCfg
@@ -63,16 +96,21 @@ def GPUClusterizationCfg(flags) -> ComponentAccumulator:
     acc.addEventAlgo(CompFactory.ActsTrk.ActsClusterComparisonAlg(
         "GPU_ActsClusterComparisonAlg",
         TracccCondKey="TracccHostCondConfig",
-        checkSpacepoints=False,
-        monitoredSpacepointsKey="ITkTracccPixelSpacepoints",
+        checkSpacepoints=flags.Acts.Device.doSpacePointFormation,
+        checkStripSpacepoints=flags.Acts.Device.doStripSpacePointFormation,
+        monitoredSpacepointsKey="ITkTracccGPUPixelSpacePoints",
         referenceSpacepointsKey="ITkPixelSpacePoints",
+        monitoredStripSpacepointsKey="ITkTracccStripSpacePoints",
+        referenceStripSpacepointsKey="ITkStripSpacePoints",
+        monitoredStripOverlapSpacepointsKey="ITkTracccStripOverlapSpacePoints",
+        referenceStripOverlapSpacepointsKey="ITkStripOverlapSpacePoints",
         monitoredPixelClustersKey="ITkTracccPixelClusters",
         referencePixelClustersKey="ITkPixelClusters",
         monitoredStripClustersKey="ITkTracccStripClusters",
         referenceStripClustersKey="ITkStripClusters",
         PixelLorentzAngleTool = acc.popToolsAndMerge(ITkPixelLorentzAngleToolCfg(flags)),
         StripLorentzAngleTool = acc.popToolsAndMerge(ITkStripLorentzAngleToolCfg(flags)),
-        OutputLevel = DEBUG
+        OutputLevel = flags.Exec.OutputLevel
 
     ))
 
@@ -120,11 +158,10 @@ if __name__ == "__main__":
 
     # Data Preparation - Clustering
     from ActsConfig.ActsClusterizationConfig import ActsPixelClusterizationAlgCfg
-    acc.merge(ActsPixelClusterizationAlgCfg(flags,OutputLevel = DEBUG))
+    acc.merge(ActsPixelClusterizationAlgCfg(flags,OutputLevel = flags.Exec.OutputLevel))
 
     from ActsConfig.ActsClusterizationConfig import ActsStripClusterizationAlgCfg
-    acc.merge(ActsStripClusterizationAlgCfg(flags,OutputLevel = DEBUG))
-
+    acc.merge(ActsStripClusterizationAlgCfg(flags,OutputLevel = flags.Exec.OutputLevel))
 
     acc.merge(GPUClusterizationCfg(flags))
     acc.printConfig(withDetails=True, summariseProps=True)
