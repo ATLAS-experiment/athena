@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "MuonCombinePatternTools/MuonCombinePatternTool.h"
+#include "MuonCombinePatternTool.h"
 
 #include "CxxUtils/sincos.h"
 #include "MuonHoughPatternEvent/MuonHoughPattern.h"
@@ -38,21 +38,8 @@ using PrdPatternPair = MuonCombinePatternTool::PrdPatternPair;
 MuonCombinePatternTool::MuonCombinePatternTool(const std::string& type, const std::string& name, const IInterface* parent) :
     AthAlgTool(type, name, parent),
     m_maximum_xydistance(3500),
-    m_maximum_rzdistance(1500),
-    m_use_cosmics(false),
-    m_splitpatterns(true),
-    m_nodiscarding(true),
-    m_bestphimatch(false),
-    m_flipdirectionforcosmics(false) {
+    m_maximum_rzdistance(1500) {
     declareInterface<IMuonCombinePatternTool>(this);
-    declareProperty("UseCosmics", m_use_cosmics);
-    declareProperty("SplitPatterns", m_splitpatterns);
-    declareProperty("NoDiscarding", m_nodiscarding);
-    declareProperty("BestPhiMatch", m_bestphimatch);
-    declareProperty("FlipDirectionForCosmics", m_flipdirectionforcosmics);
-    declareProperty("UseTightAssociation", m_useTightAssociation = false);
-    declareProperty("MaxSizePhiPatternLooseCuts", m_maxSizePhiPatternLoose = 40);
-    declareProperty("MaxSizeEtaPatternLooseCuts", m_maxSizeEtaPatternLoose = 200);
 }
 
 StatusCode MuonCombinePatternTool::initialize() {
@@ -61,8 +48,8 @@ StatusCode MuonCombinePatternTool::initialize() {
     ATH_CHECK(m_printer.retrieve());
     if (!m_use_cosmics) { m_splitpatterns = false; }
     if (m_use_cosmics) { m_bestphimatch = true; }
-    ATH_MSG_DEBUG(" UseCosmics: " << m_use_cosmics << " Split Patterns: " << m_splitpatterns << " NoDiscarding: " << m_nodiscarding
-                                  << " BestPhiMatch: " << m_bestphimatch);
+    ATH_MSG_DEBUG(" UseCosmics: " << m_use_cosmics.value() << " Split Patterns: " << m_splitpatterns.value() << " NoDiscarding: " << m_nodiscarding.value()
+                                  << " BestPhiMatch: " << m_bestphimatch.value());
     return StatusCode::SUCCESS;
 }
 
@@ -134,10 +121,10 @@ std::unique_ptr<MuonPrdPatternCollection> MuonCombinePatternTool::combineEtaPhiP
                                           etapattern->numberOfContainedPrds() > m_maxSizeEtaPatternLoose)) {
                 if (phipattern->numberOfContainedPrds() > m_maxSizePhiPatternLoose)
                     ATH_MSG_DEBUG(" using tight cuts due to phi hits " << phipattern->numberOfContainedPrds() << " cut "
-                                                                       << m_maxSizePhiPatternLoose);
+                                                                       << m_maxSizePhiPatternLoose.value());
                 if (etapattern->numberOfContainedPrds() > m_maxSizeEtaPatternLoose)
                     ATH_MSG_DEBUG(" using tight cuts due to eta hits " << etapattern->numberOfContainedPrds() << " cut "
-                                                                       << m_maxSizeEtaPatternLoose);
+                                                                       << m_maxSizeEtaPatternLoose.value());
                 useTightAssociation = true;
             }
 

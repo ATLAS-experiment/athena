@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONCOMBINEPATTERNTOOLS_MUONCOMBINEPATTERNTOOL_H
@@ -137,26 +137,26 @@ private:
     const double m_maximum_rzdistance;
 
     /** use cosmic settings */
-    bool m_use_cosmics;
+    BooleanProperty m_use_cosmics{this, "UseCosmics", false};
 
     /** split patterns (only for cosmics) */
-    bool m_splitpatterns;
+    BooleanProperty m_splitpatterns{this, "SplitPatterns", true};
 
     /** don't discard any candidates based on gasgap assocation (true by default)
      */
-    bool m_nodiscarding;
+    BooleanProperty m_nodiscarding{this, "NoDiscarding", true};
 
     /** take only best phi match as candidate or take all phi matches (false by
      * default, but true for cosmics) */
-    bool m_bestphimatch;
+    BooleanProperty m_bestphimatch{this, "BestPhiMatch", false};
 
     /** flip direction for cosmics after splitting as if coming from IP (false by
      * default) */
-    bool m_flipdirectionforcosmics;
+    BooleanProperty m_flipdirectionforcosmics{this, "FlipDirectionForCosmics", false};
 
-    bool m_useTightAssociation;
-    unsigned int m_maxSizePhiPatternLoose;
-    unsigned int m_maxSizeEtaPatternLoose;
+    BooleanProperty m_useTightAssociation{this, "UseTightAssociation", false};
+    UnsignedIntegerProperty m_maxSizePhiPatternLoose{this, "MaxSizePhiPatternLooseCuts", 40};
+    UnsignedIntegerProperty m_maxSizeEtaPatternLoose{this, "MaxSizeEtaPatternLooseCuts", 200};
 
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 
