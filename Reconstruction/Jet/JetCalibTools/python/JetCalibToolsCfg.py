@@ -1,6 +1,5 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
-from JetRecConfig.StandardJetConstits import inputsFromContext
 from PathResolver import PathResolver
 
 from AthenaCommon import Logging
@@ -87,20 +86,8 @@ def getJetCalibToolPrereqs(jetdef, modspec):
     configDic = load_yaml_cfg(cfg)
 
     prereqs = ["mod:ConstitFourMom"]
-    pvname = "PrimaryVertices" # this can be set dinamically in future
 
     for step, step_config in configDic.items():
-        # JetArea
-        if step_config.get("DoJetArea", False):
-            if modspec.startswith("Trig"):
-                prereqs.append("input:HLT_EventDensity")
-            elif pvname == "PrimaryVertices_initial":
-                prereqs.append("input:EventDensityCustomVtxGNN")
-            elif pvname != "PrimaryVertices":
-                prereqs.append("input:EventDensityCustomVtx")
-            else:
-                prereqs.append(inputsFromContext("EventDensity")(jetdef))
-
         # read prereqs from context or default config block
         prereq_block = step_config.get("prereqs", {})
         step_prereqs = prereq_block.get(modspec, prereq_block.get("default", []))
