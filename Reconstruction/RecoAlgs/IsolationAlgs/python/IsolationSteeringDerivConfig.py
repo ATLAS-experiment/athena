@@ -37,6 +37,9 @@ def IsolationSteeringDerivCfg(flags, name = 'IsolationSteeringDeriv', inType = '
     kwargs['PFlowIsolationTool'] = acc.popToolsAndMerge(EGammaCaloIsolationToolCfg(flags,**margs))
 
     # Prepare IsolationBuilder
+    # need to set up geometry to run HI derivations on light-ion data
+    from LArGeoAlgsNV.LArGMConfig import LArGMCfg
+    acc.merge(LArGMCfg(flags))
     from xAODPrimitives.xAODIso import xAODIso as isoPar
     isoType  = [ [ isoPar.neflowisol20, isoPar.neflowisol30, isoPar.neflowisol40 ] ]
     isoCor   = [ [ isoPar.coreCone ] ]
