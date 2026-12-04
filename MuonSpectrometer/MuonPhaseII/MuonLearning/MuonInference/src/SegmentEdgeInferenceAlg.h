@@ -9,6 +9,7 @@
 #include "CxxUtils/checker_macros.h"
 #include "Gaudi/Property.h"
 #include "MuonInferenceInterfaces/ISegmentEdgeClassifierTool.h"
+#include "MuonInferenceInterfaces/SegmentEdgeGraphData.h"
 #include "StoreGate/ReadHandleKey.h"
 #include "StoreGate/WriteDecorHandleKey.h"
 #include "StoreGate/WriteHandleKey.h"
@@ -63,6 +64,10 @@ namespace MuonML {
         this, "FilteredSegmentKey", "",
         "Optional VIEW container containing only segments incident to a "
         "post-classifier selected edge; empty disables the output"};
+    SG::WriteHandleKey<SegmentEdgeGraphData> m_graphOutKey{
+        this, "GraphOutputKey", "",
+        "Optional: record the classifier graph with its edge probabilities (e.g. for the track "
+        "regressor of MlMsTrackSeeder); empty disables the output"};
     Gaudi::Property<float> m_pairGateThreshold{
         this, "PairGateThreshold", 0.5f,
         "Minimum edge probability used to form ML track components"};

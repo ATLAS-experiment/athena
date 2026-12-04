@@ -10,6 +10,7 @@
 #include "MuonTruthHelpers/MuonSimHitHelpers.h"
 #include "Acts/Utilities/Helpers.hpp"
 #include "CxxUtils/checker_macros.h"
+#include "CxxUtils/phihelper.h"
 #include "GaudiKernel/SystemOfUnits.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -58,6 +59,22 @@ int layersInBucket(const MuonR4::SpacePointBucket& bucket) {
 inline int sectorDistance(int a, int b, int mod) {
   int d = std::abs(a - b);
   return mod > 0 ? std::min(d, mod - d) : d;
+}
+
+/// Edge feature layouts, in the names written by the training converter
+/// (segclass_graph.EDGE_FEATURE_SETS, where v1 is called "legacy") into the ONNX
+/// "edge_attr_feature_names".
+constexpr std::array<std::string_view, 7> kV1EdgeFeatureNames{
+    "deltaPositionX_m", "deltaPositionY_m", "deltaPositionZ_m",
+    "distance_m", "cos_opening_angle", "same_chamber", "same_sector"};
+constexpr std::array<std::string_view, 7> kV2EdgeFeatureNames{
+    "deltaR_m", "meanR_deltaPhi_m", "deltaPositionZ_m",
+    "distance_m", "cos_opening_angle", "min_abs_cos_dir_displacement", "same_sector"};
+
+template <std::size_t N>
+bool sameNames(const std::vector<std::string>& names,
+               const std::array<std::string_view, N>& ref) {
+  return names.size() == N && std::equal(names.begin(), names.end(), ref.begin());
 }
 
 std::optional<MuonML::SegmentNodeFeatureId> nodeFeatureIdFromName(const std::string& name) {
@@ -172,6 +189,9 @@ StatusCode SegmentEdgeClassifierTool::initialize() {
       if (i + 1 < m_nodeFeatureNames.size()) order << ",";
     }
     ATH_MSG_DEBUG(order.str());
+
+    ATH_CHECK(resolveEdgeFeatureSet(keyList));
+    ATH_CHECK(checkGraphConfig(keyList));
   }
 
   if (m_nodeFeatureNames.size() != kNodeFeatureCount) {
@@ -204,9 +224,7 @@ StatusCode SegmentEdgeClassifierTool::initialize() {
                                m_inputEdgeAttrName.value()};
     metadata["output_name"] = m_outputName.value();
     metadata["x_feature_names"] = m_nodeFeatureNames;
-    metadata["edge_attr_feature_names"] = {
-        "deltaPositionX_m", "deltaPositionY_m", "deltaPositionZ_m",
-        "distance_m", "cos_opening_angle", "same_chamber", "same_sector"};
+    metadata["edge_attr_feature_names"] = m_edgeFeatureNames;
     metadata["edge_index_layout"] = "row_major_2_by_E";
     metadata["edge_order"] = "directed src_to_dst; row 0 then row 1";
     metadata["max_delta_theta_deg"] = m_maxDeltaThetaDeg.value();
@@ -223,6 +241,97 @@ StatusCode SegmentEdgeClassifierTool::initialize() {
 
   ATH_CHECK(m_truthLinkKey.initialize(m_enableTruthDiagnostics.value()));
 
+  return StatusCode::SUCCESS;
+}
+
+StatusCode SegmentEdgeClassifierTool::resolveEdgeFeatureSet(
+    const std::vector<std::string>& metadataKeys) {
+  constexpr std::string_view key{"edge_attr_feature_names"};
+  std::vector<std::string> names;
+  if (std::ranges::find(metadataKeys, key) != metadataKeys.end()) {
+    Ort::AllocatorWithDefaultOptions allocator;
+    Ort::ModelMetadata meta = model().GetModelMetadata();
+    names = parseFeatureNames(
+        meta.LookupCustomMetadataMapAllocated(std::string{key}.c_str(), allocator).get());
+  }
+
+  if (names.empty()) {
+    m_edgeFeatureSet = EdgeFeatureSet::V1;
+    ATH_MSG_WARNING("Model metadata has no '" << key << "'; assuming the v1 edge features "
+                    "(dpos(3), dist, cos, same_chamber, same_sector).");
+  } else if (sameNames(names, kV1EdgeFeatureNames)) {
+    m_edgeFeatureSet = EdgeFeatureSet::V1;
+  } else if (sameNames(names, kV2EdgeFeatureNames)) {
+    m_edgeFeatureSet = EdgeFeatureSet::V2;
+  } else {
+    std::ostringstream got;
+    for (const std::string& n : names) got << " " << n;
+    ATH_MSG_ERROR("Model was trained on edge features this tool cannot compute:" << got.str()
+                  << ". Supported: v1 (called 'v1' in SegmentClassifier_converter.py) and v2.");
+    return StatusCode::FAILURE;
+  }
+
+  const auto& ref = m_edgeFeatureSet == EdgeFeatureSet::V2 ? kV2EdgeFeatureNames
+                                                           : kV1EdgeFeatureNames;
+  m_edgeFeatureNames.assign(ref.begin(), ref.end());
+  ATH_MSG_INFO("Edge features fed to ONNX: "
+               << (m_edgeFeatureSet == EdgeFeatureSet::V2 ? "v2" : "v1"));
+  return StatusCode::SUCCESS;
+}
+
+StatusCode SegmentEdgeClassifierTool::checkGraphConfig(
+    const std::vector<std::string>& metadataKeys) const {
+  constexpr std::string_view key{"graph_config"};
+  if (std::ranges::find(metadataKeys, key) == metadataKeys.end()) {
+    ATH_MSG_INFO("Model metadata has no '" << key << "': cannot check that its training graphs "
+                 "used the same pre-ONNX cuts as this tool.");
+    return StatusCode::SUCCESS;
+  }
+  Ort::AllocatorWithDefaultOptions allocator;
+  Ort::ModelMetadata meta = model().GetModelMetadata();
+  const std::string raw{
+      meta.LookupCustomMetadataMapAllocated(std::string{key}.c_str(), allocator).get()};
+  const nlohmann::json cfg = nlohmann::json::parse(raw, nullptr, /*allow_exceptions=*/false);
+  if (!cfg.is_object()) {
+    ATH_MSG_WARNING("Model metadata '" << key << "' is not a JSON object: " << raw);
+    return StatusCode::SUCCESS;
+  }
+
+  // Training value vs. the value this tool applies. The tool always applies
+  // the opening-angle cut; SectorModulo <= 0 disables wrap-around (-1 in training).
+  std::vector<std::string> mismatches;
+  const auto compare = [&](const char* name, double tool) {
+    if (!cfg.contains(name) || !cfg[name].is_primitive() || cfg[name].is_string()) return;
+    const double trained = cfg[name].is_boolean() ? double(cfg[name].get<bool>())
+                                                  : cfg[name].get<double>();
+    if (std::abs(trained - tool) > 1e-4 * std::max(1., std::abs(tool))) {
+      std::ostringstream m;
+      m << name << ": trained=" << trained << " tool=" << tool;
+      mismatches.push_back(m.str());
+    }
+  };
+  compare("max_delta_theta_deg", m_maxDeltaThetaDeg.value());
+  compare("delta_theta_cut", 1.);
+  compare("max_delta_sector", m_maxDeltaSector.value());
+  compare("sector_mod", m_sectorModulo.value() > 0 ? m_sectorModulo.value() : -1);
+  compare("drop_same_chamber", m_dropSameChamberEdgesBeforeInference.value());
+  compare("max_edges_per_node", m_maxEdgesPerNodeBeforeInference.value());
+  compare("max_edges_per_target_chamber", m_maxEdgesPerTargetChamberBeforeInference.value());
+  compare("drop_isolated_nodes", m_dropIsolatedNodesBeforeInference.value());
+  compare("max_segments_per_bucket", m_maxSegmentsPerBucket.value());
+
+  if (mismatches.empty()) {
+    ATH_MSG_INFO("Pre-ONNX graph cuts match the model's training graphs.");
+    return StatusCode::SUCCESS;
+  }
+  std::ostringstream all;
+  for (const std::string& m : mismatches) all << "\n    " << m;
+  if (m_requireGraphConfigMatch.value()) {
+    ATH_MSG_ERROR("Pre-ONNX graph cuts differ from the model's training graphs:" << all.str());
+    return StatusCode::FAILURE;
+  }
+  ATH_MSG_WARNING("Pre-ONNX graph cuts differ from the model's training graphs; the scores "
+                  "are evaluated outside the training distribution:" << all.str());
   return StatusCode::SUCCESS;
 }
 
@@ -414,6 +523,9 @@ StatusCode SegmentEdgeClassifierTool::buildGraph(
   } else {
     graph.edgeIndex.reserve(2 * sectorLocalEdgeUpperBound);
     graph.edgeFeatures.reserve(kEdgeFeatureCount * sectorLocalEdgeUpperBound);
+    if (m_edgeFeatureSet == EdgeFeatureSet::V2) {
+      graph.modelEdgeFeatures.reserve(kEdgeFeatureCount * sectorLocalEdgeUpperBound);
+    }
   }
   const auto appendDirectedPair = [&](const UndirectedEdge& edge) {
     graph.edgeIndex.push_back(static_cast<int64_t>(edge.first));
@@ -433,6 +545,35 @@ StatusCode SegmentEdgeClassifierTool::buildGraph(
          float(bucket[edge.first].chamberIndex ==
                bucket[edge.second].chamberIndex),
          float(bucket[edge.first].sector == bucket[edge.second].sector)});
+
+    if (m_edgeFeatureSet == EdgeFeatureSet::V2) {
+      // Same definitions as SegmentClassifier_converter.edge_features(..., "v2"),
+      // in metres, computed for first->second; the reverse edge flips the
+      // antisymmetric columns (dR, meanR*dPhi, dz).
+      const Amg::Vector3D& pFirst = pos[edge.first];
+      const Amg::Vector3D& pSecond = pos[edge.second];
+      const double rFirst = pFirst.perp();
+      const double rSecond = pSecond.perp();
+      const double dR = rSecond - rFirst;
+      const double rDphi = 0.5 * (rFirst + rSecond) * CxxUtils::deltaPhi(pSecond.phi(), pFirst.phi());
+      const double dist = edge.distance;
+      double collinearity = 0.;
+      if (dist > 1e-9) {
+        const Amg::Vector3D unitDelta = (pSecond - pFirst) / (pSecond - pFirst).mag();
+        collinearity = std::min(std::abs(dir[edge.first].dot(unitDelta)),
+                                std::abs(dir[edge.second].dot(unitDelta)));
+      }
+      const float sameSector =
+          float(bucket[edge.first].sector == bucket[edge.second].sector);
+      graph.modelEdgeFeatures.insert(
+          graph.modelEdgeFeatures.end(),
+          {float(dR), float(rDphi), edge.dz, edge.distance, edge.cosAngle,
+           float(collinearity), sameSector});
+      graph.modelEdgeFeatures.insert(
+          graph.modelEdgeFeatures.end(),
+          {float(-dR), float(-rDphi), -edge.dz, edge.distance, edge.cosAngle,
+           float(collinearity), sameSector});
+    }
   };
 
   const auto retainForNode = [&](std::size_t node,
@@ -546,6 +687,9 @@ StatusCode SegmentEdgeClassifierTool::buildGraph(
     retainedPairs = selectedEdges.size();
     graph.edgeIndex.reserve(4 * retainedPairs);
     graph.edgeFeatures.reserve(2 * kEdgeFeatureCount * retainedPairs);
+    if (m_edgeFeatureSet == EdgeFeatureSet::V2) {
+      graph.modelEdgeFeatures.reserve(2 * kEdgeFeatureCount * retainedPairs);
+    }
     for (const UndirectedEdge& edge : selectedEdges) {
       appendDirectedPair(edge);
     }
@@ -727,8 +871,11 @@ StatusCode SegmentEdgeClassifierTool::classifyEdges(const EventContext& ctx,
                   << "; expected " << (2 * graph.nEdges));
     return StatusCode::FAILURE;
   }
-  if (graph.edgeFeatures.size() != graph.nEdges * kEdgeFeatureCount) {
-    ATH_MSG_ERROR("Unexpected edge feature size " << graph.edgeFeatures.size()
+  // edge_attr in the model's layout: the v2 buffer when the model needs it.
+  const std::vector<float>& edgeAttr =
+      m_edgeFeatureSet == EdgeFeatureSet::V1 ? graph.edgeFeatures : graph.modelEdgeFeatures;
+  if (edgeAttr.size() != graph.nEdges * kEdgeFeatureCount) {
+    ATH_MSG_ERROR("Unexpected edge feature size " << edgeAttr.size()
                   << "; expected " << (graph.nEdges * kEdgeFeatureCount));
     return StatusCode::FAILURE;
   }
@@ -765,12 +912,12 @@ StatusCode SegmentEdgeClassifierTool::classifyEdges(const EventContext& ctx,
 
   // ONNX Runtime's CreateTensor API takes a non-const pointer, but it does not
   // mutate input buffers during inference. Avoid copying edge_attr every event.
-  ATLAS_THREAD_SAFE float* edgeFeaturesData = const_cast<float*>(graph.edgeFeatures.data());
+  ATLAS_THREAD_SAFE float* edgeFeaturesData = const_cast<float*>(edgeAttr.data());
   const std::vector<int64_t> edgeAttrShape{static_cast<int64_t>(graph.nEdges), static_cast<int64_t>(kEdgeFeatureCount)};
   raw.graph->dataTensor.emplace_back(
       Ort::Value::CreateTensor<float>(memInfo,
                                       edgeFeaturesData,
-                                      graph.edgeFeatures.size(),
+                                      edgeAttr.size(),
                                       edgeAttrShape.data(),
                                       edgeAttrShape.size()));
 
@@ -832,16 +979,18 @@ StatusCode SegmentEdgeClassifierTool::dumpDebugEvent(
     return StatusCode::SUCCESS;
   }
 
+  const std::vector<float>& edgeAttrFed =
+      m_edgeFeatureSet == EdgeFeatureSet::V1 ? graph.edgeFeatures : graph.modelEdgeFeatures;
   if (graph.nodeFeatures.size() != graph.nNodes * kNodeFeatureCount ||
       graph.edgeIndex.size() != graph.nEdges * 2 ||
-      graph.edgeFeatures.size() != graph.nEdges * kEdgeFeatureCount ||
+      edgeAttrFed.size() != graph.nEdges * kEdgeFeatureCount ||
       scores.size() != graph.nEdges) {
     ATH_MSG_ERROR("Cannot write segment-edge debug dump: inconsistent graph/output sizes"
                   << " nodes=" << graph.nNodes
                   << " nodeFeatures=" << graph.nodeFeatures.size()
                   << " edges=" << graph.nEdges
                   << " edgeIndex=" << graph.edgeIndex.size()
-                  << " edgeFeatures=" << graph.edgeFeatures.size()
+                  << " edgeFeatures=" << edgeAttrFed.size()
                   << " scores=" << scores.size());
     return StatusCode::FAILURE;
   }
@@ -864,8 +1013,8 @@ StatusCode SegmentEdgeClassifierTool::dumpDebugEvent(
   }
 
   nlohmann::json edgeAttr = nlohmann::json::array();
-  edgeAttr.get_ref<nlohmann::json::array_t&>().reserve(graph.edgeFeatures.size());
-  for (const float value : graph.edgeFeatures) {
+  edgeAttr.get_ref<nlohmann::json::array_t&>().reserve(edgeAttrFed.size());
+  for (const float value : edgeAttrFed) {
     edgeAttr.push_back(std::isfinite(value) ? nlohmann::json(value)
                                             : nlohmann::json(nullptr));
   }

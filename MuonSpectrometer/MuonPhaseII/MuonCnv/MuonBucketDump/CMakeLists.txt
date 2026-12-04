@@ -12,7 +12,7 @@ atlas_add_component( MuonBucketDump
                                      xAODMuonSimHit StoreGateLib xAODMuonPrepData MuonSpacePoint xAODMuon MuonTesterTreeLib
                                      MuonPatternEvent MuonTrackEvent MuonTruthHelpers MuonPRDTestR4Lib
                                      CaloEvent CaloIdentifier CaloDetDescrLib Identifier GeoPrimitives AthenaKernel
-                                     MuonInferenceInterfaces)
+                                     MuonInferenceInterfaces ActsEventLib)
                                      
 atlas_install_python_modules( python/*.py)
 

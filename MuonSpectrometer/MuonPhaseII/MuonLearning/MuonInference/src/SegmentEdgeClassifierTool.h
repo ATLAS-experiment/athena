@@ -27,6 +27,13 @@ namespace MuonML {
    * Replaces opaque array indexing for clarity and encapsulates the per-segment
    * bucket-level attributes needed for edge feature construction.
    */
+  /// Layout of the edge_attr tensor the ONNX model was trained on, resolved
+  /// from its "edge_attr_feature_names" metadata (see SegmentClassifier_converter.py).
+  enum class EdgeFeatureSet {
+    V1,      ///< dpos(3), dist, cos, same_chamber, same_sector
+    V2       ///< dR, meanR*dPhi, dz, dist, cos, min(|u_src.d|,|u_dst.d|), same_sector
+  };
+
   struct BucketSegmentFeatures {
     int chamberIndex{0};  ///< Muon chamber index of the segment
     int layers{0};        ///< Total number of active layers in the segment
@@ -92,6 +99,12 @@ namespace MuonML {
     /// @copydoc ISegmentEdgeClassifierTool::enableTruthDiagnostics
     bool enableTruthDiagnostics() const override { return m_enableTruthDiagnostics; }
 
+    /// @copydoc ISegmentEdgeClassifierTool::nodeFeatureNames
+    const std::vector<std::string>& nodeFeatureNames() const override { return m_nodeFeatureNames; }
+
+    /// @copydoc ISegmentEdgeClassifierTool::edgeFeatureNames
+    const std::vector<std::string>& edgeFeatureNames() const override { return m_edgeFeatureNames; }
+
   private:
     StatusCode dumpDebugEvent(const EventContext& ctx,
                               const SegmentEdgeGraph& graph,
@@ -104,6 +117,13 @@ namespace MuonML {
         const xAOD::MuonSegmentContainer& segments,
         const std::unordered_set<const xAOD::MuonSegment*>& bucketRetained,
         SegmentEdgeGraph& graph) const;
+
+    /// Resolve m_edgeFeatureSet from the model metadata; FAILURE if the model
+    /// names edge features this tool cannot compute.
+    StatusCode resolveEdgeFeatureSet(const std::vector<std::string>& metadataKeys);
+    /// Compare the model's "graph_config" metadata (the pre-ONNX cuts its
+    /// training graphs were built with) to this tool's properties.
+    StatusCode checkGraphConfig(const std::vector<std::string>& metadataKeys) const;
 
     Gaudi::Property<float> m_maxDeltaThetaDeg{this, "MaxDeltaThetaDeg", 35.f};
     Gaudi::Property<int> m_maxDeltaSector{this, "MaxDeltaSector", 1};
@@ -126,12 +146,20 @@ namespace MuonML {
     Gaudi::Property<std::string> m_outputName{this, "OutputName", "logits"};
     Gaudi::Property<std::string> m_debugDumpFile{this, "DebugDumpFile", ""};
     Gaudi::Property<unsigned int> m_debugDumpMaxEvents{this, "DebugDumpMaxEvents", 0};
+    Gaudi::Property<bool> m_requireGraphConfigMatch{
+        this, "RequireGraphConfigMatch", false,
+        "Fail initialize() if the model's graph_config metadata (pre-ONNX cuts used for its "
+        "training graphs) differs from this tool's cuts; otherwise only warn"};
     Gaudi::Property<bool> m_enableTruthDiagnostics{
         this, "EnableTruthDiagnostics", false,
         "MC-only: fill SegmentEdgeGraph's truth diagnostics."};
     SG::ReadDecorHandleKey<xAOD::MuonSegmentContainer> m_truthLinkKey{
         this, "TruthLinkKey", "MsSegments.truthParticleLink"};
     float m_cosMin{0.f};
+
+    /// Edge feature layout fed to ONNX (resolved at initialize).
+    EdgeFeatureSet m_edgeFeatureSet{EdgeFeatureSet::V1};
+    std::vector<std::string> m_edgeFeatureNames{};
 
     /// Node feature order expected by the model metadata (resolved at initialize).
     std::vector<std::string> m_nodeFeatureNames{};

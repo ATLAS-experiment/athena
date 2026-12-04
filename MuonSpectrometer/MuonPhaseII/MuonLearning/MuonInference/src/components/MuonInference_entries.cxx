@@ -9,6 +9,7 @@
 #include "../SegmentEdgeClassifierTool.h"
 #include "../DVInferenceToolBase.h"
 #include "../DVInferenceAlg.h"
+#include "../TrackGraphRegressorTool.h"
 
 DECLARE_COMPONENT(MuonML::InferenceAlg)
 DECLARE_COMPONENT(MuonML::GraphSPFilterTool)
@@ -17,3 +18,4 @@ DECLARE_COMPONENT(MuonML::SegmentEdgeInferenceAlg)
 DECLARE_COMPONENT(MuonML::SegmentEdgeClassifierTool)
 DECLARE_COMPONENT(MuonML::DVInferenceToolBase)
 DECLARE_COMPONENT(MuonML::DVInferenceAlg)
+DECLARE_COMPONENT(MuonML::TrackGraphRegressorTool)
