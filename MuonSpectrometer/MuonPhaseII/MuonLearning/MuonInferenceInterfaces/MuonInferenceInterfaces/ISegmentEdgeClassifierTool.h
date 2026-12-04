@@ -9,6 +9,9 @@
 #include "MuonInferenceInterfaces/SegmentEdgeData.h"
 #include "xAODMuon/MuonSegmentContainer.h"
 
+#include <string>
+#include <vector>
+
 namespace MuonML {
 
   /**
@@ -51,9 +54,16 @@ namespace MuonML {
                                      const SegmentEdgeGraph& graph,
                                      std::vector<SegmentEdgeScore>& scores) const = 0;
 
-    /// Whether this tool was configured to fill SegmentEdgeGraph's truth diagnostics 
+    /// Whether this tool was configured to fill SegmentEdgeGraph's truth diagnostics
     // and schedule the truthParticleLink dependency.
     virtual bool enableTruthDiagnostics() const = 0;
+
+    /// Order of the node features written to SegmentEdgeGraph::nodeFeatures
+    virtual const std::vector<std::string>& nodeFeatureNames() const = 0;
+
+    /// Names of the edge features the model consumes: the layout of SegmentEdgeGraph::modelEdgeFeatures,
+    /// or of SegmentEdgeGraph::edgeFeatures for a model trained on the v1 set
+    virtual const std::vector<std::string>& edgeFeatureNames() const = 0;
   };
 }
 #endif

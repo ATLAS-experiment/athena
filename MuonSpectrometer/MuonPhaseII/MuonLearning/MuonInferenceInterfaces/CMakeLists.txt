@@ -9,6 +9,6 @@ atlas_add_library(  MuonInferenceInterfaces
                     src/*.cxx
                     PUBLIC_HEADERS MuonInferenceInterfaces
                     INCLUDE_DIRS ${ONNXRUNTIME_INCLUDE_DIRS}
-                    LINK_LIBRARIES  MuonReadoutGeometryR4 AthenaBaseComps MuonPatternHelpers
+                    LINK_LIBRARIES  MuonReadoutGeometryR4 AthenaBaseComps AthenaKernel xAODMuon MuonPatternHelpers MuonStationIndexLib
                                     MuonSpacePoint MuonPatternEvent ${ONNXRUNTIME_LIBRARIES}
                 )

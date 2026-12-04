@@ -118,3 +118,16 @@ def TruthMuonVertexDumpCfg(flags, name="TruthMuonVertexDumper", **kwargs):
     the_alg=CompFactory.MuonR4.TruthMuonVertexDumperAlg(name=name, **kwargs)
     result.addEventAlgo(the_alg, primary = True)
     return result
+
+def TrackCandidateDumperCfg(flags, name="TrackCandidateDumper", outFile="TrackCandidates.root", **kwargs):
+    """Dump every MlMsTrackSeeder seed as its own regressor graph with truth labels and fit outcome.
+    Needs MlMsTrackSeeder.CandidateOutputKey and SegmentEdgeInferenceAlg.GraphOutputKey set to the
+    CandidateKey / SegmentGraphKey used here. Optional StandardSeeder (a private MsTrackSeederTool):
+    its seeds are dumped too, as cand_source 1."""
+    from MuonConfig.MuonConfigUtils import setupHistSvcCfg
+    result = ComponentAccumulator()
+    result.merge(setupHistSvcCfg(flags, outFile=outFile, outStream="TrackCandidateDump"))
+    kwargs.setdefault("isMC", flags.Input.isMC)
+    the_alg = CompFactory.MuonR4.TrackCandidateDumperAlg(name=name, **kwargs)
+    result.addEventAlgo(the_alg)
+    return result

@@ -120,6 +120,7 @@ StatusCode SegmentEdgeInferenceAlg::initialize() {
   ATH_CHECK(m_pairGateDecorKey.initialize());
   ATH_CHECK(m_componentScoreDecorKey.initialize());
   ATH_CHECK(m_filteredSegmentKey.initialize(!m_filteredSegmentKey.empty()));
+  ATH_CHECK(m_graphOutKey.initialize(!m_graphOutKey.empty()));
   ATH_CHECK(m_edgeClassifier.retrieve());
   m_truthDiagEnabled = m_edgeClassifier->enableTruthDiagnostics();
   return StatusCode::SUCCESS;
@@ -726,6 +727,24 @@ StatusCode SegmentEdgeInferenceAlg::execute(const EventContext& ctx) const {
     m_sumNodesRejectedByMinComponent += nodesRejectedByMinComponent;
     m_sumRejectedComponents += rejectedComponents;
     m_sumComponentsKept += componentsKept;
+  }
+
+  // Optional: hand the classifier graph and its scores to downstream consumers
+  if (!m_graphOutKey.empty()) {
+    auto graphData = std::make_unique<SegmentEdgeGraphData>();
+    graphData->edgeProbability.resize(graph.nEdges, 0.f);
+    for (std::size_t edge = 0; edge < graph.nEdges; ++edge) {
+      const auto src = static_cast<std::size_t>(graph.edgeIndex[2 * edge]);
+      const auto dst = static_cast<std::size_t>(graph.edgeIndex[2 * edge + 1]);
+      if (src == dst) continue;
+      const auto found = pairProbability.find(undirectedPairKey(src, dst));
+      if (found != pairProbability.end()) graphData->edgeProbability[edge] = found->second;
+    }
+    graphData->nodeFeatureNames = m_edgeClassifier->nodeFeatureNames();
+    graphData->edgeFeatureNames = m_edgeClassifier->edgeFeatureNames();
+    graphData->graph = std::move(graph);
+    SG::WriteHandle<SegmentEdgeGraphData> graphHandle{m_graphOutKey, ctx};
+    ATH_CHECK(graphHandle.record(std::move(graphData)));
   }
   return StatusCode::SUCCESS;
 }

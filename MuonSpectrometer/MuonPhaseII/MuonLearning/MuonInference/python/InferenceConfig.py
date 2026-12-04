@@ -95,6 +95,21 @@ def SegmentEdgeClassifierToolCfg(flags, name="SegmentEdgeClassifierTool", **kwar
     return result
 
 
+def TrackGraphRegressorToolCfg(flags, name="TrackGraphRegressor", **kwargs):
+    """GNN track regressor (pT/q, eta, phi) of track-candidate graphs. The model must follow the
+    'trackgraph_batched_v1' contract of MuonMLTracking/export_TrackGraph_onnx.py."""
+    from AthOnnxComps.OnnxRuntimeSessionConfig import OnnxRuntimeSessionToolCfg
+
+    result = ComponentAccumulator()
+    model_path = kwargs.pop("ModelPath")
+    result.merge(MuonLearningOnnxRuntimeSvcCfg(flags))
+    kwargs.setdefault("ModelSession", result.popToolsAndMerge(
+        OnnxRuntimeSessionToolCfg(flags, model_fname=model_path,
+                                  OnnxRuntimeSvc=result.getService("OnnxRuntimeSvc"))))
+    result.setPrivateTools(CompFactory.MuonML.TrackGraphRegressorTool(name, **kwargs))
+    return result
+
+
 def SegmentEdgeInferenceAlgCfg(flags, name="SegmentEdgeInferenceAlg", **kwargs):
     result = ComponentAccumulator()
     # Accept a model-path shortcut or an EdgeClassifierTool settings

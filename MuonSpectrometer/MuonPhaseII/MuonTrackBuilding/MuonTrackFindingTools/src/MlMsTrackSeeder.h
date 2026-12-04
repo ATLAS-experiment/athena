@@ -9,6 +9,11 @@
 #include "MuonRecToolInterfacesR4/ISegmentSelectionTool.h"
 #include "MuonRecToolInterfacesR4/ITrackSeedingDiagnosticsTool.h"
 #include "ActsEvent/ContextUtility.h"
+#include "MuonInferenceInterfaces/ITrackGraphRegressorTool.h"
+#include "MuonInferenceInterfaces/SegmentEdgeGraphData.h"
+#include "MuonInferenceInterfaces/TrackGraphBuilder.h"
+#include "MuonInferenceInterfaces/TrackCandidateData.h"
+#include "StoreGate/WriteHandleKey.h"
 #include "StoreGate/ReadDecorHandleKey.h"
 #include "StoreGate/ReadHandleKey.h"
 #include "xAODMuon/MuonSegmentContainer.h"
@@ -59,6 +64,161 @@ class MlMsTrackSeeder final :
       const MsTrackSeed& seed) const override final;
 
  private:
+  /// Track regressor: build one graph per seed (and per debug graph definition), run the
+  /// regressor once for the event, keep the predictions for estimateStartParameters and fill
+  /// the truth diagnostics. Only called with a TrackGraphRegressor.
+  /// With a junk-seed cut, the vetoed seeds are erased from outSeeds; newPos[i] is then the new
+  /// position (relative to begin) of the seed that was at begin + i, or -1 if it was erased.
+  StatusCode regressSeeds(const EventContext& ctx, const xAOD::MuonSegmentContainer& segments,
+                          std::vector<MsTrackSeed>& outSeeds, std::size_t begin,
+                          bool diag, bool truthDiag, std::vector<long>& newPos,
+                          std::vector<std::optional<MuonML::TrackGraphPrediction>>* keptPred) const;
+  /// RegressorStartParameters: replace q/p of the baseline start parameters by the regressed one
+  Acts::Result<Acts::BoundTrackParameters> applyRegressedMomentum(
+      const EventContext& ctx, const MsTrackSeed& seed,
+      Acts::Result<Acts::BoundTrackParameters> pars) const;
+  /// Regressor momentum estimate [GeV] of a prediction (vertex momentum minus RegressorMomentumLoss)
+  double regressedMomentum(const MuonML::TrackGraphPrediction& pred) const;
+  /// Prints the regressor counters (DEBUG only)
+  void printRegressorSummary() const;
+
+  ToolHandle<MuonML::ITrackGraphRegressorTool> m_regressor{
+      this, "TrackGraphRegressor", "",
+      "GNN track regressor (pT/q, eta, phi) run on every seed's graph; empty disables it at no cost"};
+  /// TrackCandidateDumper input (empty = off): the seeds handed to MsTrackFindingAlg, with a
+  /// private fit marker each (behaviour-neutral, see MuonML::TrackCandidate)
+  SG::WriteHandleKey<MuonML::TrackCandidateData> m_candidateOutKey{
+      this, "CandidateOutputKey", "",
+      "Publish the seeds as MuonML::TrackCandidateData for the TrackCandidateDumper (empty = off)"};
+  SG::ReadHandleKey<MuonML::SegmentEdgeGraphData> m_graphKey{
+      this, "SegmentGraphKey", "",
+      "Edge-classifier graph recorded by SegmentEdgeInferenceAlg (GraphOutputKey), needed by the regressor"};
+  Gaudi::Property<std::string> m_regGraph{
+      this, "RegressorGraph", "seed/classifier/0/0",
+      "Graph of each seed given to the regressor: nodes (seed|component) / edges (classifier|all) / "
+      "minimum classifier edge score / drop isolated nodes (0|1)"};
+  Gaudi::Property<std::vector<std::string>> m_regDebugGraphs{
+      this, "RegressorDebugGraphs",
+      {"seed/all/0/0", "seed/classifier/0.1/1", "seed/classifier/0.5/1", "component/classifier/0.5/0"},
+      "Truth diagnostics only (EnableTruthDiagnostics && DEBUG): further graph definitions evaluated in "
+      "the same ONNX call, to compare with RegressorGraph"};
+  Gaudi::Property<bool> m_regStartPars{
+      this, "RegressorStartParameters", false,
+      "Replace q/p of the baseline start parameters by the regressed q/p (direction and position are "
+      "kept); seeds without valid baseline start parameters stay without"};
+  Gaudi::Property<double> m_regMomentumLoss{
+      this, "RegressorMomentumLoss", 0.,
+      "RegressorStartParameters: subtracted from the regressed momentum [GeV] (the regressor is trained "
+      "on the production-vertex momentum, the start parameters are in the spectrometer)"};
+  Gaudi::Property<double> m_regMomentumRes{
+      this, "RegressorMomentumResolution", 0.3,
+      "RegressorStartParameters: relative q/p uncertainty put in the covariance"};
+  Gaudi::Property<std::string> m_regStartScope{
+      this, "RegressorStartParametersScope", "all",
+      "RegressorStartParameters: seeds whose q/p is replaced: all | barrel | endcap (MsTrackSeed::location) | "
+      "noInner (no BI/EI/NSW segment, where the baseline q/p is poorly measured); the others keep the baseline"};
+  Gaudi::Property<std::string> m_regStartModeName{
+      this, "RegressorStartParametersMode", "agree",
+      "RegressorStartParameters: replace = regressed q/p as it is | agree = regressed q/p only if the "
+      "regressed charge equals the baseline one, else the baseline | magnitude = regressed |p| with "
+      "the baseline charge"};
+  Gaudi::Property<double> m_regJunkMaxDEta{
+      this, "RegressorJunkMaxDeltaEta", 0.,
+      "Junk-seed cut (0 = off): erase seeds with |eta(regressed) - eta(innermost segment position)| "
+      "above this value before the fit"};
+  Gaudi::Property<double> m_regJunkMinPt{
+      this, "RegressorJunkMinPt", 0.,
+      "Junk-seed cut (0 = off): erase seeds with a regressed pT [GeV] below this value before the fit"};
+  /// RegressorStartParametersScope / Mode, parsed in initialize
+  enum class StartScope : std::uint8_t { All, Barrel, Endcap, NoInner };
+  StartScope m_regScope{StartScope::All};
+  enum class StartMode : std::uint8_t { Replace, Agree, Magnitude };
+  StartMode m_regMode{StartMode::Replace};
+  bool inStartScope(const MsTrackSeed& seed) const;
+  Gaudi::Property<double> m_regTruthMinPt{
+      this, "RegressorTruthMinPt", 10.,
+      "Regressor truth diagnostics: pT threshold [GeV] of the truth muons (muon_track_eff.py uses 10)"};
+  /// [0] = RegressorGraph, then RegressorDebugGraphs (set in initialize)
+  std::vector<MuonML::TrackGraph::Options> m_regVariants{};
+  bool m_regUsesComponents{false};
+
+  /// RegressorStartParameters: the regressed predictions of the current event, per event slot
+  struct RegressorSlot {
+    EventContext::ContextEvt_t event{0};
+    /// the seeds handed to MsTrackFindingAlg, parallel to pred: the lookup by address
+    std::vector<const MsTrackSeed*> predPtrs{};
+    std::vector<MuonML::TrackGraphPrediction> pred{};
+    std::vector<char> valid{};
+    /// safety check of the address lookup: first segment and size of every seed
+    std::vector<const xAOD::MuonSegment*> firstSeg{};
+    std::vector<std::size_t> nSeg{};
+  };
+  mutable std::mutex m_regMutex;
+  mutable std::atomic<bool> m_regLookupWarned{false};
+  mutable std::unordered_map<std::size_t, RegressorSlot> m_regSlots ATLAS_THREAD_SAFE;
+
+  /// Regressor counters (DEBUG; the truth tables with EnableTruthDiagnostics only)
+  struct RegressorCounters {
+    static constexpr std::size_t kMaxVariants = 8;
+    static constexpr std::size_t kRegions = 4;     //!< truth |eta| <1.05 / 1.05-1.3 / 1.3-2.0 / >=2.0
+    static constexpr std::size_t kGroups = 3;      //!< seed pure / partial / junk
+    static constexpr std::size_t kRelBins = 6;     //!< |dpT/pT| <0.05 / 0.1 / 0.2 / 0.5 / 1 / >=1
+    static constexpr std::size_t kAngBins = 5;     //!< |d| <0.01 / 0.02 / 0.05 / 0.1 / >=0.1
+    static constexpr std::size_t kPredPtBins = 7;  //!< predicted pT <3/3-5/5-10/10-20/20-50/50-100/>=100 GeV
+    static constexpr std::size_t kBkgBins = 5;     //!< no candidate / 0 / 1 / 2 / >=3 background segments
+    static constexpr std::size_t kCuts = 16;       //!< what-if cuts on the RegressorGraph prediction
+    static constexpr std::size_t kVGR = kMaxVariants * kGroups * kRegions;
+    template <std::size_t N> using Counts = std::array<std::atomic<std::size_t>, N>;
+    template <std::size_t N> using Sums = std::array<std::atomic<double>, N>;
+
+    std::atomic<std::size_t> events{0};
+    std::atomic<std::size_t> seeds{0};
+    std::atomic<std::size_t> seedsWithoutGraph{0};       //!< RegressorGraph: no segment is a graph node
+    std::atomic<std::size_t> eventsWithoutGraph{0};      //!< no / invalid SegmentEdgeGraphData
+    std::atomic<std::uint64_t> totalNs{0};               //!< graph building + ONNX
+    std::atomic<std::uint64_t> onnxNs{0};
+    std::atomic<std::size_t> onnxCalls{0};
+    Counts<kMaxVariants> graphs{}, nodes{}, edges{}, missing{}, dropped{};
+    /// residuals vs the seed's truth owner (muons only): [variant][group][region]
+    Counts<kVGR> n{}, chargeOk{};
+    Counts<kVGR * kRelBins> relPt{};
+    Counts<kVGR * kAngBins> dEta{}, dPhi{};
+    Sums<kVGR> sumRelPt{}, sumDEta{}, sumDPhi{};
+    std::atomic<std::size_t> nonMuonOwner{0};
+    /// predicted pT of every seed: [variant][group][bin]
+    Counts<kMaxVariants * kGroups * kPredPtBins> predPt{};
+    /// per selected truth muon: background segments of its best seed / of its best graph
+    Counts<kRegions> muons{};
+    Counts<kRegions * kBkgBins> bestSeedBkg{};
+    Counts<kMaxVariants * kRegions * kBkgBins> bestGraphBkg{};
+    /// what-if (RegressorGraph): seeds removed [cut][group], selected muons left without a seed
+    /// holding >= 2 of their segments [cut][region], out of muonsSeeded [region]
+    Counts<kCuts * kGroups> removed{};
+    /// ... of which with valid baseline start parameters, i.e. seeds that reach the (costly) fit;
+    /// fittable = all such seeds per group
+    Counts<kCuts * kGroups> removedFittable{};
+    Counts<kGroups> fittable{};
+    Counts<kCuts * kRegions> muonsLost{};
+    Counts<kRegions> muonsSeeded{};
+    /// start parameters of owner-muon seeds with valid baseline start parameters: baseline vs
+    /// regressor (RegressorGraph) momentum and charge, vs the truth (vertex) momentum
+    Counts<kRegions> spN{}, spChargeBase{}, spChargeReg{};
+    Counts<kRegions * kRelBins> spRelPBase{}, spRelPReg{};
+    /// RegressorStartParameters (DEBUG, no truth): start-parameter requests with valid baseline
+    /// parameters by outcome: out of scope / no prediction / lookup mismatch (seed is not the one
+    /// regressed, baseline kept) / unphysical p / charge disagrees (agree mode, baseline kept) /
+    /// q/p replaced; of the replaced: charge flipped vs the baseline, |p_reg/p_base - 1| > 0.5
+    static constexpr std::size_t kApply = 6;
+    Counts<kApply> apply{};
+    std::atomic<std::size_t> applyChargeFlip{0}, applyBigChange{0};
+    /// junk-seed cut (DEBUG): seeds erased by the Delta-eta / pT cut; with the truth diagnostics
+    /// also per group, and selected muons left without a seed holding >= 2 of their segments
+    std::atomic<std::size_t> vetoDEta{0}, vetoPt{0};
+    Counts<kGroups> vetoGroup{};
+    Counts<kRegions> vetoMuonsLost{};
+  };
+  mutable RegressorCounters m_reg ATLAS_THREAD_SAFE;
+
   ToolHandle<ITrackSeedingDiagnosticsTool> m_seedParameterEstimator{
       this, "BaselineSeeder", "",
       "Standard seeder: initial-parameter estimates for ML-built seeds and the projection "
@@ -117,6 +277,11 @@ class MlMsTrackSeeder final :
       "PointingWindow: after a seed passing the Variant* gates, emit a second seed in which every "
       "layer takes its runner-up segment from the window (or, without any alternative, the weakest "
       "non-inner member is dropped), as a fallback if the fit of the first seed fails"};
+  Gaudi::Property<bool> m_fallbackOverlap{
+      this, "FallbackOverlapMarkers", false,
+      "VariantSeeds: link each variant to its main seed with a shared MsTrackSeed overlap marker, so that "
+      "MsTrackFindingAlg fits the variant only if the fit of the main seed failed (a successful fit "
+      "triggers the marker and the variant is skipped)"};
   Gaudi::Property<unsigned int> m_variantMinLayers{
       this, "VariantMinLayers", 3,
       "VariantSeeds: minimum number of station layers of the seed"};
@@ -134,6 +299,10 @@ class MlMsTrackSeeder final :
   ToolHandle<ISegmentSelectionTool> m_segSelector{
       this, "SegmentSelectionTool", "",
       "Seeding-quality check of the standard seeder, used by the truth diagnostics"};
+  Gaudi::Property<bool> m_logFitSeeds{
+      this, "LogFitSeeds", false,
+      "With EnableTruthDiagnostics and DEBUG: one 'FitSeed' line per seed handed to the fit (truth class, "
+      "segments, stations, location, variant), to pair with MSTrackFinderAlg's VERBOSE fit log (single thread)"};
   Gaudi::Property<bool> m_truthDiag{
       this, "EnableTruthDiagnostics", false,
       "MC only, and only at DEBUG level: truth-classify the seeds and time their fits"};
@@ -161,6 +330,7 @@ class MlMsTrackSeeder final :
     std::atomic<std::size_t> innerRescued{0};            //!< InnerRescueWindow: inner layers filled
     std::atomic<std::size_t> variantSeeds{0};            //!< VariantSeeds: seeds built
     std::atomic<std::size_t> variantNone{0};             //!< VariantSeeds: gated seeds without a different variant
+    std::atomic<std::size_t> variantsLinked{0};          //!< FallbackOverlapMarkers: variants linked to their main seed
     std::atomic<std::size_t> seeds{0};
     std::array<std::atomic<std::size_t>, 4> seedSegments{};  //!< 2 / 3 / 4 / 5+ segments
     std::atomic<std::size_t> startParCalls{0};
@@ -288,6 +458,10 @@ class MlMsTrackSeeder final :
   struct VariantCounters {
     std::array<std::atomic<std::size_t>, 3> seedClass{};  //!< variant seeds pure / partial / junk
     std::atomic<std::size_t> pureMainNotPure{0};          //!< pure variants whose main seed is not pure
+    /// FallbackOverlapMarkers: variants linked to their main seed, and variants that reached the
+    /// fit (estimateStartParameters was called, i.e. the main seed's fit failed); pure/partial/junk
+    std::array<std::atomic<std::size_t>, 3> linked{};
+    std::array<std::atomic<std::size_t>, 3> reachedFit{};
   };
   mutable VariantCounters m_variant ATLAS_THREAD_SAFE;
 
@@ -295,6 +469,7 @@ class MlMsTrackSeeder final :
   struct SlotState {
     const MsTrackSeed* base{nullptr};
     std::vector<std::uint8_t> seedClass{};
+    std::vector<std::uint8_t> isVariant{};  //!< VariantSeeds: seed is a variant of the previous seed
     std::vector<std::uint8_t> startOk{};
     std::vector<std::uint8_t> pBin{};
     std::size_t lastNSeg{0};

@@ -9,14 +9,17 @@
 #include "MuonStationIndex/MuonStationIndex.h"
 #include "StoreGate/ReadDecorHandle.h"
 #include "StoreGate/ReadHandle.h"
+#include "StoreGate/WriteHandle.h"
 #include "GaudiKernel/SystemOfUnits.h"
 #include "Acts/Definitions/Units.hpp"
+#include "Acts/Utilities/VectorHelpers.hpp"
 #include "MuonTruthHelpers/MuonSimHitHelpers.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <map>
+#include <memory>
 #include <set>
 #include <optional>
 #include <span>
@@ -119,6 +122,70 @@ StatusCode MlMsTrackSeeder::initialize() {
   }
   ATH_CHECK(m_segSelector.retrieve(EnableTool{!m_segSelector.empty()}));
   ATH_CHECK(m_ctxProvider.initialize());
+
+  // Track regressor: nothing is retrieved, read or allocated without it
+  const bool useRegressor = !m_regressor.empty();
+  ATH_CHECK(m_regressor.retrieve(EnableTool{useRegressor}));
+  if (useRegressor && m_graphKey.empty()) {
+    ATH_MSG_ERROR("TrackGraphRegressor needs SegmentGraphKey (SegmentEdgeInferenceAlg.GraphOutputKey)");
+    return StatusCode::FAILURE;
+  }
+  if (!useRegressor && m_regStartPars.value()) {
+    ATH_MSG_ERROR("RegressorStartParameters needs a TrackGraphRegressor");
+    return StatusCode::FAILURE;
+  }
+  {
+    const std::string& scope = m_regStartScope.value();
+    if (scope == "all") m_regScope = StartScope::All;
+    else if (scope == "barrel") m_regScope = StartScope::Barrel;
+    else if (scope == "endcap") m_regScope = StartScope::Endcap;
+    else if (scope == "noInner") m_regScope = StartScope::NoInner;
+    else {
+      ATH_MSG_ERROR("RegressorStartParametersScope '" << scope << "': expected all | barrel | endcap | noInner");
+      return StatusCode::FAILURE;
+    }
+    const std::string& mode = m_regStartModeName.value();
+    if (mode == "replace") m_regMode = StartMode::Replace;
+    else if (mode == "agree") m_regMode = StartMode::Agree;
+    else if (mode == "magnitude") m_regMode = StartMode::Magnitude;
+    else {
+      ATH_MSG_ERROR("RegressorStartParametersMode '" << mode << "': expected replace | agree | magnitude");
+      return StatusCode::FAILURE;
+    }
+  }
+  if (!useRegressor && (m_regJunkMaxDEta.value() > 0. || m_regJunkMinPt.value() > 0.)) {
+    ATH_MSG_ERROR("RegressorJunkMaxDeltaEta / RegressorJunkMinPt need a TrackGraphRegressor");
+    return StatusCode::FAILURE;
+  }
+  ATH_CHECK(m_graphKey.initialize(useRegressor));
+  ATH_CHECK(m_candidateOutKey.initialize(!m_candidateOutKey.empty()));
+  if (useRegressor) {
+    std::vector<std::string> specs{m_regGraph.value()};
+    specs.insert(specs.end(), m_regDebugGraphs.value().begin(), m_regDebugGraphs.value().end());
+    if (specs.size() > RegressorCounters::kMaxVariants) {
+      ATH_MSG_ERROR("RegressorGraph + RegressorDebugGraphs: at most " << RegressorCounters::kMaxVariants << " graphs");
+      return StatusCode::FAILURE;
+    }
+    for (const std::string& spec : specs) {
+      const auto opt = MuonML::TrackGraph::parseOptions(spec);
+      if (!opt) {
+        ATH_MSG_ERROR("Malformed regressor graph definition '" << spec
+                      << "', expected seed|component/classifier|all/<min edge score>/<drop isolated 0|1>");
+        return StatusCode::FAILURE;
+      }
+      m_regVariants.push_back(*opt);
+    }
+    // only the truth diagnostics evaluate the debug graphs
+    m_regUsesComponents = std::ranges::any_of(m_regVariants, [](const auto& opt) {
+      return opt.nodes == MuonML::TrackGraph::NodeSet::Component;
+    });
+    ATH_MSG_INFO("Track regressor on, graph " << MuonML::TrackGraph::toString(m_regVariants.front())
+                 << ", start parameters "
+                 << (m_regStartPars.value() ? "regressed q/p (scope " + m_regStartScope.value() + ", mode " +
+                                                  m_regStartModeName.value() + ")" : "baseline")
+                 << ", junk-seed cut |deta| > " << m_regJunkMaxDEta.value() << " / pT < " << m_regJunkMinPt.value()
+                 << " GeV (0 = off)");
+  }
   return StatusCode::SUCCESS;
 }
 
@@ -131,12 +198,21 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
                           : std::chrono::steady_clock::time_point{};
   const xAOD::MuonSegmentContainer* segments{nullptr};
   ATH_CHECK(SG::get(segments, m_segmentKey, ctx));
+  if (m_regStartPars.value()) {
+    // no regressed start parameters from a previous event
+    std::lock_guard lock{m_regMutex};
+    m_regSlots[ctx.slot()] = RegressorSlot{};
+  }
 
   // The decoration payload is [componentId, anchorRank + 1 (0 = no anchor)].
   SG::ReadDecorHandle<xAOD::MuonSegmentContainer, std::vector<unsigned int>>
       componentAcc{m_candidateDecorKey, ctx};
   if (!componentAcc.isAvailable()) {
     ATH_MSG_DEBUG("No ML candidate decoration found");
+    if (!m_candidateOutKey.empty()) {  // the dumper still finds an (empty) candidate list
+      SG::WriteHandle<MuonML::TrackCandidateData> handle{m_candidateOutKey, ctx};
+      ATH_CHECK(handle.record(std::make_unique<MuonML::TrackCandidateData>()));
+    }
     return StatusCode::SUCCESS;
   }
 
@@ -389,7 +465,8 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
     if (!changed || stationLayers(variant) < 2) variant.clear();
     return variant;
   };
-  std::size_t variantSeeds = 0, variantNone = 0;
+  std::size_t variantSeeds = 0, variantNone = 0, variantsLinked = 0;
+  std::vector<std::size_t> variantIndices{};  // truth diagnostics: positions of the variants in outSeeds
 
   std::size_t acceptedComponents = 0;
   std::size_t constructedSeeds = 0;
@@ -702,7 +779,17 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
                 if (cls == 0 && mainClass != 0) ++m_variant.pureMainNotPure;
               }
               recordStartParameters(variantSeed);
+              if (m_fallbackOverlap.value()) {
+                // The main seed (just emitted) and its variant share one marker: a successful fit of
+                // the main seed triggers it and MsTrackFindingAlg skips the variant.
+                auto marker = std::make_shared<std::uint8_t>(0);
+                outSeeds.back().prepareOverlap(marker);
+                variantSeed.prepareOverlap(marker);
+                ++variantsLinked;
+                if (truthDiag) ++m_variant.linked[std::min<std::size_t>(classifySegments(variantSeed.segments()), 2)];
+              }
               ++seedSegments[std::clamp<std::size_t>(variantSeed.segments().size(), 2, 5) - 2];
+              if (truthDiag) variantIndices.push_back(outSeeds.size());
               outSeeds.push_back(std::move(variantSeed));
               ++constructedSeeds;
               ++variantSeeds;
@@ -750,6 +837,68 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
   ATH_MSG_DEBUG("Constructed " << constructedSeeds << " seed(s) from "
                 << acceptedComponents << "/" << components.size()
                 << " decorated ML component(s)");
+  // The regressor reads the seeds; only the opt-in junk-seed cut erases some of them.
+  const bool dumpCandidates = !m_candidateOutKey.empty();
+  std::vector<std::optional<MuonML::TrackGraphPrediction>> keptPred;
+  if (!m_regressor.empty()) {
+    std::vector<long> newPos;
+    ATH_CHECK(regressSeeds(ctx, *segments, outSeeds, outSeedsBegin, diag, truthDiag, newPos,
+                           dumpCandidates ? &keptPred : nullptr));
+    if (!newPos.empty()) {
+      // the truth diagnostics keep absolute positions of the variants: follow the erasure
+      std::vector<std::size_t> kept;
+      for (const std::size_t i : variantIndices) {
+        if (i < outSeedsBegin) {
+          kept.push_back(i);
+        } else if (i - outSeedsBegin < newPos.size() && newPos[i - outSeedsBegin] >= 0) {
+          kept.push_back(outSeedsBegin + static_cast<std::size_t>(newPos[i - outSeedsBegin]));
+        }
+      }
+      variantIndices = std::move(kept);
+      std::unordered_map<std::size_t, float> keptDist;
+      for (const auto& [i, dist] : twoSegDist) {
+        if (i < outSeedsBegin) {
+          keptDist.emplace(i, dist);
+        } else if (i - outSeedsBegin < newPos.size() && newPos[i - outSeedsBegin] >= 0) {
+          keptDist.emplace(outSeedsBegin + static_cast<std::size_t>(newPos[i - outSeedsBegin]), dist);
+        }
+      }
+      twoSegDist = std::move(keptDist);
+    }
+  }
+  // TrackCandidateDumper: publish the seeds in the order MsTrackFindingAlg fits them. Each seed
+  // gets one more overlap marker of its own: MsTrackFindingAlg checks hasOverlap() before the fit
+  // (this marker is still 0 then) and triggers the seed's markers only if its fit gives a track,
+  // so the fit decisions do not change and the marker records the fit outcome.
+  if (dumpCandidates) {
+    auto data = std::make_unique<MuonML::TrackCandidateData>();
+    data->reserve(outSeeds.size() - outSeedsBegin);
+    for (std::size_t i = outSeedsBegin; i < outSeeds.size(); ++i) {
+      MsTrackSeed& seed = outSeeds[i];
+      MuonML::TrackCandidate cand;
+      cand.segments.assign(seed.segments().begin(), seed.segments().end());
+      cand.barrel = seed.location() == MsTrackSeed::Location::Barrel;
+      const auto startPars = m_seedParameterEstimator->estimateStartParameters(ctx, seed);
+      cand.startParsOk = startPars.ok();
+      if (startPars.ok()) {
+        cand.startQOverP = startPars->qOverP();
+        cand.startEta = Acts::VectorHelpers::eta(*startPars);
+        cand.startPhi = startPars->phi();
+      }
+      cand.fitMarker = std::make_shared<std::uint8_t>(0);
+      seed.prepareOverlap(cand.fitMarker);
+      const std::size_t k = i - outSeedsBegin;
+      if (k < keptPred.size() && keptPred[k]) {
+        cand.hasPrediction = true;
+        cand.predPtq = keptPred[k]->ptq;
+        cand.predEta = keptPred[k]->eta;
+        cand.predPhi = keptPred[k]->phi;
+      }
+      data->push_back(std::move(cand));
+    }
+    SG::WriteHandle<MuonML::TrackCandidateData> handle{m_candidateOutKey, ctx};
+    ATH_CHECK(handle.record(std::move(data)));
+  }
   if (diag) {
     ++m_counters.events;
     m_counters.components += components.size();
@@ -771,6 +920,7 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
     m_counters.innerRescued += innerRescued;
     m_counters.variantSeeds += variantSeeds;
     m_counters.variantNone += variantNone;
+    m_counters.variantsLinked += variantsLinked;
     if (truthDiag) {
       // anatomy of the seeds handed to MsTrackFindingAlg
       std::vector<std::uint8_t> classes(outSeeds.size(), 255);
@@ -861,6 +1011,8 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
       if (state.lastIndex >= 0) ++m_anatomy.untimedLastSeeds;
       state.base = outSeeds.data();
       state.seedClass = std::move(classes);
+      state.isVariant.assign(outSeeds.size(), 0);
+      for (const std::size_t i : variantIndices) state.isVariant[i] = 1;
       state.startOk.assign(outSeeds.size(), 0);
       state.pBin.assign(outSeeds.size(), 0);
       state.desc = std::move(desc);
@@ -904,6 +1056,9 @@ MlMsTrackSeeder::estimateStartParameters(
     const EventContext& ctx,
     const MsTrackSeed& seed) const {
   if (!msgLvl(MSG::DEBUG)) {
+    if (m_regStartPars.value()) {
+      return applyRegressedMomentum(ctx, seed, m_seedParameterEstimator->estimateStartParameters(ctx, seed));
+    }
     return m_seedParameterEstimator->estimateStartParameters(ctx, seed);
   }
   const auto start = std::chrono::steady_clock::now();
@@ -972,6 +1127,19 @@ MlMsTrackSeeder::estimateStartParameters(
     const long index = state.base ? static_cast<long>(&seed - state.base) : -1;
     if (index >= 0 && index < static_cast<long>(state.seedClass.size())) {
       state.startOk[index] = pars.ok();
+      // MsTrackFindingAlg asks for start parameters only of the seeds it fits: a variant
+      // linked by FallbackOverlapMarkers gets here only if its main seed's fit failed.
+      const bool isVariant = static_cast<std::size_t>(index) < state.isVariant.size() && state.isVariant[index];
+      if (isVariant) ++m_variant.reachedFit[std::min<std::size_t>(state.seedClass[index], 2)];
+      if (m_logFitSeeds.value()) {
+        constexpr std::array<const char*, SeedAnatomy::kClasses> names{"pure", "partial", "junkNoTruth", "junkMixed"};
+        const std::uint8_t cls = state.seedClass[index];
+        ATH_MSG_DEBUG("FitSeed event=" << ctx.eventID().event_number() << " index=" << index
+                      << " class=" << (cls < names.size() ? names[cls] : "unknown")
+                      << " nSeg=" << seed.segments().size() << " nStations=" << seed.nStations()
+                      << " loc=" << (seed.location() == MsTrackSeed::Location::Barrel ? "barrel" : "endcap")
+                      << " variant=" << isVariant << " startPars=" << pars.ok());
+      }
       if (pars.ok()) {
         const double p = (*pars).absoluteMomentum() / Acts::UnitConstants::GeV;
         state.pBin[index] = p < 3. ? 0 : p < 6. ? 1 : p < 10. ? 2 : p < 20. ? 3 : 4;
@@ -981,10 +1149,12 @@ MlMsTrackSeeder::estimateStartParameters(
       state.lastEnd = std::chrono::steady_clock::now();
     }
   }
+  if (m_regStartPars.value()) return applyRegressedMomentum(ctx, seed, std::move(pars));
   return pars;
 }
 
 StatusCode MlMsTrackSeeder::finalize() {
+  if (!m_regressor.empty()) printRegressorSummary();
   if (m_counters.events == 0) return StatusCode::SUCCESS;
   const double nEvents = m_counters.events.load();
   ATH_MSG_DEBUG("Summary (job-summed over " << m_counters.events.load()
@@ -1017,6 +1187,8 @@ StatusCode MlMsTrackSeeder::finalize() {
                 << ", MaxPointingDeg=" << m_variantMaxPointingDeg.value() << ", MinScore=" << m_variantMinScore.value()
                 << "): variant seeds=" << m_counters.variantSeeds.load()
                 << ", gated seeds without a different variant=" << m_counters.variantNone.load()
+                << ", linked by overlap marker (FallbackOverlapMarkers=" << m_fallbackOverlap.value()
+                << ")=" << m_counters.variantsLinked.load()
                 << ", seeds=" << m_counters.seeds.load()
                 << " (" << m_counters.seeds.load() / nEvents << "/event)"
                 << ", seed segments 2/3/4/5+: " << m_counters.seedSegments[0].load() << "/"
@@ -1177,7 +1349,11 @@ StatusCode MlMsTrackSeeder::finalize() {
       }
       if (m_variantSeeds.value()) {
         ATH_MSG_DEBUG("VariantSeeds: variant seeds pure/partial/junk=" << row(m_variant.seedClass)
-                      << ", pure variants whose main seed is not pure=" << m_variant.pureMainNotPure.load());
+                      << ", pure variants whose main seed is not pure=" << m_variant.pureMainNotPure.load()
+                      << "; FallbackOverlapMarkers=" << m_fallbackOverlap.value()
+                      << ": variants linked to their main seed pure/partial/junk=" << row(m_variant.linked)
+                      << ", variants that reached the fit (any variant without the markers; with them: main "
+                         "seed's fit failed) pure/partial/junk=" << row(m_variant.reachedFit));
       }
       if (m_innerRescueWindow.value() > 0.) {
         ATH_MSG_DEBUG("InnerRescueWindow: inner layers filled with a segment of the seed's owner/another "

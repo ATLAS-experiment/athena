@@ -40,6 +40,11 @@ namespace MuonML {
     std::vector<float> nodeFeatures{};      //!< packed [N,10]: pos_m(3), dir_u(3), bucket(4)
     std::vector<int64_t> edgeIndex{};       //!< packed edge pairs [src0,dst0,src1,dst1,...]
     std::vector<float> edgeFeatures{};      //!< packed [E,7]: dpos(3), dist, cos, same_chamber, same_sector
+    /// Packed [E,7] edge_attr in the layout the classifier ONNX model was trained on, when it
+    /// differs from the v1 layout above (e.g. "v2": dR, meanR*dPhi, dz, dist, cos,
+    /// min|u.d|, same_sector). Empty when the model uses the v1 layout; edgeFeatures always
+    /// keeps the v1 layout for other consumers (e.g. the track graph builder).
+    std::vector<float> modelEdgeFeatures{};
     std::size_t nNodes{0};
     std::size_t nEdges{0};
 
