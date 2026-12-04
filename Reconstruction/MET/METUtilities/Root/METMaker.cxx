@@ -75,6 +75,8 @@ namespace ADD_CMODE(met) {
   static const SG::ConstAccessor<float> acc_width("Width");
   static const SG::ConstAccessor<float> acc_Eloss("EnergyLoss");
 
+  static const xAOD::JetAttributeAccessor::AccessorWrapper<xAOD::JetFourMom_t> acc_constitScaleMom("JetConstitScaleMomentum");
+
   static const SG::Accessor< std::vector<iplink_t> > dec_constitObjLinks("ConstitObjectLinks");
   static const SG::Accessor< std::vector<float> > dec_constitObjWeights("ConstitObjectWeights");
 
@@ -204,6 +206,10 @@ namespace ADD_CMODE(met) {
     if (!m_jetRejectionDec.empty()) {
       m_acc_jetRejectionDec = std::make_unique<SG::ConstAccessor<char>>(m_jetRejectionDec);
       ATH_MSG_INFO("Applying additional jet rejection criterium in MET calculation: " << m_jetRejectionDec);
+    }
+    // Jet_v1::jetP4() maps "JetAssignedScaleMomentum" to the jet's own p4, so keep using it for that (and for an empty name)
+    if (!m_jetConstitScaleMom.empty() && m_jetConstitScaleMom != "JetAssignedScaleMomentum") {
+      m_acc_jetConstitScaleMom = std::make_unique<const xAOD::JetAttributeAccessor::AccessorWrapper<xAOD::JetFourMom_t>>(m_jetConstitScaleMom);
     }
 
     ATH_MSG_INFO("Suppressing warnings of objects missing in METAssociationMap for objects with pT < " << m_missObjWarningPtThreshold/1e3 << " GeV.");
@@ -745,8 +751,9 @@ namespace ADD_CMODE(met) {
       if(m_jetConstitScaleMom.empty() && assoc->hasAlternateConstVec()){
         constjet = assoc->getAlternateConstVec();
       } else {
-        constjet = jet->jetP4(m_jetConstitScaleMom);//grab a constituent scale added by the JetMomentTool/JetConstitFourMomTool.cxx
-        double denom = (assoc->hasAlternateConstVec() ? assoc->getAlternateConstVec() : jet->jetP4("JetConstitScaleMomentum")).E();
+        //grab a constituent scale added by the JetMomentTool/JetConstitFourMomTool.cxx
+        constjet = m_acc_jetConstitScaleMom ? m_acc_jetConstitScaleMom->getAttribute(*jet) : jet->jetP4(m_jetConstitScaleMom);
+        double denom = (assoc->hasAlternateConstVec() ? assoc->getAlternateConstVec() : acc_constitScaleMom.getAttribute(*jet)).E();
         constSF = denom>1e-9 ? constjet.E()/denom : 0.;
         ATH_MSG_VERBOSE("Scale const jet by factor " << constSF);
         calvec *= constSF;

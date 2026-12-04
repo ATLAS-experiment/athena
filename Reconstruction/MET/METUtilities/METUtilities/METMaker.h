@@ -24,6 +24,7 @@
 #include "METInterface/IMETMaker.h"
 
 // EDM includes
+#include "xAODJet/JetAccessors.h"
 #include "xAODJet/JetContainer.h"
 #include "xAODPFlow/PFOContainer.h"
 
@@ -149,6 +150,7 @@ namespace ADD_CMODE(met) {
 
     // configurable accessors
     std::unique_ptr<SG::ConstAccessor<char > > m_acc_jetRejectionDec;
+    std::unique_ptr<const xAOD::JetAttributeAccessor::AccessorWrapper<xAOD::JetFourMom_t> > m_acc_jetConstitScaleMom;
 
     // pT threshold for suppressing warnings of objects missing in association map
     float m_missObjWarningPtThreshold;
