@@ -2,6 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
+#undef NDEBUG
 #include "JSONEventDataSerializer/PRDSerializer.h"
 
 #include "InDetPrepRawData/PixelCluster.h"
@@ -26,7 +27,7 @@ int main() {
   assert(JSON::serializePRD(pixel) == legacy);
   assert(legacy == nlohmann::json(
                        {{"pos", {1.25, -2.5, 3.75}},
-                        {"id", 123456789}}));
+                        {"id", 123456789ull << 32}}));
   assert(JSON::serializePRDs({&pixel}) ==
          nlohmann::json::array({legacy}));
   return 0;
