@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONERROROPTIMISATIONTOOL_H
@@ -53,6 +53,14 @@ namespace Muon {
         mutable std::atomic_uint m_nbetterFit{0};
 
         IMuonRefitTool::Settings m_refitSettings;
+        BooleanProperty m_prepareForFit{this, "PrepareForFit", true};
+        BooleanProperty m_recreateStartingParameters{this, "RecreateStartingParameters", true};
+        BooleanProperty m_updateErrors{this, "UpdateErrors", true};
+        BooleanProperty m_removeOutliers{this, "RemoveOutliers", false};
+        BooleanProperty m_removeOtherSectors{this, "RemoveOtherSectors", false};
+        BooleanProperty m_removeBarrelEndcapOverlap{this, "RemoveBarrelEndcapOverlap", false};
+        BooleanProperty m_removeBEE{this, "RemoveBEE", false};
+        BooleanProperty m_deweightOtherSectors{this, "DeweightOtherSectors", true};
     };
 }  // namespace Muon
 
