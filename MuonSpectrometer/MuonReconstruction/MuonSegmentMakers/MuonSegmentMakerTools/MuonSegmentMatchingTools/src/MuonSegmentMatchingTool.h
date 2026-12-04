@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUON_MUONSEGMENTMATCHINGTOOL_H
@@ -32,8 +32,7 @@ class MuonSegment;
 */
 class MuonSegmentMatchingTool :  public extends<AthAlgTool, IMuonSegmentMatchingTool> {
   public:
-    /** @brief constructor */
-    MuonSegmentMatchingTool(const std::string&, const std::string&, const IInterface*);
+    using base_class::base_class;
 
     /** @brief destructor */
     virtual ~MuonSegmentMatchingTool() = default;
@@ -121,54 +120,53 @@ class MuonSegmentMatchingTool :  public extends<AthAlgTool, IMuonSegmentMatching
     mutable std::atomic_uint m_curvedMatchesGood{0};
     mutable std::atomic_uint m_duplicateHitUses{0};
 
-    bool m_isCosmics;
-    bool m_doOverlapMatch;
-    bool m_doStraightLineMatch;
-    bool m_doCurvedMatch;
-    bool m_thetaMatch;
-    bool m_phiMatch;
+    BooleanProperty m_isCosmics{this, "UseCosmicsSettings", false, "Pick up settings for cosmics"};
+    BooleanProperty m_doOverlapMatch{this, "DoOverlapMatch", true, "Perform matching for segments in a small/large overlap"};
+    BooleanProperty m_doStraightLineMatch{this, "DoStraightLineMatch", true, "Perform matching for segments in regions without field"};
+    BooleanProperty m_doCurvedMatch{this, "DoCurvedMatch", true, "Perform matching for segments in a field regions"};
+    BooleanProperty m_thetaMatch{this, "doThetaMatching", false, "Pre-matching in theta"};
+    BooleanProperty m_phiMatch{this, "doPhiMatching", false, "Pre-matching in phi"};
     bool m_useLocalAngles{};
 
     // cuts for straight line match
-    double m_straightLineMatchAngleCut;
-    double m_straightLineMatchPositionCut;
+    DoubleProperty m_straightLineMatchAngleCut{this, "StraightLineMatchAngleCut", 0.1, "Cut on the angular difference between the extrapolated segment angle and reference"};
+    DoubleProperty m_straightLineMatchPositionCut{this, "StraightLineMatchPositionCut", 200., "Cut on the distance of extrapolated segment position and reference"};
 
     // cuts for sl overlap match
-    double m_overlapMatchAngleDPhiCut;  //!< cut of the angular difference between phi from phi match and phi from
+    DoubleProperty m_overlapMatchAngleDPhiCut{this, "OverlapMatchAngleDPhiCut", 0.15, "Cut on the angular difference between the best phi and the one consistent with the chamber bounds"};  //!< cut of the angular difference between phi from phi match and phi from
                                         //!< positions
-    double
-           m_overlapMatchAngleDYZCut;  //!< cut of the angular difference between phi from phi match and phi from positions
-    double m_overlapMatchPositionCut;          //!< cut on the distance of best position from the chamber bounds
-    double m_overlapMatchPositionResidualCut;  //!< cut on the position residual for the best position match
-    double m_overlapMatchPhiHitPullCut;  //!< cut on the average pull of the phi hits with the new segment parameters
+    DoubleProperty m_overlapMatchAngleDYZCut{this, "OverlapMatchAngleDYZCut", 0.05, "Cut on the angular difference between the best phi and the one consistent with the chamber bounds"};  //!< cut of the angular difference between phi from phi match and phi from positions
+    DoubleProperty m_overlapMatchPositionCut{this, "OverlapMatchPositionCut", 100., "Cut on the distance of recalculated position to the tube edge"};          //!< cut on the distance of best position from the chamber bounds
+    DoubleProperty m_overlapMatchPositionResidualCut{this, "OverlapMatchPositionResidualCut", 30., "Cut on the segment position residual after recalculation of the paramters"};  //!< cut on the position residual for the best position match
+    DoubleProperty m_overlapMatchPhiHitPullCut{this, "OverlapMatchAveragePhiHitPullCut", 20., "Cut on the average pull of the phi hits with the new segment parameters"};  //!< cut on the average pull of the phi hits with the new segment parameters
 
     // cuts for matching segments from different stations
     double m_angleABCut{};
-    double m_maxDistSegments{};         //!< cut on the maximum distance between the segments
+    DoubleProperty m_maxDistSegments{this, "MaxDistanceBetweenSegments", 5000., "If the two segments are further apart than this distance, they are considered to not match"};         //!< cut on the maximum distance between the segments
     double m_minDistSegmentsCosmics{};  //!< cut on the minimum distance between the segments, if the distance is larger
                                       //!< than the cut the segments are always matched (for cosmics)
-    double m_matchingbibm_lphisec{};
-    double m_matchingbibo_lphisec{};
-    double m_matchingbmbo_lphisec{};
-    double m_matchingeiem_lphisec{};
-    double m_matchingeieo_lphisec{};
-    double m_matchingemeo_lphisec{};
-    double m_matchingbibm_sphisec{};
-    double m_matchingbibo_sphisec{};
-    double m_matchingbmbo_sphisec{};
-    double m_matchingeiem_sphisec{};
-    double m_matchingeieo_sphisec{};
-    double m_matchingemeo_sphisec{};
+    DoubleProperty m_matchingbibm_lphisec{this, "DoMatchingCutsBIBM_L", 0.005, "Cut on sumDeltaYZ, segments in BI and BM, large phi sec"};
+    DoubleProperty m_matchingbibo_lphisec{this, "DoMatchingCutsBIBO_L", 0.015, "Cut on sumDeltaYZ, segments in BI and BO, large phi sec"};
+    DoubleProperty m_matchingbmbo_lphisec{this, "DoMatchingCutsBMBO_L", 0.010, "Cut on sumDeltaYZ, segments in BM and BO, large phi sec"};
+    DoubleProperty m_matchingeiem_lphisec{this, "DoMatchingCutsEIEM_L", 0.015 * 2, "Cut on sumDeltaYZ, segments in EI and EM, large phi sec"};
+    DoubleProperty m_matchingeieo_lphisec{this, "DoMatchingCutsEIEO_L", 0.025 * 2, "Cut on sumDeltaYZ, segments in EI and EO, large phi sec"};
+    DoubleProperty m_matchingemeo_lphisec{this, "DoMatchingCutsEMEO_L", 0.002, "Cut on sumDeltaYZ, segments in EM and EO, large phi sec"};
+    DoubleProperty m_matchingbibm_sphisec{this, "DoMatchingCutsBIBM_S", 0.015, "Cut on sumDeltaYZ, segments in BI and BM, small phi sec"};
+    DoubleProperty m_matchingbibo_sphisec{this, "DoMatchingCutsBIBO_S", 0.015, "Cut on sumDeltaYZ, segments in BI and BO, small phi sec"};
+    DoubleProperty m_matchingbmbo_sphisec{this, "DoMatchingCutsBMBO_S", 0.015, "Cut on sumDeltaYZ, segments in BM and BO, small phi sec"};
+    DoubleProperty m_matchingeiem_sphisec{this, "DoMatchingCutsEIEM_S", 0.010 * 2, "Cut on sumDeltaYZ, segments in EI and EM, small phi sec"};
+    DoubleProperty m_matchingeieo_sphisec{this, "DoMatchingCutsEIEO_S", 0.020 * 2, "Cut on sumDeltaYZ, segments in EI and EO, small phi sec"};
+    DoubleProperty m_matchingemeo_sphisec{this, "DoMatchingCutsEMEO_S", 0.002, "Cut on sumDeltaYZ, segments in EM and EO, small phi sec"};
 
     double m_matchingbee_sphisec{};
 
-    bool m_onlySameSectorIfTight{};  //!< reject all segments in different sectors if in tight matching
-    bool m_useTightCuts{};           //!< only apply tight selection for busy combinations
+    BooleanProperty m_onlySameSectorIfTight{this, "OnlySameSectorIfTight", true, "Accept only segments that are in the same sector for tight matching"};  //!< reject all segments in different sectors if in tight matching
+    BooleanProperty m_useTightCuts{this, "TightSegmentMatching", false, "Use tight selection for busy event to suppress combinatorics and improve CPU"};           //!< only apply tight selection for busy combinations
 
-    bool   m_useEndcapExtrapolationMatching{};
-    double m_drExtrapRMS{};
-    double m_drExtrapAlignmentOffset{};
-    double m_dthetaExtrapRMS{};
+    BooleanProperty m_useEndcapExtrapolationMatching{this, "UseEndcapExtrapolationMatching", true};
+    DoubleProperty m_drExtrapRMS{this, "DrExtrapolationRMS", 10};
+    DoubleProperty m_drExtrapAlignmentOffset{this, "DrExtrapolationAlignementOffset", 50};
+    DoubleProperty m_dthetaExtrapRMS{this, "DThetaExtrapolationRMS", 0.01 * 2};
 };
 
 }  // namespace Muon
