@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 # All derivation framework formats must be listed here
 
 # Example formats
@@ -168,6 +168,8 @@ from DerivationFrameworkHI.HION2 import HION2Cfg
 from DerivationFrameworkHI.HION4 import HION4Cfg
 from DerivationFrameworkHI.HION5 import HION5Cfg
 from DerivationFrameworkHI.HION7 import HION7Cfg
+from DerivationFrameworkHI.HION8 import HION8Cfg
+from DerivationFrameworkHI.HION9 import HION9Cfg
 from DerivationFrameworkHI.HION12 import HION12Cfg
 from DerivationFrameworkHI.HION14 import HION14Cfg
 from DerivationFrameworkHI.HION15 import HION15Cfg
@@ -202,6 +204,6 @@ __all__ = ['TEST1Cfg','TEST2Cfg','TEST3Cfg','TEST4Cfg','TEST5Cfg','TEST6Cfg','TE
            'TRIG8Cfg',"TRIG9Cfg","TRIG10Cfg",'L1CALO1Cfg',
            'MUON1Cfg','MUON5Cfg',
            'TLA0Cfg', 'TLA1Cfg', 'TLA2Cfg',
-           'HION2Cfg','HION4Cfg','HION5Cfg','HION7Cfg','HION12Cfg','HION14Cfg','HION15Cfg','HIONHPODCfg',
+           'HION2Cfg','HION4Cfg','HION5Cfg','HION7Cfg','HION8Cfg','HION9Cfg','HION12Cfg','HION14Cfg','HION15Cfg','HIONHPODCfg',
            'NCB1Cfg'
            ]

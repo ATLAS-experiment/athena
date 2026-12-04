@@ -701,13 +701,15 @@ def HIJetRecCfg(flags):
         acc.merge(addToAOD(flags, output_hicluster))
 
     # configure final jets and store them
-    extramods = ["Sort","Width","CaloEnergies","LArHVCorr","CaloQuality","TrackMoments","JVF","JVT"]# adding modifiers to final jets
+    extramods_base = ["Sort","Width","CaloEnergies","LArHVCorr","CaloQuality","TrackMoments","JVF","JVT"]# adding modifiers to final jets
     for jd in jetDef:
-        print("Printing flags: isDerivation: ", flags.HeavyIon.isDerivation, "doHIBTagging: ", flags.HeavyIon.doHIBTagging, "isMC: ", flags.Input.isMC,  "jet radius: ", jd.radius)
+        __log.info("Using flags: isDerivation: %s, doHIBTagging: %s, isMC: %s, jet radius: %s", flags.HeavyIon.isDerivation, flags.HeavyIon.doHIBTagging, flags.Input.isMC, jd.radius)
         if flags.HeavyIon.isDerivation and flags.HeavyIon.doHIBTagging and jd.radius==0.4:
-            extramods += flags.HeavyIon.FTagModifiers
+            extramods = extramods_base + flags.HeavyIon.FTagModifiers
             if flags.Input.isMC:
                 extramods += flags.HeavyIon.FTagTruthModifiers
+        else:
+            extramods = extramods_base
         jetDef_final = HIJetDefCloner(flags,
                                       jetDef_in=jd,
                                       prefix=flags.HeavyIon.HIJetPrefix,
