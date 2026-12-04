@@ -403,7 +403,7 @@ namespace Muon {
                 // Removes noisy hits
                 if (mdt->adc() < 50) continue;
                 // Removes dead modules or out of time hits
-                if (mdt->status() != Muon::MdtStatusDriftTime) continue;
+                if (mdt->status() != Muon::MdtDriftCircleStatus::MdtStatusDriftTime) continue;
                 // Removes tubes out of readout during drift time or with unphysical errors
                 if (mdt->localPosition()[Trk::locR] == 0.) continue;
                 if (mdt->localCovariance()(Trk::locR, Trk::locR) < 1e-6) {

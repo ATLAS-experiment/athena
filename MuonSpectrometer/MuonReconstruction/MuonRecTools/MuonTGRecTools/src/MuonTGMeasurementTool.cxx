@@ -660,7 +660,7 @@ const Trk::RIO_OnTrack* Muon::MuonTGMeasurementTool::measToLayer(const Trk::Laye
         const MuonGM::MdtReadoutElement* mdtROE = MuonDetMgr->getMdtReadoutElement(id);
         auto cov = Amg::MatrixX();
         cov = A_ND * A_ND * rio->localCovariance();
-        Muon::MdtDriftCircleStatus status = Muon::MdtStatusDriftTime;
+        Muon::MdtDriftCircleStatus status = Muon::MdtDriftCircleStatus::MdtStatusDriftTime;
         const Muon::MdtPrepData* mdtPrd =
           new Muon::MdtPrepData(id,
                                 Amg::Vector2D(locLay, 0.),

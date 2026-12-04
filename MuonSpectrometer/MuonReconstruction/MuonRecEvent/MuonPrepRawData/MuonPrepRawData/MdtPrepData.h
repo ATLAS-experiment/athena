@@ -16,7 +16,7 @@
 #include "TrkPrepRawData/PrepRawData.h"
 #include "Identifier/IdentifierHash.h"
 #include "MuonReadoutGeometry/MdtReadoutElement.h"
-#include "MuonPrepRawData/MdtDriftCircleStatus.h"
+#include "MdtCalibInterfaces/MdtDriftCircleStatus.h"
 #include "GeoPrimitives/GeoPrimitives.h"
 #include "EventPrimitives/EventPrimitives.h"
 #include "CxxUtils/CachedUniquePtr.h"

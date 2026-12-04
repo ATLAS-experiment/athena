@@ -6,10 +6,10 @@
 
 #include "GeoPrimitives/GeoPrimitives.h"
 
-#include <CxxUtils/CachedValue.h>
-#include <xAODMuonPrepData/MdtDriftCircleFwd.h>
-#include <Identifier/Identifier.h>
-#include <Identifier/IdentifierHash.h>
+#include "CxxUtils/CachedValue.h"
+#include "Identifier/Identifier.h"
+#include "Identifier/IdentifierHash.h"
+#include <concepts>
 #include <variant>
 ///
 namespace MuonGM{
@@ -20,9 +20,6 @@ namespace MuonGMR4{
   class MuonDetectorManager;
   class MdtReadoutElement;
 }
-namespace Muon{
-  class MdtPrepData;
-}
 
 namespace Trk {
   class StraightLineSurface;
@@ -31,7 +28,36 @@ namespace Trk {
 namespace ActsTrk {
   class GeometryContext;
 }
-class MdtDigit;
+
+namespace MuonCalib::detail {
+    /** @brief Generic concept of a class which carries mdt hit information */
+    template <typename Mdt_t> concept MdtHit = requires(const Mdt_t& hit) {
+        /** @brief Return the accumulated charge */
+        { hit.adc() } -> std::integral;
+        /** @brief Return the tdc count */
+        { hit.tdc() } -> std::integral;
+        /** @brief Return the hit Identifier (by value or by const reference) */
+        { hit.identify() } -> std::convertible_to<const Identifier&>;
+    };
+    /** @brief Generic concept of a hit class that provides a pointer to the associated  
+     *         readout element. The readout element will be used to position the hit 
+     *         automatically */
+    template <typename Mdt_t> concept MdtHitLegacy = MdtHit<Mdt_t> && requires(const Mdt_t& hit) {
+        /** @brief Pointer to the readout element */
+        { hit.detectorElement() } -> std::same_as<const MuonGM::MdtReadoutElement*>;
+        /** @brief Return the hit's global position */
+        { hit.globalPosition() } -> std::convertible_to<const Amg::Vector3D&>;
+    };
+    /** @brief Generic concept of a MdtCalibHit which provides a pointer to the
+     *         associated Phase II readout geometry and also an interface method
+     *         to position the hit in the local surface frame */
+    template <typename Mdt_t> concept MdtHitPhaseII = MdtHit<Mdt_t> && requires(const Mdt_t& hit) {
+        /** @brief Return the pointer to the readout element */
+        { hit.readoutElement() } -> std::same_as<const MuonGMR4::MdtReadoutElement*>;
+        /** @brief Return the local position  */
+        { hit.localMeasurementPos() } -> std::convertible_to<const Amg::Vector3D&>;
+    };
+}
 
 class MdtCalibInput {
     public:
@@ -43,55 +69,82 @@ class MdtCalibInput {
        *  @param detMgr: Pointer to the associated readout element
        *  @param gctx: Geometry context to globally align the tube within ATLAS */
       MdtCalibInput(const Identifier& id,
-                    const int16_t adc,
-                    const int16_t tdc,
+                    const std::int16_t adc,
+                    const std::int16_t tdc,
                     const MuonGMR4::MdtReadoutElement* reEle,
                     const ActsTrk::GeometryContext& gctx);
     
-      /** @brief Minimal constructor in the legacy geomerty setup. It takes all necessary ingredients to run
-       *         later the calibration loop.
+      /** @brief Minimal constructor in the legacy geomerty setup. It takes all necessary 
+       *         ingredients to run later the calibration loop.
        *  @param id: Identifier of the hit to calibrate
        *  @param adc: Recorded adc counts from the tube
        *  @param tdc: Recorded tdc counts from the tube
        *  @param reEle: Pointer to the associated readout element  */
       MdtCalibInput(const Identifier& id,
-                    const int16_t adc,
-                    const int16_t tdc,
+                    const std::int16_t adc,
+                    const std::int16_t tdc,
                     const MuonGM::MdtReadoutElement* reEle);
 
-       /** @brief Constructor taking the Mdt digit & the legacy II detector manager
-         *  @param digit: Digit containing all adc & tdc information
-         *  @param detMgr: Reference to the Detector manager to fetch the Proper readout element
-         *  @param gctx: Geometry context to globally align the tube within ATLAS */
-      MdtCalibInput(const MdtDigit& digit,
-                    const MuonGM::MuonDetectorManager& detMgr);
-      
-      /** @brief Constructor taking the Mdt digit & the Phase II detector manager
-       *  @param digit: Digit containing all adc & tdc information
-       *  @param detMgr: Reference to the Detector manager to fetch the Proper readout element
-       *  @param gctx: Geometry context to globally align the tube within ATLAS */
-      MdtCalibInput(const MdtDigit& digit,
-                    const MuonGMR4::MuonDetectorManager& detMgr,
-                    const ActsTrk::GeometryContext& gctx);
-      /** Constructor taking the MdtPrepdata. The   */
-      MdtCalibInput(const Muon::MdtPrepData& prd);
-      /** Constructor taking taking the xAOD::MdtDriftCircle
-        * @param prd: Reference to the uncalibrated Drift circle
-        * @param gctx: Geometry context to place the drift circle globally within ATLAS */
-      MdtCalibInput(const xAOD::MdtDriftCircle& prd,
-                    const ActsTrk::GeometryContext& gctx);
+      /** @brief Construct the calib input from a generic hit
+       *         which does not carry any information about the 
+       *         actual position
+       *  @param hit: The reference to the hit of interest
+       *  @param detMgr: The muon detector manager refernce to connect the hit
+       *                 with the geometry */
+      template <MuonCalib::detail::MdtHit Hit_t>
+          MdtCalibInput(const Hit_t& hit,
+                        const MuonGM::MuonDetectorManager& detMgr):
+             MdtCalibInput{hit.identify(),static_cast<std::int16_t>(hit.adc()), 
+                           static_cast<std::int16_t>(hit.tdc()), 
+                           getElement(hit.identify(), detMgr)} {}       
+      /** @brief Construct the calib input from a generic hit
+       *         which does not carry any information about the 
+       *         actual position. 
+       *  @param hit: The reference to the hit of interest
+       *  @param detMgr: The muon detector manager refernce to connect the hit
+       *                 with the phase-II geometry
+       *  @param GeometryContext: The geometry context to align the hit in global space */
+      template <MuonCalib::detail::MdtHit Hit_t>
+          MdtCalibInput(const Hit_t& hit,
+                        const MuonGMR4::MuonDetectorManager& detMgr,
+                        const ActsTrk::GeometryContext& gctx):
+             MdtCalibInput{hit.identify(), hit.adc(), hit.tdc(), 
+                           getElement(hit.identify(), detMgr), gctx} {}       
+      /** @brief Construct the MdtCalibInput from a generic Trk::MdtPrepData hit
+       *  @param hit: Reference to the hit form which the data shall be constructed */
+      template <MuonCalib::detail::MdtHitLegacy Hit_t>
+      explicit MdtCalibInput(const Hit_t& hit):
+          MdtCalibInput{hit.identify(), 
+                        static_cast<std::int16_t>(hit.adc()), 
+                        static_cast<std::int16_t>(hit.tdc()),
+                        hit.detectorElement()} {
+          m_approach = hit.globalPosition();
+      }
+      /** @brief Construct the MdtCalibInput from a phase-II like UncalibratedMEasurement
+       *  @param hit: Reference to the hit form which the data shall be constructed
+       *  @param gctx: The Geometry context to align the hit in global space */
+      template <MuonCalib::detail::MdtHitPhaseII Hit_t>
+      explicit MdtCalibInput(const Hit_t& hit,
+                             const ActsTrk::GeometryContext& gctx):
+        MdtCalibInput{hit.identify(), 
+                      static_cast<std::int16_t>(hit.adc()),
+                      static_cast<std::int16_t>(hit.tdc()),
+                      hit.readoutElement(), gctx} {
+            m_approach =localToGlobal() * hit.localMeasurementPos();
+        }
 
-
+      /** @brief Default the move constructor */
       MdtCalibInput(MdtCalibInput&& other) = default;
+      /** @brief Default the move assignment operator */
       MdtCalibInput& operator=(MdtCalibInput&& other) = default;
 
       ~MdtCalibInput();
       /// Returns the Identifier of the hit
       const Identifier& identify() const;
       /// Returns the tdc counts of the hit
-      int16_t tdc() const;
+      std::int16_t tdc() const;
       /// Returns the amount of accumulated charge
-      int16_t adc() const;
+      std::int16_t adc() const;
       /// Returns the legacy readout element
       const MuonGM::MdtReadoutElement* legacyDescriptor() const;
       /// Returns the R4 readout element
@@ -146,6 +199,12 @@ class MdtCalibInput {
           return ostr;
       }
   private:
+    /** @brief Helper function to fetch the readout element */
+    static const MuonGM::MdtReadoutElement* getElement(const Identifier& id,
+                                                       const MuonGM::MuonDetectorManager& detMgr);
+    /** @brief Helper function to fetch the readout element */
+    static const MuonGMR4::MdtReadoutElement* getElement(const Identifier& id,
+                                                         const MuonGMR4::MuonDetectorManager& detMgr);
     /** @brief Print the object on screen
      *  @param ostr: Outstream into which the object is piped  */
     void print(std::ostream& ostr) const;
@@ -156,9 +215,9 @@ class MdtCalibInput {
     /** @brief Tube identifier */
     Identifier m_id{};
     /** @brief Adc counts of the hit */
-    int16_t m_adc{0};
+    std::int16_t m_adc{0};
     /** @brief Tdc counts of the hit */
-    int16_t m_tdc{0};
+    std::int16_t m_tdc{0};
 
     /** @brief Geometry context, needed to fetch the alignment */
     const ActsTrk::GeometryContext* m_gctx{nullptr};

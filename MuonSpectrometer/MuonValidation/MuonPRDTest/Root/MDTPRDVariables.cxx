@@ -34,7 +34,7 @@ namespace MuonPRDTest {
                 m_MDT_PRD_error.push_back(Amg::error(prd->localCovariance(), Trk::locX));
                 m_MDT_PRD_adc.push_back(prd->adc());
                 m_MDT_PRD_tdc.push_back(prd->tdc());
-                m_MDT_PRD_status.push_back(prd->status());
+                m_MDT_PRD_status.push_back(static_cast<std::uint8_t>(prd->status()));
 
                 ++n_PRD;
             }

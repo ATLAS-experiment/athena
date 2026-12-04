@@ -366,7 +366,7 @@ namespace L1Muon {
           /// Drift time = tdc - t0 - TOF, inside the time window of the calibration tool
           if (!m_calibTool.empty()) {
             const MdtCalibOutput calibOut = m_calibTool->calibrate(ctx, MdtCalibInput{*dc, gctx});
-            if (calibOut.status() != Muon::MdtStatusDriftTime) continue;
+            if (calibOut.status() != Muon::MdtDriftCircleStatus::MdtStatusDriftTime) continue;
           }
           hits.push_back(dc);
         }

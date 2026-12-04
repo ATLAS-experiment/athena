@@ -9,7 +9,7 @@ find_package( xAODUtilities )
 atlas_add_library( xAODMuonPrepData
     xAODMuonPrepData/*.h xAODMuonPrepData/versions/*.h Root/*.cxx
     PUBLIC_HEADERS xAODMuonPrepData
-    LINK_LIBRARIES xAODCore GeoPrimitives MuonPrepRawData 
+    LINK_LIBRARIES xAODCore GeoPrimitives MuonPrepRawData MdtCalibInterfacesLib
                    xAODMeasurementBase Identifier MuonReadoutGeometryR4)
 
 

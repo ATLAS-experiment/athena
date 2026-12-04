@@ -338,14 +338,10 @@ namespace Muon {
                                                      std::vector<const MdtDriftCircleOnTrack*>& mdtROTs, bool& doHoleSearch) const {
         ATH_MSG_VERBOSE(" in selectAndCalibrate, get PRDs  " << mdtPrdCols.size());
 
-        // loop over MdtPrepDataCollections
-        std::vector<const MdtPrepData*>::const_iterator mit = mdtPrdCols.begin();
-        std::vector<const MdtPrepData*>::const_iterator mit_end = mdtPrdCols.end();
-        for (; mit != mit_end; ++mit) {
-            if (!MC::isStable(*mit)) continue;
+        for (const MdtPrepData* mit : mdtPrdCols) {
+            if (mit->status() != MdtDriftCircleStatus::MdtStatusDriftTime) continue;
             // calibrate MDT
-            const MdtDriftCircleOnTrack* mdt = handleMdtPrd(ctx, pars, **mit, doHoleSearch);
-
+            const MdtDriftCircleOnTrack* mdt = handleMdtPrd(ctx, pars, *mit, doHoleSearch);
             // not selected
             if (!mdt) continue;
 

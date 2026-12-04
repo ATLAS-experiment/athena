@@ -285,7 +285,7 @@ void MuonSegmentReader::storeMeasurement(const EventContext& ctx, const MuonGM::
       m_trkHit_bkgTime.push_back(calibResult.backgroundTime());
       m_trkHit_tof.push_back(calibIn.timeOfFlight());
       m_trkHit_triggerTime.push_back(calibIn.triggerTime());
-      m_trkHit_calibStatus.push_back(calibResult.status());
+      m_trkHit_calibStatus.push_back(static_cast<int>(calibResult.status()));
 
       // fill the trkHit branches
       m_trkHit_adc.push_back(adc) ;

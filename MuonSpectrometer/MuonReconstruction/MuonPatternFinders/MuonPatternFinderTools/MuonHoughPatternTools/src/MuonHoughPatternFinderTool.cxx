@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MuonHoughPatternTools/MuonHoughPatternFinderTool.h"
@@ -12,7 +12,6 @@
 #include "GaudiKernel/ConcurrencyFlags.h"
 #include "GeoPrimitives/GeoPrimitives.h"
 #include "MuonHoughPatternEvent/MuonHoughHitContainer.h"
-#include "MuonPrepRawData/MdtDriftCircleStatus.h"
 #include "MuonPrepRawData/MuonPrepDataContainer.h"
 #include "MuonRIO_OnTrack/CscClusterOnTrack.h"
 #include "MuonReadoutGeometry/MdtReadoutElement.h"
@@ -479,7 +478,7 @@ namespace Muon {
                                                                        << " association to pattern still possible");
 
                 for (const MdtPrepData* mdt_hit : *mdt_coll) {
-                    if (m_mdt_tdc_cut && mdt_hit->status() != Muon::MdtStatusDriftTime) continue;
+                    if (m_mdt_tdc_cut && mdt_hit->status() != MdtDriftCircleStatus::MdtStatusDriftTime) continue;
                     if ((m_mdt_adc_cut && (mdt_hit->adc() > m_mdt_adc_min)) || !m_mdt_adc_cut) {
                         ATH_MSG_DEBUG(m_printer->print(*mdt_hit));
                         hitcontainer.addHit(new_mdt_hit(mdt_hit, 0., 0.));
@@ -503,7 +502,7 @@ namespace Muon {
         for (const Muon::MdtPrepData* mdt : *mdt_coll)  // first
         {
             
-            if (m_mdt_tdc_cut && mdt->status() != Muon::MdtStatusDriftTime) {
+            if (m_mdt_tdc_cut && mdt->status() != MdtDriftCircleStatus::MdtStatusDriftTime) {
                 ATH_MSG_VERBOSE("Skip Mdt hit "<<m_printer->print(*mdt)<<" due to out of time tdc");
                 continue;
             }
