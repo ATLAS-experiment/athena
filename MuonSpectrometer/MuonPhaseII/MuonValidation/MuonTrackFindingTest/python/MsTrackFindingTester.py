@@ -68,6 +68,7 @@ if __name__=="__main__":
     flags = initConfigFlags()
     flags.PerfMon.doFullMonMT = not args.noPerfMon
     flags.Trigger.Muon.useNewRegionSelector = False
+    flags.Muon.useMdtDcsData = lambda prevFlags: prevFlags.Input.isMC
     flags.Muon.scheduleActsReco = True
     flags.Muon.includePileUpTruth = True
     
