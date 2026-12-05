@@ -128,7 +128,7 @@ private:
 
   taggerproperties m_tagger;
 
-  enum Tagger{UNKNOWN, MV2c10, DL1, GN1, GN2, GN3};
+  enum Tagger{UNKNOWN, MV2c10, MV2c20, DL1, GN1, GN2, GN3};
   Tagger m_taggerEnum{UNKNOWN};
   
   Tagger SetTaggerEnum(const std::string& taggerName){
@@ -141,13 +141,14 @@ private:
     // e.g. 
     // ConditionalOfflineGN2v01GivenOnlineDL1dWP60
     // ConditionalOfflineGN2v01GivenOnlineMV2c10WP70
+    // ConditionalOfflineGN2v01GivenOnlineMV2c20WP70
     // ConditionalOnlineDL1dGivenOfflineGN2v01WP85
     // In both cases they are of the form Conditional[Online|Offline]XXTaggerGiven[Offline|Online]YYTagger
     // and the tagger to be used is the XXTagger 
     // hence this special checks for those taggers 
     const std::string conditionalOnline = "ConditionalOnline";
     const std::string conditionalOffline = "ConditionalOffline";
-    const std::vector<std::string> vectMatchingTaggerNames({ "MV2c10", "DL1", "GN1", "GN2", "GN3" });
+    const std::vector<std::string> vectMatchingTaggerNames({ "MV2c10", "MV2c20", "DL1", "GN1", "GN2", "GN3" });
 
     bool isConditionalTagger = taggerName.contains("Conditional");
 
@@ -172,6 +173,8 @@ private:
       // it means the tagger name was matched with the current matchingTaggerName 
       if (foundMatchingName){
         if      (matchingTaggerName == "MV2c10") { return Tagger::MV2c10; }
+        // MV2c20: 2016 online b-jet trigger tagger (MV2 BDT discriminant)
+        else if (matchingTaggerName == "MV2c20") { return Tagger::MV2c20; }
         else if (matchingTaggerName == "DL1"   ) { return Tagger::DL1;    }
         else if (matchingTaggerName == "GN1"   ) { return Tagger::GN1;    }
         else if (matchingTaggerName == "GN2"   ) { return Tagger::GN2;    }
