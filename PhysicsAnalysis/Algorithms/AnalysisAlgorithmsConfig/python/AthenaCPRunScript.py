@@ -80,7 +80,8 @@ class AthenaCPRunScript(CPBaseRunner):
             from AthenaRootComps.xAODEventSelectorConfig import xAODReadCfg
             self.cfg.merge(xAODReadCfg(self.flags))
         from EventBookkeeperTools.EventBookkeeperToolsConfig import CutFlowSvcCfg
-        self.cfg.merge(CutFlowSvcCfg(self.flags, EnableInputPeeking=False))
+        # no xAOD output, so the input CutBookkeepers do not need to be merged
+        self.cfg.merge(CutFlowSvcCfg(self.flags, propagate_input=False, EnableInputPeeking=False))
 
         from AthenaConfiguration.ComponentFactory import CompFactory
         if not self.args.merge_output_files:

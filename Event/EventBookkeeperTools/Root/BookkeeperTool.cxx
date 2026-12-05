@@ -101,6 +101,11 @@ StatusCode BookkeeperTool::beginInputFile(const SG::SourceID &source)
   CutBookkeepersLocalCache::prepareContainers(m_completeContainers, m_numberOfWeightVariations);
   CutBookkeepersLocalCache::prepareContainers(m_incompleteContainers, m_numberOfWeightVariations);
 
+  if (!m_propagateInput) {
+    ATH_MSG_DEBUG("Not reading the input CutBookkeepers");
+    return StatusCode::SUCCESS;
+  }
+
   // Check if a local container is there. IT SHOULD NOT BE
   auto sit = m_inputContainers.find(source);
   if (sit != m_inputContainers.end()) {
