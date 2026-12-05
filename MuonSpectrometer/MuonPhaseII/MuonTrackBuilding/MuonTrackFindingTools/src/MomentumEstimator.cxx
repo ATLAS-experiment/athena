@@ -138,7 +138,7 @@ MomentumEstimator::Result_t
                     }
                     subset.clear();
                     // Copy segments keeping the order along the track
-                    for (const auto& [s, seg] : Acts::enumerate(segmentData)) {
+                    for (const auto&& [s, seg] : Acts::enumerate(segmentData)) {
                         if (trial.test(s)) {
                             subset.push_back(seg);   
                         }
@@ -179,7 +179,7 @@ MomentumEstimator::Result_t
             /** Keep only the segments of the subset taken (in the order along the track) */
             if (bestSet.any()) {
                 std::vector<SegmentData> kept{};
-                for (const auto& [s, seg] : Acts::enumerate(segmentData)) {
+                for (const auto&& [s, seg] : Acts::enumerate(segmentData)) {
                     if (bestSet.test(s)) {
                         kept.push_back(seg);
                     }
@@ -277,7 +277,7 @@ MomentumEstimator::Result_t
         Acts::Vector<s_nFitPars> rhs {Acts::Vector<s_nFitPars>::Zero()};
         std::vector<std::tuple<DesignMatrix, SegMeas, SegMeasCov>> segTerms{};
         segTerms.reserve(segmentData.size());
-        for (const auto& [s, seg] : Acts::enumerate(segmentData)) {
+        for (const auto&& [s, seg] : Acts::enumerate(segmentData)) {
             const FieldIntegrals& integral {integrals[s + first]};
 
             ProjPlaneJac relativeDeriv {seg.planeJac};
