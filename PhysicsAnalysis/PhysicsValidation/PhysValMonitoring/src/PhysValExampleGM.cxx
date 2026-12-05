@@ -123,7 +123,7 @@ void PhysValExampleGM::fill(const xAOD::IParticleContainer& particles,
       []( const xAOD::IParticle* p ) { return p->phi(); } );
 
   const xAOD::IParticle* lead = nullptr;
-  for(const auto& part : particles) {
+  for(const xAOD::IParticle* part : particles) {
     if(!lead || part->pt()>lead->pt()) lead = part;
   }
 
