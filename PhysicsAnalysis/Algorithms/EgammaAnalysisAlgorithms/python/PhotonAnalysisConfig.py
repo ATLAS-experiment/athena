@@ -377,13 +377,15 @@ class PhotonWorkingPointSelectionConfig (ConfigBlock) :
             info="a postfix to apply to decorations and algorithm names. "
             "Typically not needed here as `selectionName` is used internally.")
         self.addOption ('qualityWP', None, type=str,
-            info="the ID WP to use. Supported ID WPs: `Tight`, `Medium`, `Loose`, `NoID`.",
+            info="the ID WP to use. Supported ID WPs: `TightBDT`, `Tight`, `Medium`, `Loose`, `NoID`.",
             expertMode=['NoID'],
-            meta={'choices':(['Tight','Medium','Loose','NoID'],1)})
+            meta={'choices':(['TightBDT', 'Tight','Medium','Loose','NoID'],1)})
         self.addOption ('isolationWP', None, type=str,
             info="the isolation WP to use. Supported isolation WPs: "
             "`FixedCutLoose`, `FixedCutTight`, `TightCaloOnly`, `NonIso`.",
             meta={'choices':(['FixedCutLoose','FixedCutTight','TightCaloOnly','NonIso'],1)})
+        self.addOption ('useNFs', True, type=bool,
+            info="whether to use the Normalizing Flows corrections to the shower shapes used for the BDT WP or not. Default = True")
         self.addOption ('addSelectionToPreselection', True, type=bool,
             info="whether to retain only photons satisfying the working point "
             "requirements.")
@@ -430,36 +432,69 @@ class PhotonWorkingPointSelectionConfig (ConfigBlock) :
             quality = None
             if self.recomputeIsEM:
                 raise ValueError('NoID WP cannot be recomputed.')
+        elif self.qualityWP == 'TightBDT':
+            quality = self.qualityWP
         else :
-            raise Exception (f'unknown photon quality working point "{self.qualityWP}" should be Tight, Medium or Loose')
+            raise Exception (f'unknown photon quality working point "{self.qualityWP}" should be TightBDT, Tight, Medium or Loose')
+
+
 
         # Set up the photon selection algorithm:
-        alg = config.createAlgorithm( 'CP::AsgSelectionAlg', 'PhotonIsEMSelectorAlg' )
-        alg.selectionDecoration = 'selectEM' + postfix + ',as_char'
-        if self.recomputeIsEM:
-            # Rerun the cut-based ID
-            config.addPrivateTool( 'selectionTool', 'AsgPhotonIsEMSelector' )
-            alg.selectionTool.isEMMask = quality
-            if config.geometry() is LHCPeriod.Run2:
-                if self.qualityWP == 'Tight':
-                    alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc20_20240510/PhotonIsEMTightSelectorCutDefs_pTdep_mc20_smooth.conf'
-                elif self.qualityWP == 'Loose':
-                    alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc15_20150712/PhotonIsEMLooseSelectorCutDefs.conf'
-                elif self.qualityWP == 'Medium':
-                    alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc20_20240510/PhotonIsEMMediumSelectorCutDefs_pTdep_smooth.conf'
-            if config.geometry() is LHCPeriod.Run3:
-                if self.qualityWP == 'Tight':
-                    alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc23_20260924/PhotonIsEMTightSelectorCutDefs.conf'
-                elif self.qualityWP == 'Loose':
-                    alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc15_20150712/PhotonIsEMLooseSelectorCutDefs.conf'
-                elif self.qualityWP == 'Medium':
-                    raise ValueError('No Medium menu available for Run-3. Please get in contact with egamma')
+        if quality == 'TightBDT':
+            # BDT-based photon ID
+            alg = config.createAlgorithm( 'CP::AsgSelectionAlg', 'PhotonBDTSelectorAlg' )
+            alg.selectionDecoration = 'selectBDT' + postfix + ',as_char'
+
+            if self.recomputeIsEM:
+                # Rerun the BDT-based ID
+                config.addPrivateTool( 'selectionTool', 'AsgPhotonBDTSelector' )
+
+                suffix: str = ''
+                if self.useNFs:
+                    suffix = '_NFs'
+
+                # recommending only the NF corrections BDT
+                if config.geometry() is LHCPeriod.Run2:
+                    alg.selectionTool.WorkingPoint = f'TightBDTPhoton_Run2{suffix}'
+                if config.geometry() is LHCPeriod.Run3:
+                    alg.selectionTool.WorkingPoint = f'TightBDTPhoton_Run3{suffix}'
+
+            else:
+                # Select from Derivation Framework flags
+                config.addPrivateTool( 'selectionTool', 'CP::AsgFlagSelectionTool' )
+                alg.selectionTool.selectionFlags = [ 
+                    'DFCommonPhotons' + ('NF' if self.useNFs else '') + 'BDTTight'
+                ]
+
         else:
-            # Select from Derivation Framework flags
-            config.addPrivateTool( 'selectionTool', 'CP::AsgFlagSelectionTool' )
-            if quality is not None:
-                dfFlag = 'DFCommonPhotonsIsEM' + self.qualityWP
-                alg.selectionTool.selectionFlags = [ dfFlag ]
+            # Cut-based photon ID
+            alg = config.createAlgorithm( 'CP::AsgSelectionAlg', 'PhotonIsEMSelectorAlg' )
+            alg.selectionDecoration = 'selectEM' + postfix + ',as_char'
+            if self.recomputeIsEM:
+                # Rerun the cut-based ID
+                config.addPrivateTool( 'selectionTool', 'AsgPhotonIsEMSelector' )
+                alg.selectionTool.isEMMask = quality
+                if config.geometry() is LHCPeriod.Run2:
+                    if self.qualityWP == 'Tight':
+                        alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc20_20240510/PhotonIsEMTightSelectorCutDefs_pTdep_mc20_smooth.conf'
+                    elif self.qualityWP == 'Loose':
+                        alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc15_20150712/PhotonIsEMLooseSelectorCutDefs.conf'
+                    elif self.qualityWP == 'Medium':
+                        alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc20_20240510/PhotonIsEMMediumSelectorCutDefs_pTdep_smooth.conf'
+                if config.geometry() is LHCPeriod.Run3:
+                    if self.qualityWP == 'Tight':
+                        alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc23_20260924/PhotonIsEMTightSelectorCutDefs.conf'
+                    elif self.qualityWP == 'Loose':
+                        alg.selectionTool.ConfigFile = 'ElectronPhotonSelectorTools/offline/mc15_20150712/PhotonIsEMLooseSelectorCutDefs.conf'
+                    elif self.qualityWP == 'Medium':
+                        raise ValueError('No Medium menu available for Run-3. Please get in contact with egamma')
+            else:
+                # Select from Derivation Framework flags
+                config.addPrivateTool( 'selectionTool', 'CP::AsgFlagSelectionTool' )
+                if quality is not None:
+                    dfFlag = 'DFCommonPhotonsIsEM' + self.qualityWP
+                    alg.selectionTool.selectionFlags = [ dfFlag ]
+        
         alg.particles = config.readName (self.containerName)
         alg.preselection = config.getPreselection (self.containerName, self.selectionName)
 
