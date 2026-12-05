@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #
 # Package filtering rules for the DetCommon project build.
 #
@@ -23,5 +23,6 @@
 + Trigger/TrigT1/L1Topo/L1TopoCoreSim
 + Trigger/TrigT1/L1Topo/L1TopoSimulationUtils
 + Trigger/TrigT1/L1Topo/L1TopoAlgorithms
++ Trigger/TrigT1/L1CTCommon
 
 - .*

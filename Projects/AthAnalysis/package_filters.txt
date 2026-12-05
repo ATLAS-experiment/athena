@@ -150,6 +150,7 @@
 + Trigger/TrigEvent/TrigRoiConversion
 + Trigger/TrigEvent/TrigSteeringEvent
 + Trigger/TrigSteer/TrigCompositeUtils
++ Trigger/TrigT1/L1CTCommon
 + Trigger/TrigT1/TrigT1MuctpiBits
 + Trigger/TrigEmulation/TrigBtagEmulationTool
 #+ Reconstruction/RecoTools/IsolationTool
