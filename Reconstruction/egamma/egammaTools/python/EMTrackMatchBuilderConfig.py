@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 """ Instantiate EMTrackMatchBuilder with default configuration """
 
@@ -14,6 +14,14 @@ def EMTrackMatchBuilderCfg(flags, name='EMTrackMatchBuilder', **kwargs):
 
     mlog = logging.getLogger(name)
     mlog.debug('Start configuration')
+
+    # With the ACTS Gen3 tracking geometry the match is done by the ACTS version
+    # (same switch as the GSF track pre-selection in egammaReconstructionConfig),
+    # unless a caller asks for a specific extrapolation tool
+    if ("ExtrapolationTool" not in kwargs and flags.Acts.GsfRefitActs
+            and not flags.Acts.extrapolateElectronsLegacy):
+        from ActsEgammaTracking.ActsEgammaTrackingConfig import ActsEgammaTrackMatchBuilderCfg
+        return ActsEgammaTrackMatchBuilderCfg(flags, **kwargs)
 
     acc = ComponentAccumulator()
 

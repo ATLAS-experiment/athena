@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -28,29 +28,21 @@ MODIFIED :
 #include "xAODTracking/TrackParticleContainerFwd.h"
 
 class egammaRec;
-static const InterfaceID IID_IEMTrackMatchBuilder("IEMTrackMatchBuilder", 1, 0);
 
 class IEMTrackMatchBuilder : virtual public IAlgTool
 {
 
 public:
+  /** @brief AlgTool interface methods */
+  DeclareInterfaceID(IEMTrackMatchBuilder, 1, 0);
+
   /** @brief Virtual destructor*/
   virtual ~IEMTrackMatchBuilder(){};
 
-  /** @brief AlgTool interface methods */
-  static const InterfaceID& interfaceID();
-  /** @brief initialize method*/
-  virtual StatusCode initialize() = 0;
   /** @brief execute method*/
   virtual StatusCode executeRec(const EventContext& ctx,
                                 EgammaRecContainer* egammas) const = 0;
 };
-
-inline const InterfaceID&
-IEMTrackMatchBuilder::interfaceID()
-{
-  return IID_IEMTrackMatchBuilder;
-}
 
 #endif
 

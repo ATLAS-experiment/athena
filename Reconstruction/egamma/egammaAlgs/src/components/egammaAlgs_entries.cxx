@@ -12,7 +12,6 @@
 #include "../egammaSuperClusterBuilder.h"
 #include "../egammaSelectedTrackCopy.h"
 #include "../egammaAODFixes.h"
-#include "../ActsEgammaSelectedTrackCopy.h"
 #include "../egammaAmbiguityRelinker.h"
 
 DECLARE_COMPONENT( egammaRecBuilder )
@@ -29,5 +28,4 @@ DECLARE_COMPONENT( photonSuperClusterBuilder )
 DECLARE_COMPONENT( egammaSuperClusterBuilder )
 DECLARE_COMPONENT( egammaSelectedTrackCopy )
 DECLARE_COMPONENT( egammaAODFixes )
-DECLARE_COMPONENT( ActsEgammaSelectedTrackCopy )
 DECLARE_COMPONENT( egammaAmbiguityRelinker )

@@ -29,8 +29,7 @@ def egammaReconstructionCfg(flags, name="egammaReconstruction"):
                 acc.merge(egammaSelectedTrackCopyCfg(flags))
             else:
                 from ActsConfig.CaloExtensionBuilderConfig import ActsCaloExtensionBuilderCfg
-                from egammaAlgs.ActsEgammaSelectedTrackCopyConfig import (
-                    ActsEgammaSelectedTrackCopyCfg)
+                from ActsEgammaTracking.ActsEgammaTrackingConfig import ActsEgammaSelectedTrackCopyCfg
                 acc.merge(ActsEgammaSelectedTrackCopyCfg(flags))
                 acc.merge(ActsCaloExtensionBuilderCfg(flags))
 
