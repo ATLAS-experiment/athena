@@ -253,7 +253,7 @@ namespace GlobalSim {
         static const SG::Accessor<float> eta("eta");
         static const SG::Accessor<float> phi("phi");
 
-        for(const auto& cell : *gblLArCellContainer) {
+        for(GlobalSim::GlobalLArCell* cell : *gblLArCellContainer) {
             stripCells->push_back( std::make_unique<SG::AuxElement>() );
             auto stripCell = stripCells->back();
             et(*stripCell) = cell->getEnergy();
