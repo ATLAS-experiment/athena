@@ -29,7 +29,7 @@ checkstep () {
   fi
 }
 
-file=test_TAU_PHYSVAL_run3.sh
+file=test_TAU_PhysVal_run3.sh
 script="`basename \"$0\"`"
 number_of_events=5000
 

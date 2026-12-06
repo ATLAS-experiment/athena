@@ -30,7 +30,7 @@ checkstep () {
   fi
 }
 
-file=test_TAU_PHYSVAL_run4.sh
+file=test_TAU_PhysVal_run4.sh
 script="`basename \"$0\"`"
 number_of_events=1000
 
