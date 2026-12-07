@@ -31,7 +31,7 @@ def getRecommendedBTagTrigCalib(geometry, mccampaign=MCCampaign.Unknown):
     for a given LHCPeriod 'geometry'
     """
     if geometry is LHCPeriod.Run3:
-        return "xAODBTaggingEfficiency/13p6TeV-Online/online-MC23_2025-11-26_v3_smooth.root"
+        return "xAODBTaggingEfficiency/13p6TeV-Online/online-MC23_2026-11-01_v4_smooth.root"
     elif geometry is LHCPeriod.Run2:
         if mccampaign is MCCampaign.MC20d:
             return "xAODBTaggingEfficiency/13TeV-Online/online-MC20_data17_GN2v01_2026-03-12_v0_smooth.root"
