@@ -18,7 +18,7 @@ def MsTrackTesterCfg(flags, name = "MsTrackTester", scheduleLegacy = True,
     kwargs.setdefault("SummaryTool", result.popToolsAndMerge(TrackSummaryToolCfg(flags)))
     kwargs.setdefault("SeedingTool", result.popToolsAndMerge(MsTrackSeedingToolCfg(flags)))
     kwargs.setdefault("storeIdTrks", flags.Reco.EnableTracking)
-    if not scheduleLegacy:
+    if not scheduleLegacy or not flags.Muon.scheduleLegacyReco:
         kwargs.setdefault("LegacySegmentKey", "")
         kwargs.setdefault("LegacyTrackKey", "")
         kwargs.setdefault("LegacyMuonKey" , "")
