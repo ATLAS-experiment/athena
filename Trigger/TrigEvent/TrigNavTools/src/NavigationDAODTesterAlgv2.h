@@ -61,22 +61,57 @@ private:
 
     Gaudi::Property<std::vector<std::string>> m_chainsToExclude{
         this, "ChainsToExclude", {},
-        "Chain name patterns to skip (substring match), e.g. 'noL1'. "
-        "DAOD-tester-local exception list for pathological chain families whose "
-        "TrigMatch layout does not support the generic R2/R3 comparison. "
-        "Note: nomucomb chains no longer need excluding - they are handled by "
-        "the dedicated linearised path (see ChainsWithLinearisedR2Matching)."};
+        "Chain name patterns to skip (substring match). Exception list of "
+        "this DAOD checker: chains whose R2/R3 comparison it cannot make "
+        "(chains not supported by the conversion, legs that exist only at L1 "
+        "or L2, legs without offline objects in this test (jets), chains with "
+        "pair-level online selections, chains that never fired or have no "
+        "reference in the validation data). The list and the "
+        "reasons are in testTrigR2ToR3NavDAOD.py. The AOD-level checker "
+        "(NavigationTesterAlg) has its own list, SpecialCases.h."};
 
     Gaudi::Property<std::vector<std::string>> m_linearisedR2Chains{
-        this, "ChainsWithLinearisedR2Matching", {"nomucomb"},
+        this, "ChainsWithLinearisedR2Matching", {"nomucomb", "HLT_2mu6_10invm30_pt2_z10"},
         "Chain name patterns (substring match) whose TrigMatch container uses "
         "the linearised layout: N entries of vector size 1, one per "
         "individually matched offline object, instead of one entry of size "
         "= sum of leg multiplicities per matched combination. These chains "
-        "are compared PER OBJECT (pool of individually matched objects vs "
+        "are compared PER OBJECT (pool of reference objects vs "
         "single-object R3 matching) instead of per combination, since the "
-        "reference carries no combination structure."};
+        "reference carries no combination structure. A per-object agreement "
+        "shows that every reference object is matched by a complete R3 "
+        "combination; it does "
+        "not test which objects form the combination nor a pair-level "
+        "selection such as the invariant-mass window of "
+        "HLT_2mu6_10invm30_pt2_z10."};
 
+    Gaudi::Property<bool> m_perObjectForShortR2{
+        this, "PerObjectForShortR2Reference", true,
+        "Compare per object (as for ChainsWithLinearisedR2Matching) also when, "
+        "in an event, every entry of the TrigMatch container of the chain "
+        "holds fewer objects than a full combination of the chain. This is "
+        "decided per event from the container, not from the chain name: the "
+        "entry size depends on the chain and on the data period, e.g. "
+        "HLT_mu22_mu8noL1 has one muon per entry in the 2015 data and in a "
+        "part of the 2016 data, and two (a full combination) afterwards. A "
+        "short entry can never match a full "
+        "combination, so the generic comparison cannot test such an event. "
+        "A per-object agreement means: for each object of the reference, a "
+        "complete R3 combination exists that matches this object. It does not "
+        "test the objects of legs that the reference does not hold, the leg "
+        "an object is assigned to, whether the reference objects match "
+        "different online objects at the same time, nor a pair-level "
+        "selection. An object matched only by R3 is not an error as long as "
+        "at least one reference object is found among the offline objects "
+        "(DEBUG 'R3 passes but R2 fails (expected)'); if none is found, the "
+        "ERROR 'R3 found at least one match but R2 found none' is raised. "
+        "The chains are listed in the summary 'Chains with events compared "
+        "per object (short R2 reference)', together with the chains of "
+        "ChainsWithLinearisedR2Matching, whose entries are short by "
+        "construction. "
+        "ChainsWithLinearisedR2Matching forces the per-object comparison by "
+        "chain name, whatever the entry size, also when this property is "
+        "false."};
 
     Gaudi::Property<bool> m_failOnDifference{
         this, "FailOnDifference", false,
@@ -121,6 +156,23 @@ private:
         "0.1 otherwise (the previous rule, which lets the R3 matching accept "
         "lepton+tau objects the Run 2 reference never considered)."};
 
+    Gaudi::Property<bool> m_etcutLegsEGamma{
+        this, "EtcutLegsUseElectronsAndPhotons", true,
+        "Offer offline Electrons AND Photons on 'etcut' legs (electron or "
+        "photon legs built from a calorimeter cluster only, i.e. 'etcut' "
+        "without 'trkcut', e.g. the probe leg of the Zee chains; generic "
+        "combination path only). The Run 2 TrigMatch production matches such "
+        "an online cluster to both containers, so the reference can hold an "
+        "Electron + Photon pair, and R3MatchingTool matches a cluster leg to "
+        "both types as well. With false only the container of the leg "
+        "signature is offered (the previous behaviour): the reference pair "
+        "can then never be formed and every R3 match of another pair is "
+        "reported as 'R3 found at least one match but R2 found none'. The "
+        "comparison does not test a pair-level selection such as the Zee mass "
+        "window: the converted navigation stores objects per leg, so R3 can "
+        "also accept pairs that Run 2 did not select (DEBUG 'R3 passes but R2 "
+        "fails (expected)')."};
+
     Gaudi::Property<bool> m_dumpFeaturesWithoutR2{
         this, "DumpFeaturesWithoutR2", false,
         "Diagnostic: when the TrigMatch_<chain> container is absent (e.g. when "
@@ -136,10 +188,27 @@ private:
     /// the navigation conversion, so such events cannot indicate a conversion
     /// defect - there is nothing to compare against. Counted separately.
     mutable std::map<std::string, int> m_emptyR2Chains ATLAS_THREAD_SAFE;
+    /// Events where the chain passed, the R2 TrigMatch reference is NOT empty
+    /// but none of its entries can be resolved (every entry holds at least one
+    /// link to an object removed from the DAOD by thinning, e.g. a tau below
+    /// the TauJets thinning cuts), and the R3 side found no match either, or
+    /// no offline combination could be formed. "R2 found none" is then a
+    /// property of the derivation output, not of the navigation. Counted
+    /// separately so that such events are not reported as vacuous agreements.
+    /// Events where R3 matched despite such a reference stay in
+    /// m_failingChains (the ERROR line carries a note); the two counters are
+    /// disjoint.
+    mutable std::map<std::string, int> m_unresolvableR2Chains ATLAS_THREAD_SAFE;
     /// Events with a TrigMatch reference in which the chain passed only in
     /// rerun (resurrected decision, not after prescale). Informational: shows
     /// how much of the comparison relies on rerun decisions.
     mutable std::map<std::string, int> m_rerunOnlyChains ATLAS_THREAD_SAFE;
+    /// Events in which the chain was compared per object because every entry
+    /// of its R2 TrigMatch reference held fewer objects than a full
+    /// combination (PerObjectForShortR2Reference). Informational: an agreement
+    /// in such an event is a per-object one. Counted whenever the rule fires,
+    /// also for a chain of ChainsWithLinearisedR2Matching.
+    mutable std::map<std::string, int> m_perObjectShortR2Chains ATLAS_THREAD_SAFE;
     mutable std::mutex m_failingChainsMutex;
 
     // Helper methods
@@ -168,11 +237,12 @@ private:
     /// check on the link).
     static const xAOD::IParticle* resolveOriginal(const xAOD::IParticle* p);
 
-    /// R2 verdict for chains with linearised TrigMatch layout (e.g. nomucomb):
-    /// true if every given particle consumes a distinct object from the pool
-    /// of individually matched offline objects (the pool is taken by value and
-    /// consumed during the test). Used with a single particle in the
-    /// per-object comparison path.
+    /// R2 verdict of the per-object comparison (chains with linearised
+    /// TrigMatch layout, e.g. nomucomb, and events with a short reference,
+    /// see PerObjectForShortR2Reference): true if every given particle
+    /// consumes a distinct object from the pool of reference objects (the
+    /// pool is taken by value and consumed during the test). Used with a
+    /// single particle in the per-object comparison path.
     static bool matchLinearisedR2(std::vector<const xAOD::IParticle*> pool,
                                   const std::vector<const xAOD::IParticle*>& particles);
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include <regex>
 
@@ -34,7 +34,6 @@ namespace SpecialCases {
   const std::regex isTopo{".*(Jpsi|Zee).*"};
   const std::regex specialEchain{"HLT_e26_lhmedium_nod0_mu8noL1"};
   const std::regex specialElMuChain{"HLT_e2[46]_lhmedium(?:_nod0)?_L1EM2[02]VHI_mu8noL1"}; 
-  const std::regex mu2MunoL1Special{"HLT_mu(11|18)_((L1MU(10|11)_)?2mu4noL1(_nscan\\d{2}_L1MU(10|11)_2MU6(_bTau)?)?)"};
   const std::regex tauXeChain{"HLT.*tau.*xe.*"};
   const std::regex bjetMuChain{"HLT_mu.*_j.*_split_.*"};
 }

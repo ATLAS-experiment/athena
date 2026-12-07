@@ -12,6 +12,15 @@
 #include "TrigAnalysisHelpers/FeatureRequestDescriptor.h"
 #include "TrigCompositeUtils/Combinators.h"
 #include "xAODTrigger/TrigCompositeContainer.h"
+#include "AthContainers/ConstAccessor.h"
+
+namespace {
+    /// Offline objects matched by the derivation: one TrigMatch_<chain> entry
+    /// per matched combination (per matched object for the linearised layout;
+    /// an entry can also hold only a part of a combination, see
+    /// PerObjectForShortR2Reference).
+    const SG::ConstAccessor<std::vector<ElementLink<xAOD::IParticleContainer>>> s_accMatchedObjects("TrigMatchedObjects");
+}
 
 namespace TCU = TrigCompositeUtils;
 
@@ -62,9 +71,9 @@ bool NavigationDAODTesterAlgv2::matchLinearisedR2(
         std::vector<const xAOD::IParticle*> pool,
         const std::vector<const xAOD::IParticle*>& particles) {
     // Consume-once semantics, mirroring MatchFromCompositeTool::testCombination:
-    // each given particle must find its own entry in the pool of individually
-    // matched objects. For the single-particle calls of the per-object
-    // comparison path this reduces to a plain membership test.
+    // each given particle must find its own entry in the pool of reference
+    // objects. For the single-particle calls of the per-object comparison
+    // path this reduces to a plain membership test.
     for (const xAOD::IParticle* p : particles) {
         auto itr = std::find(pool.begin(), pool.end(), resolveOriginal(p));
         if (itr == pool.end()) return false;
@@ -125,9 +134,9 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
     for (const std::string& chain : m_chains) {
         if (!m_tdt->isPassed(chain, TrigDefs::Physics | TrigDefs::allowResurrectedDecision)) continue;
 
-        // Skip chains on the exception list (substring match). These are
-        // pathological chain families whose TrigMatch layout does not support
-        // the generic R2/R3 comparison and have no dedicated handling (yet).
+        // Skip chains on the exception list (substring match): chains whose
+        // R2/R3 comparison is not validated here, see ChainsToExclude and the
+        // reasons given in testTrigR2ToR3NavDAOD.py.
         if (matchesAnyPattern(chain, m_chainsToExclude)) {
             ATH_MSG_DEBUG("Chain " << chain << " is on the exclusion list, skipping");
             continue;
@@ -136,6 +145,19 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
         // Get the chain structure using ChainNameParser
         auto ChainMultiplicity = ChainNameParser::multiplicities(chain);
         auto ChainNameParseSignature = ChainNameParser::signatures(chain);
+
+        // Legs built from a calorimeter cluster only ("etcut" electron and
+        // photon legs without "trkcut", the rule of the Run 2 particle
+        // retrieval), in the same order as the signatures above. The
+        // derivation matches such an online cluster to offline Electrons AND
+        // Photons, and so does R3MatchingTool: both containers are offered.
+        std::vector<bool> legIsEtcut;
+        for (auto itr = ChainNameParser::LegInfoIterator(chain); !itr.exhausted(); ++itr) {
+            const bool clusterLeg = itr->type() == xAODType::CaloCluster
+                && std::find(itr->legParts.begin(), itr->legParts.end(), "trkcut") == itr->legParts.end();
+            legIsEtcut.push_back(m_etcutLegsEGamma && clusterLeg);
+            if (ChainNameParser::singleLegIdentifiers().count(itr->signature) == 1) break;
+        }
 
         // Filter to only process chains with supported signatures (e, mu, g, tau)
         bool hasSupported = false;
@@ -202,7 +224,8 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             m_rerunOnlyChains[chain] += 1;
         }
 
-        // nomucomb-family chains: the derivation stored the R2 matches
+        // Chains of ChainsWithLinearisedR2Matching (the nomucomb family and
+        // HLT_2mu6_10invm30_pt2_z10): the derivation stored the R2 matches
         // linearised - one TrigComposite entry of vector size 1 per
         // individually matched offline muon (e.g. HLT_2mu10_nomucomb with 3
         // matched muons -> 3 entries of size 1) instead of one entry of size
@@ -211,12 +234,50 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
         // entry, so it can never match there. Rebuild the R2 reference instead:
         // the pool of individually matched offline objects, gathered once per
         // chain/event.
-        const bool useLinearisedR2 = matchesAnyPattern(chain, m_linearisedR2Chains);
+        //
+        // The same comparison is used when, in this event, EVERY reference
+        // entry holds fewer objects than a full combination of the chain
+        // (PerObjectForShortR2Reference). This is decided per event from the
+        // container: the entry size depends on the chain and on the data
+        // period, e.g. HLT_mu22_mu8noL1 has one muon per entry in the 2015 data
+        // and in a part of the 2016 data, and two afterwards; HLT_mu20_2mu4noL1
+        // (three muons) has one and two in the same periods.
+        // MatchFromCompositeTool can never match a full combination within
+        // such an entry, so the generic path can only find no R2 match. It
+        // then has three outcomes, and none of them can confirm a match:
+        //  - R3 matches no combination either: an agreement that neither side
+        //    matched (DEBUG "passR2: 0 passR3: 0");
+        //  - no offline combination can be tested: a leg has fewer offline
+        //    objects than it needs (DEBUG "Not enough offline objects to form
+        //    any combination"), or every combination repeats an offline object
+        //    (only a VERBOSE line is printed). Nothing is tested;
+        //  - R3 matches a combination: ERROR "R3 found at least one match but
+        //    R2 found none".
+        // When every entry holds a link removed by thinning, the first two
+        // become WARNING "... - unverifiable event".
+        std::size_t nObjectsPerCombination = 0;
+        for (std::size_t legIndex = 0; legIndex < ChainNameParseSignature.size(); ++legIndex) {
+            if (read_handles.find(ChainNameParseSignature[legIndex]) != read_handles.end()) {
+                nObjectsPerCombination += static_cast<std::size_t>(ChainMultiplicity[legIndex]);
+            }
+        }
+        const bool shortR2Reference = m_perObjectForShortR2 && !composites->empty()
+            && std::all_of(composites->begin(), composites->end(),
+                           [nObjectsPerCombination](const xAOD::TrigComposite* entry) {
+                               return s_accMatchedObjects(*entry).size() < nObjectsPerCombination; });
+        const bool useLinearisedR2 = shortR2Reference || matchesAnyPattern(chain, m_linearisedR2Chains);
+        if (shortR2Reference) {
+            ATH_MSG_DEBUG("Chain " << chain << ": every R2 TrigMatch entry holds fewer than "
+                          << nObjectsPerCombination << " objects - compared per object");
+            // Counted for the summary: the choice is made from the data, so
+            // the list of chains is not known from the configuration.
+            std::lock_guard<std::mutex> lock(m_failingChainsMutex);
+            m_perObjectShortR2Chains[chain] += 1;
+        }
         std::vector<const xAOD::IParticle*> r2MatchedPool;
         if (useLinearisedR2) {
-            static const SG::ConstAccessor<std::vector<ElementLink<xAOD::IParticleContainer>>> accMatched("TrigMatchedObjects");
             for (const xAOD::TrigComposite* entry : *composites) {
-                for (const ElementLink<xAOD::IParticleContainer>& link : accMatched(*entry)) {
+                for (const ElementLink<xAOD::IParticleContainer>& link : s_accMatchedObjects(*entry)) {
                     if (!link.isValid()) continue;  // e.g. removed by thinning
                     const xAOD::IParticle* orig = resolveOriginal(*link);
                     if (std::find(r2MatchedPool.begin(), r2MatchedPool.end(), orig) == r2MatchedPool.end()) {
@@ -224,10 +285,31 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
                     }
                 }
             }
-            ATH_MSG_DEBUG("Chain " << chain << " uses linearised R2 matching: "
+            ATH_MSG_DEBUG("Chain " << chain << " is compared per object: "
                           << composites->size() << " TrigMatch entries -> pool of "
-                          << r2MatchedPool.size() << " individually matched objects");
+                          << r2MatchedPool.size() << " reference objects");
         }
+
+        // Resolvability of the R2 reference. An entry that holds a link to an
+        // object removed from the DAOD by thinning cannot be matched by a full
+        // offline combination (MatchFromCompositeTool skips invalid links and
+        // matches only the surviving members, so a single-object call may
+        // still succeed). If EVERY entry is affected, "R2 found none" says
+        // nothing about the navigation (see m_unresolvableR2Chains).
+        std::size_t nEntriesWithInvalidLink = 0;
+        for (const xAOD::TrigComposite* entry : *composites) {
+            const std::vector<ElementLink<xAOD::IParticleContainer>>& links = s_accMatchedObjects(*entry);
+            if (std::any_of(links.begin(), links.end(),
+                            [](const ElementLink<xAOD::IParticleContainer>& l) { return !l.isValid(); })) {
+                ++nEntriesWithInvalidLink;
+            }
+        }
+        const bool r2Unresolvable = !composites->empty() && nEntriesWithInvalidLink == composites->size();
+        const std::string unresolvableNote = r2Unresolvable
+            ? " (R2 reference not resolvable: all " + std::to_string(composites->size())
+              + (useLinearisedR2 ? " entries" : " combinations") + " hold links removed by thinning)"
+            : "";
+        bool unverifiable = false;  // set when the event is reported as unverifiable
 
         bool isR2R3different = false;
         size_t nCombinationsTested = 0;
@@ -235,9 +317,13 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
         bool anyPassR3 = false;
 
         if (useLinearisedR2) {
-            // Per-object comparison. The linearised reference holds individually
-            // matched objects with no combination structure and no online-object
-            // identity, so combination-level R2 verdicts cannot be reconstructed
+            // Per-object comparison: every offline object is tested alone, for
+            // membership in the pool of reference objects (R2) and with a
+            // single-object R3 match.
+            //
+            // The linearised reference holds individually matched objects with
+            // no combination structure and no online-object identity, so
+            // combination-level R2 verdicts cannot be reconstructed
             // faithfully. Two benign cases would otherwise be flagged as ERRORs
             // (both observed with HLT_2mu10_nomucomb, run 284500):
             //  - a collimated offline pair matched to the SAME single online
@@ -249,6 +335,18 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             // Comparing per object keeps the genuine-defect signature visible:
             // an object the R2 derivation matched but whose feature the
             // converted navigation lost entirely still gives R2:1 R3:0.
+            //
+            // A short reference (PerObjectForShortR2Reference) holds only a
+            // part of each combination; entries of size 2 or more keep the
+            // objects that Run 2 matched together, and that grouping is not
+            // used here: all entries are merged into one pool.
+            //
+            // R2:1 R3:0 is a statement about the chain, not only about the
+            // object: a single-object R3 match first builds complete
+            // combinations over ALL legs and then tries the object on each
+            // slot. It fails when the feature of the object is missing, and
+            // also when no complete combination can be built, e.g. because
+            // another leg has too few features.
             std::vector<const SG::ReadHandle<xAOD::IParticleContainer>*> doneContainers;
             for (const std::string& sig : ChainNameParseSignature) {
                 auto handleItr = read_handles.find(sig);
@@ -267,7 +365,7 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
 
                     if (passR2 && !passR3) {
                         ATH_MSG_ERROR("R2 passes but R3 fails for chain " << chain
-                                      << " (per-object linearised check) - converted navigation may have lost this object");
+                                      << " (per-object check) - no complete R3 combination matches this object");
                         ATH_MSG_ERROR("  Particle pT=" << p->pt() << " eta=" << p->eta() << " phi=" << p->phi()
                                       << " R2:1 R3:0");
                         isR2R3different = true;
@@ -279,7 +377,7 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
                     }
                     else if (!passR2 && passR3) {
                         ATH_MSG_DEBUG("R3 passes but R2 fails (expected) for chain " << chain
-                                      << " (per-object linearised check)");
+                                      << " (per-object check)");
                         ATH_MSG_DEBUG("  Particle pT=" << p->pt() << " eta=" << p->eta() << " phi=" << p->phi()
                                       << " R2:0 R3:1");
                     }
@@ -287,7 +385,7 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
                         ++nCombinationsTested;
                         if (passR2 && msgLvl(MSG::DEBUG)) {
                             ATH_MSG_DEBUG("R2/R3 match for chain " << chain
-                                          << " (per-object linearised check) passR2: " << passR2 << " passR3: " << passR3);
+                                          << " (per-object check) passR2: " << passR2 << " passR3: " << passR3);
                             ATH_MSG_DEBUG("  Particle pT=" << p->pt() << " eta=" << p->eta() << " phi=" << p->phi());
                         }
                     }
@@ -300,6 +398,18 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
         HLT::NestedUniqueCombinationGenerator nucg;
         ATH_MSG_DEBUG("NestedUniqueCombinationGenerator: " << ChainMultiplicity.size() << " legs, " << ChainNameParseSignature.size() << " signatures");
 
+        // Offline candidates per leg: the container of the leg signature,
+        // plus the other e/gamma container for an etcut leg.
+        std::vector<std::vector<const xAOD::IParticle*>> offlinePerLeg(ChainNameParseSignature.size());
+        for (size_t legIndex = 0; legIndex < ChainNameParseSignature.size(); ++legIndex) {
+            const std::string& sig = ChainNameParseSignature[legIndex];
+            if (read_handles.find(sig) == read_handles.end()) continue;
+            for (const xAOD::IParticle* p : **read_handles[sig]) offlinePerLeg[legIndex].push_back(p);
+            if (legIndex < legIsEtcut.size() && legIsEtcut[legIndex]) {
+                for (const xAOD::IParticle* p : **read_handles[sig == "e" ? "g" : "e"]) offlinePerLeg[legIndex].push_back(p);
+            }
+        }
+
         bool tooFewOffline = false;
         for (size_t readhandlesIndex = 0; readhandlesIndex < ChainNameParseSignature.size(); readhandlesIndex++) {
             const std::string& sig = ChainNameParseSignature[readhandlesIndex];
@@ -307,10 +417,12 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
                 ATH_MSG_DEBUG("Signature " << sig << " not supported, skipping chain " << chain);
                 continue;
             }
-            const size_t nOffline = (*read_handles[sig])->size();
+            const size_t nOffline = offlinePerLeg[readhandlesIndex].size();
             const size_t nRequired = static_cast<size_t>(ChainMultiplicity[readhandlesIndex]);
             ATH_MSG_DEBUG("Signature \"" << sig << "\": " << nOffline
-                          << " offline objects, chain requires " << nRequired);
+                          << " offline objects"
+                          << ((readhandlesIndex < legIsEtcut.size() && legIsEtcut[readhandlesIndex]) ? " (Electrons + Photons, etcut leg)" : "")
+                          << ", chain requires " << nRequired);
             // If a leg has fewer offline objects than required, no valid combination
             // can be formed. Skip to avoid out-of-range access in the generator loop.
             if (nOffline < nRequired) {
@@ -320,7 +432,18 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             nucg.add({nOffline, nRequired});
         }
         if (tooFewOffline) {
-            ATH_MSG_DEBUG("Not enough offline objects to form any combination for chain " << chain << ", skipping");
+            if (r2Unresolvable) {
+                // The derivation matched this chain to objects that are no
+                // longer in the DAOD and nothing is left to compare: the
+                // event is unverifiable (see m_unresolvableR2Chains).
+                ATH_MSG_WARNING("Chain " << chain << ": chain passed, no offline combination could be formed"
+                                << unresolvableNote << " - unverifiable event");
+                std::lock_guard<std::mutex> lock(m_failingChainsMutex);
+                m_unresolvableR2Chains[chain] += 1;
+            }
+            else {
+                ATH_MSG_DEBUG("Not enough offline objects to form any combination for chain " << chain << ", skipping");
+            }
             continue;
         }
 
@@ -337,7 +460,7 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
                 if (read_handles.find(sig) == read_handles.end()) continue;
 
                 for (size_t ChainMultipIndex = 0; ChainMultipIndex < static_cast<size_t>(ChainMultiplicity[ChainNameIndex]); ++ChainMultipIndex) {
-                    const xAOD::IParticle* p = (*read_handles[sig])->at(combination[location_in_combination]);
+                    const xAOD::IParticle* p = offlinePerLeg[ChainNameIndex].at(combination[location_in_combination]);
                     ATH_MSG_VERBOSE("objectIndex --> " << sig << " " << combination[location_in_combination]
                                     << " pT: " << p->pt() << " eta: " << p->eta() << " phi: " << p->phi());
                     particles.push_back(p);
@@ -351,7 +474,9 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             // trigger combinations - the R2 reference never contains them -
             // while R3 can accept them through duplicated online copies (the
             // same muon reconstructed in overlapping RoIs appears several
-            // times in the converted navigation). Skip them.
+            // times in the converted navigation). Skip them. An Electron and
+            // a Photon offered on an etcut leg are different objects even when
+            // they share a cluster, so such a pair is not skipped.
             bool duplicateOffline = false;
             for (size_t i = 0; i < particles.size() && !duplicateOffline; ++i) {
                 for (size_t j = i + 1; j < particles.size(); ++j) {
@@ -433,15 +558,24 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
                 // conversion, so an empty reference cannot indicate a
                 // conversion defect - the event is simply unverifiable by this
                 // comparison. Verified on independent derivations of the same
-                // events (e.g. HLT_g35_loose_g25_loose, HLT_e2x_..._mu8noL1).
+                // events (e.g. HLT_g35_loose_g25_loose, HLT_e26_lhmedium_nod0_mu8noL1).
                 ATH_MSG_WARNING("Chain " << chain << ": chain passed and R3 matched, "
                                 << "but the R2 TrigMatch reference is EMPTY - unverifiable event");
                 std::lock_guard<std::mutex> lock(m_failingChainsMutex);
                 m_emptyR2Chains[chain] += 1;
+                unverifiable = true;
             }
             else {
+                // Kept as an error also when the reference is not resolvable:
+                // R3 matched an offline object that the derivation did not
+                // match (it matched objects since removed by thinning). Whether
+                // this is a second overlapping candidate or a wrong converted
+                // feature cannot be decided on the DAOD; the note marks the
+                // event for inspection at AOD level. Counted in m_failingChains
+                // only.
                 ATH_MSG_ERROR("Chain " << chain << ": R3 found at least one match but R2 found none "
-                              << "- possible inconsistency between converted navigation and TrigMatch container");
+                              << "- possible inconsistency between converted navigation and TrigMatch container"
+                              << unresolvableNote);
                 isR2R3different = true;
                 // Count this in the finalize() summary as well. Chains that fail
                 // only this chain-level check would otherwise be missing from
@@ -453,7 +587,18 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             }
         }
 
-        if (!isR2R3different && nCombinationsTested > 0) {
+        if (!anyPassR3 && !anyPassR2 && r2Unresolvable) {
+            // Neither side matched, but the R2 reference is not empty: the
+            // derivation DID match this chain, to objects that are no longer in
+            // the DAOD. Not a vacuous agreement; the event is unverifiable.
+            ATH_MSG_WARNING("Chain " << chain << ": chain passed, neither side matched (" << nCombinationsTested
+                            << (useLinearisedR2 ? " objects" : " offline combinations") << " tested)"
+                            << unresolvableNote << " - unverifiable event");
+            std::lock_guard<std::mutex> lock(m_failingChainsMutex);
+            m_unresolvableR2Chains[chain] += 1;
+            unverifiable = true;
+        }
+        if (!isR2R3different && !unverifiable && nCombinationsTested > 0) {
             ATH_MSG_INFO("Chain " << chain << ": R2/R3 agreement verified (" << nCombinationsTested
                          << (useLinearisedR2 ? " objects)" : " combinations)"));
         }
@@ -464,8 +609,7 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             int comboIdx = 0;
             for (const xAOD::TrigComposite* combination : *composites) {
                 //coverity[UNNECESSARY_STRING_COPY:FALSE]
-                static const SG::ConstAccessor<std::vector<ElementLink<xAOD::IParticleContainer>>> accMatched("TrigMatchedObjects");
-                const std::vector<ElementLink<xAOD::IParticleContainer>> featuresInCombination = accMatched(*combination);
+                const std::vector<ElementLink<xAOD::IParticleContainer>> featuresInCombination = s_accMatchedObjects(*combination);
                 ATH_MSG_DEBUG("  Combo[" << comboIdx++ << "] (size=" << featuresInCombination.size() << "):");
                 for (const ElementLink<xAOD::IParticleContainer>& f : featuresInCombination) {
                     if (f.isValid()) {
@@ -503,8 +647,7 @@ StatusCode NavigationDAODTesterAlgv2::execute(const EventContext& ctx) const {
             // Dump R2 pre-matched objects
             ATH_MSG_ERROR("R2 pre-matched objects for " << chain << ":");
             for (const xAOD::TrigComposite* combination : *composites) {
-                static const SG::ConstAccessor<std::vector<ElementLink<xAOD::IParticleContainer>>> accMatched("TrigMatchedObjects");
-                const std::vector<ElementLink<xAOD::IParticleContainer>> featuresInCombination = accMatched(*combination);
+                const std::vector<ElementLink<xAOD::IParticleContainer>> featuresInCombination = s_accMatchedObjects(*combination);
                 for (const ElementLink<xAOD::IParticleContainer>& f : featuresInCombination) {
                     if (!f.isValid()) continue;
                     const xAOD::IParticle* iParticleR2 = resolveOriginal(*f);
@@ -546,6 +689,18 @@ StatusCode NavigationDAODTesterAlgv2::finalize() {
         ATH_MSG_INFO("Unverifiable (empty R2) chain: " << chain.first << " count: " << chain.second);
     }
 
+    // Chains with events whose R2 reference exists but cannot be resolved
+    // (every entry holds a link removed by thinning) while the R3 side found
+    // no match either, or no offline combination could be formed.
+    ATH_MSG_INFO("Chains with unverifiable events (unresolvable R2 reference): " << m_unresolvableR2Chains.size());
+    std::vector<std::pair<std::string, int>> sortedUnres(m_unresolvableR2Chains.begin(), m_unresolvableR2Chains.end());
+    std::sort(sortedUnres.begin(), sortedUnres.end(), [](const auto& a, const auto& b) {
+        return a.second > b.second;
+    });
+    for (const auto& chain : sortedUnres) {
+        ATH_MSG_INFO("Unverifiable (unresolvable R2) chain: " << chain.first << " count: " << chain.second);
+    }
+
     // Chains tested in events where they passed only in rerun (prescaled or
     // disabled chains). Informational; these events are compared with the R3
     // matching in rerun mode when R3MatchingRerun is true.
@@ -557,6 +712,22 @@ StatusCode NavigationDAODTesterAlgv2::finalize() {
     });
     for (const auto& chain : sortedRerun) {
         ATH_MSG_INFO("Rerun-only chain: " << chain.first << " events: " << chain.second);
+    }
+
+    // Chains with events compared per object because every entry of the R2
+    // reference was shorter than a full combination
+    // (PerObjectForShortR2Reference). Informational: an agreement in such an
+    // event is a per-object one, weaker than a combination-level agreement
+    // (see the property text). The chains of ChainsWithLinearisedR2Matching
+    // are listed too: their entries are short by construction.
+    ATH_MSG_INFO("Chains with events compared per object (short R2 reference): " << m_perObjectShortR2Chains.size());
+    std::vector<std::pair<std::string, int>> sortedPerObject(m_perObjectShortR2Chains.begin(),
+                                                             m_perObjectShortR2Chains.end());
+    std::sort(sortedPerObject.begin(), sortedPerObject.end(), [](const auto& a, const auto& b) {
+        return a.second > b.second;
+    });
+    for (const auto& chain : sortedPerObject) {
+        ATH_MSG_INFO("Compared per object (short R2 reference) chain: " << chain.first << " events: " << chain.second);
     }
 
     return StatusCode::SUCCESS;
