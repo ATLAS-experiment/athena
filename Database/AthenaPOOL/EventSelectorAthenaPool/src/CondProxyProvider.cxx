@@ -22,7 +22,6 @@
 
 // Pool
 #include "Collection.h"
-
 #include "StorageSvc/DbType.h"
 
 #include <vector>
@@ -80,7 +79,7 @@ StatusCode CondProxyProvider::preLoadAddresses(StoreID::type storeID,
       std::unique_ptr<Collection> poolCollection;
       try {
          auto fileDescr = m_poolSvc->getInputFileDescriptor(m_contextId, inputCollection);
-         poolCollection = std::make_unique<Collection>(fileDescr, Collection::Content::TokenOnly);
+         poolCollection = std::make_unique<Collection>(fileDescr, msgSvc(), Collection::Content::TokenOnly);
       } catch (const std::exception& e) {
          ATH_MSG_DEBUG("Failed to open collection '" << inputCollection << "': " << e.what());
       }

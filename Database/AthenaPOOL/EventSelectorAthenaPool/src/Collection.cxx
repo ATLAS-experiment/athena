@@ -24,8 +24,8 @@
 // Scans the containers of the file and opens the ones that make up the collection:
 //  - the EventTag columns: "Token" (addresses of the DataHeaders) and optional attributes
 //  - the DataHeader container, which is used as the token source if there are no EventTag columns
-Collection::Collection( FileDescriptor& fileDescr, Content content )
-      : APRMessaging( "Collection")
+Collection::Collection( FileDescriptor& fileDescr, IMessageSvc* msgSvc, Content content )
+      : AthMessaging( msgSvc, "EventCollection" )
 {
    // the file must have been connected by the caller
    if( !fileDescr.dbc() ) {

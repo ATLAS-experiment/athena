@@ -5,10 +5,10 @@
 #ifndef EVENTSELECTORATHENAPOOL_COLLECTION_H
 #define EVENTSELECTORATHENAPOOL_COLLECTION_H
 
+#include "AthenaBaseComps/AthMessaging.h"
 #include "CoralBase/AttributeList.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbContainer.h"
-#include "StorageSvc/DbPrint.h"
 #include "StorageSvc/FileDescriptor.h"
 
 #include <cstddef>
@@ -19,7 +19,7 @@
    @brief Read-only collection implementation
    - Supports a single Token plus meta data attributes
 */
-class Collection : public APRMessaging {
+class Collection : public AthMessaging {
 
      public:
         /// What to read for each row.
@@ -29,7 +29,8 @@ class Collection : public APRMessaging {
         };
 
         /// Construct from an already-connected file descriptor.
-        explicit Collection( FileDescriptor& fileDescr, Content content = Content::TokenAndAttributes );
+//        explicit Collection( FileDescriptor& fileDescr, Content content = Content::TokenAndAttributes, IMessageSvc* msgSvc = nullptr );
+        explicit Collection( FileDescriptor& fileDescr, IMessageSvc* msgSvc, Content content = Content::TokenAndAttributes );
 
         Collection(const Collection &) = delete;
         Collection& operator = (const Collection &) = delete;
