@@ -1,0 +1,39 @@
+<!-- Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration -->
+<lcgdict>
+   <!-- common base of the RDOs (view containers only) -->
+   <class name="xAOD::MuonRDO_v1" />
+   <class name="xAOD::MuonRDOContainer_v1"
+          id="8D3A4F20-E8E0-4C3B-AB69-EBE2921A5D07" />
+   <typedef name="xAOD::MuonRDO" />
+   <typedef name="xAOD::MuonRDOContainer" />
+
+   <!-- MM -->
+   <class name="xAOD::MmRDO_v1" />
+   <class name="xAOD::MmRDOContainer_v1"
+          id="F3AC0050-5A1A-4A1F-8710-2286DBCF60CF" />
+   <typedef name="xAOD::MmRDO" />
+   <typedef name="xAOD::MmRDOContainer" />
+   <class name="xAOD::MmRDOAuxContainer_v1"
+          id="0F137272-F8BD-442F-A1C5-B3D3A1C9D6D3" />
+   <typedef name="xAOD::MmRDOAuxContainer" />
+
+   <!-- sTGC -->
+   <class name="xAOD::sTgcRDO_v1" />
+   <class name="xAOD::sTgcRDOContainer_v1"
+          id="49700059-9F02-49D4-ABE1-0EB9E577B60F" />
+   <typedef name="xAOD::sTgcRDO" />
+   <typedef name="xAOD::sTgcRDOContainer" />
+   <class name="xAOD::sTgcRDOAuxContainer_v1"
+          id="DD0308D4-F57A-4D10-BF8D-2C32C5682600" />
+   <typedef name="xAOD::sTgcRDOAuxContainer" />
+
+   <!-- per-ROB information -->
+   <class name="xAOD::MuonRobHeader_v1" />
+   <class name="xAOD::MuonRobHeaderContainer_v1"
+          id="E158C611-D2CD-4A88-9CC1-DC7B4812B57A" />
+   <typedef name="xAOD::MuonRobHeader" />
+   <typedef name="xAOD::MuonRobHeaderContainer" />
+   <class name="xAOD::MuonRobHeaderAuxContainer_v1"
+          id="BE6D1FBA-7514-493F-AECC-41BB128CA91C" />
+   <typedef name="xAOD::MuonRobHeaderAuxContainer" />
+</lcgdict>

@@ -14,7 +14,7 @@
 #include <stdexcept>
 #include <format>
 #include <functional> //std::function
-#include <algorithm>  //std::ranges::find_if
+#include <algorithm>  //std::ranges::find_if, std::lower_bound
 
 namespace xAOD{
     /** @brief Under the assumption that all measurements in an uncalibrated measurement container are sorted by their
@@ -156,21 +156,26 @@ namespace xAOD{
                                                    });
                     return m_begin != m_end;
                 }
-                /** @brief Loads the view matching the parsed IdentifierHash. I.e. either the detector element hash or 
-                 *         the chamber module hash. There's no cross-check whether the interpretion of both hashes is the same
+                /** @brief Loads the view matching the parsed IdentifierHash. I.e. either the detector element hash or
+                 *         the chamber module hash. There's no cross-check whether the interpretion of both hashes is the same.
+                 *         The container must be sorted by identifierHash() (see class description): the first hit of
+                 *         the view is found by binary search, O(log N), and the view extends over the consecutive
+                 *         hits with the same hash. On an unsorted container a present hash may not be found.
                  *  @param idHash: IdentifierHash to search */
                 bool loadView(const IdentifierHash& idHash)
                     requires(ChamberViewConcepts::identifierHashConcept<element_type>) {
                     if (m_begin != m_end && (*m_begin)->identifierHash() == idHash) {
                         return true;
                     }
-                    m_begin = std::ranges::find_if(m_container,[&idHash](const_ref meas) {
-                                                        return meas->identifierHash() == idHash;
-                                                   });
+                    m_begin = std::lower_bound(m_container.begin(), m_container.end(), idHash,
+                                               [](const_ref meas, const IdentifierHash& hash) {
+                                                    return meas->identifierHash() < hash;
+                                               });
+                    /// Linear search of the end within the view: the view never contains a different hash
                     m_end = std::find_if(m_begin, m_container.end(),[&idHash](const_ref meas) {
                                                         return meas->identifierHash() != idHash;
                                                    });
-                     return m_begin != m_end;
+                    return m_begin != m_end;
                 }
                 /** @brief Loads the view range based on a generic selector function. 
                  *  @param selector: Generic selector to base the range on */
