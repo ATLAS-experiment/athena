@@ -1,4 +1,4 @@
-<!-- Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration -->
+<!-- Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration -->
 <lcgdict>
 
    <!-- xAOD::ByteStreamAuxContainer type(s). -->
@@ -348,5 +348,15 @@
    <class name="xAOD::CTPResultAuxInfo_v1"
           id="9939F2D3-5BE4-4E6F-812C-4788D71C92AC" />
    <typedef name="xAOD::CTPResultAuxInfo" />
+
+   <!-- xAOD::GlobalCTP interface type(s). -->
+   <class name="xAOD::GlobalCTP_v1"
+          id="27BDE581-FFD7-49F3-A190-5814762461A0" />
+   <typedef name="xAOD::GlobalCTP" />
+
+   <!-- xAOD::GlobalCTP auxiliary type(s). -->
+   <class name="xAOD::GlobalCTPAuxInfo_v1"
+          id="BF33DF09-D291-4C1A-A068-D6117E7FA631" />
+   <typedef name="xAOD::GlobalCTPAuxInfo" />
 
 </lcgdict>

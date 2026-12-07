@@ -18,7 +18,7 @@ atlas_add_library( xAODTrigger
    xAODTrigger/*.h xAODTrigger/versions/*.h xAODTrigger/versions/*.icc
    Root/*.cxx
    PUBLIC_HEADERS xAODTrigger
-   LINK_LIBRARIES AthContainers AthLinks xAODCore xAODBase TrigNavStructure CxxUtils TrigT1MuctpiBits
+   LINK_LIBRARIES AthContainers AthLinks xAODCore xAODBase TrigNavStructure CxxUtils TrigT1MuctpiBits L1CTCommon
    SGCoreLib xAODTrigMissingET xAODHIEvent
    ${extra_libs} )
 
@@ -38,7 +38,8 @@ atlas_add_xaod_smart_pointer_dicts(
 
    OBJECTS "xAOD::EnergySumRoI_v1" "xAOD::EnergySumRoI_v2"
            "xAOD::TrigDecision_v1" "xAOD::TrigNavigation_v1"
-           "xAOD::RoiDescriptorStore_v1" "xAOD::CTPResult_v1" )
+           "xAOD::RoiDescriptorStore_v1" "xAOD::CTPResult_v1"
+           "xAOD::GlobalCTP_v1" )
 
 atlas_add_dictionary( xAODTriggerDict
    xAODTrigger/xAODTriggerDict.h

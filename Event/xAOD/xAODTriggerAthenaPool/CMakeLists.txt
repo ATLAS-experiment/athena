@@ -33,6 +33,7 @@ atlas_add_poolcnv_library( xAODTriggerAthenaPoolPoolCnv
    xAODTrigger/gFexJetRoIContainer.h xAODTrigger/gFexJetRoIAuxContainer.h
    xAODTrigger/gFexGlobalRoIContainer.h xAODTrigger/gFexGlobalRoIAuxContainer.h
    xAODTrigger/CTPResult.h xAODTrigger/CTPResultAuxInfo.h
+   xAODTrigger/GlobalCTP.h xAODTrigger/GlobalCTPAuxInfo.h
    TYPES_WITH_NAMESPACE xAOD::MuonRoIContainer xAOD::MuonRoIAuxContainer
    xAOD::JetRoIContainer xAOD::JetRoIAuxContainer
    xAOD::EmTauRoIContainer xAOD::EmTauRoIAuxContainer
@@ -60,6 +61,7 @@ atlas_add_poolcnv_library( xAODTriggerAthenaPoolPoolCnv
    xAOD::gFexJetRoIContainer xAOD::gFexJetRoIAuxContainer
    xAOD::gFexGlobalRoIContainer xAOD::gFexGlobalRoIAuxContainer
    xAOD::CTPResult xAOD::CTPResultAuxInfo
+   xAOD::GlobalCTP xAOD::GlobalCTPAuxInfo
 
    CNV_PFX xAOD
    LINK_LIBRARIES AthContainers AthenaKernel AthenaPoolCnvSvcLib
