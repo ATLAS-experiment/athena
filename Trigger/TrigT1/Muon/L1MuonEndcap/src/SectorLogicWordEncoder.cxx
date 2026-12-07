@@ -4,11 +4,11 @@
 
 #include "SectorLogicWordEncoder.h"
 
-#include "TrigT1MuctpiBits/MuCTPI_Bits.h"
+#include "L1CTCommon/MUCTPI_Dataformat.h"
 
 namespace {
 
-namespace bits = L1Muon::MuCTPIBits;
+namespace bits = LVL1::MUCTPIDataformat;
 
 constexpr std::uint32_t encodeField(const std::uint32_t value,
                                     const std::uint32_t shift,
@@ -24,21 +24,21 @@ SectorLogicWords SectorLogicWordEncoder::encode(
     const xAOD::L1TGCCandData& candidate) {
   SectorLogicWords words;
   words.candWord =
-      encodeField(candidate.l1Pt(), bits::RUN4_SL2MUCTPI_PT_VAL_SHIFT,
-                  bits::RUN4_SL2MUCTPI_PT_VAL_MASK) |
-      encodeField(candidate.l1CandCharge(), bits::RUN4_SL2MUCTPI_CHARGE_SHIFT,
-                  bits::RUN4_SL2MUCTPI_CHARGE_MASK) |
-      encodeField(candidate.l1Phi(), bits::RUN4_SL2MUCTPI_PHI_SHIFT,
-                  bits::RUN4_SL2MUCTPI_PHI_MASK) |
-      encodeField(candidate.l1Eta(), bits::RUN4_SL2MUCTPI_ETA_SHIFT,
-                  bits::RUN4_SL2MUCTPI_ETA_MASK);
+      encodeField(candidate.l1Pt(), bits::SL_TO_MUCTPI_PT_VAL_SHIFT,
+                  bits::SL_TO_MUCTPI_PT_VAL_MASK) |
+      encodeField(candidate.l1CandCharge(), bits::SL_TO_MUCTPI_CHARGE_SHIFT,
+                  bits::SL_TO_MUCTPI_CHARGE_MASK) |
+      encodeField(candidate.l1Phi(), bits::SL_TO_MUCTPI_PHI_SHIFT,
+                  bits::SL_TO_MUCTPI_PHI_MASK) |
+      encodeField(candidate.l1Eta(), bits::SL_TO_MUCTPI_ETA_SHIFT,
+                  bits::SL_TO_MUCTPI_ETA_MASK);
 
   words.candExtraWord =
       encodeField(candidate.l1Threshold(),
-                  bits::RUN4_SL2MUCTPI_PTTHRESHOLD_SHIFT,
-                  bits::RUN4_SL2MUCTPI_PTTHRESHOLD_MASK) |
-      encodeField(candidate.coinType(), bits::RUN4_SL2MUCTPI_COINTYPE_SHIFT,
-                  bits::RUN4_SL2MUCTPI_COINTYPE_MASK);
+                  bits::SL_TO_MUCTPI_PT_THRESHOLD_SHIFT,
+                  bits::SL_TO_MUCTPI_PT_THRESHOLD_MASK) |
+      encodeField(candidate.coinType(), bits::SL_TO_MUCTPI_COINTYPE_SHIFT,
+                  bits::SL_TO_MUCTPI_COINTYPE_MASK);
   return words;
 }
 

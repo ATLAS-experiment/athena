@@ -10,7 +10,7 @@ find_package( xAODUtilities )
 atlas_add_library( xAODTrigL1Muon
     xAODTrigL1Muon/*.h xAODTrigL1Muon/versions/*.h Root/*.cxx
     PUBLIC_HEADERS xAODTrigL1Muon
-    LINK_LIBRARIES AthContainers AthLinks CxxUtils xAODBase xAODCore TrigT1MuctpiBits )
+    LINK_LIBRARIES AthContainers AthLinks CxxUtils xAODBase xAODCore L1CTCommon )
 
 atlas_add_xaod_smart_pointer_dicts(
    INPUT xAODTrigL1Muon/selection.xml

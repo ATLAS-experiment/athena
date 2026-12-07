@@ -5,7 +5,7 @@ atlas_subdir( L1MuonEndcap )
 atlas_add_component( L1MuonEndcap
                      src/*.cxx src/components/*.cxx
                      LINK_LIBRARIES AthenaBaseComps StoreGateLib
-                                    TrigT1MuctpiBits
+                                    L1CTCommon
                                     xAODMuonViews xAODTrigL1Muon )
 
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
@@ -18,6 +18,6 @@ atlas_add_test( L1MuonEndcap_SectorLogicWordEncoder_test
                 SOURCES test/SectorLogicWordEncoder_test.cxx
                         src/SectorLogicWordEncoder.cxx
                 INCLUDE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src
-                LINK_LIBRARIES AthContainers TrigT1MuctpiBits
+                LINK_LIBRARIES AthContainers L1CTCommon
                                xAODTrigL1Muon
                 POST_EXEC_SCRIPT noerror.sh )
