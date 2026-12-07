@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //simple includes to force the CLASS_DEF etc to be encountered during compile
@@ -61,6 +61,9 @@
 
 #include "xAODTrigger/L1TopoSimResultsContainer.h"
 #include "xAODTrigger/L1TopoSimResultsAuxContainer.h"
+
+#include "xAODTrigger/GlobalCTP.h"
+#include "xAODTrigger/GlobalCTPAuxInfo.h"
 
 #include "xAODTrigger/CTPResult.h"
 #include "xAODTrigger/CTPResultAuxInfo.h"

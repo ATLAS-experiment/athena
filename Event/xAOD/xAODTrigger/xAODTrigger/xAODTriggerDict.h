@@ -1,6 +1,6 @@
 // Dear emacs, this is -*- c++ -*-
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef XAODTRIGGER_XAODTRIGGERDICT_H
 #define XAODTRIGGER_XAODTRIGGERDICT_H
@@ -186,6 +186,11 @@
 #include "xAODTrigger/versions/CTPResult_v1.h"
 #include "xAODTrigger/versions/CTPResultAuxInfo_v1.h"
 
+#include "xAODTrigger/GlobalCTP.h"
+#include "xAODTrigger/GlobalCTPAuxInfo.h"
+#include "xAODTrigger/versions/GlobalCTP_v1.h"
+#include "xAODTrigger/versions/GlobalCTPAuxInfo_v1.h"
+
 // EDM include(s).
 #include "xAODCore/tools/DictHelpers.h"
 
@@ -227,6 +232,7 @@ namespace {
       XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, TrigNavigation_v1 );
       XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, RoiDescriptorStore_v1 );
       XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, CTPResult_v1 );
+      XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, GlobalCTP_v1 );
    };
 }
 
