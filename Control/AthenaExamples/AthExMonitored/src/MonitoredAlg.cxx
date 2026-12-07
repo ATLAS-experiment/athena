@@ -30,7 +30,7 @@ private:
 };
 
 
-StatusCode MonitoredAlg::execute(const EventContext& /*ctx*/) const
+StatusCode MonitoredAlg::execute(const EventContext& ctx) const
 {
   std::vector<Track> tracks;
 
@@ -47,7 +47,7 @@ StatusCode MonitoredAlg::execute(const EventContext& /*ctx*/) const
 
   auto mon = Monitored::Group(m_monTool, count, eta, absphi, timer);
 
-  uint32_t seed = m_seed;
+  uint32_t seed = static_cast<uint32_t>(ctx.eventID().event_number());
   count = Athena_test::randi_seed (seed, 11, 1);   // random number of tracks
 
   // Creating some random tracks

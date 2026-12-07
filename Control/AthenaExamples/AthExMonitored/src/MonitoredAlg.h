@@ -20,7 +20,6 @@ public:
 
 private:
   ToolHandle<GenericMonitoringTool> m_monTool{this,"MonTool","","Monitoring tool"};
-  uint32_t m_seed = 1234;
 };
 
 
