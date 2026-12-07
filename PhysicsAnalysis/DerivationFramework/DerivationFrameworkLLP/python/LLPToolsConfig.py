@@ -44,6 +44,7 @@ def TauLRTThinningCfg(flags, name, **kwargs):
     acc.addPublicTool(TauLRTThinningTool(name, **kwargs), primary=True)
     return acc
 
+
 # RC jet substructure computation tool
 def RCJetSubstructureAugCfg(flags, name, **kwargs):
     """Configure the RC jet substructure computation tool"""
@@ -73,17 +74,17 @@ def RCJetSubstructureAugCfg(flags, name, **kwargs):
     kwargs.setdefault("dec_eta", "eta_" + suffix)
     kwargs.setdefault("dec_phi", "phi_" + suffix)
     kwargs.setdefault("dec_timing", "timing_" + suffix)
-    RCJetSubstructureAug = CompFactory.DerivationFramework.RCJetSubstructureAug
-    acc.addPublicTool(RCJetSubstructureAug(name, **kwargs),
-                      primary = True)
+    tool = acc.addPublicTool(CompFactory.DerivationFramework.RCJetSubstructureAug(name=f'{name}Tool', **kwargs))  # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211) (uses Expression parser)
+    acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name=f'{name}Aug', AugmentationTools=[tool]))
     return acc
 
+
 # tool to label leading/subleading jets
-def AugmentationToolLeadingJetsCfg(flags):
+def AugmentationToolLeadingJetsCfg(flags, name="LLP1AugmentationToolLeadingJets", **kwargs):
     """Configure the RC jet substructure computation tool"""
     acc = ComponentAccumulator()
-    acc.addPublicTool(CompFactory.DerivationFramework.AugmentationToolLeadingJets(name       = "LLP1AugmentationToolLeadingJets"),
-                      primary = True)
+    tool = acc.addPublicTool(CompFactory.DerivationFramework.AugmentationToolLeadingJets(name=f'{name}Tool', **kwargs))
+    acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name=f'{name}Aug', AugmentationTools=[tool]))
     return acc
 
 
