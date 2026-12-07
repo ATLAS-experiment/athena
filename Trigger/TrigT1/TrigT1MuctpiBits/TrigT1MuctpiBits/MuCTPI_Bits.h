@@ -253,10 +253,17 @@ namespace LVL1::MuCTPIBits {
 
 namespace L1Muon::MuCTPIBits {
   // Shifts and masks for RPC & TGC SL to MUCTPI data format for Run 4
+  // Header word (board ID and fiber ID of the SL link)
   static constexpr uint32_t RUN4_SL2MUCTPI_BOARD_ID_SHIFT = 20;
   static constexpr uint32_t RUN4_SL2MUCTPI_BOARD_ID_MASK = 0x7F;
+  static constexpr uint16_t RUN4_SL2MUCTPI_BOARD_ID_SYSTEM_SHIFT = 6;
+  static constexpr uint16_t RUN4_SL2MUCTPI_BOARD_ID_SYSTEM_MASK = 0x1;
+  static constexpr uint16_t RUN4_SL2MUCTPI_BOARD_ID_SIDE_SHIFT = 5;
+  static constexpr uint16_t RUN4_SL2MUCTPI_BOARD_ID_SIDE_MASK = 0x1;
+  static constexpr uint16_t RUN4_SL2MUCTPI_BOARD_ID_NUMBER_SHIFT = 0;
+  static constexpr uint16_t RUN4_SL2MUCTPI_BOARD_ID_NUMBER_MASK = 0x1F;
   static constexpr uint32_t RUN4_SL2MUCTPI_FIBER_ID_SHIFT = 16;
-  static constexpr uint32_t RUN4_SL2MUCTPI_FIBER_ID_MASK = 0b1111;
+  static constexpr uint32_t RUN4_SL2MUCTPI_FIBER_ID_MASK = 0b111;
   static constexpr uint32_t RUN4_SL2MUCTPI_BCID_SHIFT = 0;
   static constexpr uint32_t RUN4_SL2MUCTPI_BCID_MASK = 0xFFF;
   static constexpr uint32_t RUN4_SL2MUCTPI_PT_VAL_SHIFT = 24;
@@ -269,23 +276,33 @@ namespace L1Muon::MuCTPIBits {
   static constexpr uint32_t RUN4_SL2MUCTPI_ETA_MASK = 0x3FFF;
   static constexpr uint32_t RUN4_SL2MUCTPI_PTTHRESHOLD_SHIFT = 0;
   static constexpr uint32_t RUN4_SL2MUCTPI_PTTHRESHOLD_MASK = 0xF;
-  static constexpr uint32_t RUN4_SL2MUCTPI_TCID_SHIFT = 4;
-  static constexpr uint32_t RUN4_SL2MUCTPI_TCID_MASK = 0x7;
+  static constexpr uint32_t RUN4_SL2MUCTPI_MAG_SHIFT = 6;
+  static constexpr uint32_t RUN4_SL2MUCTPI_MAG_MASK = 0x1;
   static constexpr uint32_t RUN4_SL2MUCTPI_MDT_SHIFT = 7;
   static constexpr uint32_t RUN4_SL2MUCTPI_MDT_MASK = 0x1;
   static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_SHIFT = 8;
-  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_MASK = 0x7;
-  static constexpr uint32_t RUN4_SL2MUCTPI_TC_SHIFT = 11;
-  static constexpr uint32_t RUN4_SL2MUCTPI_TC_MASK = 0x1;
-  static constexpr uint32_t RUN4_SL2MUCTPI_ET_SHIFT = 12;
-  static constexpr uint32_t RUN4_SL2MUCTPI_ET_MASK = 0x3;
-  static constexpr uint32_t RUN4_SL2MUCTPI_MDTFLAG_SHIFT = 14;
-  static constexpr uint32_t RUN4_SL2MUCTPI_MDTFLAG_MASK = 0xF;
-  static constexpr uint32_t RUN4_SL2MUCTPI_SEGNUM_SHIFT = 18;
-  static constexpr uint32_t RUN4_SL2MUCTPI_SEGNUM_MASK = 0x3;
-  static constexpr uint32_t RUN4_SL2MUCTPI_SEGQUAL_SHIFT = 20;
-  static constexpr uint32_t RUN4_SL2MUCTPI_SEGQUAL_MASK = 0x7;
-}
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_MASK = 0xF;
+
+  // Bits within the 4-bit CoinType field
+  // Barrel: 1st-3rd bit [0-2]: 0 = RPC0-RPC3, 1 = RPC0-RPC1-RPC2, 2 = RPC0-RPC1-RPC3, 3 = RPC0-RPC2-RPC3,
+  //         4 = RPC1-RPC2-RPC3, 5 = RPC0-RPC1-RPC2-RPC3, 6 = RPC0 only. 4th bit [3]: Tile coincidence
+  // Endcap: [0] NSW, [1] RPC BIS78, [2] TGC-EIL4, [3] Tile coincidence
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_RPC_SHIFT = 0;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_RPC_MASK = 0x7;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_NSW_SHIFT = 0;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_NSW_MASK = 0x1;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_RPC_BIS78_SHIFT = 1;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_RPC_BIS78_MASK = 0x1;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_TGC_EIL4_SHIFT = 2;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_TGC_EIL4_MASK = 0x1;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_TILE_SHIFT = 3;
+  static constexpr uint32_t RUN4_SL2MUCTPI_COINTYPE_TILE_MASK = 0x1;
+
+  // Placeholder conversion of the raw 8-bit pT value to GeV, linear from 0 (raw 0) to RUN4_SL2MUCTPI_PT_MAX_GEV (raw max)
+  // The SL to MUCTPI format maps 0-100 GeV onto bins of equal width in 1/pT
+  static constexpr float RUN4_SL2MUCTPI_PT_MAX_GEV = 100.0f;
+  static constexpr float RUN4_SL2MUCTPI_PT_MAX_RAW = static_cast<float>(RUN4_SL2MUCTPI_PT_VAL_MASK);
+} // namespace L1Muon::MuCTPIBits
 
 
 #endif // TRIGT1MUCTPIBITS_MUCTPI_BITS_H

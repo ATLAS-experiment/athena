@@ -40,14 +40,13 @@ int main() {
   candidate->setCoinType(0U);
   candidate->setHasInnerCoincidence(true);
   candidate->setGoodMagneticField(true);
-  candidate->setTcId(5U);
 
   const L1Muon::L1TGC::SectorLogicWords words =
       L1Muon::L1TGC::SectorLogicWordEncoder::encode(*candidate);
 
   bool success = true;
   success &= check(words.candWord == 0x55ea912fU, "candidate word");
-  success &= check(words.candExtraWord == 0x35bU, "candidate extra word");
+  success &= check(words.candExtraWord == 0x30bU, "candidate extra word");
 
   xAOD::SectorLogicCandDataContainer decodedCandidates;
   SG::AuxStoreInternal decodedAux;
@@ -67,21 +66,16 @@ int main() {
   success &= check(decoded->fiberID() == 0U, "unset fiber ID");
   success &= check(decoded->rawEta() == candidate->l1Eta(), "eta code");
   success &= check(decoded->rawPhi() == candidate->l1Phi(), "phi code");
-  success &= check(decoded->pT() == candidate->l1Pt(), "pT code");
+  success &= check(decoded->rawPt() == candidate->l1Pt(), "pT code");
   success &=
       check(decoded->charge() == candidate->l1CandCharge(), "charge code");
   success &= check(decoded->ptThresh() == candidate->l1Threshold(),
                    "threshold code");
-  success &= check(decoded->TCID() == candidate->tcId(), "TCID code");
   success &=
       check(decoded->coinType() == candidate->coinType(), "CoinType code");
-  success &= check(decoded->mdtFlag() == 0U, "MDT flag is clear");
   success &= check(decoded->isMDT() == 0U, "MDT-processing bit is clear");
   success &= check(decoded->tileCoin() == 0U, "Tile bit is clear");
-  success &= check(decoded->exotTrig() == 0U, "exotic-trigger bits are clear");
-  success &= check(decoded->numMDTSeg() == 0U, "MDT segment count is clear");
-  success &=
-      check(decoded->mdtSegQual() == 0U, "MDT segment quality is clear");
+  success &= check(decoded->magFlag() == 0U, "Mag bit is clear");
 
   return success ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -26,7 +26,7 @@ namespace xAOD{
 
       
       std::vector<uint32_t> candWord;          // First 32-bit information for candidate (pT val, charge, eta, phi)
-      std::vector<uint32_t> candExtraWord;     // Remaining 32-bit information for candidate (pt threshold, MDT flags, coincidence flags, exotic trigger, TCID)
+      std::vector<uint32_t> candExtraWord;     // Remaining 32-bit information for candidate (pT threshold, MDT and Mag flags, coincidence type)
       std::vector<uint16_t> boardID;           // Information on what board the candidate is coming from
       std::vector<uint16_t> fiberID;           // Information on the link number between SL and MUCTPI
       std::vector<unsigned short> veto;        // Veto information needed for MUCTPI simulation
