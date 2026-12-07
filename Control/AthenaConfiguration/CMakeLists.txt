@@ -4,10 +4,14 @@
 atlas_subdir( AthenaConfiguration )
 
 if( XAOD_STANDALONE )
-    atlas_install_python_modules( python/AllConfigFlags.py
+    atlas_install_python_modules( python/AccumulatorCache.py
+                                  python/AllConfigFlags.py
                                   python/AthConfigFlags.py
                                   python/AutoConfigFlags.py
+                                  python/ComponentAccumulator.py
                                   python/ComponentFactory.py
+                                  python/DebuggingContext.py
+                                  python/Deduplication.py
                                   python/GeoModelConfigFlags.py
                                   python/Enums.py
                                   python/TestDefaults.py
@@ -34,6 +38,13 @@ if( NOT GENERATIONBASE AND NOT SIMULATIONBASE )
 
     atlas_add_test( AllConfigFlagsTest_AOD_data
                     SCRIPT test/testAllConfigFlags_AOD_data.py
+                    POST_EXEC_SCRIPT noerror.sh )
+endif()
+
+# tests for analysis releases without Gaudi
+if( XAOD_STANDALONE )
+    atlas_add_test( ComponentAccumulatorEventLoopTest
+                    SCRIPT test/testComponentAccumulatorEventLoop.py
                     POST_EXEC_SCRIPT noerror.sh )
 endif()
 
