@@ -3,9 +3,9 @@
 */
 
 // this
-#include "MuonCalibDbOperations/MuonCalibDefaultCalibrationSource.h"
+#include "MuonCalibDefaultCalibrationSource.h"
 
-#include "MuonCalibDbOperations/CoolInserter.h"
+#include "CoolInserter.h"
 
 // MuonCalibStandAloneBase
 #include "MuonCalibStandAloneBase/RegionSelectorBase.h"
@@ -25,14 +25,6 @@ namespace MuonCalib {
     MuonCalibDefaultCalibrationSource::MuonCalibDefaultCalibrationSource(const std::string &t, const std::string &n, const IInterface *p) :
         AthAlgTool(t, n, p) {
         declareInterface<IMuonCalibConditionsSource>(this);
-        declareProperty("T0Regions", m_t0_region_str);
-        declareProperty("T0", m_t0);
-        declareProperty("TimeSlewingAppliedT0", m_time_slewing_applied_t0);
-        declareProperty("BFieldCorrectionAppliedT0", m_bfield_applied_t0);
-        declareProperty("RtRegions", m_rt_region_str);
-        declareProperty("RtFiles", m_rt_files);
-        declareProperty("TimeSlewingAppliedRt", m_time_slewing_applied_rt);
-        declareProperty("BFieldCorrectionAppliedRt", m_bfield_applied_rt);
     }
 
     StatusCode MuonCalibDefaultCalibrationSource::initialize() {

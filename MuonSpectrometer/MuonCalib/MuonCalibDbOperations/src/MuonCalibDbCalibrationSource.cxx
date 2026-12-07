@@ -1,15 +1,15 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // this
-#include "MuonCalibDbOperations/MuonCalibDbCalibrationSource.h"
+#include "MuonCalibDbCalibrationSource.h"
 
 #include "MuonCalibDbOperations/CalibDbConnection.h"
 #include "MuonCalibDbOperations/CalibHeadOperations.h"
 #include "MuonCalibDbOperations/CalibRtDbOperations.h"
 #include "MuonCalibDbOperations/CalibT0DbOperations.h"
-#include "MuonCalibDbOperations/CoolInserter.h"
+#include "CoolInserter.h"
 
 // coral
 #include "CoralBase/Attribute.h"
@@ -36,36 +36,17 @@ namespace MuonCalib {
     MuonCalibDbCalibrationSource::MuonCalibDbCalibrationSource(const std::string& t, const std::string& n, const IInterface* p) :
         IMuonCalibConditionsSource(), IConditionsStorage(), AthAlgTool(t, n, p) {
         declareInterface<IMuonCalibConditionsSource>(this);
-        declareProperty("SiteName", m_site_name);
-        declareProperty("HeadId", m_head_id);
-        declareProperty("ConnectionString", m_calib_connection_string);
-        declareProperty("WorkingSchema", m_calib_working_schema);
-        declareProperty("UserName", m_username);
-        declareProperty("Password", m_password);
-        declareProperty("Region", m_region_str);
         m_mdt_tube_cols.push_back(std::string("TUBE_ID"));
         m_mdt_tube_cols.push_back(std::string("P4"));
         m_mdt_tube_cols.push_back(std::string("VALIDFLAG"));
         m_mdt_tube_cols.push_back(std::string("ADC_1"));
-        m_store_t0 = true;
-        m_store_rt = true;
-        declareProperty("StoreT0", m_store_t0);
-        declareProperty("StoreRT", m_store_rt);
-        m_t0_offset = 0.0;
-        declareProperty("DriftTimeOffsetsVsR", m_drift_time_offsets);
-        declareProperty("T0Offset", m_t0_offset);
-        m_time_slewing_applied = false;
-        declareProperty("TimeSlewingApplied", m_time_slewing_applied);
-        m_b_field_correction_applied = false;
-        declareProperty("BFieldCorrectionApplied", m_b_field_correction_applied);
-        m_creation_flags = 0;
     }
 
     StatusCode MuonCalibDbCalibrationSource::initialize() {
         // process region
         m_region = RegionSelectorBase::GetRegion(m_region_str);
         if (!m_region) {
-            ATH_MSG_FATAL("Error initializing RegionSelectorBase::GetRegion with region string: '" << m_region_str);
+            ATH_MSG_FATAL("Error initializing RegionSelectorBase::GetRegion with region string: '" << m_region_str.value());
             return StatusCode::FAILURE;
         }
         // open conneciton to calibration db
@@ -77,8 +58,11 @@ namespace MuonCalib {
         }
         m_head_ops = std::make_unique<CalibHeadOperations>(*m_connection);
         int lowrun, uprun, lowtime, uptime;
-        if (!m_head_ops->GetHeadInfo(m_head_id, lowrun, uprun, lowtime, uptime)) {
-            ATH_MSG_FATAL("Cannot get header " << m_head_id << "from calib datbase");
+        int head_id = m_head_id;
+        const bool headInfoOk = m_head_ops->GetHeadInfo(head_id, lowrun, uprun, lowtime, uptime);
+        m_head_id = head_id;
+        if (!headInfoOk) {
+            ATH_MSG_FATAL("Cannot get header " << m_head_id.value() << "from calib datbase");
             return StatusCode::FAILURE;
         }
         m_iov_start = lowrun;
@@ -106,7 +90,7 @@ namespace MuonCalib {
         sid.SetMultilayer(0);
         std::string data_string;
         std::ostringstream f;
-        f << chamber << m_site_name << m_head_id;
+        f << chamber << m_site_name.value() << m_head_id.value();
         if (!m_inserter->StartT0Chamber(sid)) {
             ATH_MSG_WARNING("Cannot insert chamber " << chamber);
             return true;
@@ -128,7 +112,7 @@ namespace MuonCalib {
         NtupleStationId sid(id);
         sid.SetMultilayer(0);
         std::ostringstream f;
-        f << chamber << m_site_name << m_head_id;
+        f << chamber << m_site_name.value() << m_head_id.value();
         if (m_drift_time_offsets.size()) {
             float slice_width = 14.6 / static_cast<float>(m_drift_time_offsets.size());
             std::map<int, SamplePoint> points_cp(points);

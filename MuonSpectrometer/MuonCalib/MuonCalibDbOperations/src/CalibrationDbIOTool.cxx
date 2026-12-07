@@ -1,9 +1,9 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // this
-#include "MuonCalibDbOperations/CalibrationDbIOTool.h"
+#include "CalibrationDbIOTool.h"
 
 #include "MuonCalibDbOperations/CalibHeadOperations.h"
 #include "MuonCalibDbOperations/CalibRtDbOperations.h"
@@ -47,24 +47,8 @@
 namespace MuonCalib {
     CalibrationDbIOTool::~CalibrationDbIOTool() = default;
     CalibrationDbIOTool::CalibrationDbIOTool(const std::string &t, const std::string &n, const IInterface *p) :
-        AthAlgTool(t, n, p), m_db_ConnectionString(""), m_db_WorkingSchema(""), m_sitename("") {
+        AthAlgTool(t, n, p) {
         declareInterface<ICalibrationIOTool>(this);
-        declareProperty("ConnectionString", m_db_ConnectionString);
-        declareProperty("WriterConnectionString", m_writer_connection_string);
-        declareProperty("WorkingSchema", m_db_WorkingSchema);
-        m_headid = -1;
-        declareProperty("HeadId", m_headid);
-        declareProperty("SiteName", m_sitename);
-        m_max_rt_points = 100;
-        declareProperty("MaxRtPoints", m_max_rt_points);
-        m_use_validated_t0 = true;
-        declareProperty("UseValidaedT0", m_use_validated_t0);
-        m_use_validated_t0 = false;
-        declareProperty("UseValidaedRt", m_use_validated_rt);
-        declareProperty("ReaderAccount", m_reader_account);
-        declareProperty("ReaderPassword", m_reader_password);
-        declareProperty("WriterAccount", m_writer_account);
-        declareProperty("WriterPassword", m_writer_password);
     }
 
     StatusCode CalibrationDbIOTool::initialize() {
@@ -86,7 +70,7 @@ namespace MuonCalib {
         if (m_headid < 0) {
             m_headid = m_head_ops->GetLatestHeadId();
             if (m_headid < 0) {
-                ATH_MSG_FATAL("Cannot get latest head_id for site " << m_sitename);
+                ATH_MSG_FATAL("Cannot get latest head_id for site " << m_sitename.value());
                 return StatusCode::FAILURE;
             }
         }
@@ -122,10 +106,11 @@ namespace MuonCalib {
             t0s.clear();
 
             // loop on all the ids in the selected calibration region
+            std::string sitename = m_sitename;
             for (std::vector<MuonCalib::NtupleStationId>::iterator it = m_region_ids.begin(); it != m_region_ids.end(); ++it) {
                 ATH_MSG_INFO("Reading t0s for region " << it->regionId());
                 MdtStationT0Container *t0;
-                t0 = t0_op.LoadT0Calibration(*it, m_headid, m_sitename);
+                t0 = t0_op.LoadT0Calibration(*it, m_headid, sitename);
                 if (t0 != nullptr) t0s[*it] = t0;
             }
         }
