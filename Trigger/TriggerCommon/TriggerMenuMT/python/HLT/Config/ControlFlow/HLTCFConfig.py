@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 """
     ------ Documentation on HLT Tree creation -----
@@ -172,7 +172,7 @@ def decisionTreeFromChains(flags, HLTNode, chains, allDicts):
     acc.merge(cfAcc)
 
     # create dot graphs
-    log.debug("finalDecisions: %s", finalDecisions)
+    log.verbose("finalDecisions: %s", finalDecisions)
     if flags.Trigger.generateMenuDiagnostics:
         all_DataFlow_to_dot(HLTNodeName, CFseq_list)
     
