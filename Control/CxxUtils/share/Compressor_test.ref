@@ -51,3 +51,4 @@ reduce/expandToFloat round-trip (bits=32, 8 values):
   in=1234.5  out=1234.5
   in=-0.001  out=-0.0010000002
   in=1e+05  out=1e+05
+reduce/expandToFloat round-trip (bits=18, 16777219 values): output size 16777219, last values 108 108.5 109
