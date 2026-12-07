@@ -41,9 +41,6 @@ namespace MuonR4{
      *  @param n: Index of the measurement to retrieve */
     bool isOutlierMeasurement(const xAOD::MuonSegment& segment,
                               const std::size_t n);
-    
-    
-    
     /** @brief Expresses the segment position on the surface of the first
      *         measurement 
      *  @param tgContext: Geometry context to align the measurment surfaces
@@ -104,6 +101,17 @@ namespace MuonR4{
         }
         sum /= static_cast<double>(std::ranges::size(range));
         return sum;
+    }
+
+    /** @brief Create a new set of BoundTrackParameters with an alternative particle
+     *         hypothesis.
+     *  @param pars: The track parameters of interest
+     *  @param hypot: The particle hypothesis to be used for the new parameters */
+    inline Acts::BoundTrackParameters 
+        replaceHypothesis(Acts::BoundTrackParameters&& pars, 
+                          const Acts::ParticleHypothesis hypot) {
+        return Acts::BoundTrackParameters{pars.referenceSurface().getSharedPtr(),
+                                          pars.parameters(), pars.covariance(), hypot};
     }
 
 

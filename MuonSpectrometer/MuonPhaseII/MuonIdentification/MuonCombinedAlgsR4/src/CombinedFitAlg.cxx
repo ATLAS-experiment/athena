@@ -5,7 +5,9 @@
 
 #include "ActsEvent/Decoration.h"
 #include "ActsCalibrators/xAODUncalibMeasCalibrator.h"
+#include "MuonTrackEvent/TrackingHelpers.h"
 #include "xAODMuonViews/ContainerDecorator.h"
+
 #include "xAODMuonPrepData/UtilFunctions.h"
 namespace {
     /** @brief Print debug information about the track particle
@@ -98,7 +100,8 @@ namespace MuonCombinedR4 {
         }
         auto idTrack = ActsTrk::getActsTrack(*tag.idTrack());
         /** Use the Id tack parameters as start parameters */
-        Acts::BoundTrackParameters startPars = idTrack->createParametersAtReference();
+        Acts::BoundTrackParameters startPars = MuonR4::replaceHypothesis(idTrack->createParametersAtReference(),
+                                                                          Acts::ParticleHypothesis::muon());
 
         auto fitResult = m_trackFitTool->fit(measurements, startPars,
                                              ship.tgContext, ship.mfContext,

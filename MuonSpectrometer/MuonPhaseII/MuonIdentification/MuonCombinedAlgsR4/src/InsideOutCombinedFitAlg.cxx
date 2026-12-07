@@ -42,7 +42,7 @@ namespace MuonCombinedR4 {
     }
 
     std::size_t InsideOutCombinedFitAlg::nStations(const MuonR4::MuonTag& tag) {
-        std::set<Muon::MuonStationIndex::StIndex> stations{};
+        std::unordered_set<Muon::MuonStationIndex::StIndex> stations{};
         for (const xAOD::MuonSegment* seg : tag.segments()) {
             stations.insert(Muon::MuonStationIndex::toStationIndex(seg->chamberIndex()));
         }
@@ -214,7 +214,8 @@ namespace MuonCombinedR4 {
         }
         /** Seed the fit with the ID parameters: the momentum is already well known which is the
          *  main asset of the inside-out approach. Express the result on the ID reference surface. */
-        const Acts::BoundTrackParameters startPars = idActs->createParametersAtReference();
+        const Acts::BoundTrackParameters startPars = MuonR4::replaceHypothesis(idActs->createParametersAtReference(),
+                                                                               Acts::ParticleHypothesis::muon());
         auto fitResult = m_trackFitTool->fit(measurements, startPars, ship.tgContext, ship.mfContext,
                                              ship.calContext, &startPars.referenceSurface());
         if (!fitResult || fitResult->size() == 0) {
