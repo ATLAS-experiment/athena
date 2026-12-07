@@ -145,12 +145,11 @@ LVL1CTP::CTPSimulation::createMultiplicityHist(const std::string & type, unsigne
    StatusCode sc;
    std::map<std::string,std::vector<std::string>> typeMapping = {
       { "muon", {"MU"} },
-      { "jet", {"JET", "jJ", "jLJ", "gJ", "gLJ"} },
-      { "xe", {"XE", "gXE", "jXE"} },
-      { "te", {"TE", "jTE", "gTE"} },
-      { "xs", {"XS"} },
-      { "em", {"EM", "eEM", "jEM"} },
-      { "tau", {"TAU", "eTAU", "jTAU", "cTAU"} }
+      { "jet", {"jJ", "jLJ", "gJ", "gLJ"} },
+      { "xe", {"gXE", "jXE"} },
+      { "te", {"jTE", "gTE"} },
+      { "em", {"eEM", "jEM"} },
+      { "tau", {"eTAU", "jTAU", "cTAU"} }
    };
    std::vector<TrigConf::L1Threshold> thrV;
    for( const std::string & t : typeMapping[type] ) {
@@ -168,12 +167,11 @@ LVL1CTP::CTPSimulation::setMultiplicityHistLabels(const TrigConf::L1Menu& l1menu
    StatusCode sc;
    std::map<std::string,std::vector<std::string>> typeMapping = {
       { "muon", {"MU"} },
-      { "jet", {"JET", "jJ", "jLJ", "gJ", "gLJ"} },
-      { "xe", {"XE", "gXE", "jXE"} },
-      { "te", {"TE", "jTE", "gTE"} },
-      { "xs", {"XS"} },
-      { "em", {"EM", "eEM", "jEM"} },
-      { "tau", {"TAU", "eTAU", "jTAU", "cTAU"} }
+      { "jet", {"jJ", "jLJ", "gJ", "gLJ"} },
+      { "xe", {"gXE", "jXE"} },
+      { "te", {"jTE", "gTE"} },
+      { "em", {"eEM", "jEM"} },
+      { "tau", {"eTAU", "jTAU", "cTAU"} }
    };
 
 
@@ -1236,29 +1234,6 @@ LVL1CTP::CTPSimulation::stop() {
 
    }
 
-   // fill the threshold summary hists
-   {
-      // run 2 thresholds (legacy + muon)
-      std::vector<std::string> thrHists{ "em/EM", "muon/MU", "tau/TAU", "jet/JET", "xe/XE", "te/TE", "xs/XS" };
-      auto hist = * get2DHist( "/multi/all/LegacyMult" );
-      for(const std::string & histpath : thrHists) {
-         auto h = * get2DHist( "/multi/" + histpath + "Mult" );
-         auto xaxis = h->GetXaxis();
-         size_t xsize = xaxis->GetNbins();
-         size_t ysize = h->GetNbinsY();
-         for(size_t x = 1; x<xsize; x++) {
-            std::string s("");
-            for(size_t y = 1; y<=ysize; y++) {
-               size_t binContent = h->GetBinContent(x,y);
-               hist->Fill(xaxis->GetBinLabel(x),y-1,binContent);
-               s += std::to_string(binContent) + " ";
-            }
-            ATH_MSG_DEBUG( "REGTEST CTPSim " << xaxis->GetBinLabel(x) << " MULT " << s);
-         }
-      }
-      hist->Sumw2(0);
-      hist->LabelsDeflate();
-   }
    {
       // run 3 thresholds
       auto hist = * get2DHist( "/multi/all/R3Mult" );
