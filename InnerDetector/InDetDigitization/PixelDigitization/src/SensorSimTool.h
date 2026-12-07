@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -17,7 +17,6 @@
 #include "InDetSimEvent/SiHit.h"
 
 #include "HitManagement/TimedHitPtr.h" //template
-#include "PixelConditionsData/PixelModuleData.h"
 #include "PixelConditionsData/PixelRadiationDamageFluenceMapData.h"
 #include "SiPropertiesTool/ISiPropertiesTool.h"
 
@@ -54,7 +53,6 @@ public:
   virtual StatusCode initialize() {
     ATH_CHECK(AthAlgTool::initialize());
     ATH_CHECK(m_siPropertiesTool.retrieve());
-    ATH_CHECK(m_moduleDataKey.initialize());
     ATH_CHECK(m_fluenceDataKey.initialize(m_radiationDamageSimulationType != RadiationDamageSimulationType::NO_RADIATION_DAMAGE && !m_fluenceDataKey.empty()));
 
     return StatusCode::SUCCESS;
@@ -78,11 +76,7 @@ protected:
     this, "SiPropertiesTool", "SiPropertiesTool", "Tool to retrieve SiProperties"
   };
 
-  SG::ReadCondHandleKey<PixelModuleData> m_moduleDataKey
-  {
-    this, "PixelModuleData", "PixelModuleData", "Pixel module data"
-  };
-
+ 
   Gaudi::Property<int> m_radiationDamageSimulationType
   {
     this, "RadiationDamageSimulationType", RadiationDamageSimulationType::NO_RADIATION_DAMAGE, "Option to simualte the effects of radiation damage"
