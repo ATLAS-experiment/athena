@@ -1,3 +1,6 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
 #ifndef MUONCALIBSTREAMCNVSVC_MUONCALIBSTREAMCNVSVC_H
 #define MUONCALIBSTREAMCNVSVC_MUONCALIBSTREAMCNVSVC_H
 
@@ -15,6 +18,6 @@ public:
 
 protected:
     // initialize the converters for these data classes.
-    std::vector<std::string> m_initCnvs;
+    Gaudi::Property<std::vector<std::string>> m_initCnvs{this, "InitCnvs", {"xAOD::EventInfo"}};
 };
 #endif

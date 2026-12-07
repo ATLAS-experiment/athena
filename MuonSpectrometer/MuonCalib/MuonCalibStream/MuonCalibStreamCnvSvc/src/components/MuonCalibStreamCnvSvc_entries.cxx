@@ -1,6 +1,9 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
 #include "MuonCalibStreamCnvSvc/EventSelectorMuonCalibStream.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibRunLumiBlockCoolSvc.h"
-#include "MuonCalibStreamCnvSvc/MuonCalibStreamAddressProviderSvc.h"
+#include "../MuonCalibStreamAddressProviderSvc.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamCnvSvc.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamDataProviderSvc.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamFileInputSvc.h"

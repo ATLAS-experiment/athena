@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamCnvSvc.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamAddress.h"
@@ -18,11 +18,7 @@
 /// Standard constructor
 MuonCalibStreamCnvSvc::MuonCalibStreamCnvSvc(const std::string &name, ISvcLocator *svc) :
     AthCnvSvc(name, svc, MuonCalibStreamAddress::storageType())  //, m_calibEvent(nullptr)
-{
-    m_initCnvs.push_back("xAOD::EventInfo");
-
-    declareProperty("InitCnvs", m_initCnvs);
-}
+{}
 
 /// Standard Destructor
 MuonCalibStreamCnvSvc::~MuonCalibStreamCnvSvc() {}
