@@ -48,7 +48,7 @@ namespace xAOD {
     * @param data Input data
     * @param offset BCID offset to know which timeslice the candidate is associated to
     * @param bID Board ID
-    * @param fID Fiber ID
+    * @param fID Fiber ID (index of the link from the sector logic board that the candidate arrived on; RPC: 0-1, TGC: 0-2)
     */
     void initialize(const std::vector<uint32_t>& data, int offset, uint16_t bID, uint16_t fID);
 
@@ -107,6 +107,24 @@ namespace xAOD {
     void setFiberID(uint16_t id);
 
     /**
+    * @brief Retrieve the muon system
+    * @return Muon system (RPC or TGC)
+    */
+    MuonSystem system() const;
+
+    /**
+    * @brief Retrieve detector side
+    * @return Detector side (A or C)
+    */
+    Side side() const;
+
+    /**
+    * @brief Retrieve the sector logic board number
+    * @return Sector logic board number (RPC: 1-16, TGC: 1-24)
+    */
+    uint16_t boardNumber() const;
+
+    /**
     * @brief Retrieve the bunch crossing identifier offset
     * @return Bunch crossing identifier offset
     */
@@ -131,10 +149,16 @@ namespace xAOD {
     void setVeto(unsigned short veto);
 
     /**
-    * @brief Retrieve the pT value
-    * @return The pT value
+    * @brief Retrieve the bits for the raw pT value
+    * @return The bits for raw pT value
     */
-    uint32_t pT() const;
+    uint32_t rawPt() const;
+
+    /**
+    * @brief Retrieve the pT value in GeV
+    * @return The pT value in GeV
+    */
+    float pT() const;
 
     /**
     * @brief Retrieve the charge
@@ -167,56 +191,57 @@ namespace xAOD {
     float eta() const;
 
     /**
-    * @brief Retrieve the MDT segment quality flag
-    * @return The MDT segment quality flag
-    */
-    uint32_t mdtSegQual() const;
-
-    /**
-    * @brief Retrieve the number of MDT segments
-    * @return The number of MDT segments
-    */
-    uint32_t numMDTSeg() const;
-
-    /**
-    * @brief Retrieve the MDT flag
-    * @return The MDT flag
-    */
-    uint32_t mdtFlag() const;
-
-    /**
-    * @brief Retrieve the exotic trigger
-    * @return The exotic trigger
-    */
-    uint32_t exotTrig() const;
-
-    /**
-    * @brief Retrieve the TILE coincidence presence
-    * @return The TILE coincidence presence
-    */
-    uint32_t tileCoin() const;
-
-    /**
-    * @brief Retrieve the RPC/TGC coincidence type
-    * @return The RPC/TGC coincidence type
+    * @brief Retrieve the coincidence type information (4-bit CoinType field; its meaning depends on the system)
+    * @return The 4-bit CoinType field
     */
     uint32_t coinType() const;
 
     /**
-    * @brief Retrieve whether the candidate was processed by MDTTP.
-    * @return Whether the candidate was processed by MDTTP.
+    * @brief Retrieve the RPC coincidence type of a barrel candidate (CoinType 1st-3rd bit [0-2])
+    * @return 0 = RPC0-RPC3, 1 = RPC0-RPC1-RPC2, 2 = RPC0-RPC1-RPC3, 3 = RPC0-RPC2-RPC3, 4 = RPC1-RPC2-RPC3,
+    *         5 = RPC0-RPC1-RPC2-RPC3, 6 = RPC0 only; 0 for a TGC candidate
+    */
+    uint32_t rpcCoinType() const;
+
+    /**
+    * @brief Retrieve the NSW flag of an endcap candidate (CoinType bit [0])
+    * @return The NSW flag (unused bits should be always 1); 0 for an RPC candidate
+    */
+    uint32_t nswCoin() const;
+
+    /**
+    * @brief Retrieve the RPC BIS78 flag of an endcap candidate (CoinType bit [1])
+    * @return The RPC BIS78 flag (unused bits should be always 1); 0 for an RPC candidate
+    */
+    uint32_t rpcBis78Coin() const;
+
+    /**
+    * @brief Retrieve the TGC-EIL4 flag of an endcap candidate (CoinType bit [2])
+    * @return The TGC-EIL4 flag (unused bits should be always 1); 0 for an RPC candidate
+    */
+    uint32_t tgcEil4Coin() const;
+
+    /**
+    * @brief Retrieve the Tile coincidence flag (CoinType bit [3], barrel and endcap)
+    * @return The Tile coincidence flag
+    */
+    uint32_t tileCoin() const;
+
+    /**
+    * @brief Retrieve whether the candidate was processed by MDTTP
+    * @return 1 if the candidate was processed by MDTTP, 0 if only by RPC/TGC
     */
     uint32_t isMDT() const;
 
     /**
-    * @brief Retrieve the Trigger candidate ID
-    * @return The Trigger candidate ID
+    * @brief Retrieve the good magnetic field flag
+    * @return 1 if the candidate is in a good magnetic field region, 0 otherwise
     */
-    uint32_t TCID() const;
+    uint32_t magFlag() const;
 
     /**
-    * @brief Retrieve the Trigger candidate ID
-    * @return The Trigger candidate ID
+    * @brief Retrieve the pT threshold
+    * @return The highest pT threshold passed (1-15), or 0 for no candidate
     */
     uint32_t ptThresh() const;
 

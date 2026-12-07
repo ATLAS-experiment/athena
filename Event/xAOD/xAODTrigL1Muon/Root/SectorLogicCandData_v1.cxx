@@ -46,23 +46,27 @@ namespace xAOD {
    const std::string SectorLogicCandData_v1::dump() const {
       std::ostringstream s;
       s << "\n*BEGIN* xAOD::SectorLogicCandData" << std::endl;
-      s << "   Trigger Candidate ID:              " << TCID() << std::endl;
-      s << "   Veto:                              " << veto() << std::endl;
+      s << "   System:                            " << (system() ? "TGC" : "RPC") << std::endl;
+      s << "   Side:                              " << (side() ? "C" : "A") << std::endl;
       s << "   Board ID:                          " << boardID() << std::endl;
+      s << "   Board Number:                      " << boardNumber() << std::endl;
       s << "   Fiber ID:                          " << fiberID() << std::endl;
+      s << "   Veto:                              " << veto() << std::endl;
       s << "   BCID offset:                       " << BCIDOffset() << std::endl;
       s << "   Position in phi:                   " << phi() << std::endl;
       s << "   Position in eta:                   " << eta() << std::endl;
-      s << "   pT value:                          " << pT() << std::endl;
+      s << "   pT value:                          " << pT() << " GeV" << std::endl;
       s << "   pT threshold:                      " << ptThresh() << std::endl;
       s << "   Charge:                            " << (charge() ? "Positive" : "Negative") << std::endl;
-      s << "   MDT processing flag [0:15]:        " << mdtFlag() << std::endl;
       s << "   Processed by MDT or RPC/TGC:       " << (isMDT() ? "MDT" : "RPC/TGC") << std::endl;
-      s << "   MDT segment quality:               " << mdtSegQual() << std::endl;
-      s << "   Number of associated MDT segments: " << numMDTSeg() << std::endl;
-      s << "   Exotic trigger:                    " << exotTrig() << std::endl;
-      s << "   Presence of TILE Coincidence:      " << (tileCoin() ? "Yes" : "No") << std::endl;
-      s << "   RPC/TGC coincidence type:          " << coinType() << std::endl;
+      s << "   Good magnetic field region:        " << (magFlag() ? "Yes" : "No") << std::endl;
+      s << "   Coincidence type [0:15]:           " << coinType() << std::endl;
+      if (system() == RPC) {
+         s << "   RPC coincidence type:              " << rpcCoinType() << std::endl;
+      } else {
+         s << "   NSW / RPC BIS78 / TGC-EIL4 flags:      " << nswCoin() << " / " << rpcBis78Coin() << " / " << tgcEil4Coin() << std::endl;
+      }
+      s << "   Presence of Tile coincidence:      " << (tileCoin() ? "Yes" : "No") << std::endl;
       s << "*END* xAOD::SectorLogicCandData" << std::endl;
       return s.str();
    }
@@ -85,9 +89,31 @@ namespace xAOD {
    // Get/set the veto flag from overlap handling
    AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(SectorLogicCandData_v1, unsigned short, veto, setVeto)
 
-   // Get the pT value from word
-   uint32_t SectorLogicCandData_v1::pT() const {
+   // Get the muon system (RPC/TGC) for the candidate
+   SectorLogicCandData_v1::MuonSystem SectorLogicCandData_v1::system() const {
+      const uint16_t sysBit = (boardID() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_BOARD_ID_SYSTEM_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_BOARD_ID_SYSTEM_MASK;
+      return sysBit ? TGC : RPC;
+   }
+
+   // Get the detector hemisphere (A/C) for the candidate
+   SectorLogicCandData_v1::Side SectorLogicCandData_v1::side() const {
+      const uint16_t sideBit = (boardID() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_BOARD_ID_SIDE_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_BOARD_ID_SIDE_MASK;
+      return sideBit ? C : A;
+   }
+
+   // Get the sector logic board number of the candidate (RPC: 1-16, TGC: 1-24; 0 means not set)
+   uint16_t SectorLogicCandData_v1::boardNumber() const {
+      return (boardID() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_BOARD_ID_NUMBER_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_BOARD_ID_NUMBER_MASK;
+   }
+
+   // Get bits for the pT value from word
+   uint32_t SectorLogicCandData_v1::rawPt() const {
       return (candWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PT_VAL_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PT_VAL_MASK;
+   }
+
+   // Get float pT value from raw pT bits (placeholder linear conversion until the real mapping is known)
+   float SectorLogicCandData_v1::pT() const {
+      return static_cast<float>(rawPt()) * L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PT_MAX_GEV / L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PT_MAX_RAW;
    }
 
    // Get the Charge from word
@@ -117,12 +143,7 @@ namespace xAOD {
 
    // Get the pT threshold from word
    uint32_t SectorLogicCandData_v1::ptThresh() const {
-   return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PTTHRESHOLD_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PTTHRESHOLD_MASK;
-   }
-
-   // Get the TCID from word
-   uint32_t SectorLogicCandData_v1::TCID() const {
-      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_TCID_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_TCID_MASK;
+      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PTTHRESHOLD_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_PTTHRESHOLD_MASK;
    }
 
    // Get the isMDT flag from word
@@ -130,34 +151,43 @@ namespace xAOD {
       return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_MDT_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_MDT_MASK;
    }
 
-   // Get the coincidence type flag from word
+   // Get the good magnetic field flag from word
+   uint32_t SectorLogicCandData_v1::magFlag() const {
+      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_MAG_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_MAG_MASK;
+   }
+
+   // Get the coincidence type information (4-bit CoinType field) from word
    uint32_t SectorLogicCandData_v1::coinType() const {
       return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_MASK;
    }
 
-   // Get the tile coincidence presence flag from word
+   // Get the RPC coincidence type of a barrel candidate (CoinType bits [0-2]); 0 for TGC candidates
+   uint32_t SectorLogicCandData_v1::rpcCoinType() const {
+      if (system() != RPC) return 0;
+      return (coinType() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_RPC_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_RPC_MASK;
+   }
+
+   // Get the NSW flag of an endcap candidate (CoinType bit [0]); 0 for RPC candidates
+   uint32_t SectorLogicCandData_v1::nswCoin() const {
+      if (system() != TGC) return 0;
+      return (coinType() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_NSW_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_NSW_MASK;
+   }
+
+   // Get the RPC BIS78 flag of an endcap candidate (CoinType bit [1]); 0 for RPC candidates
+   uint32_t SectorLogicCandData_v1::rpcBis78Coin() const {
+      if (system() != TGC) return 0;
+      return (coinType() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_RPC_BIS78_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_RPC_BIS78_MASK;
+   }
+
+   // Get the TGC-EIL4 flag of an endcap candidate (CoinType bit [2]); 0 for RPC candidates
+   uint32_t SectorLogicCandData_v1::tgcEil4Coin() const {
+      if (system() != TGC) return 0;
+      return (coinType() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_TGC_EIL4_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_TGC_EIL4_MASK;
+   }
+
+   // Get the Tile coincidence flag (CoinType bit [3], same bit for barrel and endcap)
    uint32_t SectorLogicCandData_v1::tileCoin() const {
-      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_TC_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_TC_MASK;
-   }
-
-   // Get the exotic trigger flag from word
-   uint32_t SectorLogicCandData_v1::exotTrig() const {
-      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_ET_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_ET_MASK;
-   }
-
-   // Get the MDT flag from word
-   uint32_t SectorLogicCandData_v1::mdtFlag() const {
-      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_MDTFLAG_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_MDTFLAG_MASK;
-   }
-
-   // Get the MDT segment number from word
-   uint32_t SectorLogicCandData_v1::numMDTSeg() const {
-      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_SEGNUM_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_SEGNUM_MASK;
-   }
-
-   // Get the MDT segment quality from word
-   uint32_t SectorLogicCandData_v1::mdtSegQual() const {
-      return (candExtraWord() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_SEGQUAL_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_SEGQUAL_MASK;
+      return (coinType() >> L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_TILE_SHIFT) & L1Muon::MuCTPIBits::RUN4_SL2MUCTPI_COINTYPE_TILE_MASK;
    }
 
 } // namespace xAOD

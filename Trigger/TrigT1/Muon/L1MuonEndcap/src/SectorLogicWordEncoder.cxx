@@ -37,8 +37,6 @@ SectorLogicWords SectorLogicWordEncoder::encode(
       encodeField(candidate.l1Threshold(),
                   bits::RUN4_SL2MUCTPI_PTTHRESHOLD_SHIFT,
                   bits::RUN4_SL2MUCTPI_PTTHRESHOLD_MASK) |
-      encodeField(candidate.tcId(), bits::RUN4_SL2MUCTPI_TCID_SHIFT,
-                  bits::RUN4_SL2MUCTPI_TCID_MASK) |
       encodeField(candidate.coinType(), bits::RUN4_SL2MUCTPI_COINTYPE_SHIFT,
                   bits::RUN4_SL2MUCTPI_COINTYPE_MASK);
   return words;
