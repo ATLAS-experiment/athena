@@ -3,7 +3,7 @@
 //
 
 // Local include(s).
-#include "src/DeviceMeasurementContainers.h"
+#include "ActsGPUEvent/DeviceMeasurementContainers.h"
 
 // Framework include(s).
 #include "AthenaKernel/errorcheck.h"
@@ -160,10 +160,16 @@ StatusCode convertMeasurementsOnGPU(
   copy.setup(vecmem::ignore_event, state_strips);
 
   // Scan pixels
+  //
+  // With the synchronous policy: thrust returns its temporary storage to `mr`
+  // when the call returns, and `mr` is a cache shared by every event in
+  // flight, not ordered with this stream. With par_nosync the storage could be
+  // handed to another event while the scan still used it, which showed up as
+  // illegal memory accesses with several events in flight.
   const vecmem::device_vector<const unsigned int> state_pixels_device(state_pixels);
   vecmem::device_vector<unsigned int> index_pixels_device(index_pixels);
   thrust::exclusive_scan(
-    thrust::cuda::par_nosync(std::pmr::polymorphic_allocator(&mr)).on(stream),
+    thrust::cuda::par(std::pmr::polymorphic_allocator(&mr)).on(stream),
     state_pixels_device.begin(), state_pixels_device.end(),
     index_pixels_device.begin());
 
@@ -171,7 +177,7 @@ StatusCode convertMeasurementsOnGPU(
   const vecmem::device_vector<const unsigned int> state_strips_device(state_strips);
   vecmem::device_vector<unsigned int> index_strips_device(index_strips);
   thrust::exclusive_scan(
-    thrust::cuda::par_nosync(std::pmr::polymorphic_allocator(&mr)).on(stream),
+    thrust::cuda::par(std::pmr::polymorphic_allocator(&mr)).on(stream),
     state_strips_device.begin(), state_strips_device.end(),
     index_strips_device.begin());
 
@@ -210,9 +216,11 @@ StatusCode convertMeasurementsOnGPU(
     detector_view, detector_conditions_view, input_meas, index_pixels,
     index_strips, *output_pixel_meas, *output_strip_meas);
 
-  // Check for errors, and wait for the kernel to finish.
+  // Check for errors, and wait for the kernel to finish. Only this event's
+  // stream: a device-wide synchronisation would also wait for the kernels of
+  // every other event in flight.
   CUDA_ERROR_CHECK(cudaGetLastError());
-  CUDA_ERROR_CHECK(cudaDeviceSynchronize());
+  CUDA_ERROR_CHECK(cudaStreamSynchronize(stream));
 
   return StatusCode::SUCCESS;
 }

@@ -10,13 +10,11 @@
 #include "AthCUDAInterfaces/IStreamTool.h"
 #include "AthDeviceInterfaces/IMemoryResourcesTool.h"
 #include "AthDeviceInterfaces/ICopiesTool.h"
-#include "xAODInDetMeasurement/PixelClusterContainer.h"
-#include "xAODInDetMeasurement/StripClusterContainer.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "ActsGPUEvent/TracccDetectorConditionsDescription.h"
 #include "ActsGPUEvent/TracccDetectorGeometryDescription.h"
 #include "ActsGPUEvent/TracccMeasurementCollection.h"
-#include "src/DeviceMeasurementContainers.h"
+#include "ActsGPUEvent/DeviceMeasurementContainersSG.h"
 
 #include <traccc/edm/measurement_collection.hpp>
 #include <traccc/geometry/detector.hpp>
@@ -29,6 +27,9 @@
 #include "src/cuda/MeasToPixelIndex.h"
 
 #include <cuda_runtime_api.h>
+
+#include <span>
+#include <vector>
 
 /// Helper macro used for checking @c cudaError_t type return values.
 #define CUDA_ERROR_CHECK(EXP)                                      \
@@ -80,14 +81,14 @@ private:
       this, "InputMeasurements", "TracccMeasurements",
       "Input traccc measurement collection buffer"};
 
-  /// @name The output host resident cluster collection names
+  /// @name The converted measurements, copied to host memory
   /// {@
-  SG::WriteHandleKey<xAOD::PixelClusterContainer> m_outputPixelKey{
-      this, "OutputPixelClusters", "ITkTracccPixelClusters",
-      "Output xAOD pixel cluster container"};
-  SG::WriteHandleKey<xAOD::StripClusterContainer> m_outputStripKey{
-      this, "OutputStripClusters", "ITkTracccStripClusters",
-      "Output xAOD strip cluster container"};
+  SG::WriteHandleKey<DevicePixelMeasurementContainer::buffer> m_outputDevicePixelKey{
+      this, "OutputDevicePixelMeasurements", "",
+      "Record the converted pixel measurements (in host memory) under this key"};
+  SG::WriteHandleKey<DeviceStripMeasurementContainer::buffer> m_outputDeviceStripKey{
+      this, "OutputDeviceStripMeasurements", "",
+      "Record the converted strip measurements (in host memory) under this key"};
   /// @}
 
   /// @name The host memory resource tool to use for memory allocations
@@ -107,7 +108,7 @@ private:
       this, "DeviceConditionsObjectName", "",
       "Key for reading the per-IOV traccc device conditions object"};
   /// @name Optional output: device map traccc measurement -> pixel index
-  SG::WriteHandleKey<ActsTrk::TracccMeasToPixelIndex> m_outputMeasToPixelKey{
+  SG::WriteHandleKey<ActsTrk::TracccMeasToPixelIndex> m_outputDeviceMeasToPixelKey{
       this, "OutputMeasToPixelIndex", "",
       "Optional: record the device map traccc measurement -> pixel index (empty: not recorded)"};
 

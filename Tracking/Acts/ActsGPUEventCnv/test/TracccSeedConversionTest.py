@@ -60,12 +60,10 @@ def TracccSeedConversionAlgConfig(flags) -> ComponentAccumulator:
 
     device_meas_map = "TracccMeasToPixelIndex"
     if flags.Test.ExternalMeasMap:
-        # Only here to provide the map; own cluster output keys so it does not
-        # clash with the host measurement converter
+        # Only here to provide the map; 
+        # this is only the device part of the meas -> xAOD converison
         acc.merge(TracccMeasurementDeviceConverterAlgCfg(flags
             , InputMeasurements      = device_meas
-            , OutputPixelClusters    = "ITkTracccPixelClustersFromDevice"
-            , OutputStripClusters    = "ITkTracccStripClustersFromDevice"
             , OutputMeasToPixelIndex = device_meas_map
             ))
     
