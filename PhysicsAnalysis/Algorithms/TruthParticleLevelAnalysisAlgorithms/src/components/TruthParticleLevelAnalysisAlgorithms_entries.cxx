@@ -10,6 +10,7 @@
 #include <TruthParticleLevelAnalysisAlgorithms/ParticleLevelPtEtaPhiDecoratorAlg.h>
 #include <TruthParticleLevelAnalysisAlgorithms/ParticleLevelMissingETAlg.h>
 #include <TruthParticleLevelAnalysisAlgorithms/ParticleLevelOverlapRemovalAlg.h>
+#include <TruthParticleLevelAnalysisAlgorithms/ParticleLevelTauDecayModeAlg.h>
 
 // Project include(s).
 #include "AsgTools/AsgComponentFactories.h"
@@ -20,3 +21,4 @@ DECLARE_COMPONENT (CP::ParticleLevelChargeDecoratorAlg)
 DECLARE_COMPONENT (CP::ParticleLevelPtEtaPhiDecoratorAlg)
 DECLARE_COMPONENT (CP::ParticleLevelMissingETAlg)
 DECLARE_COMPONENT (CP::ParticleLevelOverlapRemovalAlg)
+DECLARE_COMPONENT (CP::ParticleLevelTauDecayModeAlg)

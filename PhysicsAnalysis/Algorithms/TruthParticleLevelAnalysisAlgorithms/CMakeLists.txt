@@ -11,7 +11,7 @@ atlas_add_library( TruthParticleLevelAnalysisAlgorithmsLib
   PUBLIC_HEADERS TruthParticleLevelAnalysisAlgorithms
   PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
   LINK_LIBRARIES AsgTools AsgMessagingLib xAODBase xAODEventInfo xAODJet xAODMissingET xAODTruth PATCoreLib AnaAlgorithmLib AsgDataHandlesLib TruthUtils FourMomUtils SelectionHelpersLib
-  PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} PATInterfaces xAODCore RootCoreUtils )
+  PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} PATInterfaces xAODCore RootCoreUtils TauAnalysisToolsLib )
 
 atlas_add_component( TruthParticleLevelAnalysisAlgorithms
   src/*.h src/*.cxx src/components/*.cxx

@@ -43,6 +43,12 @@ class ParticleLevelTausBlock(ConfigBlock):
                                      reentrant=True)
         alg.particles = self.containerName
 
+        # decorate the truth decay mode (as for the reco taus) so we can save it later
+        alg = config.createAlgorithm('CP::ParticleLevelTauDecayModeAlg',
+                                     'ParticleLevelTauDecayModeTaus',
+                                     reentrant=True)
+        alg.particles = self.containerName
+
         # check for prompt isolation and possible origin from tau decays
         alg = config.createAlgorithm('CP::ParticleLevelIsolationAlg',
                                      'ParticleLevelIsolationTaus',
@@ -66,6 +72,7 @@ class ParticleLevelTausBlock(ConfigBlock):
                 ['IsHadronicTau', 'IsHadronicTau', 'char'],
                 ['pdgId', 'pdgId', 'int'],
                 ['numCharged', 'numCharged', 'unsigned_long'],                
+                ['truthDecayMode', 'DecayMode', 'int'],
                 ['classifierParticleType', 'type', 'unsigned'],
                 ['classifierParticleOrigin', 'origin', 'unsigned'],
                 ['pt_vis', 'pt_vis', 'double'],
