@@ -9,9 +9,9 @@
 #include <boost/property_tree/ptree.hpp>
 
 /**@class ITrigEventLoopMgr
- * @brief EventLoopMgr interface implemented by the HLT event loop manager
+ * @brief Interface implemented by the HLT event loop manager
  *
- * Provides additional interfaces for TDAQ state transitions used by the PSC.
+ * Provides additional interfaces required for online running.
  *
  * @author  Frank Winklmeier
  */
@@ -21,14 +21,14 @@ public:
   DeclareInterfaceID(ITrigEventLoopMgr, 21, 0);
 
   /**
-   * invoked py the PSC before calling start() on all components
+   * invoked by athenaEF before calling start() on all components
    */
   virtual StatusCode prepareForStart (const boost::property_tree::ptree &) = 0;
 
   /**
-   * invoked by the PSC before event loop (before forking)
+   * invoked by athenaEF before the event loop (before forking)
    */
-  virtual StatusCode prepareForRun(const boost::property_tree::ptree &) = 0;
+  virtual StatusCode prepareForRun() = 0;
 
   /**
    * update parameters if necessary after forking workers and issue incident

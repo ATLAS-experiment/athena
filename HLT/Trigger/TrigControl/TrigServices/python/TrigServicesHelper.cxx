@@ -178,12 +178,9 @@ public:
       return false;
     }
 
-    // Build an empty ptree (prepareForRun doesn't use it currently)
-    boost::property_tree::ptree pt;
-
     // Call prepareForRun
     std::cout << "TrigServicesHelper: Calling prepareForRun on " << event_loop_name << std::endl;
-    StatusCode sc = evtLoopMgr->prepareForRun(pt);
+    StatusCode sc = evtLoopMgr->prepareForRun();
 
     if (sc.isFailure()) {
       std::cerr << "TrigServicesHelper: prepareForRun failed" << std::endl;
