@@ -318,9 +318,6 @@ def createTriggerFlags(doTriggerRecoFlags):
     flags.addFlag('Trigger.Online.useOnlineWebdaqHistSvc', False,
                       help='use online Webdaq HistSvc')
 
-    flags.addFlag('Trigger.Online.BFieldAutoConfig', True,
-                  help='auto-configure magnetic field from currents in IS')
-
     flags.addFlag('Trigger.writeBS', False,
                   help='enable bytestream writing of trigger information')
 
