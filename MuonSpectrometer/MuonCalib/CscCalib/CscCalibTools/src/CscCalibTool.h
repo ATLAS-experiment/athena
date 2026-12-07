@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CSCCALIBTOOLBASE_H
@@ -36,7 +36,7 @@ class CscCondDbData;
 class CscCalibTool : public extends<AthAlgTool, ICscCalibTool> {
 
 public:
-  CscCalibTool(const std::string&, const std::string&, const IInterface*);
+  using base_class::base_class;
   virtual ~CscCalibTool () = default;
 
   virtual StatusCode initialize() override final;
@@ -145,30 +145,30 @@ protected:
 
   SG::ReadCondHandleKey<CscCondDbData> m_readKey{this, "ReadKey", "CscCondDbData", "Key of CscCondDbData"};   
 
-  bool  m_readFromDatabase;
-  bool  m_slopeFromDatabase;
+  Gaudi::Property<bool> m_readFromDatabase{this, "ReadFromDatabase", true};
+  Gaudi::Property<bool> m_slopeFromDatabase{this, "SlopeFromDatabase", false};
 
-  float m_slope;
-  float m_noise;
-  float m_pedestal;
+  Gaudi::Property<float> m_slope{this, "Slope", 0.19};
+  Gaudi::Property<float> m_noise{this, "Noise", 3.5};
+  Gaudi::Property<float> m_pedestal{this, "Pedestal", 2048.0};
 
   /** ROOT version of bipolar function **/
   // define bipolar functional shape
   // Parameters are from Kostas presentation at the following link (09/2007)
   // http://indico.cern.ch/getFile.py/access?contribId=1&resId=1&materialId=slides&confId=18787
-  double m_integrationNumber;
-  double m_integrationNumber2;
+  Gaudi::Property<double> m_integrationNumber{this, "integrationNumber", 12.0};
+  Gaudi::Property<double> m_integrationNumber2{this, "integrationNumber2", 11.66};
 
-  double m_samplingTime;
-  double m_signalWidth;
-  double m_timeOffset; // bipolar's start time (or drift time)
+  Gaudi::Property<double> m_samplingTime{this, "samplingTime", 50.};
+  Gaudi::Property<double> m_signalWidth{this, "signalWidth", 14.40922};
+  Gaudi::Property<double> m_timeOffset{this, "timeOffset", 46.825}; // bipolar's start time (or drift time)
 
-  double m_latency; // new in 2010....latency may be controlled in CscCalibTool.
+  Gaudi::Property<double> m_latency{this, "Latency", 100, "ns"}; // new in 2010....latency may be controlled in CscCalibTool.
 
-  unsigned int m_nSamples;
+  Gaudi::Property<unsigned int> m_nSamples{this, "NSamples", 4, "number of samples"};
 
-  bool m_onlineHLT;
-  bool m_use2Samples; // for the use of only 2 samples for strip charge
+  Gaudi::Property<bool> m_onlineHLT{this, "IsOnline", true};
+  Gaudi::Property<bool> m_use2Samples{this, "Use2Samples", false, "force 2 sample"}; // for the use of only 2 samples for strip charge
 
 };
 
