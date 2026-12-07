@@ -96,7 +96,7 @@ namespace VKalVrtAthena {
     virtual StatusCode initialize() override;
     virtual StatusCode execute(const EventContext& ctx) override;
     virtual StatusCode initEvent();
-
+    bool isClonable() const override { return true; }
   private:
     StatusCode defineDummyCollections(const EventContext& ctx);
     StatusCode dummyVertexContainer(const EventContext& ctx,
