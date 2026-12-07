@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,18 +33,6 @@
 MdtVsTgcRawDataValAlg::MdtVsTgcRawDataValAlg( const std::string & type, const std::string & name, const IInterface* parent )
   :ManagedMonitorToolBase( type, name, parent )
 {
-  // Declare the properties 
-  declareProperty("CheckCabling",     m_checkCabling=false);
-  declareProperty("TgcLv1File",       m_tgclv1file=true);    
-  declareProperty("ChamberName",      m_chamberName="XXX");
-  declareProperty("StationSize",      m_StationSize="XXX");
-  declareProperty("Sector",           m_sector=0); 
-  declareProperty("Side",             m_side=0); 
-  declareProperty("LastEvent",        m_lastEvent=0);
-  declareProperty("CosmicStation",    m_cosmicStation=0);
-  declareProperty("MdtAdcCut",        m_MdtAdcCut=50);
-  declareProperty("MdtTdcCut",        m_MdtTdcCut=1600);
-  
   // initialize class members
    
   for(int ac=0; ac<2; ac++){
