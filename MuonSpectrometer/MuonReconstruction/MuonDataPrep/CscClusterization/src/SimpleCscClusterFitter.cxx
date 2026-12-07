@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "SimpleCscClusterFitter.h"
@@ -28,18 +28,13 @@ enum CscPlane { CSS_R, CSL_R, CSS_PHI, CSL_PHI, UNKNOWN_PLANE };
 SimpleCscClusterFitter::SimpleCscClusterFitter(const std::string& type, const std::string& aname, const IInterface* parent) :
     AthAlgTool(type, aname, parent) {
     declareInterface<ICscClusterFitter>(this);
-    declareProperty("position_option", m_option = "MEAN", "Cluster fitting option: MEAN, PEAK, CENTROID");
-    declareProperty("intrinsic_cluster_width", m_intrinsic_cluster_width = 20.0, "Intrinsic cluster width (mm)");
-    declareProperty("use_peakthreshold", m_use_peakthreshold = false);
-    declareProperty("defaultErrorScaler_eta", m_defaultErrorScaler_eta = 1.0);
-    declareProperty("defaultErrorScaler_phi", m_defaultErrorScaler_phi = 1.0);
 }
 
 //**********************************************************************
 
 StatusCode SimpleCscClusterFitter::initialize() {
-    ATH_MSG_DEBUG("  Position option: " << m_option);
-    ATH_MSG_DEBUG("  Intrinsic width: " << m_intrinsic_cluster_width << " mm");
+    ATH_MSG_DEBUG("  Position option: " << m_option.value());
+    ATH_MSG_DEBUG("  Intrinsic width: " << m_intrinsic_cluster_width.value() << " mm");
 
     ATH_CHECK(m_idHelperSvc.retrieve());
     ATH_CHECK(m_alignmentTool.retrieve());
@@ -222,7 +217,7 @@ Results SimpleCscClusterFitter::fit(const StripFitList& sfits) const {
     } else if (m_option == "CENTROID") {
         savg = strip_qmean;
     } else {
-        ATH_MSG_WARNING("Invalid position option: " << m_option);
+        ATH_MSG_WARNING("Invalid position option: " << m_option.value());
         res.clusterStatus = Muon::CscStatusUndefined;
     }
 

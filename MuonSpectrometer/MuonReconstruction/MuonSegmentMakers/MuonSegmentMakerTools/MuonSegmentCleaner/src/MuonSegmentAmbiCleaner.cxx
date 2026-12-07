@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "MuonSegmentCleaner/MuonSegmentAmbiCleaner.h"
+#include "MuonSegmentAmbiCleaner.h"
 
 #include "MuonSegment/MuonSegment.h"
 #include "MuonRecToolInterfaces/IMuonClusterOnTrackCreator.h"
@@ -29,13 +29,6 @@
 MuonSegmentAmbiCleaner::MuonSegmentAmbiCleaner(const std::string& type,const std::string& name,const IInterface* parent):AthAlgTool(type,name,parent)
 {
   declareInterface<IMuonSegmentCleaner>(this);
-
-  m_debug = false;
-  declareProperty("DoDebug",m_debug);
-
-  m_summary = false;
-  declareProperty("DoSummary",m_summary);
-
 }
 
 StatusCode MuonSegmentAmbiCleaner::initialize()

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUON_MUONSEGMENTHITSUMMARYTOOL_H
@@ -49,8 +49,8 @@ class MuonSegmentHitSummaryTool : virtual public IMuonSegmentHitSummaryTool, pub
     SG::ReadCondHandleKey<MuonGM::MuonDetectorManager> m_DetectorManagerKey{
         this, "DetectorManagerKey", "MuonDetectorManager", "Key of input MuonDetectorManager condition data"};
 
-    double m_positionAlongTubeCut;  //!< cut on the distance from the tube wall use for hole count
-    double m_lowerADCBound;         //!< lower bound for good MDT hits
+    DoubleProperty m_positionAlongTubeCut{this, "PositionAlongTubeCut", -200., "Cut on distance from tube end used for holes, negative value means in the tube"};  //!< cut on the distance from the tube wall use for hole count
+    DoubleProperty m_lowerADCBound{this, "MinimumADCValue", 70.};         //!< lower bound for good MDT hits
 };
 
 }  // namespace Muon

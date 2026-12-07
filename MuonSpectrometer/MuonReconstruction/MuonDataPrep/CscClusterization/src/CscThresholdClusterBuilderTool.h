@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CscThresholdClusterBuilderTool_H
@@ -108,11 +108,11 @@ private:  // Private methods.
 
 private:  // data
     // Properties.
-    double m_threshold;  // Charge threshold to include strip in cluster
-    float m_kFactor;
-    std::string m_noiseOptionStr;
+    DoubleProperty m_threshold{this, "threshold", 20000.0};  // Charge threshold to include strip in cluster
+    FloatProperty m_kFactor{this, "kFactor", 6.5};
+    StringProperty m_noiseOptionStr{this, "noiseOption", "f001"};
     NoiseOption m_noiseOption;
-    SG::ReadHandleKey<Muon::CscStripPrepDataContainer> m_digit_key;  // SG key for input digits
+    SG::ReadHandleKey<Muon::CscStripPrepDataContainer> m_digit_key{this, "digit_key", "CSC_Measurements"};  // SG key for input digits
 
     // Calibration tool.
     ToolHandle<ICscCalibTool> m_cscCalibTool{
@@ -159,7 +159,7 @@ private:  // data
         "Key of input MuonDetectorManager condition data",
     };
 
-    bool m_makeNarrowClusterThreeStrips;
+    BooleanProperty m_makeNarrowClusterThreeStrips{this, "makeNarrowClusterThreeStrips", true};
 };
 
 #endif

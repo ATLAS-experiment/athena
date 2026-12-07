@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "QratCscClusterFitter.h"
@@ -210,42 +210,6 @@ int qrat_atanh(const double a, const double b, double c, const double x0, double
 QratCscClusterFitter::QratCscClusterFitter(const std::string& type, const std::string& aname, const IInterface* parent) :
     AthAlgTool(type, aname, parent) {
     declareInterface<ICscClusterFitter>(this);
-    m_max_width.push_back(5);                   // CSS eta
-    m_max_width.push_back(5);                   // CSL eta
-    m_max_width.push_back(3);                   // CSS phi
-    m_max_width.push_back(2);                   // CSL phi
-    declareProperty("max_width", m_max_width);  // Maximum width (strips) for unspoiled clusters
-    declareProperty("position_option_eta", m_posopt_eta = "ATANH");
-    declareProperty("position_option_phi", m_posopt_phi = "NONE");
-    declareProperty("error_option_eta", m_erropt_eta = "CHARGE");
-    declareProperty("error_option_phi", m_erropt_phi = "NONE");
-    declareProperty("error_eta", m_error_eta = 0.050);  // in mm this is for fixed error
-    declareProperty("error_phi", m_error_phi = 0.140);  // in mm this is for fixed error
-
-    declareProperty("precisionErrorScaler", m_precisionErrorScaler = 1.0);  // in mm this is for fixed error
-
-    declareProperty("qrat_maxdiff", m_qrat_maxdiff = 0.15);                   // in strips
-    declareProperty("qrat_maxsig", m_qrat_maxsig = 6.0);                      // in strips
-    declareProperty("error_tantheta", m_error_tantheta = 0.57);               // in mm
-    declareProperty("xtan_css_eta_offset", m_xtan_css_eta_offset = 0.0015);   // in mm
-    declareProperty("xtan_css_eta_slope", m_xtan_css_eta_slope = 0.000137);   // in mm
-    declareProperty("xtan_csl_eta_offset", m_xtan_csl_eta_offset = -0.0045);  // in mm
-    declareProperty("xtan_csl_eta_slope", m_xtan_csl_eta_slope = 0.000131);   // in mm
-    declareProperty("qratmin_css_eta", m_qratmin_css_eta = 0.0940459);
-    declareProperty("qratmin_csl_eta", m_qratmin_csl_eta = 0.108975);
-    declareProperty("qratcor_css_eta", m_qratcor_css_eta);  // in strips
-    declareProperty("qratcor_csl_eta", m_qratcor_csl_eta);  // in strips
-
-    declareProperty("atanh_a_css_eta", m_atanh_a_css_eta = 1.5);
-    declareProperty("atanh_b_css_eta", m_atanh_b_css_eta = 1.411);
-    declareProperty("atanh_c_css_eta", m_atanh_c_css_eta = 2.329);
-    declareProperty("atanh_x0_css_eta", m_atanh_x0_css_eta = 0.6601);
-    declareProperty("atanh_a_csl_eta", m_atanh_a_csl_eta = 1.516);
-    declareProperty("atanh_b_csl_eta", m_atanh_b_csl_eta = 1.427);
-    declareProperty("atanh_c_csl_eta", m_atanh_c_csl_eta = 2.35);
-    declareProperty("atanh_x0_csl_eta", m_atanh_x0_csl_eta = 0.6615);
-
-    declareProperty("dposmin", m_dposmin = 0.082);
 }
 
 //**********************************************************************
@@ -265,34 +229,34 @@ StatusCode QratCscClusterFitter::initialize() {
     }
 
     ATH_MSG_DEBUG("Properties for " << name() << ":");
-    ATH_MSG_DEBUG("       Eta position option: " << m_posopt_eta);
-    ATH_MSG_DEBUG("       Phi position option: " << m_posopt_phi);
-    ATH_MSG_DEBUG("          Eta error option: " << m_erropt_eta);
-    ATH_MSG_DEBUG("          Phi error option: " << m_erropt_phi);
-    ATH_MSG_DEBUG("        Eta assigned error: " << m_error_eta);
-    ATH_MSG_DEBUG("        Phi assigned error: " << m_error_phi);
-    ATH_MSG_DEBUG("        Max strip pos diff: " << m_qrat_maxdiff);
-    ATH_MSG_DEBUG("         Max strip pos sig: " << m_qrat_maxsig);
-    ATH_MSG_DEBUG("    Non-normal error coeff: " << m_error_tantheta);
-    ATH_MSG_DEBUG("  CSS eta pos-slope offset: " << m_xtan_css_eta_offset);
-    ATH_MSG_DEBUG("   CSS eta pos-slope slope: " << m_xtan_css_eta_slope);
-    ATH_MSG_DEBUG("  CSL eta pos-slope offset: " << m_xtan_csl_eta_offset);
-    ATH_MSG_DEBUG("   CSL eta pos-slope slope: " << m_xtan_csl_eta_slope);
-    ATH_MSG_DEBUG("      CSS eta table offset: " << m_qratmin_css_eta);
-    ATH_MSG_DEBUG("      CSL eta table offset: " << m_qratmin_csl_eta);
+    ATH_MSG_DEBUG("       Eta position option: " << m_posopt_eta.value());
+    ATH_MSG_DEBUG("       Phi position option: " << m_posopt_phi.value());
+    ATH_MSG_DEBUG("          Eta error option: " << m_erropt_eta.value());
+    ATH_MSG_DEBUG("          Phi error option: " << m_erropt_phi.value());
+    ATH_MSG_DEBUG("        Eta assigned error: " << m_error_eta.value());
+    ATH_MSG_DEBUG("        Phi assigned error: " << m_error_phi.value());
+    ATH_MSG_DEBUG("        Max strip pos diff: " << m_qrat_maxdiff.value());
+    ATH_MSG_DEBUG("         Max strip pos sig: " << m_qrat_maxsig.value());
+    ATH_MSG_DEBUG("    Non-normal error coeff: " << m_error_tantheta.value());
+    ATH_MSG_DEBUG("  CSS eta pos-slope offset: " << m_xtan_css_eta_offset.value());
+    ATH_MSG_DEBUG("   CSS eta pos-slope slope: " << m_xtan_css_eta_slope.value());
+    ATH_MSG_DEBUG("  CSL eta pos-slope offset: " << m_xtan_csl_eta_offset.value());
+    ATH_MSG_DEBUG("   CSL eta pos-slope slope: " << m_xtan_csl_eta_slope.value());
+    ATH_MSG_DEBUG("      CSS eta table offset: " << m_qratmin_css_eta.value());
+    ATH_MSG_DEBUG("      CSL eta table offset: " << m_qratmin_csl_eta.value());
     ATH_MSG_DEBUG("        CSS eta table size: " << m_qratcor_css_eta.size());
     ATH_MSG_DEBUG("        CSL eta table size: " << m_qratcor_csl_eta.size());
 
-    ATH_MSG_DEBUG("atanh_a_css_eta:            " << m_atanh_a_css_eta);
-    ATH_MSG_DEBUG("atanh_b_css_eta:            " << m_atanh_b_css_eta);
-    ATH_MSG_DEBUG("atanh_c_css_eta:            " << m_atanh_c_css_eta);
-    ATH_MSG_DEBUG("atanh_x0_css_eta:           " << m_atanh_x0_css_eta);
-    ATH_MSG_DEBUG("atanh_a_csl_eta:            " << m_atanh_a_csl_eta);
-    ATH_MSG_DEBUG("atanh_b_csl_eta:            " << m_atanh_b_csl_eta);
-    ATH_MSG_DEBUG("atanh_c_csl_eta:            " << m_atanh_c_csl_eta);
-    ATH_MSG_DEBUG("atanh_x0_csl_eta:           " << m_atanh_x0_csl_eta);
+    ATH_MSG_DEBUG("atanh_a_css_eta:            " << m_atanh_a_css_eta.value());
+    ATH_MSG_DEBUG("atanh_b_css_eta:            " << m_atanh_b_css_eta.value());
+    ATH_MSG_DEBUG("atanh_c_css_eta:            " << m_atanh_c_css_eta.value());
+    ATH_MSG_DEBUG("atanh_x0_css_eta:           " << m_atanh_x0_css_eta.value());
+    ATH_MSG_DEBUG("atanh_a_csl_eta:            " << m_atanh_a_csl_eta.value());
+    ATH_MSG_DEBUG("atanh_b_csl_eta:            " << m_atanh_b_csl_eta.value());
+    ATH_MSG_DEBUG("atanh_c_csl_eta:            " << m_atanh_c_csl_eta.value());
+    ATH_MSG_DEBUG("atanh_x0_csl_eta:           " << m_atanh_x0_csl_eta.value());
 
-    ATH_MSG_DEBUG("Minimum pos error:          " << m_dposmin);
+    ATH_MSG_DEBUG("Minimum pos error:          " << m_dposmin.value());
 
     return StatusCode::SUCCESS;
 }
@@ -511,10 +475,10 @@ Results QratCscClusterFitter::fit(const StripFitList& sfits, double tantheta) co
         const std::vector<double>* pcor = nullptr;
         if (plane == CSS_ETA) {
             qrmin = m_qratmin_css_eta;
-            pcor = &m_qratcor_css_eta;
+            pcor = &m_qratcor_css_eta.value();
         } else if (plane == CSL_ETA) {
             qrmin = m_qratmin_csl_eta;
-            pcor = &m_qratcor_csl_eta;
+            pcor = &m_qratcor_csl_eta.value();
         } else {
             ATH_MSG_WARNING("    Invalid QRAT plane: " << splane(plane));
             results.emplace_back(8);

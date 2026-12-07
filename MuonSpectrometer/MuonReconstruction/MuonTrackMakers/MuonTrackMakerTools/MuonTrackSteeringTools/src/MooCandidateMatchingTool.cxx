@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MooCandidateMatchingTool.h"
@@ -62,31 +62,6 @@ namespace Muon {
         AthAlgTool(t, n, p) {
         declareInterface<MooCandidateMatchingTool>(this);
         declareInterface<IMuonTrackSegmentMatchingTool>(this);
-
-        declareProperty("RequireSameSide", m_requireSameSide = false,
-                        "require entries to be on the same side of the Perigee or Calorimeter");
-        declareProperty("MinimumRadiusSideMatch", m_minimumSideMatchRadius = 4000., "All intersects outside the radius will be accepted");
-        declareProperty("CaloMatchZ", m_caloMatchZ = 6500., "limit in Z to determine Calo crossing");
-        declareProperty("MatchAngleXCut", m_matchAngXCut = 0.1,
-                        "Local X (phi) angle difference cut for track-segment matching. Disabled if 0");
-        declareProperty("MatchAngleYCut", m_matchAngYCut = 0.01,
-                        "Local Y (theta) angle difference cut for track-segment matching. Disabled if 0");
-        declareProperty("MatchAngleXPullCut", m_matchAngXPullCut = 10.0,
-                        "Local X (phi) angle difference pull cut for track-segment matching. Disabled if 0");
-        declareProperty("MatchAngleYPullCut", m_matchAngYPullCut = 25.0,
-                        "Local Y (theta) angle difference pull cut for track-segment matching. Disabled if 0");
-        declareProperty("MatchPosXCut", m_matchPosXCut = 100.0,
-                        "Local X (2nd coord) position difference cut (mm) for track-segment matching. Disabled if 0");
-        declareProperty("MatchPosYCut", m_matchPosYCut = 30.0,
-                        "Local Y (precision) position difference cut (mm) for track-segment matching. Disabled if 0");
-        declareProperty("MatchPosPullCut", m_matchPosPullCut = 10.0, "Local position pull cut for track-segment matching. Disabled if 0");
-        declareProperty("MatchChiSquaredCut", m_matchChiSquaredCut = 100.0, "Cut on the track-segment matching chi-squared");
-        declareProperty("MatchChiSquaredCutTight", m_matchChiSquaredCutTight = 25.0,
-                        "Cut on the track-segment matching chi-squared in case a tight cut is requested");
-        declareProperty("AlignmentErrorPosX", m_alignErrorPosX = 0.0, "Alignment precision in local X direction");
-        declareProperty("AlignmentErrorPosY", m_alignErrorPosY = 0.0, "Alignment precision in local Y direction");
-        declareProperty("AlignmentErrorAngleX", m_alignErrorAngleX = 0.0, "Alignment precision in local X angle");
-        declareProperty("AlignmentErrorAngleY", m_alignErrorAngleY = 0.0, "Alignment precision in local Y angle");
 
         for (unsigned int i = 0; i < TrackSegmentMatchResult::NumberOfReasons; i++) {
             m_reasonsForMatchOk[i].store(0, std::memory_order_relaxed);
@@ -436,7 +411,7 @@ namespace Muon {
                 msg(MSG::DEBUG) << std::endl
                                 << std::setprecision(3) << "deltaPosX  =" << std::setw(8) << diff << " +- " << std::left << std::setw(8)
                                 << totErr << std::right << std::setprecision(2) << " pull=" << std::setw(5) << pull << std::setprecision(3)
-                                << " (align=" << m_alignErrorPosX << " meas=" << std::sqrt(info.posXMeasErr2)
+                                << " (align=" << m_alignErrorPosX.value() << " meas=" << std::sqrt(info.posXMeasErr2)
                                 << " pred=" << std::sqrt(info.posXPredErr2) << ")";
             }
             if (info.havePosYError) {
@@ -446,7 +421,7 @@ namespace Muon {
                 msg(MSG::DEBUG) << std::endl
                                 << std::setprecision(3) << "deltaPosY  =" << std::setw(8) << diff << " +- " << std::left << std::setw(8)
                                 << totErr << std::right << std::setprecision(2) << " pull=" << std::setw(5) << pull
-                                << " (align=" << m_alignErrorPosY << " meas=" << std::sqrt(info.posYMeasErr2)
+                                << " (align=" << m_alignErrorPosY.value() << " meas=" << std::sqrt(info.posYMeasErr2)
                                 << " pred=" << std::sqrt(info.posYPredErr2) << ")";
             }
             if (info.haveAngleXError) {
@@ -456,7 +431,7 @@ namespace Muon {
                 msg(MSG::DEBUG) << std::endl
                                 << std::setprecision(5) << "deltaAngleX=" << std::setw(8) << diff << " +- " << std::left << std::setw(8)
                                 << totErr << std::right << std::setprecision(2) << " pull=" << std::setw(5) << pull << std::setprecision(5)
-                                << " (align=" << m_alignErrorAngleX << " meas=" << std::sqrt(info.angleXMeasErr2)
+                                << " (align=" << m_alignErrorAngleX.value() << " meas=" << std::sqrt(info.angleXMeasErr2)
                                 << " pred=" << std::sqrt(info.angleXPredErr2) << ")";
             }
             if (info.haveAngleYError) {
@@ -466,7 +441,7 @@ namespace Muon {
                 msg(MSG::DEBUG) << std::endl
                                 << std::setprecision(5) << "deltaAngleY=" << std::setw(8) << diff << " +- " << std::left << std::setw(8)
                                 << totErr << std::right << std::setprecision(2) << " pull=" << std::setw(5) << pull << std::setprecision(5)
-                                << " (align=" << m_alignErrorAngleY << " meas=" << std::sqrt(info.angleYMeasErr2)
+                                << " (align=" << m_alignErrorAngleY.value() << " meas=" << std::sqrt(info.angleYMeasErr2)
                                 << " pred=" << std::sqrt(info.angleYPredErr2) << ")";
             }
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // CscClusterUtilTool.h
@@ -60,7 +60,7 @@ private:
         "QratCscClusterFitter/QratCscClusterFitter",
     };
 
-    SG::ReadHandleKey<Muon::CscStripPrepDataContainer> m_cscStripLocation;
+    SG::ReadHandleKey<Muon::CscStripPrepDataContainer> m_cscStripLocation{this, "CscStripPrepDataLocation", "CSC_Measurements"};
 };
 
 #endif

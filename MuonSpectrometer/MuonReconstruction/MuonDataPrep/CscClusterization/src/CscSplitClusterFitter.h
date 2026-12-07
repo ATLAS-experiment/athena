@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CscSplitClusterFitter_H
@@ -37,9 +37,9 @@ public:
 private:
     // Properties
     // Minimum distance between peaks and valley
-    int m_min_dist;
+    IntegerProperty m_min_dist{this, "min_dist", 2, "Minimum distance between peaks and valley"};
     // Maximum charge ratio between peak strip and valley strip
-    float m_max_qratio;
+    FloatProperty m_max_qratio{this, "max_qratio", 0.15, "Maximum charge ratio between peak strip and valley strip"};
 
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{
         this,

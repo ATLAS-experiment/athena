@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CscPeakThresholdClusterBuilderTool.h"
@@ -65,14 +65,8 @@ namespace {
 
 CscPeakThresholdClusterBuilderTool::CscPeakThresholdClusterBuilderTool(const std::string& type, const std::string& aname,
                                                                        const IInterface* parent) :
-    AthAlgTool(type, aname, parent), m_digit_key("CSC_Measurements") {
+    AthAlgTool(type, aname, parent) {
     declareInterface<ICscClusterBuilder>(this);
-
-    declareProperty("qpeak_threshold_eta", m_qpeak_threshold_eta = 21000.0);
-    declareProperty("qpeak_threshold_phi", m_qpeak_threshold_phi = 33000.0);
-    declareProperty("q3sum_threshold_eta", m_q3sum_threshold_eta = 38000.0);
-    declareProperty("q3sum_threshold_phi", m_q3sum_threshold_phi = 33000.0);
-    declareProperty("digit_key", m_digit_key);
 }
 
 //******************************************************************************
@@ -88,8 +82,8 @@ StatusCode CscPeakThresholdClusterBuilderTool::initialize() {
     ATH_CHECK(m_digit_key.initialize());
     // Display algorithm properties.
     ATH_MSG_DEBUG("Properties for " << name() << ":");
-    ATH_MSG_DEBUG("  Cluster qpeak threshold is eta/phi " << m_qpeak_threshold_eta << "/" << m_qpeak_threshold_phi);
-    ATH_MSG_DEBUG("  Cluster q3sum threshold is eta/phi " << m_q3sum_threshold_eta << "/" << m_q3sum_threshold_phi);
+    ATH_MSG_DEBUG("  Cluster qpeak threshold is eta/phi " << m_qpeak_threshold_eta.value() << "/" << m_qpeak_threshold_phi.value());
+    ATH_MSG_DEBUG("  Cluster q3sum threshold is eta/phi " << m_q3sum_threshold_eta.value() << "/" << m_q3sum_threshold_phi.value());
     ATH_MSG_DEBUG("  Strip fitter is " << m_pstrip_fitter.typeAndName());
     ATH_MSG_DEBUG("  Default cluster fitter is " << m_pfitter_def.typeAndName());
     ATH_MSG_DEBUG("  Precision cluster fitter is " << m_pfitter_prec.typeAndName());

@@ -47,21 +47,8 @@ namespace Muon {
     }
     //----------------------------------------------------------------------------------------------------------
     using namespace MuonStationIndex;
-    MuonTrackSteering::MuonTrackSteering(const std::string& t, const std::string& n, const IInterface* p) : 
-        base_class(t,n,p), m_combinedSLOverlaps(false) {
- 
-        declareProperty("StrategyList", m_stringStrategies, "List of strategies to be used by the track steering");
-        declareProperty("SegSeedQCut", m_segQCut[0] = -2, "Required quality for segments to be a seed");
-        declareProperty("Seg2ndQCut", m_segQCut[1] = -2, "Required quality for segments to be the second on a track");
-        declareProperty("SegOtherQCut", m_segQCut[2] = -2, "Required quality for segments to be added to a track");
-        declareProperty("OutputSingleStationTracks", m_outputSingleStationTracks = false);
-        declareProperty("DoSummary", m_doSummary = false);
-        declareProperty("UseTightSegmentMatching", m_useTightMatching = true);
-        declareProperty("SegmentThreshold", m_segThreshold = 8);
-        declareProperty("OnlyMdtSeeding", m_onlyMDTSeeding = true);
-    }
-
     StatusCode MuonTrackSteering::initialize() {
+        m_segQCut = {m_segSeedQCut, m_seg2ndQCut, m_segOtherQCut};
         ATH_CHECK(m_edmHelperSvc.retrieve());
         ATH_CHECK(m_printer.retrieve());
         ATH_CHECK(m_candidateTool.retrieve());

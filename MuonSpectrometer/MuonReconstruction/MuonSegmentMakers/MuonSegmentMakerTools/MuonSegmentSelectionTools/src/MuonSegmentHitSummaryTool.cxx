@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MuonSegmentHitSummaryTool.h"
@@ -17,9 +17,6 @@ MuonSegmentHitSummaryTool::MuonSegmentHitSummaryTool(const std::string& ty, cons
     : AthAlgTool(ty, na, pa)
 {
     declareInterface<IMuonSegmentHitSummaryTool>(this);
-    declareProperty("PositionAlongTubeCut", m_positionAlongTubeCut = -200.,
-                    "Cut on distance from tube end used for holes, negative value means in the tube");
-    declareProperty("MinimumADCValue", m_lowerADCBound = 70.);
 }
 
 StatusCode

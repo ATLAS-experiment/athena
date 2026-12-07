@@ -68,14 +68,8 @@ namespace {
 
 CscThresholdClusterBuilderTool::CscThresholdClusterBuilderTool(const std::string& type, const std::string& aname,
                                                                const IInterface* parent) :
-    AthAlgTool(type, aname, parent), m_noiseOption(rms), m_digit_key("CSC_Measurements") {
+    AthAlgTool(type, aname, parent), m_noiseOption(rms) {
     declareInterface<ICscClusterBuilder>(this);
-
-    declareProperty("threshold", m_threshold = 20000.0);
-    declareProperty("kFactor", m_kFactor = 6.5);
-    declareProperty("noiseOption", m_noiseOptionStr = "f001");
-    declareProperty("digit_key", m_digit_key);
-    declareProperty("makeNarrowClusterThreeStrips", m_makeNarrowClusterThreeStrips = true);
 }
 
 //******************************************************************************
@@ -89,8 +83,8 @@ CscThresholdClusterBuilderTool::~CscThresholdClusterBuilderTool() = default;
 StatusCode CscThresholdClusterBuilderTool::initialize() {
     // Display algorithm properties.
     ATH_MSG_DEBUG("Properties for " << name() << ":");
-    ATH_MSG_DEBUG("  Strip threshold is Max( " << m_threshold << ", " << m_kFactor << "*stripNoise ) where stripNoise is from "
-                                               << m_noiseOptionStr);
+    ATH_MSG_DEBUG("  Strip threshold is Max( " << m_threshold.value() << ", " << m_kFactor.value() << "*stripNoise ) where stripNoise is from "
+                                               << m_noiseOptionStr.value());
     ATH_CHECK(m_digit_key.initialize());
     if (m_noiseOptionStr != "rms" && m_noiseOptionStr != "sigma" && m_noiseOptionStr != "f001") {
         ATH_MSG_DEBUG(" noiseOption is not among rms/sigma/f001. rms is used for default!!");

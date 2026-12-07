@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef SimpleCscClusterFitter_H
@@ -39,11 +39,11 @@ public:
 
 private:
     // Properties
-    std::string m_option;              // Fitting option: MEAN, PEAK, ...
-    double m_intrinsic_cluster_width;  // Intrinsic widh for error calculation
-    bool m_use_peakthreshold;
-    double m_defaultErrorScaler_eta;
-    double m_defaultErrorScaler_phi;
+    StringProperty m_option{this, "position_option", "MEAN", "Cluster fitting option: MEAN, PEAK, CENTROID"};              // Fitting option: MEAN, PEAK, ...
+    DoubleProperty m_intrinsic_cluster_width{this, "intrinsic_cluster_width", 20.0, "Intrinsic cluster width (mm)"};  // Intrinsic widh for error calculation
+    BooleanProperty m_use_peakthreshold{this, "use_peakthreshold", false};
+    DoubleProperty m_defaultErrorScaler_eta{this, "defaultErrorScaler_eta", 1.0};
+    DoubleProperty m_defaultErrorScaler_phi{this, "defaultErrorScaler_phi", 1.0};
 
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 

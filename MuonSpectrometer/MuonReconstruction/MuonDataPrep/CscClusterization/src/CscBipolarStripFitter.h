@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CscBipolarStripFitter_H
@@ -63,11 +63,11 @@ private:
                   double *result) const;
 
     // Job options.
-    double m_qerr;       // Charge error for a successful fit.
-    double m_terr;       // Time error for a succcessful fit.
-    double m_qerr_fail;  // Charge error for a failed fit.
-    double m_terr_fail;  // Time error for a failed fit.
-    double m_qerrprop;   // Charge calibration error
+    DoubleProperty m_qerr{this, "chargeError", 5500.0};       // Charge error for a successful fit.
+    DoubleProperty m_terr{this, "timeError", 5.0};       // Time error for a succcessful fit.
+    DoubleProperty m_qerr_fail{this, "failChargeError", 5000.0};  // Charge error for a failed fit.
+    DoubleProperty m_terr_fail{this, "failTimeError", 50.0};  // Time error for a failed fit.
+    DoubleProperty m_qerrprop{this, "chargeCalibrationError", 0.002};   // Charge calibration error
     double m_n;
     double m_n2;
     double m_zmax;

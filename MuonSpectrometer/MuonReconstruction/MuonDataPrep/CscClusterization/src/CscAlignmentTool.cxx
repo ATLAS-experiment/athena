@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // CscAlignmentTool.cxx
@@ -14,16 +14,13 @@
 CscAlignmentTool::CscAlignmentTool(const std::string& type, const std::string& aname, const IInterface* parent) :
     AthAlgTool(type, aname, parent), m_phelper(nullptr) {
     declareInterface<ICscAlignmentTool>(this);
-    declareProperty("useAlignment", m_useAlignment = false);  // in strips
-    declareProperty("etaposAlignConsts", m_etaposAlignconsts);
-    declareProperty("phiposAlignConsts", m_phiposAlignconsts);
 }
 
 //**********************************************************************
 
 StatusCode CscAlignmentTool::initialize() {
     ATH_MSG_DEBUG("Initializing " << name());
-    ATH_MSG_DEBUG("  useAlignment is " << m_useAlignment);
+    ATH_MSG_DEBUG("  useAlignment is " << m_useAlignment.value());
     ATH_MSG_DEBUG("     EtaPos AlignConsts size :" << m_etaposAlignconsts.size());
     ATH_MSG_DEBUG("     PhiPos AlignConsts size :" << m_phiposAlignconsts.size());
 
@@ -47,8 +44,8 @@ double CscAlignmentTool::getAlignmentOffset(Identifier pstripId) const {
     int wlay = m_phelper->wireLayer(pstripId);       // 1 ~ 4
     int measphi = m_phelper->measuresPhi(pstripId);  // 0 for eta and 1 for phi
 
-    const std::vector<double>* etaAlignTable = &m_etaposAlignconsts;
-    const std::vector<double>* phiAlignTable = &m_phiposAlignconsts;
+    const std::vector<double>* etaAlignTable = &m_etaposAlignconsts.value();
+    const std::vector<double>* phiAlignTable = &m_phiposAlignconsts.value();
 
     int isec = (sector < 0) ? sector + 16 : sector + 15;  // convert -16 ~ 16 to 0 ~ 31...
     int lookupId = isec * 4 + wlay - 1;                   // no info for 1st layer... so subtract 2....

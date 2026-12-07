@@ -1,4 +1,4 @@
-#include "MuonSegmentCleaner/MuonSegmentAmbiCleaner.h"
+#include "../MuonSegmentAmbiCleaner.h"
 #include "MuonSegmentCleaner/MuonPhiHitSelector.h"
 
 DECLARE_COMPONENT( MuonSegmentAmbiCleaner )

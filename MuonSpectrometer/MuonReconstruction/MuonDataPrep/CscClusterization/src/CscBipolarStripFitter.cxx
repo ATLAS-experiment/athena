@@ -29,11 +29,6 @@ using ChargeList = ICscStripFitter::ChargeList;
 CscBipolarStripFitter::CscBipolarStripFitter(const std::string &type, const std::string &aname, const IInterface *parent) :
     AthAlgTool(type, aname, parent), m_phelper(nullptr), m_n(0), m_n2(0), m_zmax(0), m_bipolarNormalization(0), m_tsampling(0) {
     declareInterface<ICscStripFitter>(this);
-    declareProperty("chargeError", m_qerr = 5500.0);
-    declareProperty("timeError", m_terr = 5.0);
-    declareProperty("failChargeError", m_qerr_fail = 5000.0);
-    declareProperty("failTimeError", m_terr_fail = 50.0);
-    declareProperty("chargeCalibrationError", m_qerrprop = 0.002);
 }
 
 //**********************************************************************
@@ -42,11 +37,11 @@ StatusCode CscBipolarStripFitter::initialize() {
     ATH_MSG_DEBUG("Initializing " << name());
 
     ATH_MSG_DEBUG("Properties for " << name() << ":");
-    ATH_MSG_DEBUG("              Charge error: " << m_qerr);
-    ATH_MSG_DEBUG("                Time error: " << m_terr);
-    ATH_MSG_DEBUG("         Fail charge error: " << m_qerr_fail);
-    ATH_MSG_DEBUG("           Fail time error: " << m_terr_fail);
-    ATH_MSG_DEBUG("  Charge calibration error: " << m_qerrprop);
+    ATH_MSG_DEBUG("              Charge error: " << m_qerr.value());
+    ATH_MSG_DEBUG("                Time error: " << m_terr.value());
+    ATH_MSG_DEBUG("         Fail charge error: " << m_qerr_fail.value());
+    ATH_MSG_DEBUG("           Fail time error: " << m_terr_fail.value());
+    ATH_MSG_DEBUG("  Charge calibration error: " << m_qerrprop.value());
 
     /** CSC calibratin tool for the Condtiions Data base access */
     ATH_CHECK_RECOVERABLE(m_cscCalibTool.retrieve());

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MuonSegmentCleaner_MuonSegmentAmbiCleaner_H
@@ -33,9 +33,9 @@ class MuonSegmentAmbiCleaner : public AthAlgTool, virtual public Muon::IMuonSegm
   ServiceHandle<Muon::IMuonIdHelperSvc>     m_idHelperSvc {this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 
   /** flag to print out debugging information */
-  bool m_debug;
+  BooleanProperty m_debug{this, "DoDebug", false};
   /** flag to print out a summary of what comes in and what comes out */
-  bool m_summary; 
+  BooleanProperty m_summary{this, "DoSummary", false}; 
 
 };
 

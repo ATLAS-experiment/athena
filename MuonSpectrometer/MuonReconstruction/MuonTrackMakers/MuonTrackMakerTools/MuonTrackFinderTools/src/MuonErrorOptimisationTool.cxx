@@ -16,20 +16,20 @@ namespace Muon {
 
     MuonErrorOptimisationTool::MuonErrorOptimisationTool(const std::string& ty, const std::string& na, const IInterface* pa) :
         AthAlgTool(ty, na, pa) {
-        declareProperty("PrepareForFit", m_refitSettings.prepareForFit = true);
-        declareProperty("RecreateStartingParameters", m_refitSettings.recreateStartingParameters = true);
-        declareProperty("UpdateErrors", m_refitSettings.updateErrors = true);
-        declareProperty("RemoveOutliers", m_refitSettings.removeOutliers = false);
-        declareProperty("RemoveOtherSectors", m_refitSettings.removeOtherSectors = false);
-        declareProperty("RemoveBarrelEndcapOverlap", m_refitSettings.removeBarrelEndcapOverlap = false);
-        declareProperty("RemoveBEE", m_refitSettings.removeBEE = false);
-        declareProperty("DeweightOtherSectors", m_refitSettings.deweightOtherSectors = true);
-
         declareInterface<IMuonErrorOptimisationTool>(this);
     }
 
     StatusCode MuonErrorOptimisationTool::initialize() {
         ATH_MSG_INFO("Initializing MuonErrorOptimisationTool");
+
+        m_refitSettings.prepareForFit = m_prepareForFit;
+        m_refitSettings.recreateStartingParameters = m_recreateStartingParameters;
+        m_refitSettings.updateErrors = m_updateErrors;
+        m_refitSettings.removeOutliers = m_removeOutliers;
+        m_refitSettings.removeOtherSectors = m_removeOtherSectors;
+        m_refitSettings.removeBarrelEndcapOverlap = m_removeBarrelEndcapOverlap;
+        m_refitSettings.removeBEE = m_removeBEE;
+        m_refitSettings.deweightOtherSectors = m_deweightOtherSectors;
 
         ATH_CHECK(m_printer.retrieve());
         ATH_CHECK(m_edmHelperSvc.retrieve());

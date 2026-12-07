@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /** @file ParabolaCscClusterFitter.h
@@ -30,7 +30,6 @@ public:
     /** Constructor.
         This class is derived from AthAlgTool(type, aname, parent).
         The 3 args are used to initialize the base class.
-        declareProperty(...) is used to declare job options.
      */
     ParabolaCscClusterFitter(const std::string& type, const std::string& aname, const IInterface* parent);
 
@@ -55,21 +54,21 @@ public:
 private:
     // Properties
     /** Max. width of a cluster to be unspoiled. Layer type in array[4] */
-    std::vector<unsigned int> m_max_width;
+    Gaudi::Property<std::vector<unsigned int>> m_max_width{this, "max_width", {5, 5, 3, 3}, "Maximum width (strips) for unspoiled clusters: CSS eta, CSL eta, CSS phi, CSL phi"};
 
     /** error contribution in mm for the tan(theta) track angle correction */
-    double m_error_tantheta;
+    DoubleProperty m_error_tantheta{this, "error_tantheta", 0.57};
     /** constant to Calculate the angle of incidence.*/
-    double m_xtan_css_eta_offset;
+    DoubleProperty m_xtan_css_eta_offset{this, "xtan_css_eta_offset", 0.0015};
     /** constant to Calculate the angle of incidence.*/
-    double m_xtan_css_eta_slope;
+    DoubleProperty m_xtan_css_eta_slope{this, "xtan_css_eta_slope", 0.000137};
     /** constant to Calculate the angle of incidence.*/
-    double m_xtan_csl_eta_offset;
+    DoubleProperty m_xtan_csl_eta_offset{this, "xtan_csl_eta_offset", -.0045};
     /** constant to Calculate the angle of incidence.*/
-    double m_xtan_csl_eta_slope;
+    DoubleProperty m_xtan_csl_eta_slope{this, "xtan_csl_eta_slope", 0.000131};
 
     /** threshold multiplier  for cluster peak finding */
-    double m_multi;
+    DoubleProperty m_multi{this, "multi", 3.1};
 
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 

@@ -1,3 +1,3 @@
-#include "MuonCombinePatternTools/MuonCombinePatternTool.h"
+#include "../MuonCombinePatternTool.h"
 
 DECLARE_COMPONENT(MuonCombinePatternTool)
