@@ -4,6 +4,7 @@
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.Enums import MetadataCategory
+from AthenaCommon.CFElements import seqAND
 
 #########################################################################################
 
@@ -16,6 +17,16 @@ def HION15KernelCfg(flags, name='HION15Kernel', **kwargs):
     acc.merge(PhysAugmentationsHION7Cfg(flags))
     from DerivationFrameworkHI.HION7 import getDFJets
     acc.merge(getDFJets(flags))
+
+    JetColl = flags.HeavyIon.HIJetPrefix
+
+    ExtraData  = []
+    ExtraData += ['xAOD::JetContainer/'+JetColl+'AntiKt2HIJets']
+    ExtraData += ['xAOD::JetContainer/'+JetColl+'AntiKt4HIJets']
+    acc.addSequence( seqAND("HION15Sequence") )
+    acc.getSequence("HION15Sequence").ExtraDataForDynamicConsumers = ExtraData
+    acc.getSequence("HION15Sequence").ProcessDynamicDataDependencies = True
+
     thinningTools = []
     skimmingTool = acc.getPrimaryAndMerge(HION7SkimmingToolCfg(flags, format="HION15"))
     globalAugmentationTool = acc.getPrimaryAndMerge(HION7GlobalAugmentationToolCfg(flags))
