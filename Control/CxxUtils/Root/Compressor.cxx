@@ -15,6 +15,10 @@
 #include <bit>
 using namespace std;
 
+// From 2^24 values on, the size field of the header holds this flag and the
+// number of bits used in the last word; the size then follows from the vector length.
+constexpr unsigned int largeFlag = 1u << 24;
+
 // ---------- STANDARD
 void Compressor::reduceToUS(const std::vector<float> &vf, std::vector<unsigned short> &vc ){
 	constexpr unsigned int max_short_flt = 0x7f7f7fff;
@@ -46,6 +50,7 @@ void Compressor::reduce(const std::vector<float> &vf, std::vector<unsigned int> 
 	format |= m_bits & 63;// six bits
 	format =format<<1;
 	format |= m_sign;
+	const auto iformat=vi.size();
 	vi.push_back(format);
 	
 	// initializing variables
@@ -92,7 +97,7 @@ void Compressor::reduce(const std::vector<float> &vf, std::vector<unsigned int> 
 				}
 		}
 		vi.push_back(CUR);
-		
+		if (vfs >= largeFlag) vi[iformat] = ((largeFlag | (32-F)) << 7) | (format & 0x7f);
 	}
 	else
 		for (const auto& value : vf){
@@ -110,7 +115,7 @@ void Compressor::expandToFloat(const std::vector<unsigned int> & vi, std::vector
 
         std::vector<unsigned int>::const_iterator i=vi.begin();
 
-        int format=(*i); ++i;
+        unsigned int format=(*i); ++i;  // header can use all 32 bits
         m_sign= 1 & format;
 //      if (m_sign) cout<<"Sign was neglected"<<endl;
         format=format>>1;
@@ -124,6 +129,7 @@ void Compressor::expandToFloat(const std::vector<unsigned int> & vi, std::vector
 
         int L;
         if (m_sign) L=m_bits-1; else L=m_bits;  
+        if (vecs & largeFlag) vecs = ((vi.size()-2)*32 + (vecs & 31)) / L;
         int CP=0; int FP=0; int REM=0;
         unsigned int V=0xffffffff>>(32-L); unsigned int R=0;
         unsigned int ui(*i);
