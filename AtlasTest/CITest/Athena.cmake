@@ -469,6 +469,12 @@ atlas_add_citest( EFTracking_FPGATrackSim_CI
 atlas_add_citest (TrigInDetValidationMenu
                SCRIPT TrigInDetValidation_menu_test.py )
 
+atlas_add_citest( EFTracking_GPUTracking_Menu
+   PRE_EXEC_SCRIPT "nvidia-check.sh || exit 2"
+   PROPERTIES SKIP_RETURN_CODE 2
+              PROCESSORS 8
+   SCRIPT test_trigGPU_mc_RDOtoRDOTrig_MC_Run4_G200_grid.py --CI )
+
 #################################################################################
 # RNTuple
 #################################################################################
