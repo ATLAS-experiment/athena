@@ -77,6 +77,8 @@ ParticleLevelTausBlock:
     description: PDG ID of particle (no systematics)
   - name: numCharged
     description: number of charged particles in tau decay (no systematics)
+  - name: DecayMode
+    description: truth decay mode of tau from TauAnalysisTools::getTruthDecayMode, 0 = 1p0n, 1 = 1p1n, 2 = 1pXn, 3 = 3p0n, 4 = 3pXn, 5 = other, 6 = not set (leptonic), 7 = error (no systematics)
   - name: pt_vis
     description: visible $p_\mathrm{T}$ of tau decay (no systematics)
   - name: eta_vis
