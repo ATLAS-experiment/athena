@@ -31,8 +31,7 @@ class LArHECNoise : public AthAlgorithm  {
 
  public:
 
-   LArHECNoise(const std::string& name, ISvcLocator* pSvcLocator);
-   ~LArHECNoise();
+   using AthAlgorithm::AthAlgorithm;
 
    virtual StatusCode initialize() override;
    virtual StatusCode finalize() override;
@@ -51,50 +50,53 @@ class LArHECNoise : public AthAlgorithm  {
   PublicToolHandle< Trig::TrigDecisionTool > m_trigDec{this, "TrigDecisionTool", "", "Handle to the TrigDecisionTool"};
 
    /*services*/
-   const LArOnlineID* m_LArOnlineIDHelper;
+   const LArOnlineID* m_LArOnlineIDHelper{nullptr};
    SG::ReadCondHandleKey<CaloDetDescrManager> m_caloMgrKey { this
        , "CaloDetDescrManager"
        , "CaloDetDescrManager"
        , "SG Key for CaloDetDescrManager in the Condition Store" };
 
-   const CaloCell_ID*   m_calocell_id;
+   const CaloCell_ID*   m_calocell_id{nullptr};
 
    /*declaration of branches*/
-   int  m_nt_run ;
-   int  m_nt_evtId;
-   int  m_nt_evtCount;
-   int  m_nt_evtTime;
-   int  m_nt_evtTime_ns;
-   int  m_nt_lb;
-   int  m_nt_bcid;
-   int  m_nt_gain;
-   int  m_nt_side;
-   int  m_nt_samp;
-   int  m_nt_reg;
-   int  m_nt_ieta;
-   int  m_nt_iphi;
-   int  m_nt_quality;
-   short m_nt_digi[32];
-   int m_nt_max;
-   int m_nt_min;
-   long m_nt_OID;
-   float m_nt_avgMu;
-   float m_nt_actMu;
-   float m_nt_e;
-   float m_nt_t;
-   float m_nt_eta;
-   float m_nt_phi;
-   float m_nt_z;
-   float m_nt_r;
-   float m_nt_ped;
-   float m_nt_pedRMS;
+   int  m_nt_run{};
+   int  m_nt_evtId{};
+   int  m_nt_evtCount{};
+   int  m_nt_evtTime{};
+   int  m_nt_evtTime_ns{};
+   int  m_nt_lb{};
+   int  m_nt_bcid{};
+   int  m_nt_gain{};
+   int  m_nt_side{};
+   int  m_nt_samp{};
+   int  m_nt_reg{};
+   int  m_nt_ieta{};
+   int  m_nt_iphi{};
+   int  m_nt_quality{};
+   short m_nt_digi[32]{};
+   int m_nt_max{};
+   int m_nt_min{};
+   long m_nt_OID{};
+   float m_nt_avgMu{};
+   float m_nt_actMu{};
+   float m_nt_e{};
+   float m_nt_t{};
+   float m_nt_eta{};
+   float m_nt_phi{};
+   float m_nt_z{};
+   float m_nt_r{};
+   float m_nt_ped{};
+   float m_nt_pedRMS{};
    std::vector<float> m_nt_prescale;
    std::vector<int> m_nt_trigger;
 
    // other members
-   std::vector<std::string> m_TriggerLines;
-   int m_MinDigitADC;
-   int m_MaxDeltaT;
+   StringArrayProperty m_TriggerLines{this, "TriggerLines",
+     {"L1_J5", "L1_J10", "L1_J12", "L1_J30", "L1_TAU5", "L1_TAU8",
+      "L1_J5_EMPTY", "L1_J10_EMPTY", "L1_J12_EMPTY", "L1_J30_EMPTY", "L1_TAU5_EMPTY", "L1_TAU8_EMPTY",
+      "L1_J5_FIRSTEMPTY", "L1_J10_FIRSTEMPTY", "L1_J12_FIRSTEMPTY", "L1_J30_FIRSTEMPTY", "L1_TAU5_FIRSTEMPTY", "L1_TAU8_FIRSTEMPTY"}};
+   IntegerProperty m_MinDigitADC{this, "MinDigitADC", 20};
+   IntegerProperty m_MaxDeltaT{this, "MaxDeltaT", 5};
 
 
 };

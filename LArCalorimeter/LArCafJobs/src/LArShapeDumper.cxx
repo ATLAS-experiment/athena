@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCafJobs/LArShapeDumper.h"
+#include "LArShapeDumper.h"
 #include "StoreGate/StoreGateSvc.h"
 #include "LArRawEvent/LArDigit.h"
 #include "GaudiKernel/INTupleSvc.h"
@@ -55,27 +55,6 @@ LArShapeDumper::LArShapeDumper(const std::string & name, ISvcLocator * pSvcLocat
   m_doSC(false),
   m_samples(nullptr)
 {
-  declareProperty("FileName", m_fileName = "samples.root");
-  declareProperty("MaxChannels", m_maxChannels = 200000);
-  declareProperty("Prescale", m_prescale = 1);
-  declareProperty("CaloType", m_caloType = "EMHECFCALSC");
-  declareProperty("EnergyCut", m_energyCut = -1);
-  declareProperty("EnergyCutSC", m_energyCutSC = -1);
-  declareProperty("NoiseSignifCut", m_noiseSignifCut = 3);
-  declareProperty("MinADCMax", m_minADCMax = -1);
-  declareProperty("MinADCMaxSC", m_minADCMaxSC = -1);
-  declareProperty("Gains", m_gainSpec = "HIGH,MEDIUM,LOW");
-  declareProperty("DumpDisconnected", m_dumpDisc = false);
-  declareProperty("DoStream", m_doStream = false);
-  declareProperty("DoTrigger", m_doTrigger = true);
-  declareProperty("DoOFCIter", m_doOFCIter = true);
-  declareProperty("DoAllEvents", m_doAllEvents = true);
-  declareProperty("DumpChannelInfos", m_dumpChannelInfos = false);
-  declareProperty("DoRoIs", m_doRoIs = true);
-  declareProperty("TriggerNames", m_triggerNames);
-  declareProperty("DoAllLvl1", m_doAllLvl1 = true);
-  declareProperty("onlyEmptyBC",m_onlyEmptyBC=false);
-
   m_bcMaskSC.setSC();
 }
 
@@ -91,11 +70,12 @@ StatusCode LArShapeDumper::initialize()
 
   m_samples = new DataStore();
 
-  std::transform(m_caloType.begin(), m_caloType.end(), m_caloType.begin(), toupper);
-  m_doEM   = (m_caloType.find("EM")   != std::string::npos);
-  m_doHEC  = (m_caloType.find("HEC")  != std::string::npos);
-  m_doFCAL = (m_caloType.find("FCAL") != std::string::npos);
-  m_doSC   = (m_caloType.find("SC") != std::string::npos);
+  std::string caloType = m_caloType.value();
+  std::transform(caloType.begin(), caloType.end(), caloType.begin(), toupper);
+  m_doEM   = (caloType.find("EM")   != std::string::npos);
+  m_doHEC  = (caloType.find("HEC")  != std::string::npos);
+  m_doFCAL = (caloType.find("FCAL") != std::string::npos);
+  m_doSC   = (caloType.find("SC") != std::string::npos);
 
   ATH_CHECK( m_cablingKey.initialize() );
   ATH_CHECK( m_BCKey.initialize() );
@@ -132,10 +112,11 @@ StatusCode LArShapeDumper::initialize()
 
   ATH_CHECK(m_acorrKey.initialize(m_dumperTool->doShape()) );
   
-  std::transform(m_gainSpec.begin(), m_gainSpec.end(), m_gainSpec.begin(), toupper);
-  m_gains[CaloGain::LARHIGHGAIN]   = (m_gainSpec.find("HIGH")   != std::string::npos);
-  m_gains[CaloGain::LARMEDIUMGAIN] = (m_gainSpec.find("MEDIUM") != std::string::npos);
-  m_gains[CaloGain::LARLOWGAIN]    = (m_gainSpec.find("LOW")    != std::string::npos);
+  std::string gainSpec = m_gainSpec.value();
+  std::transform(gainSpec.begin(), gainSpec.end(), gainSpec.begin(), toupper);
+  m_gains[CaloGain::LARHIGHGAIN]   = (gainSpec.find("HIGH")   != std::string::npos);
+  m_gains[CaloGain::LARMEDIUMGAIN] = (gainSpec.find("MEDIUM") != std::string::npos);
+  m_gains[CaloGain::LARLOWGAIN]    = (gainSpec.find("LOW")    != std::string::npos);
   
   //if (m_onlyEmptyBC)
   //ATH_CHECK(m_bcidTool.retrieve());
@@ -751,7 +732,7 @@ StatusCode LArShapeDumper::finalize()
   ATH_MSG_INFO ( "Writing..." );
 
   if (!m_doStream) {
-    m_samples->writeTrees(m_fileName.c_str());
+    m_samples->writeTrees(m_fileName.value().c_str());
 /*    TFile* f = TFile::Open(m_fileName.c_str(), "RECREATE");
     msg() << MSG::INFO << "Writing (2)..." << endmsg;
     f->WriteObjectAny(m_samples, "Container", "LArSamples");

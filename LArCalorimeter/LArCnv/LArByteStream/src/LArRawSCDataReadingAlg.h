@@ -30,7 +30,7 @@ class IROBDataProviderSvc;
 class LArRawSCDataReadingAlg : public  AthReentrantAlgorithm {
 
 public:
-  LArRawSCDataReadingAlg(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
 
   StatusCode initialize() override;
   StatusCode execute(const EventContext& ctx) const override;
@@ -54,7 +54,7 @@ private:
   const LArOnlineID* m_onlineId = nullptr;
 
   // The LATOME Decoder tool
-  ToolHandle<LArLATOMEDecoder> m_latomeDecoder;
+  ToolHandle<LArLATOMEDecoder> m_latomeDecoder{this, "LATOMEDecoder", "LArByteStream/LATOMEDecoder"};
 
   //Switches set in initialize() based of SG keys of output object
   bool m_doAdc = true;

@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArCafJobs/LArShapeDumperTool.h"
+#include "LArShapeDumperTool.h"
 #include "LArRawEvent/LArDigit.h"
 #include "CaloIdentifier/CaloCell_ID.h"
 #include "LArElecCalib/ILArShape.h"
@@ -28,10 +28,6 @@ LArShapeDumperTool::LArShapeDumperTool(const std::string& type
   : AthAlgTool(type, name, parent)
 {
   declareInterface<ILArShapeDumperTool>(this);
-  declareProperty("DoShape", m_doShape = true);
-  declareProperty("DoAllShapes", m_doAllShapes = false);
-  declareProperty("ShapeKey",m_shapeKey="LArShape17phases");
-  declareProperty("IsSC", m_isSC = false);
 }
 
 

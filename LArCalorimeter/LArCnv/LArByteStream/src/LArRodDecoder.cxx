@@ -25,28 +25,9 @@ static const InterfaceID IID_ILArRodDecoder
 
 LArRodDecoder::LArRodDecoder ( const std::string& type, const std::string& name,const IInterface* parent )
   : AthAlgTool(type,name,parent),
-    m_LArCellEthreshold(-100.),
-    m_readtdc(false),
     m_onlineHelper(0)
  {
   declareInterface< LArRodDecoder  >( this );
-  declareProperty("IgnoreCheckFEBs",m_IgnoreCheckFEBs);
-  declareProperty("CellCorrections",m_LArCellCorrNames ); 
-  declareProperty("LArCellEthreshold",m_LArCellEthreshold ); 
-  declareProperty("ReadTDC",m_readtdc);
-  declareProperty("DelayScale",m_delayScale=(25./240.)*CLHEP::ns);
-  declareProperty("FebExchange", m_febExchange=0); //FIXME: Very ugly hack! See explanation in .h file
-  declareProperty("FebId1", m_febId1=0);
-  declareProperty("FebId2", m_febId2=0);
-  declareProperty("FirstSample", m_firstSample=0); //FIXME: Very ugly hack! See explanation in .h file
-
-  declareProperty("BEPreselection",m_vBEPreselection,"For channel-selection: Barrel=0, Endcap=1");
-  declareProperty("PosNegPreselection",m_vPosNegPreselection,"For channel-selection: C-Side:0, A-Side: 1");
-  declareProperty("FTNumPreselection",m_vFTPreselection,"For channel-selection: Feedthrough numbers (e.g. 0 - 31 for barrel)");
-  declareProperty("MultiDSPMode", m_MultiDSPMode=false);
-  declareProperty("CheckSum", m_CheckSum=false);
-  declareProperty("StatusMask", m_StatusMask=0x00000212);
-  declareProperty("RequiredPhysicsNSamples", m_requiredPhysicsNSamples = 0);
 }
 
 // destructor 

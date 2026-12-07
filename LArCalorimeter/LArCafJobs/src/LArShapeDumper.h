@@ -80,11 +80,11 @@ class ATLAS_NOT_THREAD_SAFE LArShapeDumper : public AthAlgorithm
   
  private:
    
-  std::string m_fileName;
+  StringProperty m_fileName{this, "FileName", "samples.root"};
 
-  int m_prescale;  
+  IntegerProperty m_prescale{this, "Prescale", 1};
   unsigned m_count;  
-  unsigned m_maxChannels;
+  UnsignedIntegerProperty m_maxChannels{this, "MaxChannels", 200000};
   unsigned m_nWrongBunchGroup;
   unsigned m_nPrescaledAway;
   unsigned m_nLArError;
@@ -92,13 +92,15 @@ class ATLAS_NOT_THREAD_SAFE LArShapeDumper : public AthAlgorithm
   unsigned m_nNoDigitsSC;
 
 
-  std::string m_caloType; // EM, HEC, FCAL, SC
-  double m_energyCut, m_noiseSignifCut;
-  double m_energyCutSC;
-  int m_minADCMax,m_minADCMaxSC ;
-  std::string m_gainSpec;
-  bool m_dumpDisc;
-  std::vector<std::string> m_triggerNames;
+  StringProperty m_caloType{this, "CaloType", "EMHECFCALSC"}; // EM, HEC, FCAL, SC
+  DoubleProperty m_energyCut{this, "EnergyCut", -1};
+  DoubleProperty m_noiseSignifCut{this, "NoiseSignifCut", 3};
+  DoubleProperty m_energyCutSC{this, "EnergyCutSC", -1};
+  IntegerProperty m_minADCMax{this, "MinADCMax", -1};
+  IntegerProperty m_minADCMaxSC{this, "MinADCMaxSC", -1};
+  StringProperty m_gainSpec{this, "Gains", "HIGH,MEDIUM,LOW"};
+  BooleanProperty m_dumpDisc{this, "DumpDisconnected", false};
+  StringArrayProperty m_triggerNames{this, "TriggerNames", {}};
 
   ToolHandle<ILArShapeDumperTool> m_dumperTool{this,"LArShapeDumperTool","LArShapeDumperTool"};
   ToolHandle<ILArShapeDumperTool> m_dumperToolSC{this,"LArShapeDumperToolSC","LArShapeDumperToolSC"};
@@ -144,12 +146,17 @@ class ATLAS_NOT_THREAD_SAFE LArShapeDumper : public AthAlgorithm
   const LArOnlineID* m_onlineHelper;
   const	LArOnline_SuperCellID* m_onlineHelperSC;
 
-  bool m_doStream, m_doTrigger, m_doOFCIter, 
-	m_doAllEvents, m_doRoIs, m_doAllLvl1, m_dumpChannelInfos;
+  BooleanProperty m_doStream{this, "DoStream", false};
+  BooleanProperty m_doTrigger{this, "DoTrigger", true};
+  BooleanProperty m_doOFCIter{this, "DoOFCIter", true};
+  BooleanProperty m_doAllEvents{this, "DoAllEvents", true};
+  BooleanProperty m_doRoIs{this, "DoRoIs", true};
+  BooleanProperty m_doAllLvl1{this, "DoAllLvl1", true};
+  BooleanProperty m_dumpChannelInfos{this, "DumpChannelInfos", false};
   bool m_doEM, m_doHEC, m_doFCAL, m_doSC;
   bool m_gains[CaloGain::LARNGAIN]{};
 
-  bool m_onlyEmptyBC;
+  BooleanProperty m_onlyEmptyBC{this, "onlyEmptyBC", false};
 
   LArSamples::DataStore* m_samples;
   std::unique_ptr<LArSamples::RunData> m_runData;

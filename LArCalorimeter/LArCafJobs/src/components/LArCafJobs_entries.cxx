@@ -1,8 +1,8 @@
-#include "LArCafJobs/LArShapeDumperTool.h"
-#include "LArCafJobs/LArShapeDumper.h"
+#include "../LArShapeDumperTool.h"
+#include "../LArShapeDumper.h"
 #include "LArCafJobs/LArSimpleShapeDumper.h"
-#include "LArCafJobs/LArNoiseBursts.h"
-#include "LArCafJobs/LArHECNoise.h"
+#include "../LArNoiseBursts.h"
+#include "../LArHECNoise.h"
 #include "LArCafJobs/LArReadCells.h"
 #include "LArCafJobs/LArReadSC.h"
 

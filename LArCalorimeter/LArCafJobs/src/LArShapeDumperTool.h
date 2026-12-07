@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCAFJOBS_LARSHAPEDUMPERTOOL_H
@@ -36,8 +36,10 @@ class ATLAS_NOT_THREAD_SAFE LArShapeDumperTool : public AthAlgTool, public virtu
   
  private:
   
-  bool m_doShape, m_doAllShapes, m_isSC;
-  std::string m_shapeKey;
+  BooleanProperty m_doShape{this, "DoShape", true};
+  BooleanProperty m_doAllShapes{this, "DoAllShapes", false};
+  BooleanProperty m_isSC{this, "IsSC", false};
+  StringProperty m_shapeKey{this, "ShapeKey", "LArShape17phases"};
    
   const LArOnlineID_Base* m_onlineHelper{nullptr};
   const LArEM_Base_ID* m_emId{nullptr};
