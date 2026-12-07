@@ -1,7 +1,10 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
+#include <algorithm>
 #include <cstdlib>
+#include <iterator>
+#include <numeric>
 #include "TestTools/initGaudi.h"
 #include <Identifier/IdentifierHash.h>
 #include <xAODMuonViews/ChamberViewer.h>
@@ -243,6 +246,51 @@ bool testViewsHashes(const std::vector<std::uint32_t>& hashRanges) {
     return true;
 }
 
+/** @brief loadView(IdentifierHash) by binary search: hashes with holes, before/after the stored range,
+ *         random access order and an empty container */
+bool testLoadViewHashes() {
+    /// sorted hashes with holes: 0, 2, 4-6, 8 and >= 10 are missing
+    const std::vector<std::uint32_t> hashes{1, 1, 3, 3, 3, 7, 9, 9};
+    xAOD::Test::TestContainer testContainer{};
+    for (const std::uint32_t hash : hashes) {
+        testContainer.emplace_back(std::make_unique<xAOD::Test::TestObj>(IdentifierHash{hash}));
+    }
+    xAOD::ChamberViewer viewer{testContainer};
+    /// descending order, so that the cached view is never reused
+    for (std::uint32_t hash = 12; hash-- > 0; ) {
+        const auto expected = static_cast<std::size_t>(std::ranges::count(hashes, hash));
+        const bool loaded = viewer.loadView(IdentifierHash{hash});
+        if (loaded != (expected > 0) || viewer.size() != expected) {
+            PRINT_ERROR( "Wrong view for hash " << hash << ": loaded " << loaded << ", size " << viewer.size()
+                      << ", expected " << expected );
+            return false;
+        }
+        /// the view must start at the first hit of the hash: compare the objects, not iterators
+        const auto firstIdx = static_cast<std::size_t>(std::ranges::find(hashes, hash) - hashes.begin());
+        if (loaded && (*viewer.begin())->identifierHash() != hash) {
+            PRINT_ERROR( "View for hash " << hash << " starts at a hit with another hash" );
+            return false;
+        }
+        if (loaded && viewer.begin()->get() != testContainer[firstIdx].get()) {
+            PRINT_ERROR( "View for hash " << hash << " does not start at the first hit of the hash" );
+            return false;
+        }
+    }
+    /// the same hash twice (cached view)
+    if (!viewer.loadView(IdentifierHash{3}) || !viewer.loadView(IdentifierHash{3}) || viewer.size() != 3) {
+        PRINT_ERROR( "Reloading the same view failed" );
+        return false;
+    }
+    const xAOD::Test::TestContainer emptyContainer{};
+    xAOD::ChamberViewer emptyViewer{emptyContainer};
+    if (emptyViewer.loadView(IdentifierHash{0}) || emptyViewer.size() != 0) {
+        PRINT_ERROR( "Loaded a view from an empty container" );
+        return false;
+    }
+    PRINT_MSG( "Test of loadView(IdentifierHash) passed!" );
+    return true;
+}
+
 bool testViewsIds(const std::vector<std::uint32_t>& hashRanges) {
 
 
@@ -309,6 +357,9 @@ bool testViewsIds(const std::vector<std::uint32_t>& hashRanges) {
  int main () {
     std::vector<std::uint32_t> hashRanges{6,9,2,3,5,8,13,21,55};
     if (!testViewsHashes(hashRanges)) {
+        return EXIT_FAILURE;
+    }
+    if (!testLoadViewHashes()) {
         return EXIT_FAILURE;
     }
     if (!testViewsIds(hashRanges)) {
