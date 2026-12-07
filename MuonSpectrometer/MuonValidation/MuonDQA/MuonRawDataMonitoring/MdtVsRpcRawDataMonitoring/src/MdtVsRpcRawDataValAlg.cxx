@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////////////
@@ -41,30 +41,6 @@ static constexpr int TDCNbin = 200;
 // *********************************************************************
 // Public Methods
 // *********************************************************************
-
-MdtVsRpcRawDataValAlg::MdtVsRpcRawDataValAlg(const std::string& type,
-                                             const std::string& name,
-                                             const IInterface* parent)
-    : ManagedMonitorToolBase(type, name, parent) {
-    // Declare the properties
-    declareProperty("DoMdtvsRpcEsd", m_doMdtvsRpcESD = true);
-    declareProperty("MdtvsRpcChamberHist", m_mdtvsrpcchamberhist = false);
-    declareProperty("MdtvsRpcSectorHist", m_mdtvsrpcsectorhist = false);
-    declareProperty("MdtvsRpcReduceRpcNbins", m_mdtvsrpcreducerpcnbins = 8);
-    declareProperty("MdtvsRpcReduceMdtNbins", m_mdtvsrpcreducemdtnbins = 8);
-    declareProperty("MdtvsRpcReduceMdtTDCNbins",
-                    m_mdtvsrpcreducemdttdcnbins = 10);
-    declareProperty("ChamberName", m_chamberName = "XXX");
-    declareProperty("StationSize", m_StationSize = "XXX");
-    declareProperty("StationEta", m_StationEta = -100);
-    declareProperty("StationPhi", m_StationPhi = -100);
-    declareProperty("LastEvent", m_lastEvent = 0);
-    declareProperty("Sector", m_sector = 0);
-    declareProperty("CosmicStation", m_cosmicStation = 0);
-    declareProperty("Side", m_side = 0);
-    declareProperty("Clusters", m_doClusters = false);
-    declareProperty("ClusterContainer", m_clusterContainerName = "rpcClusters");
-}
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 StatusCode MdtVsRpcRawDataValAlg::initialize() {

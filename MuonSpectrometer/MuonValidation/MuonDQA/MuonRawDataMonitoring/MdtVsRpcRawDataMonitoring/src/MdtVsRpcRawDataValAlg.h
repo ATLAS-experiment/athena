@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////////////
@@ -36,8 +36,7 @@ class TH2;
 
 class MdtVsRpcRawDataValAlg : public ManagedMonitorToolBase {
    public:
-    MdtVsRpcRawDataValAlg(const std::string& type, const std::string& name,
-                          const IInterface* parent);
+    using ManagedMonitorToolBase::ManagedMonitorToolBase;
 
     virtual ~MdtVsRpcRawDataValAlg() = default;
     StatusCode initialize();
@@ -51,8 +50,8 @@ class MdtVsRpcRawDataValAlg : public ManagedMonitorToolBase {
     // m_chambersIdmdt;
     int m_mdt_eventstotal = 0;
 
-    int m_sector;
-    int m_side;
+    Gaudi::Property<int> m_sector{this, "Sector", 0};
+    Gaudi::Property<int> m_side{this, "Side", 0};
     std::vector<std::string> m_layer_name_list;
     std::vector<std::string> m_layerSector_name_list;
     int m_rpc_eventstotal = 0;
@@ -76,28 +75,28 @@ class MdtVsRpcRawDataValAlg : public ManagedMonitorToolBase {
 
     MuonDQAHistMap m_stationHists;
 
-    bool m_doClusters;
-    std::string m_clusterContainerName;
+    Gaudi::Property<bool> m_doClusters{this, "Clusters", false};
+    Gaudi::Property<std::string> m_clusterContainerName{this, "ClusterContainer", "rpcClusters"};
     bool m_checkCabling = false;
-    bool m_mdtvsrpcchamberhist;
-    bool m_mdtvsrpcsectorhist;
+    Gaudi::Property<bool> m_mdtvsrpcchamberhist{this, "MdtvsRpcChamberHist", false};
+    Gaudi::Property<bool> m_mdtvsrpcsectorhist{this, "MdtvsRpcSectorHist", false};
 
-    int m_mdtvsrpcreducerpcnbins;
-    int m_mdtvsrpcreducemdtnbins;
-    int m_mdtvsrpcreducemdttdcnbins;
+    Gaudi::Property<int> m_mdtvsrpcreducerpcnbins{this, "MdtvsRpcReduceRpcNbins", 8};
+    Gaudi::Property<int> m_mdtvsrpcreducemdtnbins{this, "MdtvsRpcReduceMdtNbins", 8};
+    Gaudi::Property<int> m_mdtvsrpcreducemdttdcnbins{this, "MdtvsRpcReduceMdtTDCNbins", 10};
 
-    bool m_doMdtvsRpcESD;
+    Gaudi::Property<bool> m_doMdtvsRpcESD{this, "DoMdtvsRpcEsd", true};
 
-    std::string m_chamberName;
-    std::string m_StationSize;
+    Gaudi::Property<std::string> m_chamberName{this, "ChamberName", "XXX"};
+    Gaudi::Property<std::string> m_StationSize{this, "StationSize", "XXX"};
     SG::ReadHandleKey<Muon::RpcPrepDataContainer> m_key_rpc{
         this, "RpcPrepDataContainer", "RPC_Measurements", "RPC PRDs"};
     SG::ReadHandleKey<Muon::MdtPrepDataContainer> m_key_mdt{
         this, "MdtPrepDataContainer", "MDT_DriftCircles", "MDT PRDs"};
-    int m_StationEta;
-    int m_StationPhi;
-    int m_lastEvent;
-    int m_cosmicStation;
+    Gaudi::Property<int> m_StationEta{this, "StationEta", -100};
+    Gaudi::Property<int> m_StationPhi{this, "StationPhi", -100};
+    Gaudi::Property<int> m_lastEvent{this, "LastEvent", 0};
+    Gaudi::Property<int> m_cosmicStation{this, "CosmicStation", 0};
 
     /// BME have special treatment in the code
     ///
