@@ -233,6 +233,9 @@ def _FlavorTaggingChainCfg(
                 args['remapping'].setdefault(
                     f'{group}_ip_prefix', group_prefix)
 
+        if trackAugmenterPrefix and trackAugmenterPrefix != _default_ip_prefix:
+            args['remapping'].setdefault(_default_ip_prefix, trackAugmenterPrefix)
+
         if foldHashName := networks.get('hash'):
             args['foldHashName'] = foldHashName
 
