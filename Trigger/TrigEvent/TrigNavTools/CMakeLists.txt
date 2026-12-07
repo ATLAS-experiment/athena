@@ -14,7 +14,7 @@ atlas_add_library( TrigNavToolsLib
 atlas_add_component( TrigNavTools
                      src/*.cxx src/components/*.cxx
                      INCLUDE_DIRS ${Boost_INCLUDE_DIRS}
-                     LINK_LIBRARIES ${Boost_LIBRARIES} AthLinks AthenaBaseComps AthenaKernel CxxUtils GaudiKernel StoreGateLib TrigCompositeUtilsLib TrigConfHLTData TrigConfHLTUtilsLib TrigConfInterfaces TrigDecisionToolLib TrigNavStructure TrigNavigationLib TrigNavToolsLib TrigSteeringEvent TriggerMatchingToolLib xAODBase xAODTrigger )
+                     LINK_LIBRARIES ${Boost_LIBRARIES} AthContainers AthLinks AthenaBaseComps AthenaKernel CxxUtils GaudiKernel StoreGateLib TrigCompositeUtilsLib TrigConfHLTData TrigConfHLTUtilsLib TrigConfInterfaces TrigDecisionToolLib TrigNavStructure TrigNavigationLib TrigNavToolsLib TrigSteeringEvent TriggerMatchingToolLib xAODBase xAODTrigger )
 
 # Install files from the package:
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )

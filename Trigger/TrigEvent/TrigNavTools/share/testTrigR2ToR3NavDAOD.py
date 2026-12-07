@@ -66,6 +66,21 @@ if __name__ == "__main__":
     # in a Run-2 file -> a full sweep would vacuously pass (found 2026-06-12).
     list_triggers = sorted(c[len("TrigMatch_"):] for c in flags.Input.Collections
                            if c.startswith("TrigMatch_"))
+    # The derivation replaces '.' by '_' in the TrigMatch_ container names
+    # (e.g. HLT_tau35_medium1_tracktwo_tau25_medium1_tracktwo_L1TAU20IM_2TAU12IM_4J12.0ETA23). Map them back to the real
+    # chain names from the trigger menu in the file metadata: otherwise such
+    # chains are unknown to the TrigDecisionTool and are silently never tested.
+    # The algorithm itself applies the same replacement to find the container.
+    from AthenaConfiguration.AutoConfigFlags import GetFileMD
+    menuChains = GetFileMD(flags.Input.Files).get("TriggerMenu", {}).get("HLTChains", []) or []
+    byContainerName = {c.replace(".", "_"): c for c in menuChains}
+    notInMenu = sorted(c for c in list_triggers if c not in byContainerName)
+    list_triggers = sorted(byContainerName.get(c, c) for c in list_triggers)
+    print("########################### Trigger menu chains in the file metadata:", len(menuChains),
+          "- TrigMatch_ names mapped back to dotted chain names:", sum(1 for c in list_triggers if "." in c))
+    if notInMenu:
+        print("########################### WARNING:", len(notInMenu), "TrigMatch_ names not found in the trigger menu",
+              "(left unchanged, e.g. no TriggerMenu metadata in the file):", notInMenu[:10])
 
     print("########################### Testing triggers:", list_triggers)
 
@@ -81,45 +96,96 @@ if __name__ == "__main__":
         TrigDecisionTool = tdt,
         R3MatchingTool = r3MatchingTool,
         MatchFromCompositeTool = matchFromCompositeTool,
-        # Exception list: chains for which the R2/R3 comparison CANNOT succeed
-        # by construction (substring match against chain names).
-        # 1) Chains listed in the converter's SpecialCases.h excludedChains are
-        #    deliberately NOT converted: isPassed (decision bits) stays true and
-        #    the R2 TrigMatch reference exists, but the R3 navigation is
-        #    intentionally absent -> a guaranteed, EXPECTED "R2 passes R3 fails".
-        #    Keep this list in sync with SpecialCases.h.
-        # Note: "nomucomb" itself no longer needs excluding - its linearised
-        # TrigMatch layout is handled by the per-object path
-        # (ChainsWithLinearisedR2Matching, default ["nomucomb"]).
+        # Exception list: chains whose R2/R3 comparison is not validated by this
+        # test (substring match against chain names). The list belongs to this
+        # test only: the AOD-level checker (NavigationTesterAlg) skips its own
+        # list of exact names, SpecialCases.h excludedChains. The converter uses
+        # neither list: excluded chains are converted like any other chain.
+        # Only chains with a TrigMatch_<chain> container in the input file are
+        # tested (see list_triggers above), a pattern has no effect on others.
+        #
+        # Chains that are NOT excluded and need a remark:
+        # - Chains with one muon noL1 leg (HLT_mu22_mu8noL1, HLT_mu20_2mu4noL1,
+        #   HLT_mu20_nomucomb_mu6noL1_nscan03, HLT_e26_lhmedium_nod0_mu8noL1,
+        #   HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb and others). The
+        #   converter gives the full-scan, narrow-scan and calo-tag TEs of the
+        #   noL1 leg their own leg ID, so the Run-3 matching can build a
+        #   combination. The Run-2 reference of these chains is weak: an entry
+        #   holds one object per TE of the last signature step only.
+        #   * It is often EMPTY. When the Run-3 matching finds a match, the event
+        #     is reported as unverifiable (WARNING "R2 TrigMatch reference is
+        #     EMPTY"). When neither side matches, it is counted as an agreement
+        #     (INFO "R2/R3 agreement verified"), which says nothing about the
+        #     conversion.
+        #   * An entry can hold fewer muons than the chain has (for example one
+        #     for the two-muon chains in the 2015 data and in a part of the 2016
+        #     data, and for HLT_mu22_mu8noL1_TagandProbe; two for the three-muon
+        #     chain HLT_mu20_2mu4noL1 in later data). The chain is then compared
+        #     per object (property PerObjectForShortR2Reference of the algorithm).
+        #   * A few "R2 passes but R3 fails" errors remain (376 of about 196
+        #     thousand compared cases in 371 data files, for example in
+        #     HLT_mu22_mu8noL1, HLT_mu20_ivarmedium_mu8noL1 and
+        #     HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb). Every object of
+        #     the failing combination is matched alone by both sides: the
+        #     reference can pair two muons of the scan reconstruction without
+        #     the L1-seeded muon, which the Run-3 matching asks for.
+        # - The "nomucomb" chains and HLT_2mu6_10invm30_pt2_z10: their TrigMatch
+        #   layout is linearised (one entry per matched object) and they are
+        #   compared per object (property ChainsWithLinearisedR2Matching of the
+        #   algorithm).
+        # - The Zee chains: the algorithm offers Electrons and Photons on their
+        #   etcut leg, as the Run-2 matching did.
+        # A per-object comparison (the noL1 chains with a short reference
+        # included) does not test which objects form the combination, on which
+        # leg they sit, or a pair-level selection (invariant mass). For the Zee
+        # chains the pair-level selection is not tested either: the per-leg
+        # Run-3 navigation holds no pair information.
         ChainsToExclude = [
-            # === SpecialCases.h excludedChains (not converted by design) ===
-            "HLT_mu20_msonly_mu6noL1_msonly_nscan05",
-            "HLT_mu6_dRl1_mu20_msonly_iloosems_mu6noL1_dRl1_msonly",
-            "HLT_g45_loose_6j45_0eta240",
+            # === 1) not supported by the conversion, or not comparable ===
+            # B-physics dimuon chains: one leg of two muons, the decision is
+            # taken on the muon pair by a topological TE (EF_2mu4_bJpsimumu,
+            # EF_2mu6_bUpsimumu, ...). Their conversion is not supported: the chains
+            # are still converted, the result is not validated.
+            "HLT_2mu4_bJpsimumu",          # also matches its variants (L1 seed, _Lxy0, _noL2)
+            "HLT_2mu4_bUpsimumu",          # also matches its variants (L1 seed)
+            "HLT_2mu6_bJpsimumu",          # also matches its variants (_delayed, L1 seed, _Lxy0, _noL2)
+            "HLT_2mu6_bUpsimumu",          # also matches its variants (_delayed, L1 seed)
+            # The 2mu4 leg ends at L2 (no EF TE): the R2 reference holds one
+            # muon per entry, the Run-3 matching needs three muons.
             "HLT_mu18_2mu4_JpsimumuL2",
-            "HLT_mu18_2mu0noL1_JpsimumuFS",
-            "HLT_mu20_2mu0noL1_JpsimumuFS",
-            "HLT_mu20_2mu2noL1_JpsimumuFS",
             "HLT_mu20_2mu4_JpsimumuL2",
-            "HLT_mu20_2mu4noL1",
-            "HLT_2mu4_bJpsimumu",
-            "HLT_2mu4_bUpsimumu",
-            "HLT_2mu6_bJpsimumu",          # also matches the _delayed variants
-            "HLT_2mu6_bUpsimumu",          # also matches the _delayed variants
-            "HLT_mu11_nomucomb_2mu4noL1_nscan03_L1MU11_2MU6",  # also matches _bTau
-            # === known open issues, deferred to a follow-up (substring match) ===
-            # 2) The muon noL1 family: the noL1 leg is a full-scan reconstruction
-            #    with a joint MultiComb hypo deciding all thresholds at once, so
-            #    Run 2 stores no per-leg structure to convert; in addition the R2
-            #    TrigMatch reference is often empty for these chains. Note that
-            #    the plain 2mu4noL1 chains (mu18_2mu4noL1, mu11_2mu4noL1_nscan03*)
-            #    validate cleanly and stay in the test.
-            "mu8noL1",           # mu18/mu20/mu22/mu20_ivarmedium + e24/e26 variants
-            "mu6noL1_nscan03",   # l2idonly / nomucomb / mu11_bTau variants
-            "msonly_nscan05",    # mu20_msonly_mu10noL1 / mu15noL1 variants
-            # 3) Individual chains with unresolved chain-level disagreements:
-            "HLT_e26_lhtight_nod0_e15_etcut_L1EM7_Zee",  # etcut leg + Zee topological special case
-            "HLT_2mu6_10invm30_pt2_z10",                 # invariant-mass selection
+            # The mu6_dRl1 leg is only an overlap removal of two L1 muons (TE
+            # L2_OvlRem_dRl1), no muon is reconstructed for it: the three legs
+            # of the chain name cannot be filled.
+            "HLT_mu6_dRl1_mu20_msonly_iloosems_mu6noL1_dRl1_msonly",
+            # Photon + six jets: this test has no offline jets and the R2
+            # reference holds the photon only, while the Run-3 matching needs
+            # the jet leg as well.
+            "HLT_g45_loose_6j45_0eta240",
+            # Two muon noL1 legs: the converter assigns a noL1 leg only when
+            # the chain has exactly one. No file used for the validation holds
+            # a TrigMatch container of these chains, so they were never tested.
+            "HLT_mu22_mu8noL1_mu6noL1",
+            "mu15noL1_mu2noL1",            # HLT_g35_loose_L1EM22VHI_mu15noL1_mu2noL1 and the other g35 / g40 variants
+            # The 03dR30 di-tau family (all variants: tracktwo, tracktwoEF,
+            # tracktwoMVA, with or without the L1 suffix): topological di-tau
+            # chains with a pair-level dR requirement (0.3 < dR < 3.0). The
+            # Run-2 decision is taken on the tau PAIR, while the Run-3
+            # navigation stores objects per leg, so the R3 matching can accept
+            # an offline pair whose online taus fail the dR cut. Observed in
+            # data18 run 358395, event 5549 (1 event in 10k): three online
+            # taus, only the pair with dR=0.89 passed; the R3 matching
+            # accepted the pair with dR=4.26, while the R2 reference pair
+            # could not be matched because one of its offline taus was
+            # removed by thinning (invalid TrigMatch link).
+            "03dR30",
+            # === 2) chains with one muon noL1 leg that never fired in the validation data ===
+            # The chains have a TrigMatch container, but no event of the
+            # validation data (371 data files of 2015-2018) passed them, so
+            # the comparison could not be checked. Excluded until it is.
+            "HLT_mu20_msonly_mu10noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_ISO",
+            "HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_ISO",
+            "HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb_L1MU6_EMPTY",
         ],
 
         PrintSubfeatures = False)  # set True (+ OutputLevel = DEBUG) to inspect subfeatures

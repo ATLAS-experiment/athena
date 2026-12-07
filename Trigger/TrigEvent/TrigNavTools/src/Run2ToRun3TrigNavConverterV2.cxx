@@ -14,10 +14,36 @@
 #include "TrigCompositeUtils/ChainNameParser.h"
 #include "TrigConfHLTData/HLTSequenceList.h"
 #include "SpecialCases.h"
+#include <algorithm>
+#include <iterator>
 #include <limits>
+#include <regex>
+#include <sstream>
 #include <cstdint>
 
 namespace TCU = TrigCompositeUtils;
+
+namespace {
+  // Number of the muon noL1 leg of a chain (1 for HLT_mu22_mu8noL1), or -1
+  // when the chain has no such leg, has more than one, or when the legs found
+  // in the name do not agree with the nLegs legs of the chain.
+  // ChainNameParser::LegInfo does not keep the "noL1" postfix, so it is read
+  // from the leg heads of the chain name (capture groups of
+  // ChainNameParser::legHeadPattern(): multiplicity, signature, threshold,
+  // postfix). The noL1 legs of other signatures (jets, xe) are not looked for.
+  int muonNoL1Leg(const std::string& chainName, size_t nLegs) {
+    static const std::regex legHead(ChainNameParser::legHeadPattern());
+    std::vector<bool> isMuonNoL1;
+    std::stringstream tokens(chainName);
+    std::string token;
+    std::smatch match;
+    while (std::getline(tokens, token, '_')) {
+      if (std::regex_match(token, match, legHead)) isMuonNoL1.push_back(match.str(2) == "mu" && match.str(4) == "noL1");
+    }
+    if (isMuonNoL1.size() != nLegs || std::count(isMuonNoL1.begin(), isMuonNoL1.end(), true) != 1) return -1;
+    return static_cast<int>(std::distance(isMuonNoL1.begin(), std::find(isMuonNoL1.begin(), isMuonNoL1.end(), true)));
+  }
+}
 
 // helper class
 ConvProxy::ConvProxy(const HLT::TriggerElement *t) : te{t}
@@ -501,21 +527,15 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
           ptrChain->set_leg_multiplicities(mult_hack); // HLTChain needs vector<size_t>
       }
 
-      // hack for mu2MunoL1Special
-      if (std::regex_match(chainName, SpecialCases::mu2MunoL1Special)) {
-          std::vector<size_t> mult_hack;
-          if (multiplicities.size()==3) mult_hack={1,1};
-          else if (multiplicities.size()==2) mult_hack={2}; // HLT_mu11_nomucomb_2mu4noL1_nscan03_L1MU11_2MU6
-          ptrChain->set_leg_multiplicities(mult_hack);
-          multiplicities.assign(mult_hack.begin(), mult_hack.end());
-      }
-
       ATH_MSG_DEBUG("CHAIN " << chainName << " needs legs: " << multiplicities );
 
-      if ( multiplicities.size() <= 1 ) {
-        ATH_MSG_DEBUG("Chain " << chainName << " has a single effective leg after special-case handling - no leg IDs assigned");
-      }
-      else {
+      // Muon noL1 legs (e.g. mu8noL1, 2mu4noL1, mu6noL1_nscan03) have no leg
+      // token in their TE names: the leg is an unseeded reconstruction - full
+      // scan (FS), narrow scan (NS) or calo tag (CT) - followed by a joint
+      // multiplicity hypo TE, which decides ALL thresholds at once. Identify
+      // such a leg, so that its TEs can be routed to it.
+      const int noL1Leg = muonNoL1Leg(chainName, multiplicities.size());
+      ATH_MSG_DEBUG("Muon noL1 leg of " << chainName << ": " << noL1Leg);
 
       // Build per-leg name tokens (e.g. "mu14", "tau35") from the chain name.
       // The Run-2 menu does not guarantee that the TEs of a signature step are
@@ -524,6 +544,12 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
       // the legs and - via the chain-ID propagation - pool the features of
       // different legs. Where possible the TE name, which carries the leg
       // token, decides the leg number instead.
+      // The token of the muon noL1 leg is not used to find the TEs of a leg:
+      // the TEs of that leg are found by their names (isNoL1LegTE below), and
+      // the token can repeat or start the token of a seeded leg ("mu3" in
+      // HLT_3mu3_mu3noL1_L13MU4, "mu2" and "mu20" in HLT_mu20_2mu2noL1). It is
+      // used only, with the noL1 postfix, to recognise TEs named after the
+      // whole chain.
       std::vector<std::string> legTokens;
       bool legTokensUsable = true;
       for (const ChainNameParser::LegInfo& legInfo : ChainNameParser::HLTChainInfo(chainName)) {
@@ -534,43 +560,81 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
         legTokens.push_back(legInfo.signature + std::to_string(legInfo.threshold));
       }
       if (legTokens.size() > multiplicities.size()) {
-        // special-case handling dropped trailing leg(s) (e.g. the xe leg)
+        // defensive: more leg heads in the chain name than legs
         legTokens.resize(multiplicities.size());
       }
-      if (legTokens.size() != multiplicities.size()
-          || std::set<std::string>(legTokens.begin(), legTokens.end()).size() != legTokens.size()) {
-        // e.g. two legs with an identical token (HLT_mu13_mu13_idperf_Zmumu):
-        // fall back to the positional assignment
+      if (legTokens.size() != multiplicities.size()) {
         legTokensUsable = false;
+      }
+      else {
+        std::set<std::string> usedTokens;
+        for (size_t l = 0; l < legTokens.size(); ++l) {
+          if (static_cast<int>(l) == noL1Leg) continue;
+          if (!usedTokens.insert(legTokens[l]).second) {
+            // e.g. two legs with an identical token (HLT_mu13_mu13_idperf_Zmumu):
+            // fall back to the positional assignment
+            legTokensUsable = false;
+          }
+        }
       }
       ATH_MSG_DEBUG("Semantic leg tokens " << (legTokensUsable ? "usable" : "NOT usable") << ": " << legTokens);
 
-      // noL1 legs (e.g. mu8noL1, mu6noL1_nscan03) have no leg token in their
-      // TE names: the leg is implemented as a full-scan reconstruction
-      // (EF_*_FS*/FSHypo/FStracks TEs) plus a joint "MultiComb" multiplicity
-      // hypo TE which decides ALL thresholds at once. Identify such a leg so
-      // full-scan TEs can be routed to it by name pattern.
-      int noL1Leg = -1;
-      int legIndex = 0;
-      for (const ChainNameParser::LegInfo& legInfo : ChainNameParser::HLTChainInfo(chainName)) {
-        if (legInfo.legName().find("noL1") != std::string::npos) {
-          noL1Leg = (noL1Leg == -1) ? legIndex : -2; // -2: more than one noL1 leg -> rule unusable
+      // TE of a muon noL1 leg, by the start of its name: full scan, narrow scan
+      // or calo tag reconstruction, and the stand-alone multiplicity hypo that
+      // the last step lists again (EF_SA_FS2_..., EF_SA_NS2).
+      auto isNoL1LegTE = [](const std::string& teName) {
+        for (const char* prefix : {"EF_SA_FS", "EF_SAR_FS", "EF_CB_FS", "EF_FStracksMuon",
+                                   "EF_SA_NS", "EF_SAR_NS", "EF_CB_NS", "EF_NS_", "EF_NStrkMu", "EF_NStracksMuon",
+                                   "EF_CT_roi_", "EF_CT_calo_", "EF_CT_tracks_", "EF_CT_alg_"}) {
+          if (teName.rfind(prefix, 0) == 0) return true;
         }
-        ++legIndex;
+        return false;
+      };
+      // Last signature step with a TE of the noL1 leg.
+      size_t lastNoL1LegStep = std::numeric_limits<size_t>::max();
+      if (noL1Leg >= 0) {
+        size_t step = 0;
+        for (auto ptrHLTSignature : ptrChain->signatureList()) {
+          for (auto ptrHLTTE : ptrHLTSignature->outputTEs()) {
+            if (isNoL1LegTE(ptrHLTTE->name())) lastNoL1LegStep = step;
+          }
+          ++step;
+        }
       }
-      if (noL1Leg == -2) noL1Leg = -1; // more than one noL1 leg: the rule is unusable
 
-      // Semantic leg for a single TE name:
+      // Semantic leg for a single TE name (step: its signature step):
       //   >= 0 : leg number
       //   -1   : unknown (positional fallback in pattern-matched steps)
       //   -2   : joint/combined decision TE (gets NO leg ID)
       const size_t nLegs = multiplicities.size();
-      auto semanticLeg = [&legTokens, legTokensUsable, noL1Leg, nLegs](const std::string& teName) -> int {
-        if (teName.find("MultiComb") != std::string::npos)
-          return -2; // joint multiplicity hypo of a noL1 chain: chain-level, not a leg
+      auto semanticLeg = [&legTokens, legTokensUsable, noL1Leg, lastNoL1LegStep, &isNoL1LegTE]
+                         (const std::string& teName, size_t step) -> int {
+        // The TEs of the noL1 leg belong to that leg, also when their name
+        // carries the MultiComb configuration or the token of the seeding leg
+        // ("EF_SA_NS_..._MultiComb_11GeV_4GeV_4GeV_cone03_L2_mu11").
+        // A TE with "MultiComb" in its name is the joint decision over all legs
+        // (no leg ID) when it is not a TE of the noL1 leg, when it is the
+        // combined-muon multiplicity hypo ("EF_CB_FS_..._MultiComb_...", not the
+        // per-muon "sngl" / "single" reconstruction), or when it is the TE of
+        // the last step of the noL1 leg (the 2015 names of the msonly chains:
+        // "EF_NS_SANShyp0_0_MultiComb_20GeV_6GeV_cone05_L2_mu20_msonly").
+        // The di-muon mass hypo of the JpsimumuFS chains
+        // ("EF_CB_FS_SAFSHypo0GeV_0GeV_DiMuonMass_Jpsi") has no "MultiComb" in
+        // its name and stays on the noL1 leg.
+        const bool noL1LegTE = noL1Leg >= 0 && isNoL1LegTE(teName);
+        if (teName.find("MultiComb") != std::string::npos) {
+          const bool combinedHypo = teName.rfind("EF_CB_", 0) == 0 && teName.find("sngl") == std::string::npos
+              && teName.find("single") == std::string::npos;
+          if (!noL1LegTE || combinedHypo || step == lastNoL1LegStep) return -2;
+        }
+        if (noL1LegTE) return noL1Leg;
         if (legTokensUsable) {
+          // TEs named after the whole chain (topological steps, e.g.
+          // "EF_3mu3_mu3noL1_bNocut_L13MU4") are joint decisions
+          if (noL1Leg >= 0 && teName.find(legTokens[noL1Leg] + "noL1") != std::string::npos) return -2;
           int found = -1;
           for (size_t l = 0; l < legTokens.size(); ++l) {
+            if (static_cast<int>(l) == noL1Leg) continue;
             if (teName.find(legTokens[l]) != std::string::npos) {
               if (found != -1) { found = -1; break; } // ambiguous TE name
               found = static_cast<int>(l);
@@ -578,29 +642,20 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
           }
           if (found >= 0) return found;
         }
-        if (noL1Leg >= 0) {
-          if (teName.find("_FS") != std::string::npos || teName.find("FSHypo") != std::string::npos
-              || teName.find("FStracks") != std::string::npos) {
-            return noL1Leg; // full-scan reconstruction TE -> the noL1 leg
-          }
-          if (nLegs == 2) {
-            return 1 - noL1Leg; // two legs, one noL1: everything else is the RoI-seeded leg
-          }
-        }
         return -1;
       };
 
       // Decide the leg number for each TE of a pattern-matched step: semantic
       // assignment first, remaining TEs distributed over the remaining leg
       // numbers in positional order (the previous behaviour).
-      auto assignLegNumbers = [&semanticLeg, nLegs](const std::vector<std::string>& teNames) {
+      auto assignLegNumbers = [&semanticLeg, nLegs](const std::vector<std::string>& teNames, size_t step) {
         const size_t n = teNames.size();
         std::vector<int> legOf(n, -1);
         std::vector<bool> legUsed(nLegs, false); // leg numbers range over the CHAIN's legs,
                                                  // not over the TEs of this step (they can
                                                  // differ, e.g. for the tau+xe special case)
         for (size_t pos = 0; pos < n; ++pos) {
-          const int l = semanticLeg(teNames[pos]);
+          const int l = semanticLeg(teNames[pos], step);
           if (l >= 0 && l < static_cast<int>(nLegs) && !legUsed[l]) {
             legOf[pos] = l;
             legUsed[l] = true;
@@ -624,6 +679,7 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
       // anchors) is the LAST TE assigned to that leg over the signature steps.
       std::map<int, unsigned int> lastTEofLeg;
 
+      size_t stepIndex = 0;
       for (auto ptrHLTSignature : ptrChain->signatureList())
         {
           std::vector<int> teCounts;
@@ -647,7 +703,7 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
           // hack for HLT.*tau.*xe.* case
           if(std::regex_match(chainName, SpecialCases::tauXeChain)) multiplicityCounts = true;
           if ( multiplicityCounts ) {
-            const std::vector<int> legOf = assignLegNumbers(teNames);
+            const std::vector<int> legOf = assignLegNumbers(teNames, stepIndex);
             ATH_MSG_DEBUG("There is a match, will assign chain leg IDs to TEs " << teCounts << " " << teIds);
             for ( size_t pos = 0; pos < teIds.size(); ++ pos){
               if (legOf[pos] < 0) continue; // joint-decision TE: stays chain-level
@@ -662,7 +718,7 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
             // (e.g. the interleaved single-TE steps of noL1 chains) still get
             // a leg ID when the TE name identifies the leg unambiguously.
             for ( size_t pos = 0; pos < teIds.size(); ++ pos){
-              const int leg = semanticLeg(teNames[pos]);
+              const int leg = semanticLeg(teNames[pos], stepIndex);
               if (leg < 0) continue;
               HLT::Identifier chainLegId = TrigCompositeUtils::createLegName(chainId, leg);
               ATH_MSG_DEBUG("  (irregular step) TE " << teNames[pos] << " -> " << chainLegId);
@@ -670,13 +726,13 @@ StatusCode Run2ToRun3TrigNavConverterV2::extractTECtoChainMapping(TEIdToChainsMa
               lastTEofLeg[leg] = teIds[pos];
             }
           }
+          ++stepIndex;
         }
-        for (const auto& [legNumber, teId] : lastTEofLeg) {
-          HLT::Identifier chainLegId = TrigCompositeUtils::createLegName(chainId, legNumber);
-          ATH_MSG_DEBUG("created leg id " << chainLegId << " that will replace TE ID " << etcutReplacement(teId));
-          finalTEs[etcutReplacement(teId)].insert(chainLegId);
-        }
-      } // end of the multi-effective-leg assignment
+      for (const auto& [legNumber, teId] : lastTEofLeg) {
+        HLT::Identifier chainLegId = TrigCompositeUtils::createLegName(chainId, legNumber);
+        ATH_MSG_DEBUG("created leg id " << chainLegId << " that will replace TE ID " << etcutReplacement(teId));
+        finalTEs[etcutReplacement(teId)].insert(chainLegId);
+      }
     }
   }
   ATH_MSG_DEBUG("Recognised " << allTEs.size() << " kinds of TEs and among them " << finalTEs.size() << " final types");
