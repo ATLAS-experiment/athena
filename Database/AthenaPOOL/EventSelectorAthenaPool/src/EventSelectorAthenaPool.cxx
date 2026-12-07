@@ -682,7 +682,7 @@ StatusCode EventSelectorAthenaPool::openCollection(std::string& inputCollection,
    StatusCode sc = m_poolSvc->connectCollection(inputCollection, "Input", IPoolSvc::kInputStream);
    try {
       auto fileDescr = m_poolSvc->getInputFileDescriptor(IPoolSvc::kInputStream, inputCollection);
-      poolCollection = std::make_unique<Collection>(fileDescr);
+      poolCollection = std::make_unique<Collection>(fileDescr, msgSvc());
       if (lastError) lastError->clear();
    } catch (const std::exception &e) {
       if (lastError) {
