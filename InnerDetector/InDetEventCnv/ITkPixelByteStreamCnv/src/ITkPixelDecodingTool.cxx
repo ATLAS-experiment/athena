@@ -5,7 +5,6 @@
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include <GaudiKernel/EventContext.h>
 #include <GaudiKernel/StatusCode.h>
-#include <cuda/RD53CDecodingCUDA.h>
 #include <itksw/pix/endec/DecCore.hpp>
 #include <itksw/pix/endec/intf/Options.hpp>
 #include <cstdint>
@@ -245,3 +244,4 @@ template StatusCode ITkPixelDecodingTool::decodeData<>(
   std::vector<ITkPixelDecodingStreamInfo> const & streams_info,
   ITkPixelDecodingCallback::TracccCellCallback & decoding_cb
   ) const;
+

@@ -30,8 +30,7 @@ set( ITKPIXEL_CUDA_LIBRARIES )
 if( CMAKE_CUDA_COMPILER )
   find_package( CUDAToolkit )
   list( APPEND ITKPIXEL_CUDA_SOURCES src/cuda/*.h src/cuda/*.cxx src/cuda/*.cu src/cuda/*.cuh)
-  list( APPEND ITKPIXEL_CUDA_LIBRARIES AthDeviceInterfacesLib AthCUDAInterfacesLib
-    ActsGPUEventLib CUDA::cudart_static)
+  list( APPEND ITKPIXEL_CUDA_LIBRARIES AthCUDAInterfacesLib CUDA::cudart_static)
 endif()
 
 # Component(s) in the package:
@@ -49,6 +48,7 @@ atlas_add_component( ITkPixelByteStreamCnv
    GaudiKernel InDetRawData AthenaBaseComps AthContainers CxxUtils StoreGateLib
    ByteStreamCnvSvcBaseLib InDetIdentifier ITkPixelCablingLib PixelReadoutGeometryLib IRegionSelector
    xAODEventInfo TrigSteeringEvent InDetByteStreamErrors ITkPixelByteStreamCnvLib
+   AthDeviceInterfacesLib ActsGPUEventLib
    ${ITKPIXEL_CUDA_LIBRARIES})
 
 if( CMAKE_CUDA_COMPILER )
@@ -113,3 +113,4 @@ if( CMAKE_CUDA_COMPILER )
     POST_EXEC_SCRIPT noerror.sh
     PROPERTIES SKIP_RETURN_CODE 2 )
 endif()
+
