@@ -16,6 +16,7 @@
 #include "../ClusterValidationAlg.h"
 #include "../SeedValidationAlg.h"
 #include "../TracccCellsToPhaseIIRDOConverterAlg.h"
+#include "../DeviceMeasurementToXAODConverterAlg.h"
 
 
 DECLARE_COMPONENT( ActsTrk::RDOtoTracccCellConverterAlg )
@@ -32,6 +33,7 @@ DECLARE_COMPONENT( ActsTrk::TracccPixelSpacepointConverterAlg )
 DECLARE_COMPONENT( ActsTrk::ClusterValidationAlg )
 DECLARE_COMPONENT( ActsTrk::SeedValidationAlg )
 DECLARE_COMPONENT( ActsTrk::TracccCellsToPhaseIIRDOConverterAlg )
+DECLARE_COMPONENT( ActsTrk::DeviceMeasurementToXAODConverterAlg )
 
 
 #ifdef ACTSGPUEVENTCNV_WITH_CUDA_COMPONENTS

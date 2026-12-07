@@ -14,7 +14,7 @@ from ActsGPUDataPreparation.ActsGPUDataPreparationConfig import DeviceClusteriza
 from ActsGPUEventCnv.ActsGPUEventCnvConfig import (
       RDOtoTracccCellConverterAlgCfg
     , TracccMeasurementConverterAlgCfg
-    , TracccMeasurementDeviceConverterAlgCfg
+    , TracccMeasurementToXAODViaDeviceCfg
     , ClusterValidationAlgCfg
 )
 
@@ -40,7 +40,7 @@ def TracccMeasurementConversionCfg(flags) -> ComponentAccumulator:
         , ConvertClustersWithCells = False
         , OutputLevel = DEBUG
         ))
-    acc.merge(TracccMeasurementDeviceConverterAlgCfg(flags
+    acc.merge(TracccMeasurementToXAODViaDeviceCfg(flags
         , OutputPixelClusters = mon_pixels
         , OutputStripClusters = mon_strips
         , OutputLevel = DEBUG

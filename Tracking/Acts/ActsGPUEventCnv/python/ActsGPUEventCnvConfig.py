@@ -13,6 +13,7 @@ from AthenaConfiguration.Enums import BeamType
 from StripGeoModelXml.ITkStripGeoModelConfig import ITkStripReadoutGeometryCfg
 from AthCUDAServices.AthCUDAServicesConfig import StreamToolCfg
 from ActsGPUGeometry.ActsGPUGeometryConfig import DeviceDetectorDescriptionSvcCfg
+from AthenaCommon.Constants import INFO
 
 # ============================================================
 # Algorithm configurations
@@ -195,29 +196,6 @@ def xAODToTracccSpacePointConverterAlgCfg(flags,
         CompFactory.ActsTrk.xAODToTracccSpacePointConverterAlg(name, **kwargs))
     return acc    
 
-def TracccMeasurementDeviceConverterAlgCfg(flags,
-        name="TracccMeasurementDeviceConverterAlg",
-        **kwargs) -> ComponentAccumulator:
-    
-    if kwargs.get("ConvertClustersWithCells", False) \
-        or flags.Tracking.doTruth:
-        raise ValueError("On-GPU conversion of GPU measurements does not, at the moment,"
-            " support conversion of associated RDOs and is therefore not compatible with"
-            " flags.Tracking.doTruth.")  
-
-    acc = ComponentAccumulator()
-    kwargs.setdefault("InputMeasurements",   "TracccMeasurements")
-    kwargs.setdefault("OutputPixelClusters", "ITkTracccPixelClusters")
-    kwargs.setdefault("OutputStripClusters", "ITkTracccStripClusters")
-    kwargs.setdefault("CopiesProviderTool", acc.popToolsAndMerge(CopiesToolCfg(flags)))
-    kwargs.setdefault("MemoryResourcesTool", acc.popToolsAndMerge(MemoryResourcesToolCfg(flags)))
-    kwargs.setdefault("StreamTool", acc.popToolsAndMerge(StreamToolCfg(flags)))
-    kwargs.setdefault("DeviceConditionsObjectName", "TracccDeviceCondConfig")
-    kwargs.setdefault("DeviceDetectorName", "TracccDeviceDetectorGeometry")
-    acc.addEventAlgo(
-        CompFactory.ActsTrk.TracccMeasurementDeviceConverterAlg(name, **kwargs))
-    return acc
-
 def TracccSeedDeviceConverterAlgCfg(flags,
                                       name="TracccSeedDeviceConverterAlg",
                                       **kwargs) -> ComponentAccumulator:
@@ -252,6 +230,76 @@ def TracccTrkParamDeviceConverterAlgCfg(flags,
     kwargs.setdefault("StreamTool", acc.popToolsAndMerge(StreamToolCfg(flags)))
     acc.addEventAlgo(
         CompFactory.ActsTrk.TracccTrkParamDeviceConverterAlg(name, **kwargs))
+    return acc
+
+def TracccMeasurementDeviceConverterAlgCfg(flags,
+        name="TracccMeasurementDeviceConverterAlg",
+        **kwargs) -> ComponentAccumulator:
+    """Converts traccc measurements on the device into
+    Device{Pixel,Strip}MeasurementContainer, copied to host memory.
+    Produces no xAOD: see DeviceMeasurementToXAODConverterAlgCfg."""
+    acc = ComponentAccumulator()
+    kwargs.setdefault("InputMeasurements", "TracccMeasurements")
+    kwargs.setdefault("OutputDevicePixelMeasurements", "ITkDevicePixelMeasurements")
+    kwargs.setdefault("OutputDeviceStripMeasurements", "ITkDeviceStripMeasurements")
+    kwargs.setdefault("CopiesProviderTool", acc.popToolsAndMerge(CopiesToolCfg(flags)))
+    kwargs.setdefault("MemoryResourcesTool", acc.popToolsAndMerge(MemoryResourcesToolCfg(flags)))
+    kwargs.setdefault("StreamTool", acc.popToolsAndMerge(StreamToolCfg(flags)))
+    kwargs.setdefault("DeviceConditionsObjectName", "TracccDeviceCondConfig")
+    kwargs.setdefault("DeviceDetectorName", "TracccDeviceDetectorGeometry")
+    acc.addEventAlgo(
+        CompFactory.ActsTrk.TracccMeasurementDeviceConverterAlg(name, **kwargs))
+    return acc
+
+def DeviceMeasurementToXAODConverterAlgCfg(flags,
+        name="DeviceMeasurementToXAODConverterAlg",
+        **kwargs) -> ComponentAccumulator:
+    """Makes xAOD clusters (and optionally the traccc index -> cluster index
+    maps) from measurements converted on the device, in host memory.
+    Host only: configures no device component."""
+    if flags.Tracking.doTruth:
+        raise ValueError("Clusters converted on the device carry no RDO "
+            "association and are not compatible with flags.Tracking.doTruth.")
+    acc = ComponentAccumulator()
+    kwargs.setdefault("InputPixelMeasurements", "ITkDevicePixelMeasurements")
+    kwargs.setdefault("InputStripMeasurements", "ITkDeviceStripMeasurements")
+    kwargs.setdefault("OutputPixelClusters", "ITkTracccPixelClusters")
+    kwargs.setdefault("OutputStripClusters", "ITkTracccStripClusters")
+    acc.addEventAlgo(
+        CompFactory.ActsTrk.DeviceMeasurementToXAODConverterAlg(name, **kwargs))
+    return acc
+
+def TracccMeasurementToXAODViaDeviceCfg(flags,
+        InputMeasurements="TracccMeasurements",
+        OutputPixelClusters="ITkTracccPixelClusters",
+        OutputStripClusters="ITkTracccStripClusters",
+        OutputMeasToPixelIndex="",
+        OutputMeasToPixelSP="",
+        OutputMeasToStripCl="",
+        OutputLevel=INFO,
+        nameSuffix="") -> ComponentAccumulator:
+    """Both halves in one job: traccc measurements -> xAOD clusters."""
+    pixels = f"{OutputPixelClusters}DeviceMeasurements"
+    strips = f"{OutputStripClusters}DeviceMeasurements"
+    acc = ComponentAccumulator()
+    
+    acc.merge(TracccMeasurementDeviceConverterAlgCfg(flags,
+        name=f"TracccMeasurementDeviceConverterAlg{nameSuffix}",
+        InputMeasurements=InputMeasurements,
+        OutputDevicePixelMeasurements=pixels,
+        OutputDeviceStripMeasurements=strips,
+        OutputMeasToPixelIndex=OutputMeasToPixelIndex,
+        OutputLevel=OutputLevel))
+    
+    acc.merge(DeviceMeasurementToXAODConverterAlgCfg(flags,
+        name=f"DeviceMeasurementToXAODConverterAlg{nameSuffix}",
+        InputPixelMeasurements=pixels,
+        InputStripMeasurements=strips,
+        OutputPixelClusters=OutputPixelClusters,
+        OutputStripClusters=OutputStripClusters,
+        OutputMeasToPixelSP=OutputMeasToPixelSP,
+        OutputMeasToStripCl=OutputMeasToStripCl,
+        OutputLevel=OutputLevel))
     return acc
 
 def ClusterValidationAlgCfg(flags,

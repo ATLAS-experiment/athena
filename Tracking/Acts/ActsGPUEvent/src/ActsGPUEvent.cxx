@@ -21,3 +21,4 @@
 #include "ActsGPUEvent/TracccMagField.h"
 #include "ActsGPUEvent/TracccDetectorConditionsDescription.h"
 #include "ActsGPUEvent/TracccDetectorGeometryDescription.h"
+#include "ActsGPUEvent/DeviceMeasurementContainersSG.h"
