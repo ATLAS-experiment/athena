@@ -8,6 +8,7 @@ if isGaudiEnv():
     from AthenaCommon.Configurable import Configurable
     from GaudiConfig2 import Configurables as cfg2
 else:
+    from AnaAlgorithm.AlgSequence import AlgSequence
     from AnaAlgorithm.PythonConfig import ComponentType
 
 
@@ -55,7 +56,9 @@ class _eventLoopCompFactory(_compFactory):
 
     def getComp(self, name):
         """Return component type with given name"""
-        return ComponentType(name)
+        # The EventLoop sequence is a python class, which also lets
+        # AthenaCommon.CFElements recognise sequences by their type
+        return AlgSequence if name == "AthSequencer" else ComponentType(name)
 
 
 CompFactory = _compFactory() if isGaudiEnv() else _eventLoopCompFactory()

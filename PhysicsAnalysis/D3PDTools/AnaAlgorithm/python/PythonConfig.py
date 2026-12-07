@@ -1121,6 +1121,29 @@ class TestComponentFactory( unittest.TestCase ):
             self.assertEqual( config.componentType(), componentType )
             self.assertEqual( config.__component_type__, gaudiType )
 
+    ## Test that sequences are EventLoop ones, which the helpers of
+    #  AthenaCommon.CFElements (used by ComponentAccumulator) work with
+    def test_sequences( self ):
+        from AnaAlgorithm.AlgSequence import AlgSequence
+        from AthenaCommon.CFElements import (
+            seqAND, isSequence, findSubSequence, findAlgorithm, iterSequences,
+            checkSequenceConsistency, findAllAlgorithmsByName )
+        self.assertIs( self.factory.AthSequencer, AlgSequence )
+        alg = self.factory.CP.AsgSelectionAlg( 'Alg' )
+        top = self.factory.AthSequencer( 'Top', StopOverride = True )
+        sub = seqAND( 'Sub', [ alg ] )
+        top.Members.append( sub )
+        checkSequenceConsistency( top )
+        self.assertEqual( top._properties, { 'StopOverride': True } )
+        self.assertTrue( isSequence( sub ) )
+        self.assertFalse( isSequence( alg ) )
+        self.assertIs( findSubSequence( top, 'Sub' ), sub )
+        self.assertIs( findAlgorithm( top, 'Alg' ), alg )
+        self.assertEqual( findAllAlgorithmsByName( top ),
+                          { 'Alg': [ ( alg, sub, 0 ) ] } )
+        self.assertEqual( [ s.getName() for s in iterSequences( top ) ],
+                          [ 'Top', 'Sub', 'Alg' ] )
+
     ## Test that the component type comes from the component factory maps,
     #  without loading the library of the component
     def test_noload( self ):

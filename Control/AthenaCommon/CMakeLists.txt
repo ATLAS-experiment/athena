@@ -9,6 +9,7 @@ if (XAOD_STANDALONE)
                                   python/Logging.py
                                   python/Constants.py
                                   python/AthOptionsParser.py
+                                  python/CFElements.py
                                   python/Utils )
 else()
     # Set up specific Athena runtime environment:
