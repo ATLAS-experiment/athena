@@ -16,8 +16,9 @@ StatusCode PixelDCSCondHVAlg::initialize() {
 
   ATH_CHECK(detStore()->retrieve(m_pixelID,"PixelID"));
 
-  ATH_CHECK(m_moduleDataKey.initialize());
+  
   ATH_CHECK(m_readKey.initialize(SG::AllowEmpty));
+  ATH_CHECK(m_moduleDataKey.initialize(!m_readKey.empty()));
   ATH_CHECK(m_writeKey.initialize());
 
   return StatusCode::SUCCESS;
@@ -32,9 +33,6 @@ StatusCode PixelDCSCondHVAlg::execute(const EventContext& ctx) const {
     return StatusCode::SUCCESS; 
   }
   
-  SG::ReadCondHandle<PixelModuleData> modDataHdl(m_moduleDataKey,ctx);
-  const PixelModuleData* modData=(*modDataHdl);
-  ATH_MSG_INFO("Range of input PixelModule data is " << modDataHdl.getRange()); 
 
   // Construct the output Cond Object and fill it in
   std::unique_ptr<PixelDCSHVData> writeCdo(std::make_unique<PixelDCSHVData>());
@@ -43,15 +41,24 @@ StatusCode PixelDCSCondHVAlg::execute(const EventContext& ctx) const {
   const EventIDBase stop {EventIDBase::UNDEFNUM, EventIDBase::UNDEFEVT, EventIDBase::UNDEFNUM-1, EventIDBase::UNDEFNUM-1, EventIDBase::UNDEFNUM, EventIDBase::UNDEFNUM};
 
   EventIDRange rangeW{start, stop};
-
-  if (!m_readKey.empty()) {
+  
+  if (m_readKey.empty()) {
+    writeCdo -> useDefault(true);
+  } else {
+    SG::ReadCondHandle<PixelModuleData> modDataHdl(m_moduleDataKey,ctx);
+    const PixelModuleData* modData=(*modDataHdl);
+    if (modData == nullptr) {
+      ATH_MSG_FATAL("Null PixelModuleData for " << modDataHdl.key());
+      return StatusCode::FAILURE;
+    }
+    ATH_MSG_INFO("Range of input PixelModule data is " << modDataHdl.getRange()); 
     SG::ReadCondHandle<CondAttrListCollection> readHandle(m_readKey, ctx);
     const CondAttrListCollection* readCdo = *readHandle; 
     if (readCdo==nullptr) {
       ATH_MSG_FATAL("Null pointer to the read conditions object");
       return StatusCode::FAILURE;
     }
-    // Get the validitiy range
+    // Get the validity range
     if (not readHandle.range(rangeW)) {
       ATH_MSG_FATAL("Failed to retrieve validity range for " << readHandle.key());
       return StatusCode::FAILURE;
@@ -73,9 +80,7 @@ StatusCode PixelDCSCondHVAlg::execute(const EventContext& ctx) const {
         writeCdo -> setChannelToDefault((int)channelNumber);
       }
     }
-  } else {
-      writeCdo -> useDefault(true);
-  }
+  } 
 
   if (writeHandle.record(rangeW, std::move(writeCdo)).isFailure()) {
     ATH_MSG_FATAL("Could not record PixelDCSHVData " << writeHandle.key() << " with EventRange " 

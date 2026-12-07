@@ -82,9 +82,8 @@ def ITkPixelChargeCalibCondAlgCfg(flags, name="ITkPixelChargeCalibCondAlg", **kw
 def ITkPixelDCSCondHVAlgCfg(flags, name="ITkPixelDCSCondHVAlg", **kwargs):
     """Return a ComponentAccumulator with configured PixelDCSCondHVAlg for ITk"""
     acc = ComponentAccumulator()
-    acc.merge(ITkPixelModuleConfigCondAlgCfg(flags))
     kwargs.setdefault("ReadKey", "")  # disable for ITk for now
-    kwargs.setdefault("PixelModuleData", "ITkPixelModuleData")
+    kwargs.setdefault("PixelModuleData", "")
     kwargs.setdefault("WriteKey", "ITkPixelDCSHVCondData")
     acc.addCondAlgo(CompFactory.PixelDCSCondHVAlg(name, **kwargs))
     return acc
