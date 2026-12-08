@@ -209,8 +209,9 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doEgamma and
         not flags.PhysVal.Egamma.useLegacy):
-        logger.warning("Egamma PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from EgammaPhysValMonitoring.EgammaPhysValMonitoringConfig import (
+            EgammaPhysValMonitoringGMCfg)
+        acc.merge(EgammaPhysValMonitoringGMCfg(flags))
 
     if (flags.PhysVal.doTau and
         not flags.PhysVal.Tau.useLegacy):
