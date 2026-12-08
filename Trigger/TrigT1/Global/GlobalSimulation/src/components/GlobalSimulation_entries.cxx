@@ -34,6 +34,7 @@
 
 #include "../GraphSvc.h"
 #include "../JET1Alg.h"
+#include "../TowerBuilderAlg.h"
 #include "../Jet_TagAlg.h"
 #include "../METAlg.h"
 #include "../TOBTextReader.h"
@@ -71,6 +72,7 @@ DECLARE_COMPONENT(GlobalSim::PU1SuppAlgTool)
 
 
 DECLARE_COMPONENT(GlobalSim::JET1Alg)
+DECLARE_COMPONENT(GlobalSim::TowerBuilderAlg)
 DECLARE_COMPONENT(GlobalSim::Jet_TagAlg)
 DECLARE_COMPONENT(GlobalSim::METAlg)
 DECLARE_COMPONENT(GlobalSim::TOBTextReader)
