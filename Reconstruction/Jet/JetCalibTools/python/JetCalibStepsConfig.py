@@ -434,12 +434,6 @@ def calibConfigToToolList(flags, calibSeqKey = None, **configDict):
     # Extract the step sequence for this sample type
     sequence, matchedKey = sequenceForSample(seqDict[calibSeqKey], sampleKeys)
 
-    # Fall back on Default if the requested sub-block has no entry for this sample type
-    if sequence is None and calibSeqKey!='Default':
-        jcslog.warning(f'No {sampleKey} sequence in Sequence[{calibSeqKey}] - falling back on Default')
-        calibSeqKey = 'Default'
-        sequence, matchedKey = sequenceForSample(seqDict.get('Default'), sampleKeys)
-
     # Raise an error if the sequence for this sample could not be identified
     if sequence is None:
         raise JetCalibConfigError(f'No sequence for sample type "{sampleKey}" found in Sequence[{calibSeqKey}] YAML sub-block')

@@ -10,7 +10,7 @@
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Set calibration step ordering
 Sequence:
-  Default:
+  Default: &default
       FullSim: [Pileup, EtaJES, GSC, PtResidual, MC2MC, Smear]
       AF3: [Pileup, EtaJES, GSC, PtResidual, AF3, MC2MC, Smear]
       Data: [Pileup, EtaJES, GSC, PtResidual, Insitu]
@@ -18,9 +18,9 @@ Sequence:
     Data: [Residual, EtaJES, Insitu]
   T0: [Pileup, EtaJES]
   Trigger: 
+    <<: *default
     MC: [Residual, EtaJES, GSC, PtResidual]
-    Data: [Residual, EtaJES, GSC, PtResidual, Insitu]
-
+    
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Pile-up correction (area + residual)
 Residual:
