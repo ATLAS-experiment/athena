@@ -23,6 +23,7 @@ Author: Davide Costanzo
 
 #include <vector>
 #include <string>
+#include "AthenaKernel/CLASS_DEF.h"
 #include "InDetEventAthenaPool/InDetRawData_p2.h"
 #include "InDetEventAthenaPool/InDetRawDataCollection_p1.h"
 
@@ -47,5 +48,8 @@ class InDetRawDataContainer_p2
 
 inline
 InDetRawDataContainer_p2::InDetRawDataContainer_p2 () {}
+
+// Generate CLID to allow serialisation via AthRemoteExec::RootTBufferCodec
+CLASS_DEF(InDetRawDataContainer_p2, 1187645816, 1)
 
 #endif
