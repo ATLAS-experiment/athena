@@ -217,6 +217,23 @@ StatusCode HltEventLoopMgr::initialize()
   ATH_CHECK(m_l1TriggerResultRHKey.initialize(SG::AllowEmpty));
   ATH_CHECK(m_roibResultRHKey.initialize(SG::AllowEmpty));
 
+  //----------------------------------------------------------------------------
+  // Initialise slot specific data
+  //----------------------------------------------------------------------------
+  const size_t numSlots = m_whiteboard->getNumberOfStores();
+  m_freeSlots = numSlots;
+
+  // Initialise vector of time points for event timeout monitoring
+  m_eventTimerStartPoint.resize(numSlots, std::chrono::steady_clock::now());
+  m_isSlotProcessing.resize(numSlots, false);
+
+  // Initialise vector of time points for free slots monitoring
+  m_freeSlotStartPoint.resize(numSlots, std::chrono::steady_clock::now());
+
+  // Initialise the queues used in parallel I/O steering
+  m_parallelIOQueue.set_capacity(m_maxParallelIOTasks);
+  m_finishedEventsQueue.set_capacity(numSlots);
+
   ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::SUCCESS;
 }
@@ -457,22 +474,6 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
     ATH_CHECK(m_ioCompMgr->io_update_all(worker_dir.string()));
   }
   ATH_CHECK(m_ioCompMgr->io_reinitialize());
-
-  const size_t numSlots = m_whiteboard->getNumberOfStores();
-  m_freeSlots = numSlots;
-
-  // Initialise vector of time points for event timeout monitoring
-  m_eventTimerStartPoint.clear();
-  m_eventTimerStartPoint.resize(numSlots, std::chrono::steady_clock::now());
-  m_isSlotProcessing.resize(numSlots, false);
-
-  // Initialise vector of time points for free slots monitoring
-  m_freeSlotStartPoint.clear();
-  m_freeSlotStartPoint.resize(numSlots, std::chrono::steady_clock::now());
-
-  // Initialise the queues used in parallel I/O steering
-  m_parallelIOQueue.set_capacity(static_cast<decltype(m_parallelIOQueue)::size_type>(m_maxParallelIOTasks.value()));
-  m_finishedEventsQueue.set_capacity(static_cast<decltype(m_finishedEventsQueue)::size_type>(numSlots));
 
   // Fire incident to update listeners after forking
   m_incidentSvc->fireIncident(AthenaInterprocess::UpdateAfterFork(m_workerID, m_workerPID, name(), m_currentRunCtx));
