@@ -41,7 +41,7 @@ def parse_arguments():
     parser.add_argument("--input-file", default=None,
                         help="the input file to run the tests on (default: "
                         "`inputFile` from COLUMNAR_TEST_CONFIG if set, else "
-                        "$ASG_TEST_FILE_LITE_MC)")
+                        "$ASG_TEST_FILE_LITE_RUN3_MC)")
     parser.add_argument("--work-dir", default=None,
                         help="the work directory, which must not exist or be "
                         "empty (default: a new ./workDir_<unique suffix>)")

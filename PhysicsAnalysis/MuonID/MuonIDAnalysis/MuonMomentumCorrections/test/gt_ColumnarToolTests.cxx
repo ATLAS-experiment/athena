@@ -176,7 +176,7 @@ TEST_F (ColumnarPhysLiteTest, MuonCalibTool)
 {
   asg::AsgToolConfig toolConfig;
   toolConfig.setTypeAndName (columnar::add_cmode("CP") + "::MuonCalibTool/" + makeUniqueName());
-  ASSERT_SUCCESS (toolConfig.setProperty ("IsRun3Geo", false));
+  ASSERT_SUCCESS (toolConfig.setProperty ("IsRun3Geo", true));
   ASSERT_SUCCESS (toolConfig.setProperty ("calibMode", 0));
   ASSERT_SUCCESS (toolConfig.setProperty ("ExcludeNSWFromPrecisionLayers", false));
   ASSERT_SUCCESS (toolConfig.setProperty ("skipResolutionCategory", true));
