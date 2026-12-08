@@ -10,12 +10,31 @@
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 
-def PhysValMETCfg(flags, **kwargs):
+def PhysValMET_common_cfg(flags, **kwargs):
     acc = ComponentAccumulator()
+
+    kwargs.setdefault("DoTruth", flags.Input.isMC)
+
+    from METUtilities.METMakerConfig import (
+        METMuonSelectionToolCfg, METElectronSelectionToolCfg,
+        METPhotonSelectionToolCfg,METTauSelectionToolCfg)
+    kwargs.setdefault("MuonSelectionTool", acc.popToolsAndMerge(
+        METMuonSelectionToolCfg(flags)))
+    kwargs.setdefault("ElectronLHSelectionTool", acc.popToolsAndMerge(
+        METElectronSelectionToolCfg(flags)))
+    kwargs.setdefault("PhotonIsEMSelectionTool", acc.popToolsAndMerge(
+        METPhotonSelectionToolCfg(flags)))
+    kwargs.setdefault("TauSelectionTool", acc.popToolsAndMerge(
+        METTauSelectionToolCfg(flags)))
+
+    return acc, kwargs
+
+
+def PhysValMETCfg(flags, **kwargs):
+    acc, kwargs = PhysValMET_common_cfg(flags, **kwargs)
 
     kwargs.setdefault("EnableLumi", False)
     kwargs.setdefault("DetailLevel", 10)
-    kwargs.setdefault("DoTruth", flags.Input.isMC)
 
     from METUtilities.METMakerConfig import METMakerToolCfg
     # for EMTopo jets no NNJvt is calculated so we need to fall back to Jvt (re-calculated in MissingEtDQA::PhysValMET as "NewJvt")
@@ -33,12 +52,6 @@ def PhysValMETCfg(flags, **kwargs):
     kwargs.setdefault("METMakerTopo", METMakerTopo )
     kwargs.setdefault("METMakerPFlow", METMakerPFlow )
 
-    from METUtilities.METMakerConfig import METMuonSelectionToolCfg,METElectronSelectionToolCfg,METPhotonSelectionToolCfg,METTauSelectionToolCfg
-    kwargs.setdefault("MuonSelectionTool", acc.popToolsAndMerge(METMuonSelectionToolCfg(flags)))
-    kwargs.setdefault("ElectronLHSelectionTool", acc.popToolsAndMerge(METElectronSelectionToolCfg(flags)))
-    kwargs.setdefault("PhotonIsEMSelectionTool", acc.popToolsAndMerge(METPhotonSelectionToolCfg(flags)))
-    kwargs.setdefault("TauSelectionTool", acc.popToolsAndMerge(METTauSelectionToolCfg(flags)))
-
     from AthenaConfiguration.AutoConfigFlags import GetFileMD
     metadata = GetFileMD(flags.Input.Files)
     isDAOD_PHYSVAL=False
@@ -55,3 +68,16 @@ def PhysValMETCfg(flags, **kwargs):
     tool = CompFactory.MissingEtDQA.PhysValMET(**kwargs)
     acc.setPrivateTools(tool)
     return acc
+
+
+def PhysValMETGMCfg(flags, name="PhysValMETGM", usePFlow=True, **kwargs):
+    acc, kwargs = PhysValMET_common_cfg(flags, **kwargs)
+
+    jetColl = "AntiKt4EMPFlow" if usePFlow else "AntiKt4EMTopo"
+    kwargs.setdefault("JetContainer", jetColl + "Jets")
+    kwargs.setdefault("CoreMET", "MET_Core_"+jetColl)
+    kwargs.setdefault("METAssociationMaps", "METAssoc_"+jetColl)
+
+    acc.addEventAlgo(CompFactory.MissingEtDQA.PhysValMETGM(name+"_"+jetColl, **kwargs))
+    return
+
