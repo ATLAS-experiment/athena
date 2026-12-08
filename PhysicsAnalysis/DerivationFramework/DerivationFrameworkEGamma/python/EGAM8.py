@@ -16,6 +16,7 @@ from AthenaCommon.SystemOfUnits import MeV
 from DerivationFrameworkEGamma.PhotonsCPDetailedContent import (
     PhotonsCPDetailedContent,
 )
+from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
 
 
 def EGAM8SkimmingToolCfg(flags):
@@ -37,7 +38,6 @@ def EGAM8SkimmingToolCfg(flags):
 
 def EGAM8ZeeMassToolCfg(flags):
     """Configure the EGAM8 ee invariant mass augmentation tool"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # di-electron invariant mass for events passing the Z->ee
@@ -55,28 +55,23 @@ def EGAM8ZeeMassToolCfg(flags):
     )
     requirement_probe = "ForwardElectrons.pt > 19.5*GeV"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM8_ZEEMassTool",
-            Object1Requirements=requirement_tag,
-            Object2Requirements=requirement_probe,
-            StoreGateEntryName="EGAM8_DiElectronMass",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="ForwardElectrons",
-            CheckCharge=False,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM8_ZEEMassTool",
+                                 Object1Requirements=requirement_tag,
+                                 Object2Requirements=requirement_probe,
+                                 StoreGateEntryName="EGAM8_DiElectronMass",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="ForwardElectrons",
+                                 CheckCharge=False,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM8ZmueMassToolCfg(flags):
     """Configure the EGAM8 mue invariant mass augmentation tool"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # mue invariant mass for events passing the Z->mue selection based
@@ -97,23 +92,19 @@ def EGAM8ZmueMassToolCfg(flags):
     )
     requirement_electron = "ForwardElectrons.pt > 19.5*GeV"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM8_ZMuEMassTool",
-            Object1Requirements=requirement_muon,
-            Object2Requirements=requirement_electron,
-            StoreGateEntryName="EGAM8_MuonElectronMass",
-            Mass1Hypothesis=105 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Muons",
-            Container2Name="ForwardElectrons",
-            CheckCharge=False,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM8_ZMuEMassTool",
+                                 Object1Requirements=requirement_muon,
+                                 Object2Requirements=requirement_electron,
+                                 StoreGateEntryName="EGAM8_MuonElectronMass",
+                                 Mass1Hypothesis=105 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Muons",
+                                 Container2Name="ForwardElectrons",
+                                 CheckCharge=False,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 # Main algorithm config

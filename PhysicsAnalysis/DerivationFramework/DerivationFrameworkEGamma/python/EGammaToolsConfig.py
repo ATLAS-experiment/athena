@@ -284,3 +284,19 @@ def PhotonNFFudgeAlgorithmCfg(flags, name="PhotonNFFudgeAlgorithm", **kwargs):
 
     acc.addEventAlgo(CompFactory.DerivationFramework.EGammaFudgeAlgorithm(name, **kwargs))
     return acc
+
+
+def EGInvariantMassAugCfg(flags, name="EGInvariantMass", **kwargs):
+    """Configure the EGInvariantMassTool"""
+    acc = ComponentAccumulator()
+    acc.setPrivateTools(
+        CompFactory.DerivationFramework.EGInvariantMassTool(name, **kwargs)) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211) (uses Expression parser)
+    return acc
+
+
+def EGTransverseMassAugCfg(flags, name="EGTransverseMass", **kwargs):
+    """Configure the EGTransverseMassTool"""
+    acc = ComponentAccumulator()
+    acc.setPrivateTools(
+        CompFactory.DerivationFramework.EGTransverseMassTool(name, **kwargs)) # TODO Migrate to AthReentrantAlgorithm (ATLASG-3211) (uses Expression parser)
+    return acc

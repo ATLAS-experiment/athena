@@ -24,6 +24,8 @@ from DerivationFrameworkEGamma.TriggerContent import (
     JPsiDelayedTriggers,
 )
 
+from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
+
 
 def EGAM2SkimmingToolCfg(flags):
     """Configure the EGAM2 skimming tool"""
@@ -87,7 +89,6 @@ def EGAM2SkimmingToolCfg(flags):
 
 def EGAM2JpsieeMassTool1Cfg(flags):
     """Configure the EGAM2 ee invariant mass augmentation tool 1"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 1. di-electron invariant mass for events passing the J/psi->ee
@@ -102,28 +103,23 @@ def EGAM2JpsieeMassTool1Cfg(flags):
         "(" + electronQualityRequirement + "&&" + electronPtRequirement + ")"
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM2_JpsieeMassTool1",
-            Object1Requirements=requirement_el,
-            Object2Requirements=requirement_el,
-            StoreGateEntryName="EGAM2_DiElectronMass1",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM2_JpsieeMassTool1",
+                                 Object1Requirements=requirement_el,
+                                 Object2Requirements=requirement_el,
+                                 StoreGateEntryName="EGAM2_DiElectronMass1",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM2JpsieeMassTool2Cfg(flags):
     """Configure the EGAM2 ee invariant mass augmentation tool 2"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 2. di-electron invariant mass for events passing the J/psi->ee
@@ -141,23 +137,19 @@ def EGAM2JpsieeMassTool2Cfg(flags):
     )
     requirement_el_probe = "Electrons.pt > 4.5*GeV"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM2_JpsieeMassTool2",
-            Object1Requirements=requirement_el_tag,
-            Object2Requirements=requirement_el_probe,
-            StoreGateEntryName="EGAM2_DiElectronMass2",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=False,
-            DoTransverseMass=False,
-            MinDeltaR=0.15,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM2_JpsieeMassTool2",
+                                 Object1Requirements=requirement_el_tag,
+                                 Object2Requirements=requirement_el_probe,
+                                 StoreGateEntryName="EGAM2_DiElectronMass2",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=False,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.15,
+                                 )
 
 
 def EGAM2KernelCfg(flags, name="EGAM2Kernel", **kwargs):
