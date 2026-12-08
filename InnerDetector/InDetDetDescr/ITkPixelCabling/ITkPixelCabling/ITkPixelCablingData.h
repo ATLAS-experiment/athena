@@ -98,13 +98,13 @@ namespace ITkPixelCabling {
     ITKSW_CUDA_D static constexpr TransformFn nominalQuadTable[4] = {
         []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 383 - row;},
         []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 383 - row; col += 400;},
-        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 767 - row;},
-        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 767 - row; col += 400;}
+        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 384 + row; col = 799 - col;},
+        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 384 + row; col = 399 - col;}
     };
 
     ITKSW_CUDA_D static constexpr TransformFn ibTransformFn =
         [](uint16_t& col, uint16_t& row){
-            row = 2 * (383 - row) + (col & 1);
+            row = 767 - (2 * row + (col & 1));
             col >>= 1;
         };
 
@@ -116,14 +116,15 @@ namespace ITkPixelCabling {
     ITKSW_CUDA_D static constexpr TransformFn nominalQuadInverseTable[4] = {
         []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 383 - row;},
         []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 383 - row; col -= 400;},
-        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 767 - row;},
-        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = 767 - row; col -= 400;}
+        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = row-384; col = 799 - col;},
+        []([[maybe_unused]] uint16_t& col, uint16_t& row){row = row-384; col = 399 - col;}
     };
 
     ITKSW_CUDA_D static constexpr TransformFn ibInverseTransformFn =
         [](uint16_t& col, uint16_t& row) {
+            row = 767 - row;
             const uint16_t parity = row & 1;
-            row = 383 - (row >> 1);
+            row = (row >> 1);
             col = (col << 1) | parity;
         };
 

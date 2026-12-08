@@ -126,10 +126,10 @@ uint8_t ITkPixelCablingData::chipID(const  ITkPixelCabling::TransformType& t, co
         return 1;
     }
     else if(row <= 767 && col <= 399){
-        return 2;
+        return 3;
     }
     else if(row <= 767 && col <= 799){
-        return 3;
+        return 2;
     }
     else{
         //ATH_MSG_WARNING("No chip ID recognized for col = "<< col " ; row = " << row);
