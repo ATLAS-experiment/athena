@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef PFLOWCALIBPFODECORATORALGORITHM_H
@@ -59,6 +59,7 @@ private:
 
   // functions to do the links between either PFO or FlowElements
   StatusCode LinkCalibHitPFO(
+			     const EventContext& ctx,
 			     SG::WriteDecorHandle<xAOD::FlowElementContainer, std::vector< std::pair<unsigned int, double> > >& pfoWriteDecorHandle,
 			     SG::ReadHandle<std::map<Identifier,std::vector<const CaloCalibrationHit*> > >& CalibHitHandle) const;
   

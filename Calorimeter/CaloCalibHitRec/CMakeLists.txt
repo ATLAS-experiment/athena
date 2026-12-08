@@ -18,7 +18,7 @@ atlas_add_component( CaloCalibHitRec
                      src/*.cxx src/components/*.cxx
 		     INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS}
 		     PRIVATE_LINK_LIBRARIES ${CLHEP_LIBRARIES} AthenaBaseComps CaloDmDetDescr CaloGeoHelpers CaloIdentifier StoreGateLib
-                     CaloUtilsLib AtlasDetDescr CaloDetDescrLib CaloEvent LArRecEvent TileEvent TruthUtils CaloCalibHitRecLib )
+                     CaloUtilsLib AtlasDetDescr CaloDetDescrLib CaloEvent LArRecEvent TileEvent TruthUtils CaloCalibHitRecLib LArElecCalib )
 
 # Install files from the package:
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )

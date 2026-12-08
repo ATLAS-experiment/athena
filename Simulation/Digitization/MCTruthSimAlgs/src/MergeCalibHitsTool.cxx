@@ -6,6 +6,7 @@
 
 #include "CaloSimEvent/CaloCalibrationHit.h"
 #include "CaloSimEvent/CaloCalibrationHitContainer.h"
+#include "GeneratorObjects/McEventCollection.h"
 
 #include <array>
 
@@ -86,6 +87,14 @@ StatusCode MergeCalibHitsTool::processBunchXing(int bunchXing,
     // k counts all in-time pile-up collisions, so that it matches the GenEvent position
     // in the merged McEventCollection (signal = 0)
     const unsigned int k = isSignal ? 0 : ++m_nPileUpSeen;
+    const HepMC::GenEvent* genEvt = nullptr;
+    if (!isSignal) {
+      const McEventCollection* truth = nullptr;
+      if (m_pMergeSvc->retrieveSingleSubEvtData(m_truthCollInputKey.value(), truth, bunchXing, iEvt).isSuccess() &&
+          truth && !truth->empty()) {
+        genEvt = truth->front();
+      }
+    }
     std::vector<std::unique_ptr<CaloCalibrationHitContainer>>& outputs =
       isSignal ? m_outputContainers : m_outputContainersPU;
 
@@ -112,7 +121,7 @@ StatusCode MergeCalibHitsTool::processBunchXing(int bunchXing,
         }
         // skip low-energy pile-up hits
         if (hit->energyEM() + hit->energyNonEM() < m_puThreshold[iHitContainer]) continue;
-        const int id = encodePileUpId(hit->particleID(), k);
+        const int id = encodePileUpId(hit->particleID(), k, genEvt);
         // set the unique ID too, so that no truth link is created per hit
         outputs[iHitContainer]->push_back(std::make_unique<CaloCalibrationHit>(
           hit->cellID(), hit->energyEM(), hit->energyNonEM(), hit->energyInvisible(), hit->energyEscaped(), id, id));
@@ -126,10 +135,15 @@ StatusCode MergeCalibHitsTool::processBunchXing(int bunchXing,
   return StatusCode::SUCCESS;
 }
 
-int MergeCalibHitsTool::encodePileUpId(int barcode, unsigned int k) {
+int MergeCalibHitsTool::encodePileUpId(int barcode, unsigned int k, const HepMC::GenEvent* genEvt) {
   if (barcode <= HepMC::UNDEFINED_ID) return barcode;
-  if (static_cast<unsigned int>(barcode) >= m_pileUpIdStride) ++m_nBadPileUpIds;
-  return barcode + static_cast<int>(k * m_pileUpIdStride);
+  const HepMC::ConstGenParticlePtr particle = genEvt ? HepMC::barcode_to_particle(genEvt, barcode) : nullptr;
+  const int uniqueID = particle ? HepMC::uniqueID(particle) : HepMC::UNDEFINED_ID;
+  if (uniqueID <= HepMC::UNDEFINED_ID || static_cast<unsigned int>(uniqueID) >= m_pileUpIdStride) {
+    ++m_nBadPileUpIds;
+    return HepMC::UNDEFINED_ID;
+  }
+  return uniqueID + static_cast<int>(k * m_pileUpIdStride);
 }
 
 StatusCode MergeCalibHitsTool::mergeEvent(const EventContext& /*ctx*/) {
@@ -159,8 +173,8 @@ StatusCode MergeCalibHitsTool::mergeEvent(const EventContext& /*ctx*/) {
     }
   }   // end of loop over the various types of calo calibration hits
   if (m_nBadPileUpIds > 0) {
-    ATH_MSG_WARNING ( m_nBadPileUpIds << " pile-up calibration hits have a barcode >= PileUpIdStride ("
-                      << m_pileUpIdStride.value() << "); their collision number cannot be decoded" );
+    ATH_MSG_WARNING ( m_nBadPileUpIds << " pile-up calibration hits have no particle with a unique ID below PileUpIdStride ("
+                      << m_pileUpIdStride.value() << "); they are stored without a particle" );
   }
   ATH_MSG_DEBUG ( " In-time pile-up collisions seen: " << m_nPileUpSeen );
   return StatusCode::SUCCESS;

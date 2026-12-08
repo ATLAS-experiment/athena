@@ -7,7 +7,7 @@ from AthenaCommon.SystemOfUnits import MeV
 def CaloCalibClusterTruthMapMakerTool(flags, name="CaloCalibClusterTruthMapMakerTool", **kwargs):
 
     TruthMapMakerTool = CompFactory.CaloCalibClusterTruthMapMakerTool
-    truthMapTool = TruthMapMakerTool()
+    truthMapTool = TruthMapMakerTool(name, **kwargs)
 
     return truthMapTool
 
@@ -493,7 +493,8 @@ def CaloTopoClusterCfg(
             calibHitsMomentsMaker=getTopoCalibMoments(flags)
             CaloTopoCluster.ClusterCorrectionTools += [calibHitsMomentsMaker]
             caloCalibTruthMapMaker = CaloCalibClusterTruthMapMakerTool(flags)
-            caloCalibDecorator = CaloCalibHitDecoratorTool(flags)
+            caloCalibDecorator = CaloCalibHitDecoratorTool(
+                flags, NumTruthParticles=flags.Calo.TopoCluster.CalibHitNumTruthParticles)
             caloCalibDecorator.CaloClusterWriteDecorHandleKey_NLeadingTruthParticles = (
             clustersname + "." + flags.Calo.TopoCluster.CalibrationHitDecorationName + "_Visible"
             )
@@ -521,6 +522,49 @@ def CaloTopoClusterCfg(
                 caloCalibDecoratorOOC,
                 caloCalibDecoratorDM,
             ]
+
+            if flags.Calo.TopoCluster.doPileUpCalibHitMoments:
+                # in-time pile-up calib hits (see Digitization.KeepPileUpCalibHits), no dead material
+                caloCalibTruthMapMakerPU = CaloCalibClusterTruthMapMakerTool(
+                    flags, "CaloCalibClusterTruthMapMakerTool_PU",
+                    IdentifierToCalibHitsMapName="IdentifierToCalibHitsMap_PU",
+                    lArActiveCaloCalibrationHitsName="LArCalibrationHitActive_PU",
+                    lArInactiveCaloCalibrationHitsName="LArCalibrationHitInactive_PU",
+                    tileActiveCaloCalibrationHitsName="TileCalibHitActiveCell_PU",
+                    tileInactiveCaloCalibrationHitsName="TileCalibHitInactiveCell_PU",
+                    lArDMCaloCalibrationHitsName="",
+                    tileDMCaloCalibrationHitsName="",
+                )
+                caloCalibDecoratorPU = CaloCalibHitDecoratorTool(
+                    flags, "CaloCalibClusterDecoratorTool_PU",
+                    IdentifierToCalibHitsMapName="IdentifierToCalibHitsMap_PU",
+                    NumTruthParticles=flags.Calo.TopoCluster.CalibHitNumTruthParticles,
+                    CaloClusterWriteDecorHandleKey_NLeadingTruthParticles=(
+                        clustersname + "." + flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PU_Visible"
+                    ),
+                )
+                caloCalibDecoratorPU.TruthAttributerTool.pileUpHits = True
+                CaloTopoCluster.ClusterCorrectionTools += [caloCalibTruthMapMakerPU, caloCalibDecoratorPU]
+
+            if flags.Calo.TopoCluster.writeCalibHitPresamplerExtra:
+                # energy a 1/fSampl presampler correction would add to _Visible
+                from LArConfiguration.LArElecCalibDBConfig import LArElecCalibDBCfg
+                result.merge(LArElecCalibDBCfg(flags, ["fSampl"]))
+                suffixes = [("", "IdentifierToCalibHitsMap", False)]
+                if flags.Calo.TopoCluster.doPileUpCalibHitMoments:
+                    suffixes.append(("_PU", "IdentifierToCalibHitsMap_PU", True))
+                for suffix, hitMap, pileUpHits in suffixes:
+                    decorator = CaloCalibHitDecoratorTool(
+                        flags, "CaloCalibClusterDecoratorTool" + suffix + "_PresamplerExtra",
+                        IdentifierToCalibHitsMapName=hitMap,
+                        NumTruthParticles=flags.Calo.TopoCluster.CalibHitNumTruthParticles,
+                        CaloClusterWriteDecorHandleKey_NLeadingTruthParticles=(
+                            clustersname + "." + flags.Calo.TopoCluster.CalibrationHitDecorationName + suffix + "_PresamplerExtra"
+                        ),
+                    )
+                    decorator.TruthAttributerTool.pileUpHits = pileUpHits
+                    decorator.TruthAttributerTool.presamplerExtraOnly = True
+                    CaloTopoCluster.ClusterCorrectionTools += [decorator]
 
     if flags.Calo.TopoCluster.doDigiHSTruthMoments:
         truthMomentMaker=getTopoTruthMoments(flags)
@@ -651,6 +695,15 @@ def CaloTopoClusterCfg(
                     flags.Calo.TopoCluster.CalibrationHitDecorationName + "_OOC_T",
                     flags.Calo.TopoCluster.CalibrationHitDecorationName + "_DM",
                     ]
+       if flags.Calo.TopoCluster.doPileUpCalibHitMoments:
+           AODMoments += [flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PU_Visible"]
+       if flags.Calo.TopoCluster.writeCalibHitPresamplerExtra:
+           AODMoments += [flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PresamplerExtra"]
+           if flags.Calo.TopoCluster.doPileUpCalibHitMoments:
+               AODMoments += [flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PU_PresamplerExtra"]
+
+    if flags.Calo.TopoCluster.writeEngFracEM:
+        AODMoments += ["ENG_FRAC_EM"]
 
     if flags.Calo.TopoCluster.addCPData:
         AODMoments += ["ClusterWidthEta","ClusterWidthPhi"]

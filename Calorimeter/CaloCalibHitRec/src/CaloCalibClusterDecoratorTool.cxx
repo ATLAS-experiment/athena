@@ -40,6 +40,7 @@ StatusCode CaloCalibClusterDecoratorTool::execute(
 
     ATH_CHECK(
       m_truthAttributerTool->calculateTruthEnergies(
+        ctx,
         *thisCaloCluster,
         m_numTruthParticles,
         *mapIdentifierToCalibHitsReadHandle,

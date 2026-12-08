@@ -50,6 +50,14 @@ def createCaloConfigFlags():
     ccf.addFlag("Calo.TopoCluster.addCalibrationHitDecoration",False)
     ccf.addFlag("Calo.TopoCluster.doCalibHitMoments",False)
     ccf.addFlag("Calo.TopoCluster.writeCalibHitClusterMoments",False)
+    # number of truth particles kept per cluster in the calibration-hit decorations
+    ccf.addFlag("Calo.TopoCluster.CalibHitNumTruthParticles",20)
+    # also decorate clusters with the in-time pile-up calibration hits (needs Digitization.KeepPileUpCalibHits)
+    ccf.addFlag("Calo.TopoCluster.doPileUpCalibHitMoments",False)
+    # also store the energy a 1/fSampl presampler correction would add to _Visible (_PresamplerExtra)
+    ccf.addFlag("Calo.TopoCluster.writeCalibHitPresamplerExtra",False)
+    # write the ENG_FRAC_EM moment to the AOD
+    ccf.addFlag("Calo.TopoCluster.writeEngFracEM",False)
     ccf.addFlag("Calo.TopoCluster.doDigiHSTruthMoments",False)
     ccf.addFlag("Calo.TopoCluster.writeDigiHSTruthMoments",False)
     ccf.addFlag("Calo.TopoCluster.doCellWeightCalib", False)

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CaloCalibHitRec/CaloCalibClusterTruthMapMakerTool.h"
@@ -14,13 +14,14 @@ CaloCalibClusterTruthMapMakerTool::CaloCalibClusterTruthMapMakerTool(
 
 StatusCode CaloCalibClusterTruthMapMakerTool::initialize(){
   ATH_MSG_DEBUG("Recording truth map with key: " << m_mapIdentifierToCalibHitsWriteHandleKey.key());
-  ATH_CHECK(m_tileActiveCaloCalibrationHitReadHandleKey.initialize());
-  ATH_CHECK(m_tileInactiveCaloCalibrationHitReadHandleKey.initialize());
-  ATH_CHECK(m_tileDMCaloCalibrationHitReadHandleKey.initialize());
+  // an empty key switches that input off
+  ATH_CHECK(m_tileActiveCaloCalibrationHitReadHandleKey.initialize(SG::AllowEmpty));
+  ATH_CHECK(m_tileInactiveCaloCalibrationHitReadHandleKey.initialize(SG::AllowEmpty));
+  ATH_CHECK(m_tileDMCaloCalibrationHitReadHandleKey.initialize(SG::AllowEmpty));
   
-  ATH_CHECK(m_lArActiveCaloCalibrationHitReadHandleKey.initialize());
-  ATH_CHECK(m_lArInactiveCaloCalibrationHitReadHandleKey.initialize());
-  ATH_CHECK(m_lArDMCaloCalibrationHitReadHandleKey.initialize());
+  ATH_CHECK(m_lArActiveCaloCalibrationHitReadHandleKey.initialize(SG::AllowEmpty));
+  ATH_CHECK(m_lArInactiveCaloCalibrationHitReadHandleKey.initialize(SG::AllowEmpty));
+  ATH_CHECK(m_lArDMCaloCalibrationHitReadHandleKey.initialize(SG::AllowEmpty));
 
   ATH_CHECK(m_truthParticleReadHandleKey.initialize());
 
@@ -49,38 +50,38 @@ void CaloCalibClusterTruthMapMakerTool::fillIdentifierToCaloHitMap(std::map<Iden
 
   std::vector<SG::ReadHandle<CaloCalibrationHitContainer> > calibrationHitReadHandles;
 
-  {
+  if (!m_tileActiveCaloCalibrationHitReadHandleKey.empty()) {
     SG::ReadHandle<CaloCalibrationHitContainer> tileActiveCaloCalibrationHitReadHandle(m_tileActiveCaloCalibrationHitReadHandleKey,ctx);
     if (!tileActiveCaloCalibrationHitReadHandle.isValid()) ATH_MSG_WARNING("Could not retrieve CaloCalibrationHitContainer with key " << tileActiveCaloCalibrationHitReadHandle.key());
     else calibrationHitReadHandles.push_back(std::move(tileActiveCaloCalibrationHitReadHandle));
   }
 
-  {
+  if (!m_tileInactiveCaloCalibrationHitReadHandleKey.empty()) {
     SG::ReadHandle<CaloCalibrationHitContainer> tileInactiveCaloCalibrationHitReadHandle(m_tileInactiveCaloCalibrationHitReadHandleKey,ctx);
     if (!tileInactiveCaloCalibrationHitReadHandle.isValid()) ATH_MSG_WARNING("Could not retrieve CaloCalibrationHitContainer with key " << tileInactiveCaloCalibrationHitReadHandle.key());
     else calibrationHitReadHandles.push_back(std::move(tileInactiveCaloCalibrationHitReadHandle));
   }
 
-  {
+  if (!m_tileDMCaloCalibrationHitReadHandleKey.empty()) {
     SG::ReadHandle<CaloCalibrationHitContainer> tileDMCaloCalibrationHitReadHandle(m_tileDMCaloCalibrationHitReadHandleKey,ctx);
     if (!tileDMCaloCalibrationHitReadHandle.isValid()) ATH_MSG_WARNING("Could not retrieve CaloCalibrationHitContainer with key " << tileDMCaloCalibrationHitReadHandle.key());
 
     else calibrationHitReadHandles.push_back(std::move(tileDMCaloCalibrationHitReadHandle));
   }
 
-  {
+  if (!m_lArActiveCaloCalibrationHitReadHandleKey.empty()) {
     SG::ReadHandle<CaloCalibrationHitContainer> lArActiveCaloCalibrationHitReadHandle(m_lArActiveCaloCalibrationHitReadHandleKey,ctx);
     if (!lArActiveCaloCalibrationHitReadHandle.isValid()) ATH_MSG_WARNING("Could not retrieve CaloCalibrationHitContainer with key " << lArActiveCaloCalibrationHitReadHandle.key());
     else calibrationHitReadHandles.push_back(std::move(lArActiveCaloCalibrationHitReadHandle));
   }
 
-  {
+  if (!m_lArInactiveCaloCalibrationHitReadHandleKey.empty()) {
     SG::ReadHandle<CaloCalibrationHitContainer> lArInactiveCaloCalibrationHitReadHandle(m_lArInactiveCaloCalibrationHitReadHandleKey,ctx);
     if (!lArInactiveCaloCalibrationHitReadHandle.isValid()) ATH_MSG_WARNING("Could not retrieve CaloCalibrationHitContainer with key " << lArInactiveCaloCalibrationHitReadHandle.key());
     else calibrationHitReadHandles.push_back(std::move(lArInactiveCaloCalibrationHitReadHandle));
   }
 
-  {
+  if (!m_lArDMCaloCalibrationHitReadHandleKey.empty()) {
     SG::ReadHandle<CaloCalibrationHitContainer> lArDMCaloCalibrationHitReadHandle(m_lArDMCaloCalibrationHitReadHandleKey,ctx);
     if (!lArDMCaloCalibrationHitReadHandle.isValid()) ATH_MSG_WARNING("Could not retrieve CaloCalibrationHitContainer with key " << lArDMCaloCalibrationHitReadHandle.key());
     else calibrationHitReadHandles.push_back(std::move(lArDMCaloCalibrationHitReadHandle));
