@@ -67,7 +67,7 @@ namespace xAOD{
         }
     }
     bool isMuon(const xAOD::UncalibratedMeasurement* meas) {
-        return meas && isMuon(meas);
+        return meas && isMuon(meas->type());
     }
     std::span<const UncalibMeasType> muonMeasurementTypes() {
         using enum xAOD::UncalibMeasType;
