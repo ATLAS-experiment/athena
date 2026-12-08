@@ -355,7 +355,13 @@ class SmallRJetAnalysisConfig (ConfigBlock) :
                     "only be used together with the Simple systematicsModelJER")
             config_file = f"R4_{self.systematicsModelJES}_SimpleJER.config"
         elif self.systematicsModelJES in ["Global", "Category"] and self.systematicsModelJER in ["Simple", "Full"]:
-            config_file = f"R4_{self.systematicsModelJES}Reduction_{self.systematicsModelJER}JER.config"
+            if jetInput == "HI":
+                config_tag = ""
+            elif config.geometry() is LHCPeriod.Run2:
+                config_tag = "_MC20_MC21"
+            else:
+                config_tag = "_MC23"
+            config_file = f"R4_{self.systematicsModelJES}Reduction_{self.systematicsModelJER}JER{config_tag}.config"
         else:
             raise ValueError(
                 "Invalid combination of systematicsModelJES and systematicsModelJER settings: "
@@ -370,22 +376,10 @@ class SmallRJetAnalysisConfig (ConfigBlock) :
         if self.uncertToolConfigPath is not None:
             config_file = self.uncertToolConfigPath
         else:
-            if config.geometry() is LHCPeriod.Run2:
-                if config.dataType() is DataType.FastSim:
-                    config_file = "rel22/Fall2024_PreRec/" + config_file
-                else:
-                    if jetInput == "HI":
-                        config_file = "HIJetUncertainties/Spring2023/HI" + config_file
-                    else:
-                        config_file = "rel22/Summer2023_PreRec/" + config_file
+            if jetInput == "HI":
+                config_file = "HIJetUncertainties/Spring2023/HI" + config_file
             else:
-                if config.dataType() is DataType.FastSim:
-                    config_file = "rel22/Winter2025_AF3_PreRec/" + config_file
-                else:
-                    if jetInput == "HI":
-                        config_file = "HIJetUncertainties/Spring2023/HI" + config_file
-                    else:
-                        config_file = "rel22/Winter2025_PreRec/" + config_file
+                config_file = "rel22/Spring2025_PreRec/" + config_file
 
         # MC type:
         mc_type = None
