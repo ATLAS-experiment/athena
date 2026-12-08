@@ -52,6 +52,7 @@ public:
 
   virtual StatusCode initialize ATLAS_NOT_THREAD_SAFE () override;
   virtual void handle( const Incident& incident ) override;
+  virtual StatusCode start() override;
   virtual StatusCode stop() override;
   virtual StatusCode finalize() override;
   
@@ -136,6 +137,8 @@ private:
 
   /// Flag to stop the monitoring task
   std::atomic<bool> m_stopFlag{false};
+  /// Launch the monitoring threads
+  void startMonitoringTask();
   /// The actual publication Task
   void monitoringTask(const std::string&, unsigned int, unsigned int, std::atomic<bool>&, const boost::regex&) const;
   /// Publish one histogram
