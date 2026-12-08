@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef STOREGATE_HIVEMGRSVC_H
@@ -9,6 +9,7 @@
 #include <string>
 #include <mutex>
 
+#include "GaudiKernel/ConcurrencyFlags.h"
 #include "GaudiKernel/Service.h"
 #include "GaudiKernel/ServiceHandle.h"
 #include "GaudiKernel/StatusCode.h"
@@ -19,7 +20,6 @@
 
 class StoreGateSvc;
 class ISvcLocator;
-class HltEventLoopMgr;       // friend
 
 /** @class HiveMgrSvc
  *  @brief A service that manages a multi-event collection of StoreGateSvc
@@ -27,9 +27,9 @@ class HltEventLoopMgr;       // friend
  *
  **/
 namespace SG {
-class HiveMgrSvc : public extends<Service, IHiveWhiteBoard> {
+class HiveMgrSvc : public extends<Service, IHiveWhiteBoard,
+                                  Gaudi::Concurrency::ConcurrencyManager> {
   friend class TestSGHiveMgrSvc;
-  friend class ::HltEventLoopMgr;
 public:
   //@{ @name IHiveWhiteBoard implementation
   /** Activate an given 'slot' for all subsequent calls within the
@@ -106,16 +106,6 @@ public:
   virtual ~HiveMgrSvc() {}
 
 private:
-  /** Set number of concurrent processes
-   *
-   * This can only be called by "friends" of this class. Its sole purpose
-   * is to have a common entry point within ATLAS to call the private
-   * methods of Gaudi::ConcurrencyFlags.
-   *
-   * @param numProcs  [IN]   Number of concurrent processes
-   */
-  static void setNumProcs(size_t numProcs);
-
   ServiceHandle<StoreGateSvc> m_hiveStore;
   size_t m_nSlots; //property settable also by setNumberOfStores
   std::vector<SG::HiveEventSlot> m_slots;

@@ -24,20 +24,6 @@ HiveMgrSvc::HiveMgrSvc(const std::string& name,
   declareProperty("NSlots", m_nSlots, "number of event slots");
 }
 
-
-/** Set number of concurrent processes
- *
- * This can only be called by "friends" of this class. Its sole purpose
- * is to have a common entry point within ATLAS to call the private
- * methods of Gaudi::ConcurrencyFlags.
- *
- * @param numProcs  [IN]   Number of concurrent processes
- */
-void HiveMgrSvc::setNumProcs(size_t numProcs)
-{
-  Gaudi::Concurrency::ConcurrencyFlags::setNumProcs(numProcs);
-}
-
 /** Activate an given 'slot' for all subsequent calls within the
  * same thread id.
  *
@@ -83,7 +69,7 @@ StatusCode HiveMgrSvc::setNumberOfStores(size_t slots) {
     m_slots.resize(slots);
     m_nSlots = slots;
     m_freeSlots.store(slots);
-    Gaudi::Concurrency::ConcurrencyFlags::setNumConcEvents( slots );
+    Gaudi::Concurrency::ConcurrencyManager::setNumConcEvents( slots );
     return StatusCode::SUCCESS;
   }
 }
@@ -216,7 +202,7 @@ StatusCode HiveMgrSvc::initialize() {
   }
   
   m_freeSlots.store( m_nSlots );
-  Gaudi::Concurrency::ConcurrencyFlags::setNumConcEvents( m_nSlots );
+  Gaudi::Concurrency::ConcurrencyManager::setNumConcEvents( m_nSlots );
 
   return selectStore(0);
 }
