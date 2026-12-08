@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "PFlowCalibPFODecoratorAlgorithm.h"
@@ -19,6 +19,7 @@ StatusCode PFlowCalibPFODecoratorAlgorithm::initialize(){
 }
 
 StatusCode PFlowCalibPFODecoratorAlgorithm::LinkCalibHitPFO(
+							    const EventContext& ctx,
 							    SG::WriteDecorHandle<xAOD::FlowElementContainer, std::vector< std::pair<unsigned int, double> > >& pfoWriteDecorHandle,
 							    SG::ReadHandle<std::map<Identifier,std::vector<const CaloCalibrationHit*> > >& CalibHitReadHandle)const
 {
@@ -33,7 +34,7 @@ StatusCode PFlowCalibPFODecoratorAlgorithm::LinkCalibHitPFO(
        return StatusCode::FAILURE;
     }
     std::vector<std::pair<unsigned int, double > > newUniqueIDTruthPairs;
-    sc = m_truthAttributerTool->calculateTruthEnergies(*thisCaloCluster, m_numTruthParticles, *CalibHitReadHandle, newUniqueIDTruthPairs);
+    sc = m_truthAttributerTool->calculateTruthEnergies(ctx, *thisCaloCluster, m_numTruthParticles, *CalibHitReadHandle, newUniqueIDTruthPairs);
     if (sc == StatusCode::FAILURE) return sc;
     
     for (const auto& thisPair : newUniqueIDTruthPairs) ATH_MSG_DEBUG("Cluster Final loop: Particle with uniqueID " << thisPair.first << " has truth energy of " <<  thisPair.second << " for cluster with e, eta " << thisCaloCluster->e() << " and " << thisCaloCluster->eta());
@@ -55,6 +56,7 @@ StatusCode PFlowCalibPFODecoratorAlgorithm::execute(const EventContext& ctx) con
   SG::WriteDecorHandle<xAOD::FlowElementContainer, std::vector< std::pair<unsigned int, double> > > pfoWriteDecorHandleNLeadingTruthParticles(m_pfoWriteDecorHandleKeyNLeadingTruthParticles, ctx);
 
   ATH_CHECK(this->LinkCalibHitPFO(
+				      ctx,
 				      pfoWriteDecorHandleNLeadingTruthParticles,
 				      mapIdentifierToCalibHitsReadHandle)); // end of check block 
   
