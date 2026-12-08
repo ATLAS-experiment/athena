@@ -1,5 +1,5 @@
 """
-Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 Main configuration of flavour tagging algorithms.
 The low and high level tagging algorithms are scheduled here.
@@ -118,7 +118,7 @@ def BTagAlgsCfg(
                 JetCollection=jetcol,
                 TrackCollection=trackCollection,
                 NNFile=nn_path,
-                useTriton=inputFlags.BTagging.UseTriton,
+                useTriton=inputFlags.Triton.Enable,
                 variableRemapping=output_remapping)
         )
         # add flip taggers if requested
@@ -130,7 +130,7 @@ def BTagAlgsCfg(
                         JetCollection=jetcol,
                         TrackCollection=trackCollection,
                         NNFile=nn_path,
-                        useTriton=inputFlags.BTagging.UseTriton,
+                        useTriton=inputFlags.Triton.Enable,
                         FlipConfig=flip_config,
                     )
                 )

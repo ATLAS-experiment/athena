@@ -440,28 +440,29 @@ class TestTriton(unittest.TestCase):
         self.assertEqual(tritonModelName(GN3LARGE_PATH), GN3LARGE_TRITON_NAME)
 
     @staticmethod
-    def svc(useTriton, files):
+    def svc(flags,useTriton, files):
         ca = ComponentAccumulator()
-        s = addAndReturnSharingSvc(useTriton, ca, files)
+        s = addAndReturnSharingSvc(flags,useTriton, ca, files)
         ca.wasMerged()
         return s
 
     @unittest.skipUnless(_has_triton_svc(),
                          'NNSharingTritonSvc not built (AthAnalysis)')
     def test_routing(self):
+        flags = _flags(opt_in=[GN3LARGE_FILE])
         # (i) useTriton: Triton, one '<path>:<name>' entry per file
-        s = self.svc(True, [GN3LARGE_PATH])
+        s = self.svc(flags,True, [GN3LARGE_PATH])
         self.assertIn('Triton', s.getType())
         self.assertEqual(set(s.TritonModelsNames),
                          {f'{GN3LARGE_PATH}:{GN3LARGE_TRITON_NAME}'})
 
         # (ii) no useTriton: ONNX
-        self.assertIn('Onnx', self.svc(False, [GN3LARGE_PATH]).getType())
+        self.assertIn('Onnx', self.svc(flags,False, [GN3LARGE_PATH]).getType())
 
         # (iii) a multifold tagger gets one entry per fold
         with mock.patch.object(FTNN, 'tritonModelName',
                                side_effect=_fake_triton_name):
-            s = self.svc(True, GN2V01_FOLDS)
+            s = self.svc(flags,True, GN2V01_FOLDS)
         self.assertIn('Triton', s.getType())
         self.assertEqual(
             set(s.TritonModelsNames),
@@ -475,12 +476,13 @@ class TestTriton(unittest.TestCase):
         # carry the entries of both. A failure here means the CA
         # deduplication does not union the std::set property: a finding
         # about !92294, not something to work around in this test.
+        flags = _flags(opt_in=[GN3LARGE_FILE])
         ca1 = ComponentAccumulator()
-        addAndReturnSharingSvc(True, ca1, [GN3LARGE_PATH])
+        addAndReturnSharingSvc(flags,True, ca1, [GN3LARGE_PATH])
         ca2 = ComponentAccumulator()
         with mock.patch.object(FTNN, 'tritonModelName',
                                side_effect=_fake_triton_name):
-            addAndReturnSharingSvc(True, ca2, GN2V01_FOLDS)
+            addAndReturnSharingSvc(flags,True, ca2, GN2V01_FOLDS)
         ca1.merge(ca2)
         names = set(
             ca1.getService('FTagNNSharingTritonSvc').TritonModelsNames)
@@ -500,13 +502,13 @@ class TestTriton(unittest.TestCase):
         production chain (see test_production_chain_forwards_use_triton).
         """
         flags = _flags(opt_in=[GN3LARGE_FILE])
-        flags.BTagging.UseTriton = True
+        flags.Triton.Enable = True
         entry, = [n for n in getNNs(flags)['AntiKt4EMPFlowJets']
                   if n['folds'] == [GN3LARGE_PATH]]
         acc = FTNN.MultifoldGNNCfg(
             flags, 'AntiKt4EMPFlowJets', 'InDetTrackParticles',
             entry['folds'], dependencies=entry.get('dependencies'),
-            useTriton=flags.BTagging.UseTriton)
+            useTriton=flags.Triton.Enable)
         self.assertIn(
             f'{GN3LARGE_PATH}:{GN3LARGE_TRITON_NAME}',
             set(acc.getService('FTagNNSharingTritonSvc').TritonModelsNames))
@@ -528,7 +530,7 @@ class TestTriton(unittest.TestCase):
         for use_triton in (True, False):
             with self.subTest(UseTriton=use_triton):
                 flags = _flags(opt_in=[GN3LARGE_FILE])
-                flags.BTagging.UseTriton = use_triton
+                flags.Triton.Enable = use_triton
                 entry, = [n for n in flags.BTagging.NNs['AntiKt4EMPFlowJets']
                           if n['folds'] == [GN3LARGE_PATH]]
                 with mock.patch.multiple(

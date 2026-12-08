@@ -586,6 +586,12 @@ def initConfigFlags():
         return createOnnxRuntimeFlags()
     _addFlagsCategory(acf, "AthOnnx", __onnxruntime, 'AthOnnxComps')
 
+    #Triton Flags:
+    def __triton():
+        from AthTritonComps.TritonFlags import createTritonFlags
+        return createTritonFlags()
+    _addFlagsCategory(acf, "Triton", __triton, 'AthTritonComps')
+
     # (Accelerator) Device flags.
     def __device():
         from AthDeviceComps.DeviceConfigFlags import createDeviceConfigFlags
@@ -621,7 +627,7 @@ def initConfigFlags():
         from AthXRTServices.FPGAConfigFlags import createFPGAMgmtFlags
         return createFPGAMgmtFlags()
     _addFlagsCategory(acf, "FPGAMgmt", __fpga, 'AthXRTServices' )
-
+    
     # For AnalysisBase, pick up things grabbed in Athena by the functions above
     if not isGaudiEnv():
         def EDMVersion(flags):

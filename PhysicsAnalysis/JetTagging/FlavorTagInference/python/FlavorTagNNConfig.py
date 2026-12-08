@@ -24,14 +24,15 @@ import re
 # If the useTriton argument is False:
 #    The function configures the NNSharingOnnxSvc
 #
-def addAndReturnSharingSvc(useTriton, ca, NNFiles):
+def addAndReturnSharingSvc(flags, useTriton, ca, NNFiles):
     if useTriton:
         svc = CompFactory.FlavorTagInference.NNSharingTritonSvc(
             'FTagNNSharingTritonSvc',
-            TritonTimeout = 0.0,
-            TritonPort = 443,
-            TritonUrl = 'iaasdemo.ml4phys.com',
-            TritonUseSSL = True,
+            TritonTimeout = flags.Triton.Timeout,
+            TritonPort = flags.Triton.Port,
+            TritonUrl = flags.Triton.Url,
+            TritonUseSSL = flags.Triton.UseSSL,
+            TritonBearer = flags.Triton.Token,
         )
         for fname in NNFiles:
             svc.TritonModelsNames += [f'{fname}:{tritonModelName(fname)}']
@@ -83,6 +84,7 @@ def GNNToolCfg(flags, NNFile, useTriton=False, **options):
         name='decorator',
         nnFile=NNFile,
         nnSharingService=addAndReturnSharingSvc(
+            flags = flags,
             useTriton = useTriton, 
             ca = acc, 
             NNFiles=[NNFile],
@@ -267,6 +269,7 @@ def MultifoldGNNCfg(
         flipTagConfig=FlipConfig,
         variableRemapping=remapping,
         nnSharingService=addAndReturnSharingSvc(
+            flags = flags,
             useTriton = useTriton,
             ca = acc, 
             NNFiles=nnFilePaths,
