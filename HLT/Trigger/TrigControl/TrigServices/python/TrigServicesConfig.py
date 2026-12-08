@@ -97,10 +97,7 @@ def getTrigCOOLUpdateHelper(flags, name='TrigCOOLUpdateHelper'):
 def getHltEventLoopMgr(flags, name='HltEventLoopMgr'):
    '''online event loop manager'''
 
-   svc = CompFactory.HltEventLoopMgr(
-      name,
-      setMagFieldFromPtree = flags.Trigger.Online.BFieldAutoConfig
-   )
+   svc = CompFactory.HltEventLoopMgr(name)
 
    # Rewrite LVL1 result if L1 simulation and BS-writing is enabled
    if flags.Trigger.doLVL1 and flags.Trigger.writeBS:
