@@ -6,7 +6,7 @@ from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.Enums import ProductionStep
 from DerivationFrameworkConfiguration import DerivationConfigList
 from PyJobTransforms.CommonRunArgsToFlags import commonRunArgsToFlags
-from PyJobTransforms.TransformUtils import processPreExec, processPreInclude, processPostExec, processPostInclude
+from PyJobTransforms.TransformUtils import processPreExec, processPreInclude, processPostExec, processPostInclude, SetupTriton
 
 # force no legacy job properties
 from AthenaCommon import JobProperties
@@ -118,6 +118,9 @@ def fromRunArgs(runArgs):
             flags.Input.MCChannelNumber = flags.Input.RunNumbers[0]
         else:
             logDerivation.info('MC channel number: %d', flags.Input.MCChannelNumber)
+
+    # Setup Triton access if the inference_service.json file is available in the run directory
+    SetupTriton(flags)
 
     # Pre-include
     processPreInclude(runArgs, flags)

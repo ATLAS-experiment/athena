@@ -158,3 +158,63 @@ def SortInput(flags, cfg):
     # Tell Athena to use the sorted collection instead of the original inputs
     cfg.getService("EventSelector").InputCollections = [tmpCollFile]
     return cfg
+
+def SetupTriton(flags):
+    """ Setup Triton configuration flags from the JSON file
+    For details about the name and the content of this JSON file, see: https://its.cern.ch/jira/browse/ATLASPANDA-1912
+    The proposed name is 'inference_service.json'
+    Here is sample content:
+
+    {
+      "schema_version": 1,
+      "inference_service": {
+        "type": "triton",
+        "endpoint": "triton.af.uchicago.edu",
+        "port": 443,
+        "use_ssl": true,
+        "timeout": 0.0,
+        "authentication_method": "token",
+        "token_file": "<path>"
+      }
+    }
+
+    """
+    import json
+    fname = "inference_service.json"
+    try:
+        with open(fname, "r") as jsonfile:
+            triton_dict = json.load(jsonfile)
+        TritonUrl = triton_dict['inference_service']['endpoint']
+        TritonTimeout = triton_dict['inference_service']['timeout']
+        TritonPort = triton_dict['inference_service']['port']
+        TritonUseSSL = triton_dict['inference_service']['use_ssl']
+        TritonAuthenticationMethod = triton_dict['inference_service']['authentication_method']
+        if TritonAuthenticationMethod not in ('none', 'token'):
+            msg.info(f'The value {TritonAuthenticationMethod} of the Authentication Method is not supported. Allowed values "none" and "token". Skipping Triton setup')
+            return
+        TritonToken = ''
+        if TritonAuthenticationMethod == 'token':
+            from pathlib import Path
+            tokenfile = Path(triton_dict['inference_service']['token_file'])
+            if tokenfile.is_file():
+                TritonToken = tokenfile.read_text()
+            else:
+                msg.info(f'{tokenfile} not found. Skipping Triton setup')
+                return
+    except FileNotFoundError:
+        msg.info(f'{fname} not found in the run directory. Skipping Triton setup')
+        return
+    except KeyError as key:
+        msg.warning(f'Wrong key {key} in {fname}. Skipping Triton setup')
+        return
+    except json.JSONDecodeError as e:
+        msg.warning(f'Invalid JSON format of {fname}. Skipping Triton setup. Details: {e}')
+        return
+
+    # Set the flags
+    flags.Triton.Enable = True
+    flags.Triton.Url = TritonUrl
+    flags.Triton.Timeout = TritonTimeout
+    flags.Triton.Port = TritonPort
+    flags.Triton.UseSSL = TritonUseSSL
+    flags.Triton.Token = TritonToken
