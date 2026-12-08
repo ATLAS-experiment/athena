@@ -203,8 +203,9 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doMET and
         not flags.PhysVal.MET.useLegacy):
-        logger.warning("MET PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from MissingEtDQA.MissingEtDQAConfig import PhysValMETGMCfg
+        acc.merge(PhysValMETGMCfg(flags, usePFlow=True), sequenceName="PhysValSequence")
+        acc.merge(PhysValMETGMCfg(flags, usePFlow=False), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doEgamma and
         not flags.PhysVal.Egamma.useLegacy):
