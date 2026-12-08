@@ -52,7 +52,6 @@ def Muon5MumuSelectionCfg(flags,
 
 def Muon5ElElSelectionCfg(flags):
     #copied from EGAM1
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 3. di-electron invariant mass for events passing the Z->ee
@@ -73,23 +72,20 @@ def Muon5ElElSelectionCfg(flags):
         ["(Electrons.DFCommonElectronsLHLoose)", "(Electrons.pt > 3.0*GeV)"]
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM1_ZEEMassTool3",
-            Object1Requirements=requirement_tag,
-            Object2Requirements=requirement_probe,
-            StoreGateEntryName="EGAM1_DiElectronMass3",
-            Mass1Hypothesis=0.511 * Units.MeV,
-            Mass2Hypothesis=0.511 * Units.MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=False,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM1_ZEEMassTool3",
+                                 Object1Requirements=requirement_tag,
+                                 Object2Requirements=requirement_probe,
+                                 StoreGateEntryName="EGAM1_DiElectronMass3",
+                                 Mass1Hypothesis=0.511 * Units.MeV,
+                                 Mass2Hypothesis=0.511 * Units.MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=False,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 # Main algorithm config

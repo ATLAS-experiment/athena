@@ -47,28 +47,31 @@ def DRAW_EGZKernelCfg(flags, name='DRAW_EGZKernel', **kwargs):
     # Augmentation tools for the di-lepton mass computations
     EventSels = []
     augmentationTools = []
+    from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
     for key, sel in DRAWEGZSel.items():
         if key == 'Zefe':
-            tool = CompFactory.DerivationFramework.EGInvariantMassTool(
-                name=f'llmassToolFor{key}',
-                Container1Name='Electrons',
-                Container2Name='ForwardElectrons',
-                Object1Requirements=sel[0],
-                Object2Requirements=sel[3],
-                Mass1Hypothesis=0.511,
-                Mass2Hypothesis=0.511,
-                CheckCharge=False,
-                StoreGateEntryName=sel[1])
+            augmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+                EGInvariantMassAugCfg(flags,
+                                      name=f'llmassToolFor{key}',
+                                      Container1Name='Electrons',
+                                      Container2Name='ForwardElectrons',
+                                      Object1Requirements=sel[0],
+                                      Object2Requirements=sel[3],
+                                      Mass1Hypothesis=0.511,
+                                      Mass2Hypothesis=0.511,
+                                      CheckCharge=False,
+                                      StoreGateEntryName=sel[1])
+                )))
         else:
-            tool = CompFactory.DerivationFramework.InvariantMassTool(
-                name=f'llmassToolFor{key}',
-                ContainerName='Electrons' if key.find('Zee') >= 0 else 'Muons',
-                ObjectRequirements=sel[0],
-                MassHypothesis=0.511 if key.find('Zee') >= 0 else 105.66,
-                StoreGateEntryName=sel[1])
+            augmentationTools.append(acc.addPublicTool(
+                CompFactory.DerivationFramework.InvariantMassTool(
+                    name=f'llmassToolFor{key}',
+                    ContainerName='Electrons' if key.find('Zee') >= 0 else 'Muons',
+                    ObjectRequirements=sel[0],
+                    MassHypothesis=0.511 if key.find('Zee') >= 0 else 105.66,
+                    StoreGateEntryName=sel[1])
+            ))
 
-        augmentationTools.append(tool)
-        acc.addPublicTool(tool)
         EventSels.append(sel[2])
     draw_egz = " || ".join(EventSels)
     mlog.info('DRAW_EGZ selection '+draw_egz)

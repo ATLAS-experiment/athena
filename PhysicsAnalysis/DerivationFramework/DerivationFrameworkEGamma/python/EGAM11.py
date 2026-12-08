@@ -22,6 +22,8 @@ from DerivationFrameworkEGamma.TriggerContent import (
     ExtraContainersElectronTrigger,
 )
 
+from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
+
 
 def EGAM11SkimmingToolCfg(flags):
     """Configure the EGAM11 skimming tool"""
@@ -43,7 +45,6 @@ def EGAM11SkimmingToolCfg(flags):
 
 def EGAM11ZeeMassTool1Cfg(flags):
     """Configure the EGAM11 ee invariant mass augmentation tool 1"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 1. di-electron invariant mass for events passing the Z->ee
@@ -63,28 +64,23 @@ def EGAM11ZeeMassTool1Cfg(flags):
         ["(Electrons.DFCommonElectronsLHMedium)", "(Electrons.pt > 19.5*GeV)"]
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM11_ZEEMassTool1",
-            Object1Requirements=requirement_tag,
-            Object2Requirements=requirement_probe,
-            StoreGateEntryName="EGAM11_DiElectronMass1",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM11_ZEEMassTool1",
+                                 Object1Requirements=requirement_tag,
+                                 Object2Requirements=requirement_probe,
+                                 StoreGateEntryName="EGAM11_DiElectronMass1",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM11ZeeMassTool2Cfg(flags):
     """Configure the EGAM11 ee invariant mass augmentation tool 2"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 2. di-electron invariant mass for events passing the Z->e selection
@@ -99,28 +95,23 @@ def EGAM11ZeeMassTool2Cfg(flags):
         ["(Electrons.DFCommonElectronsLHMedium)", "(Electrons.pt > 19.5*GeV)"]
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM11_ZEEMassTool2",
-            Object1Requirements=requirement,
-            Object2Requirements=requirement,
-            StoreGateEntryName="EGAM11_DiElectronMass2",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM11_ZEEMassTool2",
+                                 Object1Requirements=requirement,
+                                 Object2Requirements=requirement,
+                                 StoreGateEntryName="EGAM11_DiElectronMass2",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM11ZeeMassTool3Cfg(flags):
     """Configure the EGAM11 ee invariant mass augmentation tool 3"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 3. di-electron invariant mass for events passing the Z->ee
@@ -138,28 +129,23 @@ def EGAM11ZeeMassTool3Cfg(flags):
 
     requirement_probe = "Electrons.pt > 4*GeV"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM11_ZEEMassTool3",
-            Object1Requirements=requirement_tag,
-            Object2Requirements=requirement_probe,
-            StoreGateEntryName="EGAM11_DiElectronMass3",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=False,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM11_ZEEMassTool3",
+                                 Object1Requirements=requirement_tag,
+                                 Object2Requirements=requirement_probe,
+                                 StoreGateEntryName="EGAM11_DiElectronMass3",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=False,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM11ZegMassToolCfg(flags):
     """Configure the EGAM11 e+photon mass augmentation tool"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 4. Z->eg selection for reco SF (central)
@@ -179,25 +165,22 @@ def EGAM11ZegMassToolCfg(flags):
 
     requirement_probe = "DFCommonPhotons_et > 14.5*GeV"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM11_ZEGMassTool",
-            Object1Requirements=requirement_tag,
-            Object2Requirements=requirement_probe,
-            StoreGateEntryName="EGAM11_ElectronPhotonMass",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Photons",
-            Pt2BranchName="DFCommonPhotons_et",
-            Eta2BranchName="DFCommonPhotons_eta",
-            Phi2BranchName="DFCommonPhotons_phi",
-            CheckCharge=False,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM11_ZEGMassTool",
+                                 Object1Requirements=requirement_tag,
+                                 Object2Requirements=requirement_probe,
+                                 StoreGateEntryName="EGAM11_ElectronPhotonMass",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Photons",
+                                 Pt2BranchName="DFCommonPhotons_et",
+                                 Eta2BranchName="DFCommonPhotons_eta",
+                                 Phi2BranchName="DFCommonPhotons_phi",
+                                 CheckCharge=False,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 # Main algorithm config

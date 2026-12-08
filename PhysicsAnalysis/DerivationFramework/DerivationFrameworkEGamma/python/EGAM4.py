@@ -53,7 +53,6 @@ def EGAM4SkimmingToolCfg(flags):
 
 def EGAM4mumuMassToolCfg(flags):
     """Configure the EGAM4 mumu invariant mass augmentation tool"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # invariant mass of two OS muons with pT>10 GeV passing preselection
@@ -63,23 +62,20 @@ def EGAM4mumuMassToolCfg(flags):
         ["Muons.pt>9.5*GeV", "abs(Muons.eta)<2.7", "Muons.DFCommonMuonPassPreselection"]
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM4_MuMuMassTool",
-            Object1Requirements=requirementMuons,
-            Object2Requirements=requirementMuons,
-            StoreGateEntryName="EGAM4_DiMuonMass",
-            Mass1Hypothesis=105 * MeV,
-            Mass2Hypothesis=105 * MeV,
-            Container1Name="Muons",
-            Container2Name="Muons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM4_MuMuMassTool",
+                                 Object1Requirements=requirementMuons,
+                                 Object2Requirements=requirementMuons,
+                                 StoreGateEntryName="EGAM4_DiMuonMass",
+                                 Mass1Hypothesis=105 * MeV,
+                                 Mass2Hypothesis=105 * MeV,
+                                 Container1Name="Muons",
+                                 Container2Name="Muons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 # Main algorithm config

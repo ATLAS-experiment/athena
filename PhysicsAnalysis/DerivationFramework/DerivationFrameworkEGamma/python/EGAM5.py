@@ -96,7 +96,6 @@ def EGAM5SkimmingToolCfg(flags):
 
 def EGAM5enuTransverseMassToolCfg(flags):
     """Configure the EGAM5 enu transverse mass augmentation tool"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # enu transverse mass
@@ -109,19 +108,16 @@ def EGAM5enuTransverseMassToolCfg(flags):
         "(" + electronQualityRequirement + "&&" + electronPtRequirement + ")"
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGTransverseMassTool(
-            name="EGAM5_enuTransverseMassTool",
-            ObjectRequirements=requirement_el,
-            METmin=25 * GeV,
-            StoreGateEntryName="EGAM5_ENuTransverseMass",
-            ObjectMassHypothesis=0.511 * MeV,
-            ObjectContainerName="Electrons",
-            METContainerName="MET_Core_AntiKt4EMPFlow",
-        )
-    )
-
-    return acc
+    from DerivationFrameworkEGamma.EGammaToolsConfig import EGTransverseMassAugCfg
+    return EGTransverseMassAugCfg(flags,
+                                  name="EGAM5_enuTransverseMassTool",
+                                  ObjectRequirements=requirement_el,
+                                  METmin=25 * GeV,
+                                  StoreGateEntryName="EGAM5_ENuTransverseMass",
+                                  ObjectMassHypothesis=0.511 * MeV,
+                                  ObjectContainerName="Electrons",
+                                  METContainerName="MET_Core_AntiKt4EMPFlow",
+                                  )
 
 
 def EGAM5KernelCfg(flags, name="EGAM5Kernel", **kwargs):

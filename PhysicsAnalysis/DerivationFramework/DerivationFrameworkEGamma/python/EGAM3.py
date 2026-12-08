@@ -25,6 +25,8 @@ from DerivationFrameworkEGamma.TriggerContent import (
     ExtraVariablesHLTPhotons,
 )
 
+from DerivationFrameworkEGamma.EGammaToolsConfig import EGInvariantMassAugCfg
+
 
 def EGAM3SkimmingToolCfg(flags):
     """Configure the EGAM3 skimming tool"""
@@ -86,7 +88,6 @@ def EGAM3SkimmingToolCfg(flags):
 
 def EGAM3eeMassTool1Cfg(flags):
     """Configure the EGAM3 ee invariant mass augmentation tool 1"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 1. ee invariant mass of events passing eegamma or eee selection for
@@ -103,28 +104,23 @@ def EGAM3eeMassTool1Cfg(flags):
         ["(Electrons.DFCommonElectronsLHMedium)", "(Electrons.pt > 9.5*GeV)"]
     )
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM3_EEMassTool11",
-            Object1Requirements=requirementElectrons,
-            Object2Requirements=requirementElectrons,
-            StoreGateEntryName="EGAM3_DiElectronMass1",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM3_EEMassTool11",
+                                 Object1Requirements=requirementElectrons,
+                                 Object2Requirements=requirementElectrons,
+                                 StoreGateEntryName="EGAM3_DiElectronMass1",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM3eeMassTool2Cfg(flags):
     """Configure the EGAM3 ee invariant mass augmentation tool 2"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 2. dielectron invariant mass for eegamma selection for low-pT
@@ -142,28 +138,23 @@ def EGAM3eeMassTool2Cfg(flags):
     )
     requirementElectron2 = "(Electrons.pt > 6.5*GeV)"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM3_ZEEMassTool2",
-            Object1Requirements=requirementElectron1,
-            Object2Requirements=requirementElectron2,
-            StoreGateEntryName="EGAM3_DiElectronMass2",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="Electrons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM3_ZEEMassTool2",
+                                 Object1Requirements=requirementElectron1,
+                                 Object2Requirements=requirementElectron2,
+                                 StoreGateEntryName="EGAM3_DiElectronMass2",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="Electrons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 def EGAM3eeMassTool3Cfg(flags):
     """Configure the EGAM3 ee invariant mass augmentation tool 3"""
-    acc = ComponentAccumulator()
 
     # ====================================================================
     # 3. eegamma selection for low-pT electron studies with T&P
@@ -177,23 +168,19 @@ def EGAM3eeMassTool3Cfg(flags):
     )
     requirementElectron2 = "(ForwardElectrons.pt > 6.5*GeV)"
 
-    acc.setPrivateTools(
-        CompFactory.DerivationFramework.EGInvariantMassTool(
-            name="EGAM3_EEMassTool3",
-            Object1Requirements=requirementElectron1,
-            Object2Requirements=requirementElectron2,
-            StoreGateEntryName="EGAM3_DiElectronMass3",
-            Mass1Hypothesis=0.511 * MeV,
-            Mass2Hypothesis=0.511 * MeV,
-            Container1Name="Electrons",
-            Container2Name="ForwardElectrons",
-            CheckCharge=True,
-            DoTransverseMass=False,
-            MinDeltaR=0.0,
-        )
-    )
-
-    return acc
+    return EGInvariantMassAugCfg(flags,
+                                 name="EGAM3_EEMassTool3",
+                                 Object1Requirements=requirementElectron1,
+                                 Object2Requirements=requirementElectron2,
+                                 StoreGateEntryName="EGAM3_DiElectronMass3",
+                                 Mass1Hypothesis=0.511 * MeV,
+                                 Mass2Hypothesis=0.511 * MeV,
+                                 Container1Name="Electrons",
+                                 Container2Name="ForwardElectrons",
+                                 CheckCharge=True,
+                                 DoTransverseMass=False,
+                                 MinDeltaR=0.0,
+                                 )
 
 
 # Main algorithm config
