@@ -13,11 +13,8 @@ from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.Enums import LHCPeriod
 
-def PhysValBTagCfg(flags, **kwargs):
+def PhysValBTag_common_cfg(flags, cdiWorkingPoints=["70"], **kwargs):
     acc = ComponentAccumulator()
-
-    kwargs.setdefault("DetailLevel", 10)
-    kwargs.setdefault("isData", not flags.Input.isMC)
 
     if flags.Input.isMC:
         ttbarDSIDs = {601229, 601230}
@@ -31,30 +28,7 @@ def PhysValBTagCfg(flags, **kwargs):
     # Both use the FTAG truth based JVT proxy there instead.
     kwargs.setdefault("UseJvtProxy", flags.Input.isMC and flags.GeoModel.Run >= LHCPeriod.Run4)
 
-    import ROOT
-    path = ROOT.PathResolver.find_file( 'JetTagDQA/PhysValBtag_VariablesMenu.json', 'DATAPATH' )
-    from PhysValMonitoring.PhysValUtils import getHistogramDefinitions
-
-    # the RUN3 and RUN4 groups hold the definitions that depend on the run, only one of them is read
-    import json
-    with open(path) as menu:
-        groups = [group for group in json.load(menu) if group != "template"]
-    thisRun = "RUN3" if flags.GeoModel.Run <= LHCPeriod.Run3 else "RUN4"
-    definitions = []
-    for group in groups:
-        if group.startswith("RUN") and group != thisRun:
-            continue
-        definitions += getHistogramDefinitions(path, 'PHYSVAL', group)
-
-    kwargs.setdefault("HistogramDefinitions", definitions)
     kwargs.setdefault("JetEtaCut", 2.5 if flags.GeoModel.Run <= LHCPeriod.Run3 else 4.0)
-    kwargs.setdefault("JetContainerEMTopo", "" if flags.GeoModel.Run <= LHCPeriod.Run3 else "AntiKt4EMTopoJets")
-    kwargs.setdefault("JetContainerPFlow", "AntiKt4EMPFlowJets")
-
-    from FlavorTagDiscriminants.FTagMuonAssociationConfig import FTagMuonAssociationCfg
-    for jetCollection in [kwargs["JetContainerEMTopo"], kwargs["JetContainerPFlow"]]:
-        if jetCollection:
-            acc.merge(FTagMuonAssociationCfg(flags, jetCollection=jetCollection, outputMuons="GhostMuons"))
 
     if "trackTruthOriginTool" not in kwargs:
         from InDetTrackSystematicsTools.InDetTrackSystematicsToolsConfig import InDetTrackTruthOriginToolCfg
@@ -69,7 +43,6 @@ def PhysValBTagCfg(flags, **kwargs):
     taggerWorkingPoints = {}
     kwargs.setdefault("CDITaggerName", ak4Tagger)
     if flags.GeoModel.Run <= LHCPeriod.Run3:
-        cdiWorkingPoints = ["70"] if kwargs["DetailLevel"] <= 10 else ["65", "70", "77", "85", "90"]
         kwargs.setdefault("CDIWorkingPoints", cdiWorkingPoints)
         kwargs.setdefault("CDISelectionTools", [
             CompFactory.BTaggingSelectionTool(
@@ -110,6 +83,56 @@ def PhysValBTagCfg(flags, **kwargs):
         "phbb": 0.02, "phtautauhad": 0.0, "pWqq": 0.0, "ptop": 0.15,
         "pqcdll": 0.65, "pqcdcx": 0.03, "pqcdbx": 0.03, "pqcdbb": 0.12})
 
+    return acc, kwargs
+
+
+def PhysValBTagCfg(flags, **kwargs):
+    kwargs.setdefault("DetailLevel", 10)
+    cdiWorkingPoints = ["70"] if kwargs["DetailLevel"] <= 10 else ["65", "70", "77", "85", "90"]
+
+    acc, kwargs = PhysValBTag_common_cfg(flags, cdiWorkingPoints=cdiWorkingPoints, **kwargs)
+
+    kwargs.setdefault("isData", not flags.Input.isMC)
+
+    import ROOT
+    path = ROOT.PathResolver.find_file( 'JetTagDQA/PhysValBtag_VariablesMenu.json', 'DATAPATH' )
+    from PhysValMonitoring.PhysValUtils import getHistogramDefinitions
+
+    # the RUN3 and RUN4 groups hold the definitions that depend on the run, only one of them is read
+    import json
+    with open(path) as menu:
+        groups = [group for group in json.load(menu) if group != "template"]
+    thisRun = "RUN3" if flags.GeoModel.Run <= LHCPeriod.Run3 else "RUN4"
+    definitions = []
+    for group in groups:
+        if group.startswith("RUN") and group != thisRun:
+            continue
+        definitions += getHistogramDefinitions(path, 'PHYSVAL', group)
+
+    kwargs.setdefault("HistogramDefinitions", definitions)
+    kwargs.setdefault("JetContainerEMTopo", "" if flags.GeoModel.Run <= LHCPeriod.Run3 else "AntiKt4EMTopoJets")
+    kwargs.setdefault("JetContainerPFlow", "AntiKt4EMPFlowJets")
+
+    from FlavorTagDiscriminants.FTagMuonAssociationConfig import FTagMuonAssociationCfg
+    for jetCollection in [kwargs["JetContainerEMTopo"], kwargs["JetContainerPFlow"]]:
+        if jetCollection:
+            acc.merge(FTagMuonAssociationCfg(flags, jetCollection=jetCollection, outputMuons="GhostMuons"))
+
     tool = CompFactory.JetTagDQA.PhysValBTag(**kwargs)
     acc.setPrivateTools(tool)
+    return acc
+
+
+def PhysValBTagGMCfg(flags, name="PhysValBTagGM", **kwargs):
+    acc, kwargs = PhysValBTag_common_cfg(flags, **kwargs)
+
+    kwargs.setdefault("isMC", flags.Input.isMC)
+    kwargs.setdefault("JetContainer", "AntiKt4EMPFlowJets"
+                      if flags.GeoModel.Run <= LHCPeriod.Run3 else "AntiKt4EMTopoJets")
+
+    from FlavorTagDiscriminants.FTagMuonAssociationConfig import FTagMuonAssociationCfg
+    acc.merge(FTagMuonAssociationCfg(flags, jetCollection=kwargs["JetContainer"],
+                                     outputMuons="GhostMuons"))
+
+    acc.addEventAlgo(CompFactory.JetTagDQA.PhysValBTagGM(name, **kwargs))
     return acc
