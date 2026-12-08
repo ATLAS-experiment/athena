@@ -1,24 +1,12 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
-#include "MuonCalibStreamCnvSvc/MuonCalibStreamAddressProviderSvc.h"
+#include "MuonCalibStreamAddressProviderSvc.h"
 
 #include "GaudiKernel/IClassIDSvc.h"
 #include "GaudiKernel/TypeNameString.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamAddress.h"
 #include "SGTools/TransientAddress.h"
-
-/// Standard constructor
-MuonCalibStreamAddressProviderSvc::MuonCalibStreamAddressProviderSvc(const std::string &name, ISvcLocator *svc) :
-    base_class(name, svc),
-    m_dataSvc("MuonCalibStreamDataProviderSvc", name) {
-    m_typeNames.push_back("Muon::MdtPrepDataContainer/MDT_DriftCircles");
-    m_typeNames.push_back("RpcPadContainer/RPCPAD");
-    m_typeNames.push_back("TgcRdoContainer/TGCRDO");
-    //m_typeNames.push_back("CscRawDataContainer/CSCRDO");
-    m_typeNames.push_back("xAOD::EventInfo");
-    declareProperty("TypeNames", m_typeNames);
-}
 
 /// Standard Destructor
 MuonCalibStreamAddressProviderSvc::~MuonCalibStreamAddressProviderSvc() {}

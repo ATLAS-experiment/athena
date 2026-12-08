@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CalibrationDbIOTool_H
@@ -49,18 +49,21 @@ namespace MuonCalib {
         //! path to calibration directory - job option
         std::string m_calib_dir;
         //! if true use validated - jo
-        bool m_use_validated_t0, m_use_validated_rt = false;
+        Gaudi::Property<bool> m_use_validated_t0{this, "UseValidaedT0", false};
+        Gaudi::Property<bool> m_use_validated_rt{this, "UseValidaedRt", false};
         // url of oracle data-base
-        std::string m_db_ConnectionString;
-        std::string m_writer_connection_string;
-        std::string m_db_WorkingSchema;
+        Gaudi::Property<std::string> m_db_ConnectionString{this, "ConnectionString", ""};
+        Gaudi::Property<std::string> m_writer_connection_string{this, "WriterConnectionString", ""};
+        Gaudi::Property<std::string> m_db_WorkingSchema{this, "WorkingSchema", ""};
         //! account data
-        std::string m_reader_account, m_reader_password;
-        std::string m_writer_account, m_writer_password;
+        Gaudi::Property<std::string> m_reader_account{this, "ReaderAccount", ""};
+        Gaudi::Property<std::string> m_reader_password{this, "ReaderPassword", ""};
+        Gaudi::Property<std::string> m_writer_account{this, "WriterAccount", ""};
+        Gaudi::Property<std::string> m_writer_password{this, "WriterPassword", ""};
         // username and password - job options
-        int m_max_rt_points;
-        int m_headid;
-        std::string m_sitename;
+        Gaudi::Property<int> m_max_rt_points{this, "MaxRtPoints", 100};
+        Gaudi::Property<int> m_headid{this, "HeadId", -1};
+        Gaudi::Property<std::string> m_sitename{this, "SiteName", ""};
         std::vector<MuonCalib::NtupleStationId> m_region_ids;
         /** pointer to db connection */
         std::unique_ptr<CalibDbConnection> m_connection;

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /***************************************************************************
@@ -59,7 +59,7 @@ namespace MuonCalib {
     private:
         ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 
-        int m_print_level;  //!< Sets printlevel of output
+        Gaudi::Property<int> m_print_level{this, "print_level", 0};  //!< Sets printlevel of output
     };
 }  // namespace MuonCalib
 

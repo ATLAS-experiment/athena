@@ -7,30 +7,6 @@
 #include <sstream>
 #include <cmath>
 
-CscCalibTool::CscCalibTool
-( const std::string& t, const std::string& n, const IInterface*  p )
-  : base_class(t,n,p)
-{
-  declareProperty( "Slope", m_slope = 0.19 );
-  declareProperty( "Noise", m_noise = 3.5 );
-  declareProperty( "Pedestal", m_pedestal = 2048.0 );
-  declareProperty( "ReadFromDatabase", m_readFromDatabase = true);
-  declareProperty( "integrationNumber", m_integrationNumber = 12.0);
-  declareProperty( "integrationNumber2", m_integrationNumber2 = 11.66);
-  declareProperty( "samplingTime", m_samplingTime = 50. ); //ns
-  declareProperty( "signalWidth", m_signalWidth = 14.40922); // 50/3.47ns
-  declareProperty( "SlopeFromDatabase", m_slopeFromDatabase=false);
-  declareProperty( "timeOffset", m_timeOffset = 46.825 );
-
-  declareProperty( "IsOnline"  , m_onlineHLT = true); // This will be fed from jO
- 
-  // new latency starting from 2010...
-  declareProperty( "Latency", m_latency = 100 ); // ns.....
-  declareProperty( "NSamples", m_nSamples = 4); // number of samples
-
-  declareProperty( "Use2Samples", m_use2Samples = false); // force 2 sample
-}
-
 // ROOT USER Function
 Double_t bipfunc(const Double_t *x, const Double_t *par){
   if (x[0] < par[1]) return 0.;

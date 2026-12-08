@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef MUONCALIBSTREAMCNVSVCBASE_MUONCALIBSTREAMADDRESSPROVIDERSVC_H
 #define MUONCALIBSTREAMCNVSVCBASE_MUONCALIBSTREAMADDRESSPROVIDERSVC_H
@@ -18,7 +18,7 @@
 class MuonCalibStreamAddressProviderSvc : public extends<AthService, IAddressProvider> {
 
 public:
-    MuonCalibStreamAddressProviderSvc(const std::string &name, ISvcLocator *svcloc);
+    using base_class::base_class;
     virtual ~MuonCalibStreamAddressProviderSvc();
 
     // Service initialize
@@ -33,8 +33,9 @@ public:
 
 private:
     // type and name of the objects to create the address for.
-    std::vector<std::string> m_typeNames;
-    ServiceHandle<IMuonCalibStreamDataProviderSvc> m_dataSvc;
+    Gaudi::Property<std::vector<std::string>> m_typeNames{this, "TypeNames",
+        {"Muon::MdtPrepDataContainer/MDT_DriftCircles", "RpcPadContainer/RPCPAD", "TgcRdoContainer/TGCRDO", "xAOD::EventInfo"}};
+    ServiceHandle<IMuonCalibStreamDataProviderSvc> m_dataSvc{"MuonCalibStreamDataProviderSvc", name()};
     std::map<CLID, std::set<std::string> > m_clidKey;
 };
 #endif

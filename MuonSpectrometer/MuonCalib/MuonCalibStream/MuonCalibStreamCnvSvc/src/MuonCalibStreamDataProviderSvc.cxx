@@ -1,35 +1,19 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
 // Include files.
 #include "MuonCalibStreamCnvSvc/MuonCalibStreamDataProviderSvc.h"
 
 #include "GaudiKernel/ISvcLocator.h"
 #include "MuonCalibStreamCnvSvc/MuonCalibRunLumiBlockCoolSvc.h"
 
-// Constructor.
-MuonCalibStreamDataProviderSvc::MuonCalibStreamDataProviderSvc(const std::string &name, ISvcLocator *svcloc) :
-    base_class(name, svcloc),
-    m_lumiBlockCoolSvc("MuonCalibRunLumiBlockCoolSvc", "MuonCalibRunLumiBlockCoolSvc"),
-    m_run_number_from_cool(false),
-    m_lumi_block_number_from_cool(false),
-    m_event(nullptr),
-    m_evtN(0),
-    m_runN(0),
-    m_fake_evtN(0),
-    m_fake_runN(-1),
-    m_fake_lumiB(200),
-    m_pt(0),
-    m_timeStamp(0) {
-    declareProperty("RunNumber", m_fake_runN, "run number to be used for DB access");
-    declareProperty("FirstEventNumber", m_fake_evtN, "reset fake event number to this value");
-    declareProperty("LumiBlockCoolSvc", m_lumiBlockCoolSvc);
-    declareProperty("RunNumberFromCool", m_run_number_from_cool);
-    declareProperty("LumiBlockNumberFromCool", m_lumi_block_number_from_cool);
-}
-
 // Destructor.
 MuonCalibStreamDataProviderSvc::~MuonCalibStreamDataProviderSvc() {}
 
 // Initialization
 StatusCode MuonCalibStreamDataProviderSvc::initialize() {
+    m_fake_runN = m_runNumber;
+    m_fake_evtN = m_firstEventNumber;
     if (m_run_number_from_cool || m_lumi_block_number_from_cool) { ATH_CHECK(m_lumiBlockCoolSvc.retrieve()); }
     return StatusCode::SUCCESS;
 }

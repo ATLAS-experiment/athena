@@ -1,7 +1,10 @@
-#include "MuonCalibDbOperations/CalibrationDbIOTool.h"
-#include "MuonCalibDbOperations/CoolInserter.h"
-#include "MuonCalibDbOperations/MuonCalibDbCalibrationSource.h"
-#include "MuonCalibDbOperations/MuonCalibDefaultCalibrationSource.h"
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+#include "../CalibrationDbIOTool.h"
+#include "../CoolInserter.h"
+#include "../MuonCalibDbCalibrationSource.h"
+#include "../MuonCalibDefaultCalibrationSource.h"
 
 using namespace MuonCalib;
 

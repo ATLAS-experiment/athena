@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MuonCalib_MuonCalibDbCalibrationSource
@@ -45,25 +45,29 @@ namespace MuonCalib {
         }
         //===============================job options====================================
         // head id and site name - job options
-        std::string m_site_name;
-        int m_head_id = 0;
+        Gaudi::Property<std::string> m_site_name{this, "SiteName", ""};
+        Gaudi::Property<int> m_head_id{this, "HeadId", 0};
         // overwirte iov - job-option
         int m_iov_start = 0, m_iov_end = 0;
         // connection string for calibration db  - job option
-        std::string m_calib_connection_string, m_calib_working_schema;
+        Gaudi::Property<std::string> m_calib_connection_string{this, "ConnectionString", ""};
+        Gaudi::Property<std::string> m_calib_working_schema{this, "WorkingSchema", ""};
         // username and password for calib-db connection
-        std::string m_username, m_password;
+        Gaudi::Property<std::string> m_username{this, "UserName", ""};
+        Gaudi::Property<std::string> m_password{this, "Password", ""};
         // calibratino region, for which the calibration is copied
-        std::string m_region_str;
+        Gaudi::Property<std::string> m_region_str{this, "Region", ""};
         // drift time offsets per radius - job options
-        std::vector<float> m_drift_time_offsets;
+        Gaudi::Property<std::vector<float>> m_drift_time_offsets{this, "DriftTimeOffsetsVsR", {}};
         // store t0 or rt
-        bool m_store_t0, m_store_rt;
+        Gaudi::Property<bool> m_store_t0{this, "StoreT0", true};
+        Gaudi::Property<bool> m_store_rt{this, "StoreRT", true};
         // global t0 offset - added to the t0 values
-        float m_t0_offset;
+        Gaudi::Property<float> m_t0_offset{this, "T0Offset", 0.0};
         // creation flags - job options
-        bool m_time_slewing_applied, m_b_field_correction_applied;
-        unsigned int m_creation_flags;
+        Gaudi::Property<bool> m_time_slewing_applied{this, "TimeSlewingApplied", false};
+        Gaudi::Property<bool> m_b_field_correction_applied{this, "BFieldCorrectionApplied", false};
+        unsigned int m_creation_flags{0};
         //===============================private data==================================
         // selected columns
         std::vector<std::string> m_mdt_tube_cols, m_mdt_tube_v_cols;

@@ -3,7 +3,7 @@
 */
 
 // this
-#include "MuonCalibDbOperations/CoolInserter.h"
+#include "CoolInserter.h"
 
 #include "MuonCalibDbOperations/CalibDbConnection.h"
 #include "MuonCalibDbOperations/CalibHeadOperations.h"
@@ -35,31 +35,6 @@
 #include "zlib.h"
 
 namespace MuonCalib {
-
-    CoolInserter::CoolInserter(const std::string &name, ISvcLocator *pSvcLocator) :
-        AthAlgorithm(name, pSvcLocator),
-        m_version("v0.0"),
-        m_reg_sel_svc("RegionSelectionSvc", name),
-        m_cool_connect(false),
-        m_t0_created(false),
-        m_rt_created(false) {
-        declareProperty("CoolConnectionString", m_cool_connection_string);
-        declareProperty("RtVersion", m_version);
-        declareProperty("T0Tag", m_tagt0);
-        declareProperty("RtTag", m_tagrt);
-        declareProperty("IOVStart", m_iov_start);
-        declareProperty("IOVEnd", m_iov_end);
-        declareProperty("T0Folder", m_t0_folder);
-        declareProperty("RtFolder", m_rt_folder);
-        declareProperty("T0FolderCompress", m_compressed_t0);
-        declareProperty("RtFolderCompress", m_compressed_rt);
-        m_n_tubes_chamber = 0;
-        m_n_tubes_added = 0;
-        m_iovt_start = 0;
-        m_iovt_end = 0;
-        m_aver_t0 = 0;
-        m_aver_adc = 0;
-    }
 
     StatusCode CoolInserter::initialize() {
         // check jo
@@ -119,12 +94,12 @@ namespace MuonCalib {
             IOVTime end(m_iov_end, 0);
             m_iovt_end = end.re_time();
         }
-        ATH_MSG_INFO("IOV is " << m_iov_start << " to " << m_iov_end);
+        ATH_MSG_INFO("IOV is " << m_iov_start.value() << " to " << m_iov_end.value());
         // fill compressed flags
         if (m_compressed_t0.size() < m_t0_folder.size())
-            for (unsigned int i = m_compressed_t0.size(); i < m_t0_folder.size(); i++) m_compressed_t0.push_back(false);
+            for (unsigned int i = m_compressed_t0.size(); i < m_t0_folder.size(); i++) m_compressed_t0.value().push_back(false);
         if (m_compressed_rt.size() < m_rt_folder.size())
-            for (unsigned int i = m_compressed_rt.size(); i < m_rt_folder.size(); i++) m_compressed_rt.push_back(false);
+            for (unsigned int i = m_compressed_rt.size(); i < m_rt_folder.size(); i++) m_compressed_rt.value().push_back(false);
         return StatusCode::SUCCESS;
     }
 
@@ -175,7 +150,7 @@ namespace MuonCalib {
         m_n_tubes_chamber = max_nly * max_ntb * m_sid.NMultilayers();
         m_data_string.str("");
         m_data_string.clear();
-        m_data_string << "T0" << m_sid.regionId() << "," << m_version << ",1," << m_n_tubes_chamber << std::endl;
+        m_data_string << "T0" << m_sid.regionId() << "," << m_version.value() << ",1," << m_n_tubes_chamber << std::endl;
         m_aver_t0 = 0;
         m_aver_adc = 0;
         return true;

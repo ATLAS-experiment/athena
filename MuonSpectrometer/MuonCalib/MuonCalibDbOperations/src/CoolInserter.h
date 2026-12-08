@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MuonCalib_CoolInserter_h
@@ -22,17 +22,17 @@
 #include "MuonCalibDbOperations/IConditionsStorage.h"
 #include "MuonCalibDbOperations/IMuonCalibConditionsSource.h"
 #include "MuonCalibStandAloneBase/NtupleStationId.h"
+#include "MuonCalibStandAloneBase/RegionSelectionSvc.h"
 #include "MuonIdHelpers/IMuonIdHelperSvc.h"
 #include "MuonReadoutGeometry/MuonDetectorManager.h"
 
-class RegionSelectionSvc;
 
 namespace MuonCalib {
 
     class CoolInserter : public AthAlgorithm {
     public:
         //====================destructor - constructor=================================
-        CoolInserter(const std::string &name, ISvcLocator *pSvcLocator);
+        using AthAlgorithm::AthAlgorithm;
         inline ~CoolInserter() = default;
         /** Is called at the beginning of the analysis */
         StatusCode initialize();
@@ -51,25 +51,26 @@ namespace MuonCalib {
     private:
         //====================private data=============================================
         // version string - job option
-        std::string m_version;
+        Gaudi::Property<std::string> m_version{this, "RtVersion", "v0.0"};
         // tags - job options
-        std::vector<std::string> m_tagt0;  // tag of the folder
-        std::vector<std::string> m_tagrt;  // tag of the folder
+        Gaudi::Property<std::vector<std::string>> m_tagt0{this, "T0Tag", {}};  // tag of the folder
+        Gaudi::Property<std::vector<std::string>> m_tagrt{this, "RtTag", {}};  // tag of the folder
         // overwirte iov - job-option
-        int m_iov_start = 0, m_iov_end = 0;
-        long long m_iovt_start, m_iovt_end;
+        Gaudi::Property<int> m_iov_start{this, "IOVStart", 0};
+        Gaudi::Property<int> m_iov_end{this, "IOVEnd", 0};
+        long long m_iovt_start{0}, m_iovt_end{0};
         // cool connection string - job option job option
-        std::string m_cool_connection_string;
+        Gaudi::Property<std::string> m_cool_connection_string{this, "CoolConnectionString", ""};
         // cool folders - job options
-        std::vector<std::string> m_t0_folder;
-        std::vector<std::string> m_rt_folder;
+        Gaudi::Property<std::vector<std::string>> m_t0_folder{this, "T0Folder", {}};
+        Gaudi::Property<std::vector<std::string>> m_rt_folder{this, "RtFolder", {}};
         // indicate if cool folders should be compressed if they are created
-        std::vector<bool> m_compressed_t0;
-        std::vector<bool> m_compressed_rt;
+        Gaudi::Property<std::vector<bool>> m_compressed_t0{this, "T0FolderCompress", {}};
+        Gaudi::Property<std::vector<bool>> m_compressed_rt{this, "RtFolderCompress", {}};
         // calibration source tools - jo
         ToolHandleArray<IMuonCalibConditionsSource> m_calibration_sources{this, "CalibrationSources", {}};
         // region selection service - copy part of the calibration
-        ServiceHandle<RegionSelectionSvc> m_reg_sel_svc;
+        ServiceHandle<RegionSelectionSvc> m_reg_sel_svc{"RegionSelectionSvc", name()};
         // cool
         cool::IDatabasePtr m_db;
         std::vector<cool::IFolderPtr> m_mdtt0_fld;
@@ -78,7 +79,7 @@ namespace MuonCalib {
         std::map<bool, coral::AttributeList> m_mdtt0_cool_row;
         std::map<bool, coral::AttributeList> m_mdtrt_cool_row;
         // flags for cool status
-        bool m_cool_connect, m_t0_created, m_rt_created;
+        bool m_cool_connect{false}, m_t0_created{false}, m_rt_created{false};
         // already filled chambers - do not double fill
         std::set<NtupleStationId> m_t0_filled, m_rt_filled;
         ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
@@ -88,9 +89,9 @@ namespace MuonCalib {
                                                                                 "Key of input MuonDetectorManager condition data"};
 
         std::ostringstream m_data_string;
-        int m_n_tubes_added;
-        int m_n_tubes_chamber;
-        float m_aver_t0, m_aver_adc;
+        int m_n_tubes_added{0};
+        int m_n_tubes_chamber{0};
+        float m_aver_t0{0}, m_aver_adc{0};
         NtupleStationId m_sid;
         // create a new cool folder
         inline bool create_folder(const unsigned int &fldr_nr, const bool &is_rt);
