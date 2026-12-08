@@ -63,8 +63,9 @@ def DRAW_EGZKernelCfg(flags, name='DRAW_EGZKernel', **kwargs):
                                       StoreGateEntryName=sel[1])
                 )))
         else:
-            augmentationTools.append(acc.addPublicTool(
-                CompFactory.DerivationFramework.InvariantMassTool(
+            from DerivationFrameworkTools.DerivationFrameworkToolsConfig import InvariantMassToolCfg
+            augmentationTools.append(acc.getPrimaryAndMerge(
+                InvariantMassToolCfg(flags,
                     name=f'llmassToolFor{key}',
                     ContainerName='Electrons' if key.find('Zee') >= 0 else 'Muons',
                     ObjectRequirements=sel[0],

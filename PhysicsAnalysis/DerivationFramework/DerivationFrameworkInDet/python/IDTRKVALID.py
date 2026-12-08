@@ -33,46 +33,16 @@ IDTRKVALID_AOD_EXCLUDED_AUXDATA = ['IDTRKVALID_' + var for var in [
     'biased_z0SinTheta',
     'unbiased_z0SinTheta']]
 
+
 # Main algorithm config
-
-
-def IDTRKVALID_ANDToolCfg(flags, name='IDTRKVALID_ANDTool'):
-    acc = ComponentAccumulator()
-
-    filterList = []
-
-    sel_muon1 = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
-    sel_muon2 = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
-    draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 )'
-    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
-        InvariantMassToolCfg, xAODStringSkimmingToolCfg,
-        FilterCombinationANDCfg)
-
-    filterList.append(acc.getPrimaryAndMerge(
-        InvariantMassToolCfg(
-            flags, name="IDTRKVALID_ZmumuMass",
-            ContainerName="Muon",
-            ObjectRequirements=sel_muon1,
-            SecondObjectRequirements=sel_muon2,
-            MassHypothesis=105.66,
-            SecondMassHypothesis=105.66,
-            StoreGateEntryName="DRZmumuMass",
-            InputDecorNames=["Muons.ptcone40"])
-    ))
-
-    filterList.append(acc.getPrimaryAndMerge(
-        xAODStringSkimmingToolCfg(flags, name="IDTRKVALID_SkimmingTool",
-                                  expression=draw_zmumu)
-    ))
-
-    acc.addPublicTool(acc.getPrimaryAndMerge(
-        FilterCombinationANDCfg(flags, name,
-                                FilterList=filterList)), primary=True)
-    return acc
-
-
 def IDTRKVALIDKernelCommonCfg(flags, name='IDTRKVALIDKernel'):
     acc = ComponentAccumulator()
+
+    if flags.InDet.DRAWZSelection:
+        from DerivationFrameworkInDet.InDetToolsConfig import ZmumuInvariantMassCfg
+        acc.merge(
+            ZmumuInvariantMassCfg(flags)
+        )
 
     # ====================================================================
     # AUGMENTATION TOOLS
@@ -111,8 +81,11 @@ def IDTRKVALIDKernelCommonCfg(flags, name='IDTRKVALIDKernel'):
     skimmingTools = []
 
     if flags.InDet.DRAWZSelection:
+        draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 )'
+        from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
         skimmingTools.append(acc.getPrimaryAndMerge(
-            IDTRKVALID_ANDToolCfg(flags)
+            xAODStringSkimmingToolCfg(flags, name="IDTRKVALID_SkimmingTool",
+                                  expression=draw_zmumu)
         ))
 
     # ====================================================================

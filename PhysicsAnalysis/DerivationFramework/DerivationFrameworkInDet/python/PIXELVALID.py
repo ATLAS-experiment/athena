@@ -13,46 +13,8 @@ from AthenaConfiguration.Enums import MetadataCategory
 from AthenaCommon.CFElements import seqAND
 from AthenaCommon.Constants import INFO
 
+
 # Main algorithm config
-
-
-def PIXELVALID_ANDToolCfg(flags, name='PIXELVALID_ANDTool'):
-    acc = ComponentAccumulator()
-
-    filterList = []
-
-    sel_muon1 = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
-    sel_muon2 = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
-    draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 ) '
-    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (InvariantMassToolCfg, xAODStringSkimmingToolCfg, FilterCombinationANDCfg)
-    filterList.append(acc.getPrimaryAndMerge(
-        InvariantMassToolCfg(
-            flags, name="PIXELVALID_ZmumuMass",
-            ContainerName="Muon",
-            ObjectRequirements=sel_muon1,
-            SecondObjectRequirements=sel_muon2,
-            MassHypothesis=105.66,
-            SecondMassHypothesis=105.66,
-            StoreGateEntryName="DRZmumuMass",
-            InputDecorNames=["Muons.ptcone40"])
-    ))
-
-    filterList.append(acc.getPrimaryAndMerge(
-        xAODStringSkimmingToolCfg(
-            flags,
-            name="PIXELVALID_SkimmingTool",
-            expression=draw_zmumu)
-    ))
-
-    acc.addPublicTool(acc.getPrimaryAndMerge(
-        FilterCombinationANDCfg(flags,
-                                name,
-                                FilterList=filterList)
-    ), primary=True)
-
-    return acc
-
-
 def PIXELVALID_ZTAUTAUCfg(flags, name='PIXELVALID_ZTAUTAU'):
     acc = ComponentAccumulator()
 
@@ -64,7 +26,7 @@ def PIXELVALID_ZTAUTAUCfg(flags, name='PIXELVALID_ZTAUTAU'):
 #    tauRequirement = '( count( '+sel_tau+'  ) == 1 )'
     tauRequirement = '( count( ' + sel_tau + '  ) > 0 )'
     draw_taumuh = muRequirement + ' && ' + tauRequirement
-    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (xAODStringSkimmingToolCfg)
+    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
     acc.addPublicTool(acc.getPrimaryAndMerge(
         xAODStringSkimmingToolCfg(flags,
                                   name="PIXELVALID_ZTAUTAU",
@@ -76,6 +38,12 @@ def PIXELVALID_ZTAUTAUCfg(flags, name='PIXELVALID_ZTAUTAU'):
 
 def PIXELVALIDKernelCommonCfg(flags, name='PIXELVALIDKernelCommon'):
     acc = ComponentAccumulator()
+
+    if flags.InDet.DRAWZSelection:
+        from DerivationFrameworkInDet.InDetToolsConfig import ZmumuInvariantMassCfg
+        acc.merge(
+            ZmumuInvariantMassCfg(flags)
+        )
 
     # ====================================================================
     # AUGMENTATION TOOLS
@@ -115,8 +83,12 @@ def PIXELVALIDKernelCommonCfg(flags, name='PIXELVALIDKernelCommon'):
     skimmingTools = []
 
     if flags.InDet.DRAWZSelection:
+        draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 ) '
+        from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
+        xAODStringSkimmingToolCfg)
         skimmingTools.append(acc.getPrimaryAndMerge(
-            PIXELVALID_ANDToolCfg(flags)
+            xAODStringSkimmingToolCfg(flags, name="PIXELVALID_SkimmingTool",
+                                  expression=draw_zmumu)
         ))
 
     if flags.InDet.PixelDumpMode == 3:
