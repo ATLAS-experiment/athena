@@ -348,7 +348,7 @@ StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
 // =============================================================================
 // Implementation of ITrigEventLoopMgr::prepareForRun
 // =============================================================================
-StatusCode HltEventLoopMgr::prepareForRun(const ptree& /*pt*/)
+StatusCode HltEventLoopMgr::prepareForRun()
 {
   ATH_MSG_VERBOSE("start of " << __FUNCTION__);
 

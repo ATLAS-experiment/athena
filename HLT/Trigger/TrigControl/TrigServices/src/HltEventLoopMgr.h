@@ -93,7 +93,7 @@ public:
   /// @name State transitions of ITrigEventLoopMgr interface
   ///@{
   virtual StatusCode prepareForStart (const boost::property_tree::ptree &) override;
-  virtual StatusCode prepareForRun(const boost::property_tree::ptree& pt) override;
+  virtual StatusCode prepareForRun() override;
   virtual StatusCode hltUpdateAfterFork(const boost::property_tree::ptree& pt) override;
   ///@}
 
