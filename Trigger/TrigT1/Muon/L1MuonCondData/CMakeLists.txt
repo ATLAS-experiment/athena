@@ -14,3 +14,8 @@ atlas_add_test( L1MuonS1TGC_TgcCoincidenceWindow_test
   SOURCES test/TgcCoincidenceWindow_test.cxx
   LINK_LIBRARIES GaudiKernel L1MuonCondData nlohmann_json::nlohmann_json
   POST_EXEC_SCRIPT noerror.sh )
+
+atlas_add_test( L1MuonS1TGC_TgcPreCoincidenceWindow_test
+  SOURCES test/TgcPreCoincidenceWindow_test.cxx
+  LINK_LIBRARIES GaudiKernel L1MuonCondData nlohmann_json::nlohmann_json
+  POST_EXEC_SCRIPT noerror.sh )
