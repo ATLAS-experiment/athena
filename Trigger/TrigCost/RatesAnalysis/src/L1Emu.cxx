@@ -179,7 +179,7 @@ std::unique_ptr<LogicalElement> L1Emu::parseDefinition(const std::string& def) {
             // If already constructed, then this must be a group
             if(out) {
                 if (out->isGroup()) {
-                    static_cast<TriggerGroup*>(out.get())->append(std::move(parseThreshold(tmp_def.substr(pos))));
+                    static_cast<TriggerGroup*>(out.get())->append(parseThreshold(tmp_def.substr(pos)));
                 } else {
                     throw std::runtime_error("Defined output is not group");
                 }
