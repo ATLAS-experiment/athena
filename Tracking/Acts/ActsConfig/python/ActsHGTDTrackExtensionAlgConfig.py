@@ -25,6 +25,10 @@ def ActsHGTDTrackExtensionAlgCfg(flags,
         from ActsConfig.ActsTrackFindingConfig import ActsTrackStatePrinterToolCfg
         kwargs.setdefault("TrackObserverTool", acc.popToolsAndMerge(ActsTrackStatePrinterToolCfg(flags)))
 
+    from ActsConfig.ActsGeometryConfig import ActsVolumeIdToDetectorCollectionMappingAlgCfg
+    acc.merge( ActsVolumeIdToDetectorCollectionMappingAlgCfg(flags) )
+    kwargs.setdefault("ActsVolumeIdToDetectorElementCollectionMapKey", "VolumeIdToDetectorElementCollectionMap")
+
     kwargs.setdefault('ACTSTracksLocation', 'HgtdTracks')
     kwargs.setdefault("etaBins", [2.0, 3.0, 3.2, 3.4, 999.0])
 
