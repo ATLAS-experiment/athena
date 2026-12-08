@@ -38,21 +38,13 @@ def PLR_AlignCondAlgCfg(flags, name="PLR_AlignCondAlg", **kwargs):
 
 
 def PLR_ChargeCalibCondAlgCfg(flags, name="PLR_ChargeCalibCondAlg", **kwargs):
-    """Return a ComponentAccumulator with configured PixelChargeCalibCondAlg for PLR"""
-    acc = ComponentAccumulator()
-    acc.merge(PLR_ConfigCondAlgCfg(flags))
-
-    folderName = ""  # disabled for now
-
+    """Configure default charge calibration for PLR."""
     from PLRGeoModelXml.PLR_GeoModelConfig import PLR_ReadoutGeometryCfg
-    acc.merge(PLR_ReadoutGeometryCfg(flags))
 
-    kwargs.setdefault("PixelIDName", "PLR_ID")
+    acc = PLR_ReadoutGeometryCfg(flags)
     kwargs.setdefault("PixelDetEleCollKey", "PLR_DetectorElementCollection")
-    kwargs.setdefault("PixelModuleData", "PLR_ModuleData")
-    kwargs.setdefault("ReadKey", folderName)
     kwargs.setdefault("WriteKey", "PLR_ChargeCalibCondData")
-    acc.addCondAlgo(CompFactory.PixelChargeLUTCalibCondAlg(name, **kwargs))
+    acc.addCondAlgo(CompFactory.PLR_ChargeCalibAlg(name, **kwargs))
     return acc
 
 
