@@ -323,8 +323,6 @@ StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
   ATH_MSG_DEBUG("Setting context for start transition: " << m_currentRunCtx.eventID());
   Gaudi::Hive::setCurrentContext(m_currentRunCtx);
 
-  ATH_CHECK( clearTemporaryStores() );                 // do the necessary resets
-
   ServiceHandle<IIOVDbSvc> iovdbsvc("IOVDbSvc", name());
   ATH_CHECK( iovdbsvc.retrieve() );
 
@@ -352,9 +350,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
 
   try
   {
-    // Reset the AlgExecStateSvc (important in case there was a stop/start)
-    m_aess->reset(m_currentRunCtx);
-
     // Fire BeginRun incident
     m_incidentSvc->fireIncident(Incident(name(), IncidentType::BeginRun, m_currentRunCtx));
 
@@ -709,25 +704,6 @@ StatusCode HltEventLoopMgr::updateMagField(const ptree& pt) const
       return StatusCode::FAILURE;
     }
   }
-  return StatusCode::SUCCESS;
-}
-
-
-// =============================================================================
-StatusCode HltEventLoopMgr::clearTemporaryStores()
-{
-  //----------------------------------------------------------------------------
-  // Clear the event store, if used in the event loop
-  //----------------------------------------------------------------------------
-  ATH_CHECK(m_evtStore->clearStore());
-  ATH_MSG_DEBUG("Cleared the EventStore");
-
-  //----------------------------------------------------------------------------
-  // Clear the InputMetaDataStore
-  //----------------------------------------------------------------------------
-  ATH_CHECK(m_inputMetaDataStore->clearStore());
-  ATH_MSG_DEBUG("Cleared the InputMetaDataStore");
-
   return StatusCode::SUCCESS;
 }
 

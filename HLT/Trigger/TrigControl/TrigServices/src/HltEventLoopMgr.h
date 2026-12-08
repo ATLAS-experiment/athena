@@ -162,9 +162,6 @@ private:
   /// Set magnetic field currents from ptree
   StatusCode updateMagField(const boost::property_tree::ptree& pt) const;
 
-  /// Clear per-event stores
-  StatusCode clearTemporaryStores();
-
   /** @brief Handle a failure to process an event
    *  @return FAILURE means the event loop was flagged to stop (no new events will be requested)
    **/
