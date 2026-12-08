@@ -1,17 +1,16 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "TrigOpMonitor.h"
 
-#include "AthenaInterprocess/Incidents.h"
 #include "AthenaKernel/IOVRange.h"
 #include "AthenaMonitoringKernel/OHLockedHist.h"
 #include "ByteStreamData/ByteStreamMetadata.h"
 #include "ByteStreamData/ByteStreamMetadataContainer.h"
 #include "StoreGate/ReadCondHandle.h"
+#include "GaudiKernel/ConcurrencyFlags.h"
 #include "GaudiKernel/DirSearchPath.h"
-#include "GaudiKernel/IIncidentSvc.h"
 #include "Gaudi/Interfaces/IOptionsSvc.h"
 #include "eformat/DetectorMask.h"
 #include "eformat/SourceIdentifier.h"
@@ -52,7 +51,7 @@ namespace {
 } // namespace
 
 TrigOpMonitor::TrigOpMonitor(const std::string& name, ISvcLocator* pSvcLocator) :
-  base_class(name, pSvcLocator),
+  AthAlgorithm(name, pSvcLocator),
   m_histPath("/EXPERT/HLTFramework/" + name + "/")
 {}
 
@@ -62,21 +61,7 @@ StatusCode TrigOpMonitor::initialize()
   ATH_CHECK(m_lumiDataKey.initialize(SG::AllowEmpty));
   ATH_CHECK(m_fieldMapKey.initialize(SG::AllowEmpty));
 
-  ATH_CHECK( m_incidentSvc.retrieve() );
-  m_incidentSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
-
   return StatusCode::SUCCESS;
-}
-
-void TrigOpMonitor::handle( const Incident& incident ) {
-  // One time fills after fork
-  if (incident.type() == AthenaInterprocess::UpdateAfterFork::type()) {
-    if (!m_IOVDbSvc) m_IOVDbSvc = service("IOVDbSvc", /*createIf=*/false);
-    fillIOVDbHist();
-    fillSubDetHist();
-    const AthenaInterprocess::UpdateAfterFork& updinc = dynamic_cast<const AthenaInterprocess::UpdateAfterFork&>(incident);
-    fillProcThreadHist(updinc.workerID());
-  }
 }
 
 StatusCode TrigOpMonitor::start()
@@ -85,7 +70,9 @@ StatusCode TrigOpMonitor::start()
   if (!m_IOVDbSvc) m_IOVDbSvc = service("IOVDbSvc", /*createIf=*/false);
   ATH_CHECK(bookHists());
 
+  fillProcThreadHist();
   fillReleaseDataHist();
+
   return StatusCode::SUCCESS;
 }
 
@@ -94,6 +81,8 @@ StatusCode TrigOpMonitor::execute(const EventContext& ctx)
   /* One-time fills */
   [[maybe_unused]] const static bool once = [&]() {
     fillMagFieldHist();
+    fillIOVDbHist();
+    fillSubDetHist();
     return true;
   }();
 
@@ -128,13 +117,11 @@ StatusCode TrigOpMonitor::bookHists()
 
   m_releaseHist = new TH1I("GeneralOpInfo", "General operational info;;Applications", 1, 0, 1);
 
-  m_mtConfigHist = new TH2I("MTConfig", "Multi-threading configuration", 2, 0, 2, 10, 0, 10);
-  m_mtConfigHist->SetCanExtend(TH1::kYaxis);
-  m_mtConfigHist->GetXaxis()->SetBinLabel(1, "N threads");
-  m_mtConfigHist->GetXaxis()->SetBinLabel(2, "N slots");
-
-  m_workersHist = new TH1I("MPWorkers", "Worker IDs;Worker ID;Number of workers", 10, 0, 10);
-  m_workersHist->SetCanExtend(TH1::kXaxis);
+  m_concurrencyHist = new TH2I("ConcurrencyConfig", "Concurrency configuration", 3, 0, 3, 10, 0, 10);
+  m_concurrencyHist->SetCanExtend(TH1::kYaxis);
+  m_concurrencyHist->GetXaxis()->SetBinLabel(1, "N threads");
+  m_concurrencyHist->GetXaxis()->SetBinLabel(2, "N slots");
+  m_concurrencyHist->GetXaxis()->SetBinLabel(3, "N procs");
 
   m_subdetHist = new TH2I("Subdetectors", "State of subdetectors", 1, 0, 1, 3, 0, 3);
   m_subdetHist->SetCanExtend(TH1::kXaxis);
@@ -149,7 +136,7 @@ StatusCode TrigOpMonitor::bookHists()
 
   // Register histograms
   TH1* hist[] = {
-    m_releaseHist, m_mtConfigHist, m_workersHist, m_subdetHist,
+    m_releaseHist, m_concurrencyHist, m_subdetHist,
     m_iovChangeHist, m_magFieldHist, m_lumiHist, m_muHist
   };
   for (TH1* h : hist) {
@@ -362,36 +349,15 @@ void TrigOpMonitor::fillReleaseDataHist()
   }
 }
 
-void TrigOpMonitor::fillProcThreadHist(const int workerID)
+void TrigOpMonitor::fillProcThreadHist()
 {
-  m_workersHist->Fill(workerID, 1);
+  ATH_MSG_INFO( Gaudi::Concurrency::ConcurrencyFlags::numThreads() << " " <<
+                Gaudi::Concurrency::ConcurrencyFlags::numConcurrentEvents() << " " <<
+                Gaudi::Concurrency::ConcurrencyFlags::numProcs() );
 
-  auto getIntProp = [this](std::string_view name, const std::string& prop) -> std::optional<int> {
-    IProperty* svc = serviceLocator()->service(name).as<IProperty>();
-    if (svc == nullptr) return std::nullopt;
-    try {
-      return std::stoi(svc->getProperty(prop).toString());
-    }
-    catch (...) {
-      return std::nullopt;
-    }
-  };
-
-  const std::optional<int> numThreads = getIntProp("AvalancheSchedulerSvc","ThreadPoolSize");
-  if (numThreads.has_value()) {
-    m_mtConfigHist->Fill("N threads", numThreads.value(), 1.0);
-  }
-  else {
-    ATH_MSG_WARNING("Could not retrieve the number of threads to fill the monitoring histogram");
-  }
-
-  const std::optional<int> numSlots = getIntProp("EventDataSvc","NSlots");
-  if (numSlots.has_value()) {
-    m_mtConfigHist->Fill("N slots", numSlots.value(), 1.0);
-  }
-  else {
-    ATH_MSG_WARNING("Could not retrieve the number of slots to fill the monitoring histogram");
-  }
+  m_concurrencyHist->Fill("N threads", Gaudi::Concurrency::ConcurrencyFlags::numThreads(), 1.0);
+  m_concurrencyHist->Fill("N slots", Gaudi::Concurrency::ConcurrencyFlags::numConcurrentEvents(), 1.0);
+  m_concurrencyHist->Fill("N procs", Gaudi::Concurrency::ConcurrencyFlags::numProcs(), 1.0);
 }
 
 void TrigOpMonitor::fillSubDetHist()
