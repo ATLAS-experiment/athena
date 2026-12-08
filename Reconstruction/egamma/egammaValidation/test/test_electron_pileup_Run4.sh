@@ -3,8 +3,8 @@
 # art-description: ART Monitoring Tool for electron Validation
 #
 # art-type: grid
-# art-input: mc21_14TeV.900494.PG_single_epm_Pt10_etaFlatnp0_43.recon.RDO.e8481_s4038_r14365
-# art-input-nfiles: 45
+# art-input: group.perf-egamma.mc21_14TeV.900494.PG_single_epm_Pt10_etaFlatnp0_43.recon.RDO.e8557_s4422_r16130_der1796722674
+# art-input-nfiles: 90
 # art-cores: 8
 # art-include: main/Athena
 # art-output: *.hist.root
