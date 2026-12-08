@@ -15,6 +15,7 @@
 
 #include <vector>
 #include <string>
+#include "AthenaKernel/CLASS_DEF.h"
 #include "InDetEventAthenaPool/SCT3_RawData_p4.h"
 #include "InDetEventAthenaPool/InDetRawData_p2.h"
 #include "InDetEventAthenaPool/InDetRawDataCollection_p1.h"
@@ -43,5 +44,8 @@ class SCT_RawDataContainer_p4
 
 inline
 SCT_RawDataContainer_p4::SCT_RawDataContainer_p4() {}
+
+// Generate CLID to allow serialisation via AthRemoteExec::RootTBufferCodec
+CLASS_DEF(SCT_RawDataContainer_p4, 1297498642, 1)
 
 #endif // SCT_RAWDATACONTAINER_P4_H

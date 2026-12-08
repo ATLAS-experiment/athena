@@ -13,6 +13,9 @@ atlas_add_library( InDetEventAthenaPool
    InDetReadoutGeometry TRT_ReadoutGeometry InDetEventTPCnv InDetRawData InDetSimData
    InDetLowBetaInfo InDetPrepRawData SCT_ConditionsData TrkTrack )
 
+# Explicitly generate CLIDs for the library:
+atlas_generate_cliddb( InDetEventAthenaPool )
+
 atlas_add_poolcnv_library( InDetEventAthenaPoolPoolCnv
    FILES InDetRawData/PixelRDO_Container.h InDetRawData/SCT_RDO_Container.h InDetRawData/PhaseIIPixelRawDataContainer.h
    InDetRawData/PhaseIIStripRawDataContainer.h
@@ -36,7 +39,14 @@ atlas_add_dictionary( InDetEventAthenaPoolCnvDict
    InDetEventAthenaPool/selection.xml
    LINK_LIBRARIES Identifier GeneratorObjectsTPCnv )
 
+atlas_add_component( InDetEventAthenaPoolAlgs
+   src/components/*.cxx
+   LINK_LIBRARIES AthenaBaseComps AthenaKernel GaudiKernel StoreGateLib
+                  Identifier InDetIdentifier InDetRawData
+                  AthenaPoolCnvSvcLib InDetEventAthenaPool )
+
 # Install files from the package:
+atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 atlas_install_scripts( test/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 
 # Set up (a) test(s) for the converter(s):
@@ -50,6 +60,11 @@ else()
    message( WARNING
       "Couldn't find AthenaPoolUtilitiesTest. No test(s) set up." )
 endif()
+
+# ITk RDOs roundtrip test:
+atlas_add_test( RdoPersistentRoundTrip
+   SCRIPT test_rdo_persistent_roundtrip.py
+   POST_EXEC_SCRIPT noerror.sh )
 
 # Set up the tests of the package:
 foreach( name
