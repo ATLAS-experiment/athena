@@ -1048,18 +1048,12 @@ class EventSelectionConfig(ConfigBlock):
         self._require_inputs("electrons", "muons")
         thisalg = f'{self.selectionName}_MLL_{self.step}'
         alg = config.createAlgorithm('CP::DileptonInvariantMassSelectorAlg', thisalg)
-        self._configure_leptons(alg, config, (
-            (self.electrons, ('electrons', 'electronSelection'),
-             ('truthElectrons', 'truthElectronSelection')),
-            (self.muons, ('muons', 'muonSelection'),
-             ('truthMuons', 'truthMuonSelection')),
-        ))
+        alg.electrons, alg.electronSelection = config.readNameAndSelection(self.electrons)
+        alg.muons, alg.muonSelection = config.readNameAndSelection(self.muons)
+        self._maybe_dressed(alg, self.electrons, self.muons)
         if args['include_taus']:
             self._require_inputs("taus")
-            self._configure_leptons(alg, config, (
-                (self.taus, ('taus', 'tauSelection'),
-                    ('truthTaus', 'truthTauSelection')),
-            ))
+            alg.taus, alg.tauSelection = config.readNameAndSelection(self.taus)
         alg.sign = self.check_sign(args['sign'])
         alg.refMLL = self.check_float(args['refMLL'])
         self._finish_selector(alg, config, thisalg)
@@ -1069,18 +1063,12 @@ class EventSelectionConfig(ConfigBlock):
         self._require_inputs("electrons", "muons")
         thisalg = f'{self.selectionName}_MLLWINDOW_{self.step}'
         alg = config.createAlgorithm('CP::DileptonInvariantMassWindowSelectorAlg', thisalg)
-        self._configure_leptons(alg, config, (
-            (self.electrons, ('electrons', 'electronSelection'),
-             ('truthElectrons', 'truthElectronSelection')),
-            (self.muons, ('muons', 'muonSelection'),
-             ('truthMuons', 'truthMuonSelection')),
-        ))
+        alg.electrons, alg.electronSelection = config.readNameAndSelection(self.electrons)
+        alg.muons, alg.muonSelection = config.readNameAndSelection(self.muons)
+        self._maybe_dressed(alg, self.electrons, self.muons)
         if args['include_taus']:
             self._require_inputs("taus")
-            self._configure_leptons(alg, config, (
-                (self.taus, ('taus', 'tauSelection'),
-                    ('truthTaus', 'truthTauSelection')),
-            ))
+            alg.taus, alg.tauSelection = config.readNameAndSelection(self.taus)
         alg.lowMLL = self.check_float(args['lowMLL'])
         alg.highMLL = self.check_float(args['highMLL'])
         alg.vetoMode = args['veto']
