@@ -3,42 +3,28 @@
 */
 
 #include "SessionTool.h"
-#include "Database.h"
 
-#include "PoolSvc/FileCatalogUtils.h"
+#include <exception>
 
-#include "StorageSvc/IStorageTool.h"
+#include "FileCatalogUtils.h"
+#include "PersistentDataModel/Placement.h"
+#include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbConnection.h"
+#include "StorageSvc/DbContainer.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbOption.h"
 #include "StorageSvc/DbType.h"
+#include "StorageSvc/FileDescriptor.h"
+#include "StorageSvc/IStorageTool.h"
 
-#include "PersistentDataModel/Token.h"
-#include "PersistentDataModel/Placement.h"
+SessionTool::SessionTool(const std::string& type, const std::string& name, const IInterface* parent)
+    : AthAlgTool(type, name, parent), m_catalog(nullptr), m_ageLimit(-1), m_transactionType(Io::INVALID) {}
 
-SessionTool::SessionTool(const std::string& type,
-                         const std::string& name,
-                         const IInterface* parent)
-  : AthAlgTool(type, name, parent),
-        m_catalog(nullptr),
-        m_ageLimit(-1),
-        m_transactionType(Io::INVALID) {
-}
+SessionTool::~SessionTool() {}
 
-void SessionTool::setupFC( Gaudi::IFileCatalog& fileCatalog, int ageLimit ) {
+void SessionTool::setupFC(Gaudi::IFileCatalog& fileCatalog, int ageLimit) {
   m_catalog = &fileCatalog;
   m_ageLimit = ageLimit;
-}
-
-SessionTool::~SessionTool() {
-  closeSession();
-}
-
-void SessionTool::closeSession() {
-  // order is important
-  disconnectAll();
-  m_transactionType = Io::INVALID;
-  m_dbStorageMap.clear();
 }
 
 StatusCode SessionTool::finalize() {
@@ -46,154 +32,132 @@ StatusCode SessionTool::finalize() {
   return AthAlgTool::finalize();
 }
 
-void* SessionTool::readObject( const Token& token, void* object ) {
-  if( m_transactionType != Io::READ ) {
-    return 0;
-  }
-  Database* dbH = connectForRead( "FID:" + token.dbID().toString(), token.technology() );
-  if (dbH) {
-    return dbH->readObject( token, object );
-  }
-  return 0;
+void SessionTool::closeSession() {
+  disconnectAll();
+  m_transactionType = Io::INVALID;
+  m_dbStorageMap.clear();
 }
 
-Database* SessionTool::connectForRead( const std::string& fileName , long tech ) {
-  Database* dbH = 0;
+void* SessionTool::readObject(const Token& token, void* object) {
+  if (m_transactionType != Io::READ) {
+    return 0;
+  }
+  FileDescriptor* fdH = connectForRead("FID:" + token.dbID().toString());
+  if (!fdH) {
+    return 0;
+  }
+  ToolHandle<IStorageTool>& storageTool = this->storageTool(token.technology());
+  void* result(object);
+  if (!storageTool->read(*fdH, token, &result).isSuccess()) {
+    return nullptr;
+  }
+  return result;
+}
+
+FileDescriptor* SessionTool::connectForRead(const std::string& fileName) {
+  FileDescriptor* fdH = 0;
   if (fileName.starts_with("LFN:")) {
-    dbH = lookupByLFN(fileName.substr(4));
+    fdH = lookupByLFN(fileName.substr(4));
   } else if (fileName.starts_with("FID:")) {
-    dbH = lookupByFID(fileName.substr(4));
-    if (!dbH) { // Connect new FID
+    fdH = lookupByFID(fileName.substr(4));
+    if (!fdH) {  // Connect new FID
       std::string pfn;
       std::string technology;
-      FileCatalogUtils::getFirstPFN( fileCatalog(), fileName.substr(4), pfn, technology );
-      if ( pfn.empty() ) {
+      FileCatalogUtils::getFirstPFN(*m_catalog, fileName.substr(4), pfn, technology);
+      if (pfn.empty()) {
         return 0;
       }
-      dbH = connect( tech, openMode(), fileName.substr(4), pfn );
+      DbType dbType = DbType::getType(technology);
+      fdH = connect(dbType.type(), openMode(), fileName.substr(4), pfn);
     }
   } else {
     const std::string pfn = fileName.starts_with("PFN:") ? fileName.substr(4) : fileName;
-    dbH = lookupByPFN(pfn);
-    if (!dbH) { // Connect new PFN
+    fdH = lookupByPFN(pfn);
+    if (!fdH) {  // Connect new PFN
       std::string fid;
       std::string technology;
-      FileCatalogUtils::lookupFileByPFN( fileCatalog(), pfn.substr(0, pfn.find('?')), fid, technology );
-      if ( fid.empty() ) { // Not in catalog
-        fid = fidForPfn( tech, pfn );
+      FileCatalogUtils::lookupFileByPFN(*m_catalog, pfn.substr(0, pfn.find('?')), fid, technology);
+      if (fid.empty()) {  // Not in catalog, assume ROOT technology
+        fid = fidForPfn(pool::ROOT_StorageType.type(), pfn);
+        fdH = connect(pool::ROOT_StorageType.type(), openMode(), fid, pfn);
+      } else {
+        DbType dbType = DbType::getType(technology);
+        fdH = connect(dbType.type(), openMode(), fid, pfn);
       }
-      dbH = connect( tech, openMode(), fid, pfn );
     }
   }
-  return dbH;
+  return fdH;
 }
 
-Token* SessionTool::registerForWrite( const Placement& place,
-                                      const void* object,
-                                      const RootType& type ) {
-  if( m_transactionType != Io::WRITE && m_transactionType != Io::APPEND ) {
+Token* SessionTool::registerForWrite(const Placement& place, const void* object, const RootType& type) {
+  if (m_transactionType != Io::WRITE && m_transactionType != Io::APPEND) {
     return 0;
   }
-  Database* dbH = connectForWrite( place.fileName(), place.technology() );
-  if (dbH) {
-    return dbH->writeObject( place.containerName(), place.technology(), object, type );
+  FileDescriptor* fdH = connectForWrite(place.fileName(), place.technology());
+  if (!fdH) {
+    return 0;
   }
-  return 0;
+  ToolHandle<IStorageTool>& storageTool = this->storageTool(place.technology());
+  Token* token = nullptr;
+  if (!storageTool->write(*fdH, place.containerName(), place.technology(), object, type, token).isSuccess()) {
+    return nullptr;
+  }
+  return token;
 }
 
-Database* SessionTool::connectForWrite( const std::string& fileName , long tech ) {
-  Database* dbH = 0;
+FileDescriptor* SessionTool::connectForWrite(const std::string& fileName, long tech) {
+  FileDescriptor* fdH = 0;
   if (fileName.starts_with("LFN:")) {
-    dbH = lookupByLFN(fileName.substr(4));
+    fdH = lookupByLFN(fileName.substr(4));
   } else if (fileName.starts_with("FID:")) {
-    dbH = lookupByFID(fileName.substr(4));
+    fdH = lookupByFID(fileName.substr(4));
   } else {
     const std::string pfn = fileName.starts_with("PFN:") ? fileName.substr(4) : fileName;
-    dbH = lookupByPFN(pfn);
-    if (!dbH) { // Connect new PFN
+    fdH = lookupByPFN(pfn);
+    if (!fdH) {  // Connect new PFN
       std::string fid;
       std::string technology;
       const std::string& pfn = fileName.substr(0, fileName.find('?'));
-      FileCatalogUtils::lookupFileByPFN( fileCatalog(), pfn, fid, technology );
+      FileCatalogUtils::lookupFileByPFN(*m_catalog, pfn, fid, technology);
       if (fid.empty()) {
-        DbType dbType( tech );
-        DbType dbTypeMajor( dbType.majorType() );
-        FileCatalogUtils::registerPFN( fileCatalog(), pfn, dbTypeMajor.storageName(), fid );
+        DbType dbType(tech);
+        DbType dbTypeMajor(dbType.majorType());
+        FileCatalogUtils::registerPFN(*m_catalog, pfn, dbTypeMajor.storageName(), fid);
       }
-      if ( fid.empty() ) {
+      if (fid.empty()) {
         return 0;
       }
-      dbH = connect( tech, openMode(), fid, fileName );
+      fdH = connect(tech, openMode(), fid, fileName);
     }
   }
-  return dbH;
-}
-
-void SessionTool::registerDatabase( Database* dbH, const std::string& lfn ) {
-  std::set< Database* >::iterator iDatabase = m_databases.find( dbH );
-  if ( iDatabase == m_databases.end() ) {
-    iDatabase = m_databases.insert( dbH ).first;
-    m_fidToDb.insert( std::make_pair( dbH->fid(), dbH ) );
-    m_pfnToDb.insert( std::make_pair( dbH->pfn(), dbH ) );
-    m_fidToLfns.insert( std::make_pair( dbH->fid(), std::set< std::string >() ) );
-  }
-  if ( ! lfn.empty() ) {
-    m_fidToLfns.find( dbH->fid() )->second.insert( lfn );
-    m_lfnToDb.insert( std::make_pair( lfn, *iDatabase ) );
-  }
-}
-
-void SessionTool::deregisterDatabase( Database* dbH ) {
-  m_fidToDb.erase( dbH->fid() );
-  m_pfnToDb.erase( dbH->pfn() );
-  std::map< std::string, std::set< std::string > >::iterator iLfnSet = m_fidToLfns.find( dbH->fid() );
-  if ( iLfnSet != m_fidToLfns.end() ) {
-    for ( std::set< std::string >::iterator iLfn = iLfnSet->second.begin(); iLfn != iLfnSet->second.end(); ++iLfn ) {
-      m_lfnToDb.erase( *iLfn );
-    }
-    m_fidToLfns.erase( iLfnSet );
-  }
-}
-
-Database* SessionTool::lookupByFID( const std::string& fid ) {
-  std::map< std::string, Database* >::iterator idb = m_fidToDb.find( fid );
-  return idb == m_fidToDb.end() ? 0 : idb->second;
-}
-
-Database* SessionTool::lookupByPFN( const std::string& pfn ) {
-  std::map< std::string, Database* >::iterator idb = m_pfnToDb.find( pfn );
-  return idb == m_pfnToDb.end() ? 0 : idb->second;
-}
-
-Database* SessionTool::lookupByLFN( const std::string& lfn ) {
-  std::map< std::string, Database* >::iterator idb = m_lfnToDb.find( lfn );
-  return idb == m_lfnToDb.end() ? 0 : idb->second;
+  return fdH;
 }
 
 bool SessionTool::disconnectAll() {
   bool ret = true;
-  for ( auto dbH : m_databases ) {
-    deregisterDatabase( dbH );
-    delete dbH;
+  for (auto fdH : m_files) {
+    disconnect(fdH, false);
   }
-  m_databases.clear();
+  m_files.clear();
   return ret;
 }
 
-bool SessionTool::startTransaction( Io::IoFlag type ) {
-  if( m_transactionType != Io::INVALID ) return false;
+bool SessionTool::startTransaction(Io::IoFlag type) {
+  if (m_transactionType != Io::INVALID) return false;
   m_transactionType = type;
   return true;
 }
 
 bool SessionTool::commit() {
-  if( m_transactionType != Io::INVALID ) {
+  if (m_transactionType != Io::INVALID) {
     bool OK = true;
-    for( auto db : m_databases ) {
-      bool bCommit = db->commitTransaction(); // This has to be replaced with a two phase commit
-      if ( ! bCommit ) {
-        ATH_MSG_ERROR("Could not commit the transaction for the database with:" << endmsg
-                      << "FID = " << db->fid() << endmsg   << "PFN = " << db->pfn() );
+    for (auto fdH : m_files) {
+      long technology = m_dbToTech[fdH];
+      ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
+      bool bCommit = storageTool->endTransaction(*fdH, Transaction::TRANSACT_COMMIT).isSuccess() &&
+                     storageTool->endTransaction(*fdH, Transaction::TRANSACT_FLUSH).isSuccess();
+      if (!bCommit) {
+        ATH_MSG_ERROR("Could not commit the transaction for the database with: FID = " << fdH->FID());
       }
       OK = OK && bCommit;
     }
@@ -204,13 +168,14 @@ bool SessionTool::commit() {
 }
 
 bool SessionTool::commitAndHold() {
-  if( m_transactionType != Io::INVALID ) {
+  if (m_transactionType != Io::INVALID) {
     bool OK = true;
-    for( auto db : m_databases ) {
-      bool bCommit = db->commitAndHoldTransaction(); // This has to be replaced with a two phase commit
-      if ( ! bCommit ) {
-        ATH_MSG_ERROR("Could not commit and hold the transaction for the database with:" << endmsg
-            << "FID = " << db->fid() << endmsg  << "PFN = " << db->pfn() );
+    for (auto fdH : m_files) {
+      long technology = m_dbToTech[fdH];
+      ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
+      bool bCommit = storageTool->endTransaction(*fdH, Transaction::TRANSACT_COMMIT).isSuccess();
+      if (!bCommit) {
+        ATH_MSG_ERROR("Could not commit and hold the transaction for the database with: FID = " << fdH->FID());
       }
       OK = OK && bCommit;
     }
@@ -219,82 +184,181 @@ bool SessionTool::commitAndHold() {
   return false;
 }
 
-Gaudi::IFileCatalog& SessionTool::fileCatalog() {
-  return *m_catalog;
-}
-
-ToolHandle<IStorageTool>& SessionTool::storageTool( long technology ) {
-  DbType dbType( technology );
-  long majorType = dbType.majorType();
-  auto mapEntry = m_dbStorageMap.find( majorType );
-  if ( mapEntry != m_dbStorageMap.end() ) {
-    return (mapEntry->second);
-  }
-  ToolHandle<IStorageTool> storageTool = ToolHandle<IStorageTool>("DbStorageTool/StorageTool"/*storageName()*/, this);
-  if( !storageTool.retrieve().isSuccess()
-      || !storageTool->startSession(openMode(), technology, m_ageLimit).isSuccess() ) {
-    throw std::runtime_error( "PoolSvc could not initialize StorageTool " + storageTool.name() );
-  }
-  m_dbStorageMap.insert( std::make_pair( majorType, storageTool ) );
-  mapEntry = m_dbStorageMap.find( majorType );
-  return (mapEntry->second);
-}
-
-Database* SessionTool::connect( long technology,
-                                Io::IoFlag mode,
-                                const std::string& fid,
-                                const std::string& pfn ) {
-  ToolHandle<IStorageTool>& storageTool = this->storageTool( technology );
-  Database* dbH = 0;
-  try {
-    dbH = new Database( storageTool, technology, fid, pfn, mode );
-  } catch( const std::runtime_error& /* error */) {
-    delete dbH;
+FileDescriptor* SessionTool::connect(long technology, Io::IoFlag mode, const std::string& fid, const std::string& pfn) {
+  FileDescriptor* fdH = new FileDescriptor(fid, pfn);
+  ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
+  if (!storageTool->connect(mode, *fdH).isSuccess()) {
     return nullptr;
   }
-  registerDatabase( dbH );
-  return dbH;
+  registerFileDescriptor(fdH, technology);
+  return fdH;
 }
 
-void SessionTool::disconnect( Database* dbH ) {
-  deregisterDatabase( dbH );
-  m_databases.erase( dbH );
-  delete dbH;
+void SessionTool::disconnect(FileDescriptor* fdH, bool erase) {
+  long technology = m_dbToTech[fdH];
+  DbType dbType(technology);
+  long majorType = dbType.majorType();
+  auto mapEntry = m_dbStorageMap.find(majorType);
+  if (mapEntry != m_dbStorageMap.end()) {
+    mapEntry->second->disconnect(*fdH).ignore();
+  }
+  deregisterFileDescriptor(fdH);
+  if (erase) m_files.erase(fdH);
+  delete fdH;
   return;
 }
 
-std::string SessionTool::fidForPfn( long technology, const std::string& pfn ) {
-  ToolHandle<IStorageTool>& storageTool = this->storageTool( technology );
+std::string SessionTool::fidForPfn(long technology, const std::string& pfn) {
+  ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
   std::string fid = "";
-  FileDescriptor fd( pfn, pfn );
+  FileDescriptor fd(pfn, pfn);
   // this is only a temporary FID so use a special pattern to make that clear
-  fd.setFID( fd.FID().substr(0,24) + "0FF0FF0FF0FF" );
-  if ( storageTool->connect(Io::READ, fd).isSuccess() ) {
-    DbDatabase dbH( fd.dbc()->handle() );
-    if ( ! dbH.param( "FID", fid ).isSuccess() ) fid = "";
-    storageTool->disconnect( fd ).ignore();
+  fd.setFID(fd.FID().substr(0, 24) + "0FF0FF0FF0FF");
+  if (storageTool->connect(Io::READ, fd).isSuccess()) {
+    DbDatabase dbH(fd.dbc()->handle());
+    if (!dbH.param("FID", fid).isSuccess()) fid = "";
+    storageTool->disconnect(fd).ignore();
   }
   return fid;
 }
 
-bool SessionTool::attributeOfType( long technology,
-                                   const std::string& attributeName,
-                                   void* data,
-                                   const std::type_info& typeInfo,
-                                   const std::string& option ) {
-  ToolHandle<IStorageTool>& storageTool = this->storageTool( technology );
-  DbOption domainOption( attributeName, option );
-  if( !storageTool->getDomainOption(domainOption).isSuccess() ) return false;
+Token* SessionTool::getContToken(FileDescriptor& fd, const std::string& containerName, const unsigned long ientry) {
+  DbDatabase dbH(fd.dbc()->handle());
+  Token* token = new Token(dbH.cntToken(containerName));
+  if (!token || token->technology() == 0) {
+    delete token;
+    return 0;
+  }
+  DbContainer contH(token->technology());
+  if (!contH.open(dbH, token->contID(), 0, token->technology(), Io::READ).isSuccess()) {
+    delete token;
+    return 0;
+  }
+  if (ientry >= contH.size()) {
+    delete token;
+    return 0;
+  }
+  token->oid().second = ientry;
+  return token;
+}
+
+bool SessionTool::attributeOfType(long technology, const std::string& attributeName, void* data,
+                                  const std::type_info& typeInfo, const std::string& option) {
+  ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
+  DbOption domainOption(attributeName, option);
+  if (!storageTool->getDomainOption(domainOption).isSuccess()) return false;
   return domainOption.i_getValue(typeInfo, data).isSuccess();
 }
 
-bool SessionTool::setAttributeOfType( long technology,
-                                      const std::string& attributeName,
-                                      const void* data,
-                                      const std::type_info& typeInfo,
-                                      const std::string& option ) {
-  ToolHandle<IStorageTool>& storageTool = this->storageTool( technology );
-  DbOption domainOption( attributeName, option );
-  if( !domainOption.i_setValue( typeInfo, const_cast<void*>( data ) ).isSuccess() ) return false;
+bool SessionTool::attributeOfType(FileDescriptor& fd, const std::string& attributeName, void* data,
+                                  const std::type_info& typeInfo, const std::string& option) {
+  DbOption databaseOption(attributeName, option);
+  DbDatabase dbH(fd.dbc()->handle());
+  if (!dbH.getOption(databaseOption).isSuccess()) return false;
+  return databaseOption.i_getValue(typeInfo, data).isSuccess();
+}
+
+bool SessionTool::attributeOfType(FileDescriptor& fd, const std::string& containerName,
+                                  const std::string& attributeName, void* data, const std::type_info& typeInfo,
+                                  const std::string& option) {
+  if (!fd.dbc()) return false;
+  DbDatabase dbH(fd.dbc()->handle());
+  DbContainer cntH(dbH.find(containerName));
+  if (!cntH.isValid() && !cntH.open(dbH, containerName, 0, dbH.type(), Io::READ).isSuccess()) {
+    return false;
+  }
+  DbOption containerOption(attributeName, option);
+  if (!cntH.getOption(containerOption).isSuccess()) return false;
+  return containerOption.i_getValue(typeInfo, data).isSuccess();
+}
+
+bool SessionTool::setAttributeOfType(long technology, const std::string& attributeName, const void* data,
+                                     const std::type_info& typeInfo, const std::string& option) {
+  ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
+  DbOption domainOption(attributeName, option);
+  if (!domainOption.i_setValue(typeInfo, const_cast<void*>(data)).isSuccess()) return false;
   return storageTool->setDomainOption(domainOption).isSuccess();
+}
+
+bool SessionTool::setAttributeOfType(FileDescriptor& fd, const std::string& attributeName, const void* data,
+                                     const std::type_info& typeInfo, const std::string& option) {
+  DbOption databaseOption(attributeName, option);
+  if (!databaseOption.i_setValue(typeInfo, const_cast<void*>(data)).isSuccess()) return false;
+  DbDatabase dbH(fd.dbc()->handle());
+  return dbH.setOption(databaseOption).isSuccess();
+}
+
+bool SessionTool::setAttributeOfType(FileDescriptor& fd, const std::string& containerName,
+                                     const std::string& attributeName, const void* data, const std::type_info& typeInfo,
+                                     const std::string& option) {
+  if (!fd.dbc()) return false;
+  DbOption containerOption(attributeName, option);
+  if (!containerOption.i_setValue(typeInfo, const_cast<void*>(data)).isSuccess()) return false;
+  DbDatabase dbH(fd.dbc()->handle());
+  DbContainer cntH(dbH.find(containerName));
+  if (!cntH.isValid() && !cntH.open(dbH, containerName, 0, dbH.type(), Io::READ).isSuccess()) {
+    return false;
+  }
+  return cntH.setOption(containerOption).isSuccess();
+}
+
+void SessionTool::registerFileDescriptor(FileDescriptor* fdH, long technology, const std::string& lfn) {
+  std::set<FileDescriptor*>::iterator iFileDescriptor = m_files.find(fdH);
+  if (iFileDescriptor == m_files.end()) {
+    iFileDescriptor = m_files.insert(fdH).first;
+    m_dbToTech.insert(std::make_pair(fdH, technology));
+    m_fidToFd.insert(std::make_pair(fdH->FID(), fdH));
+    m_pfnToFd.insert(std::make_pair(fdH->PFN(), fdH));
+    m_fidToLfns.insert(std::make_pair(fdH->FID(), std::set<std::string>()));
+  }
+  if (!lfn.empty()) {
+    m_fidToLfns.find(fdH->FID())->second.insert(lfn);
+    m_lfnToFd.insert(std::make_pair(lfn, *iFileDescriptor));
+  }
+}
+
+void SessionTool::deregisterFileDescriptor(FileDescriptor* fdH) {
+  m_dbToTech.erase(fdH);
+  m_fidToFd.erase(fdH->FID());
+  m_pfnToFd.erase(fdH->PFN());
+  std::map<std::string, std::set<std::string> >::iterator iLfnSet = m_fidToLfns.find(fdH->FID());
+  if (iLfnSet != m_fidToLfns.end()) {
+    for (std::set<std::string>::iterator iLfn = iLfnSet->second.begin(); iLfn != iLfnSet->second.end(); ++iLfn) {
+      m_lfnToFd.erase(*iLfn);
+    }
+    m_fidToLfns.erase(iLfnSet);
+  }
+}
+
+FileDescriptor* SessionTool::lookupByFID(const std::string& fid) {
+  std::map<std::string, FileDescriptor*>::iterator ifd = m_fidToFd.find(fid);
+  return ifd == m_fidToFd.end() ? 0 : ifd->second;
+}
+
+FileDescriptor* SessionTool::lookupByPFN(const std::string& pfn) {
+  std::map<std::string, FileDescriptor*>::iterator ifd = m_pfnToFd.find(pfn);
+  return ifd == m_pfnToFd.end() ? 0 : ifd->second;
+}
+
+FileDescriptor* SessionTool::lookupByLFN(const std::string& lfn) {
+  std::map<std::string, FileDescriptor*>::iterator ifd = m_lfnToFd.find(lfn);
+  return ifd == m_lfnToFd.end() ? 0 : ifd->second;
+}
+
+ToolHandle<IStorageTool>& SessionTool::storageTool(long technology) {
+  DbType dbType(technology);
+  long majorType = dbType.majorType();
+  auto mapEntry = m_dbStorageMap.find(majorType);
+  if (mapEntry != m_dbStorageMap.end()) {
+    return (mapEntry->second);
+  }
+  ToolHandle<IStorageTool> storageTool =
+      ToolHandle<IStorageTool>("DbStorageTool/StorageTool_" + dbType.storageName(), this);
+  if (!storageTool.retrieve().isSuccess() ||
+      !storageTool->startSession(openMode(), technology, m_ageLimit).isSuccess()) {
+    throw std::runtime_error("PoolSvc could not initialize StorageTool " + storageTool.name());
+  }
+  m_dbStorageMap.insert(std::make_pair(majorType, storageTool));
+  mapEntry = m_dbStorageMap.find(majorType);
+  return (mapEntry->second);
 }

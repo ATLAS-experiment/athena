@@ -12,13 +12,11 @@ FileOpenWithout...    INFO ...done
 FileOpenWithout...    INFO Reading the objects back from the database.
 FileOpenWithout...    INFO Creating the persistency service
 FileOpenWithout...    INFO Container : SimpleTestClass_Container
-FileOpenWithout...    INFO 100 objects found in the container.
 FileOpenWithout...    INFO Committing the transaction.
 FileOpenWithout...    INFO ...done
 FileOpenWithout...    INFO Trying to read the same file using a different path - should generate a warning.
 FileOpenWithout...    INFO Creating the persistency service
 FileOpenWithout...    INFO Container : SimpleTestClass_Container
-FileOpenWithout...    INFO 100 objects found in the container.
 FileOpenWithout...    INFO Committing the transaction.
 FileOpenWithout...    INFO ...done
 FileOpenWithout...    INFO Exiting...

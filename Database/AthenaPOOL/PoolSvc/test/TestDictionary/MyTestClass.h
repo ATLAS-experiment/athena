@@ -7,7 +7,7 @@
 
 class MyTestClass {
 public:
-  MyTestClass():data( 0 ) {}
+  MyTestClass() : data(0) {}
   virtual ~MyTestClass() {}
   int data;
 };

@@ -5,11 +5,11 @@
 #ifndef DICT_ALL_H
 #define DICT_ALL_H
 
-#include "TestClassPrimitives.h"
+#include "MyTestClass.h"
 #include "SimpleTestClass.h"
-#include "TestClassVectors.h"
+#include "TestClassPrimitives.h"
 #include "TestClassSTLContainers.h"
 #include "TestClassSTLContainersExt.h"
-#include "MyTestClass.h"
+#include "TestClassVectors.h"
 
 #endif

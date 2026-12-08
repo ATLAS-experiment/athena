@@ -14,8 +14,8 @@ ApplicationMgr       INFO Application Manager Initialized successfully
 ApplicationMgr       INFO Application Manager Started successfully
 AthenaEventLoopMgr   INFO   ===>>>  start of run 0    <<<===
 AthenaEventLoopMgr   INFO   ===>>>  start processing event #1, run #0 0 events processed so far  <<<===
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO xAOD::AuxContainerBase [C87C71B3-B03F-42FC-AF99-DF497F148397]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO xAOD::AuxContainerBase [C87C71B3-B03F-42FC-AF99-DF497F148397]
 AthenaEventLoopMgr   INFO   ===>>>  done processing event #1, run #0 1 events processed so far  <<<===
 AthenaEventLoopMgr   INFO   ===>>>  start processing event #2, run #0 1 events processed so far  <<<===
 AthenaEventLoopMgr   INFO   ===>>>  done processing event #2, run #0 2 events processed so far  <<<===

@@ -5,27 +5,26 @@
 #ifndef NOCLASSID_H
 #define NOCLASSID_H
 
-#include "PersTestBase.h"
-
-#include <vector>
 #include <string>
+#include <vector>
+
+#include "PersTestBase.h"
 
 class Token;
 
-
 class TestDriver : public PersTestBase {
-  public:
-    explicit TestDriver(const std::string& filename, const std::string& catname );
+public:
+  explicit TestDriver(const std::string& filename, const std::string& catname);
 
-    int execute();
+  int execute();
 
-    void write();
-    void read();
+  void write();
+  void read();
 
-  private:
-    std::string           m_fileName;
-    int                   m_events;
-    std::vector< Token* > m_tokens;
+private:
+  std::string m_fileName;
+  int m_events;
+  std::vector<Token*> m_tokens;
 };
 
 #endif

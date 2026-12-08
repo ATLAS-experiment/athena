@@ -5,32 +5,32 @@
 #ifndef TESTDRIVER_H
 #define TESTDRIVER_H
 
-#include <vector>
 #include <string>
-#include "TestClassSTLContainersExt.h"
+#include <vector>
 
 #include "PersTestBase.h"
+#include "TestClassSTLContainersExt.h"
 
 class Token;
-class DbType; 
+class DbType;
 
 class TestDriver : public PersTestBase {
-  public:
-    explicit TestDriver( const std::string& catname = "PersExtF.catatlog.xml" );
-  
-    int execute();
-    void runTestForStorageType(const DbType& storageType);
+public:
+  explicit TestDriver(const std::string& catname = "PersExtF.catatlog.xml");
 
-    void write( DbType storageType );
-    void read();
-    void clearCache();
+  int execute();
+  void runTestForStorageType(const DbType& storageType);
 
-  private:
-    std::string           m_fileName;
-    int                   m_eventsToCommitAndHold;
-    int                   m_events;
-    std::vector< Token* > m_tokens;
-    std::vector< TestClassSTLContainersExt >  m_testClassSTLContainersExt;
+  void write(DbType storageType);
+  void read();
+  void clearCache();
+
+private:
+  std::string m_fileName;
+  int m_eventsToCommitAndHold;
+  int m_events;
+  std::vector<Token*> m_tokens;
+  std::vector<TestClassSTLContainersExt> m_testClassSTLContainersExt;
 };
 
 #endif
