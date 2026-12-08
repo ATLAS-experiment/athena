@@ -27,6 +27,7 @@
 #include "StoreGate/WriteHandleKey.h"
 
 // Gaudi includes
+#include "GaudiKernel/ConcurrencyFlags.h"
 #include "GaudiKernel/EventIDBase.h" // number_type
 #include "GaudiKernel/IEventProcessor.h"
 #include "GaudiKernel/IEvtSelector.h"
@@ -66,7 +67,8 @@ namespace HLT {
 /** @class HltEventLoopMgr
  *  @brief AthenaMT event loop manager for running HLT online
  **/
-class HltEventLoopMgr : public extends<AthService, ITrigEventLoopMgr, IEventProcessor>,
+class HltEventLoopMgr : public extends<AthService, ITrigEventLoopMgr, IEventProcessor,
+                                       Gaudi::Concurrency::ConcurrencyManager>,
                         public Athena::TimeoutMaster
 {
 
