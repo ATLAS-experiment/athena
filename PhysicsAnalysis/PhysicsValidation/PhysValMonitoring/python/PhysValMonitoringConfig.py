@@ -198,8 +198,8 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doBtag and
         not flags.PhysVal.Btag.useLegacy):
-        logger.warning("Btag PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from JetTagDQA.JetTagDQAConfig import PhysValBTagGMCfg
+        acc.merge(PhysValBTagGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doMET and
         not flags.PhysVal.MET.useLegacy):
