@@ -1,39 +1,42 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
-#====================================================================
+# ====================================================================
 # HION14.py
 # author: Mariana Vivas <mariana.vivas.albornoz@cern.ch>
 # Application: Open Data
-#====================================================================
+# ====================================================================
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.Enums import MetadataCategory
 
-#Skiming
+
+# Skimming
 def HION14SkimmingToolCfg(flags):
     """Configure the example skimming tool"""
-    #Building jet skimming triggers
-    triggers  = ["HLT_mb_sptrk_ion_L1ZDC_A_C_VTE50","HLT_noalg_mb_L1TE50"]
-    
-    expression = ' ( ' +' || '.join(triggers) + ' )'
+    # Building jet skimming triggers
+    triggers = ["HLT_mb_sptrk_ion_L1ZDC_A_C_VTE50", "HLT_noalg_mb_L1TE50"]
+
+    expression = ' ( ' + ' || '.join(triggers) + ' )'
 
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
-    return xAODStringSkimmingToolCfg(flags, name = "HION14StringSkimmingTool",
-                                     expression = expression)
+    return xAODStringSkimmingToolCfg(flags, name="HION14StringSkimmingTool",
+                                     expression=expression)
+
 
 def HION14GlobalAugmentationToolCfg(flags):
     """Configure the example augmentation tool"""
     acc = ComponentAccumulator()
-    
+
     # Configure the augmentation tool
     # This adds FCalEtA, FCalEtC, ...
     augmentation_tool = CompFactory.DerivationFramework.HIGlobalAugmentationTool(name="HION14AugmentationTool",
-                                                                                nHarmonic=5 # to capture higher-order harmonics for anisotropic flow
-                                                                                )
+                                                                                 nHarmonic=5  # to capture higher-order harmonics for anisotropic flow
+                                                                                 )
     acc.addPublicTool(augmentation_tool, primary=True)
 
     return acc
+
 
 def HION14TightAugmentationToolCfg(flags):
     """Configure the example augmentation tool"""
@@ -41,28 +44,29 @@ def HION14TightAugmentationToolCfg(flags):
 
     # Configure track selection tools
     from InDetTrackSelectionTool.InDetTrackSelectionToolConfig import (
-        InDetTrackSelectionTool_HITight_Cfg )
+        InDetTrackSelectionTool_HITight_Cfg)
 
     HITightTrackSelector = acc.popToolsAndMerge(InDetTrackSelectionTool_HITight_Cfg(flags,
                                                                                     name="HITightTrackSelector",
                                                                                     minPt=100
                                                                                     )
-                                                                                )
+                                                )
 
     # Add track selection tools to the ComponentAccumulator
     acc.addPublicTool(HITightTrackSelector)
 
     # Adding the decoration for HITight
-    HITightDecorator = CompFactory.DerivationFramework.InDetTrackSelectionToolWrapper(name='HION14TighDecorator', 
-                                                                                    TrackSelectionTool=HITightTrackSelector, 
-                                                                                    DecorationName='HITight', 
-                                                                                    ContainerName="InDetTrackParticles"
-                                                                                    )
-    
+    HITightDecorator = CompFactory.DerivationFramework.InDetTrackSelectionToolWrapper(name='HION14TighDecorator',
+                                                                                      TrackSelectionTool=HITightTrackSelector,
+                                                                                      DecorationName='HITight',
+                                                                                      ContainerName="InDetTrackParticles"
+                                                                                      )
+
     # Merge the ComponentAccumulator returned by the decorator configuration
     acc.addPublicTool(HITightDecorator, primary=True)
 
     return acc
+
 
 def HION14CentralityAugmentationToolCfg(flags):
     """Configure the example augmentation tool"""
@@ -70,95 +74,114 @@ def HION14CentralityAugmentationToolCfg(flags):
 
     # Centrality tool
     HICentralityDecorator = CompFactory.DerivationFramework.HICentralityDecorationTool(name="HION14CentralityTool")
-    
+
     # Add centrality tools to the ComponentAccumulator
     acc.addPublicTool(HICentralityDecorator, primary=True)
 
     return acc
 
+
 def HION14KernelCfg(flags, name='HION14Kernel', **kwargs):
     """Configure the derivation framework driving algorithm (kernel)"""
     acc = ComponentAccumulator()
-    skimmingTool = []
+
+    # ====================================================================
+    # HION14 Augmentations
+    # ====================================================================
+
+    augmentationTools = []
+
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        HION14GlobalAugmentationToolCfg(flags)
+    ))
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        HION14TightAugmentationToolCfg(flags)
+    ))
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        HION14CentralityAugmentationToolCfg(flags)
+    ))
+
+    # ====================================================================
+    # Skimming
+    # ====================================================================
+
+    skimmingTools = []
+
     # Only apply the triggers to data (it doesn't work on MC for a unknown reason)
     if not flags.Input.isMC:
-        triggers = acc.getPrimaryAndMerge(HION14SkimmingToolCfg(flags))
-        skimmingTool += [triggers]
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            HION14SkimmingToolCfg(flags)
+        ))
 
-    ################################### Thinning ###################################
-    thinningTool = []
+    # ====================================================================
+    # Thinning
+    # ====================================================================
 
-    # Loose thinning 
+    thinningTools = []
+
+    # Loose thinning
     from InDetTrackSelectionTool.InDetTrackSelectionToolConfig import (
         InDetTrackSelectionTool_HILoose_Cfg)
-    
-    HILooseTrackSelector = acc.popToolsAndMerge(InDetTrackSelectionTool_HILoose_Cfg(flags,
-                                                            name = "HION14TrackSelectionToolLoose",
-                                                            minPt = 100
-                                                            )
-                                                        )
 
-    acc.addPublicTool(HILooseTrackSelector)
+    HILooseTrackSelector = acc.addPublicTool(acc.popToolsAndMerge(
+        InDetTrackSelectionTool_HILoose_Cfg(flags,
+                                            name="HION14TrackSelectionToolLoose",
+                                            minPt=100
+                                            )
+    ))
 
-    HION14TrackThinningTool = CompFactory.DerivationFramework.HITrackParticleThinningTool(name="HION14TrackThinningTool",
-                                                                                        #InDetTrackParticlesKey="InDetTrackParticles",
-                                                                                        PrimaryVertexKey="PrimaryVertices",
-                                                                                        PrimaryVertexSelection="sumPt2",
-                                                                                        TrackSelectionTool=HILooseTrackSelector
-                                                                                        )
-
-    acc.addPublicTool(HION14TrackThinningTool)
-    thinningTool += [HION14TrackThinningTool]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.HITrackParticleThinningTool(name="HION14TrackThinningTool",
+                                                                    # InDetTrackParticlesKey="InDetTrackParticles",
+                                                                    PrimaryVertexKey="PrimaryVertices",
+                                                                    PrimaryVertexSelection="sumPt2",
+                                                                    TrackSelectionTool=HILooseTrackSelector
+                                                                    )
+    ))
 
     # Muon thinning
-    muonThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(name="HION14MuonThinningTool",
-                                                                                MuonKey = "Muons",
-                                                                                InDetTrackParticlesKey = "InDetTrackParticles")
-
-    acc.addPublicTool(muonThinningTool)
-    thinningTool += [muonThinningTool]
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(name="HION14MuonThinningTool",
+                                                                  MuonKey="Muons",
+                                                                  InDetTrackParticlesKey="InDetTrackParticles")
+    ))
 
     # Truth thinning
     if flags.Input.isMC:
         truth_thinning_expression = "(TruthParticles.isStable) && ( (TruthParticles.pdgId != 2112 && TruthParticles.pdgId != 2212) || TruthParticles.pt > 0.1 )"
-        
+
         from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import GenericTruthThinningCfg
 
-        HION14TruthThinningTool = acc.getPrimaryAndMerge(GenericTruthThinningCfg(flags,
-                                                                                name="HION14TruthThinningTool",
-                                                                                StreamName=kwargs['StreamName'],
-                                                                                ParticleSelectionString=truth_thinning_expression
-                                                                                )
-                                                                            )
-        
-        thinningTool += [HION14TruthThinningTool]
-
-    ################################################################################
-    # Merge the augmentation tools to the ComponetAccumlator
-    globalAugmentationTool = acc.getPrimaryAndMerge(HION14GlobalAugmentationToolCfg(flags))
-    tightAugmentationTool = acc.getPrimaryAndMerge(HION14TightAugmentationToolCfg(flags))
-    centralityAugmentatioTool = acc.getPrimaryAndMerge(HION14CentralityAugmentationToolCfg(flags))
-    augmentationTool = [globalAugmentationTool, tightAugmentationTool, centralityAugmentatioTool]
+        thinningTools.append(acc.getPrimaryAndMerge(
+            GenericTruthThinningCfg(flags,
+                                    name="HION14TruthThinningTool",
+                                    StreamName=kwargs['StreamName'],
+                                    ParticleSelectionString=truth_thinning_expression
+                                    )
+        ))
 
     DerivationKernel = CompFactory.DerivationFramework.DerivationKernel
     acc.addEventAlgo(DerivationKernel(name,
-                                    SkimmingTools= skimmingTool,
-                                    ThinningTools=thinningTool,
-                                    AugmentationTools=augmentationTool
-                                    ),
-                                )
+                                      AugmentationTools=augmentationTools,
+                                      SkimmingTools=skimmingTools,
+                                      ThinningTools=thinningTools
+                                      ))
 
     return acc
+
 
 def HION14Cfg(flags):
     acc = ComponentAccumulator()
     acc.merge(HION14KernelCfg(flags, name="HION14Kernel", StreamName="StreamDAOD_HION14"))
 
+    # ====================================================================
+    # Slimming
+    # ====================================================================
+
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
 
-    ################################### Slimming ###################################
     from DerivationFrameworkHI import ListSlimming
 
     HION14SlimmingHelper = SlimmingHelper("HION14SlimmingHelper", NamesAndTypes=flags.Input.TypedCollections, flags=flags)
@@ -171,9 +194,8 @@ def HION14Cfg(flags):
 
     # Truth information
     if flags.Input.isMC:
-        HION14SlimmingHelper.ExtraVariables +=ListSlimming.HION14ExtraContentAllTruth()
+        HION14SlimmingHelper.ExtraVariables += ListSlimming.HION14ExtraContentAllTruth()
         HION14SlimmingHelper.AllVariables += ListSlimming.HION14TruthVariablesGeneral()
-
 
     HION14ItemList = HION14SlimmingHelper.GetItemList()
 
@@ -181,4 +203,3 @@ def HION14Cfg(flags):
     acc.merge(SetupMetaDataForStreamCfg(flags, "DAOD_HION14", AcceptAlgs=["HION14Kernel"], createMetadata=[MetadataCategory.CutFlowMetaData]))
 
     return acc
-
