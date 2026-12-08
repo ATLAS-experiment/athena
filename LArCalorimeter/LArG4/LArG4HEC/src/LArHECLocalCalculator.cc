@@ -59,12 +59,14 @@ G4bool LArHECLocalCalculator::Process(const G4Step* a_step, int depthadd, double
 
   hdata.resize(1);
   // First, get the energy.
-  hdata[0].energy = a_step->GetTotalEnergyDeposit() * a_step->GetTrack()->GetWeight();
+  hdata[0].energy = a_step->GetTotalEnergyDeposit();
 
   // apply BirksLaw if we want to:
   G4double stepLengthCm = a_step->GetStepLength() / Units::cm;
-  if(hdata[0].energy <= 0. || stepLengthCm <= 0.)  return false;
+  if(hdata[0].energy * a_step->GetTrack()->GetWeight() <= 0. || stepLengthCm <= 0.)  return false;
   if(m_birksLaw)  hdata[0].energy = (*m_birksLaw)(hdata[0].energy, stepLengthCm, 10.0 /*KeV/cm*/);
+  // Apply the statistical track weight after Birks' law.
+  hdata[0].energy *= a_step->GetTrack()->GetWeight();
 
 
   // Find out how long it took the energy to get here.

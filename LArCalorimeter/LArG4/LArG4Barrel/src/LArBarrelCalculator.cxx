@@ -219,13 +219,15 @@ G4bool LArBarrelCalculator::Process(const G4Step* step, std::vector<LArHitData>&
                 << endPointinLocal.z());
 #endif
 
-  G4double energy = step->GetTotalEnergyDeposit() * step->GetTrack()->GetWeight(); // Despite the name, this is only ionization.
+  G4double energy = step->GetTotalEnergyDeposit(); // Despite the name, this is only ionization.
 
   if (m_BirksLaw) {
     const double EField = 10.;         // kV/cm, assume constant for now
     const double wholeStepLengthCm = step->GetStepLength() / CLHEP::cm;
     energy = (*m_birksLaw)(energy, wholeStepLengthCm, EField);
   }
+  // Apply the statistical track weight after Birks' law.
+  energy *= step->GetTrack()->GetWeight();
 
 
   // compute number of sub steps
