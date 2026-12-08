@@ -4,6 +4,8 @@
 
 #include "TrigConfData/HLTMonitoring.h"
 
+#include "TrigConfBase/MsgStream.h"
+
 #include <iomanip>
 
 using TV = boost::property_tree::ptree::value_type;  // tree-value type
@@ -42,7 +44,8 @@ TrigConf::HLTMonitoring::load()
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "ERROR: problem when building the HLT monitoring. " << ex.what() << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::HLTMonitoring");
+      msg << TrigConf::MSGTC::ERROR << "problem when building the HLT monitoring. " << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 }

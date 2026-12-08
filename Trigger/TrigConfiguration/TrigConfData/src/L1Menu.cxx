@@ -3,10 +3,14 @@
 */
 
 #include "TrigConfData/L1Menu.h"
+
+#include "TrigConfBase/MsgStream.h"
+
 using namespace std;
 
 #include <iterator>
 #include <utility>
+
 TrigConf::L1Menu::L1Menu()
 {}
 
@@ -24,7 +28,8 @@ TrigConf::L1Menu::load()
    }
 
    m_run = getAttribute_optional<int>("run").value_or(3);
-   
+   TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+
    // thresholds
    try {
       m_name = getAttribute("name");
@@ -59,7 +64,8 @@ TrigConf::L1Menu::load()
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "ERROR: problem when building L1 menu structure (thresholds). " << ex.what() << std::endl;
+      msg << TrigConf::MSGTC::ERROR << "problem when building L1 menu structure (thresholds). "
+         << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 
@@ -72,7 +78,8 @@ TrigConf::L1Menu::load()
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "ERROR: problem when building L1 menu structure (boards). " << ex.what() << std::endl;
+      msg << TrigConf::MSGTC::ERROR << "problem when building L1 menu structure (boards). "
+         << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 
@@ -90,7 +97,8 @@ TrigConf::L1Menu::load()
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "ERROR: problem when building L1 menu structure (connectors). " << ex.what() << std::endl;
+      msg << TrigConf::MSGTC::ERROR << "problem when building L1 menu structure (connectors). "
+         << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 
@@ -118,13 +126,15 @@ TrigConf::L1Menu::load()
             }
             for( auto & algo : v ) {
                if( m_algorithmsByName[algoCategory].count(algo.name()) > 0 ) {
-                  std::cerr << "ERROR : Topo algorithm with name " << algo.name() << " and of type " << algoCategory << " already exists" << std::endl;
+                  msg << TrigConf::MSGTC::ERROR << "Topo algorithm with name " << algo.name() 
+                     << " and of type " << algoCategory << " already exists";
                   throw std::runtime_error("Found duplicate topo algorithm name " + algo.name() + " of type " + algoCategory);
                }
                m_algorithmsByName[ algoCategory ][ algo.name() ] = & algo;
                for( const std::string & output : algo.outputs() ) {
                   if( m_algorithmsByOutput[algoCategory].count(output) > 0 ) {
-                     std::cerr << "ERROR : Topo algorithm output " << output << " already exists" << std::endl;
+                     msg << TrigConf::MSGTC::ERROR << "Topo algorithm output " << output 
+                        << " already exists" << TrigConf::endmsgtc;
                      throw std::runtime_error("Found duplicate topo algorithm output " + output + " of type " + algoCategory);
                   }
                   m_algorithmsByOutput[algoCategory][output] = & algo;
@@ -133,7 +143,8 @@ TrigConf::L1Menu::load()
          }
       }
       catch(std::exception & ex) {
-         std::cerr << "ERROR: problem when building L1 menu structure (algorithms). " << ex.what() << std::endl;
+         msg << TrigConf::MSGTC::ERROR << "problem when building L1 menu structure (algorithms). "
+            << ex.what() << TrigConf::endmsgtc;
          throw;
       }
    }
@@ -143,7 +154,8 @@ TrigConf::L1Menu::load()
       m_ctp.setData(data().get_child("ctp"));
    }
    catch(std::exception & ex) {
-      std::cerr << "ERROR: problem when building L1 menu structure (CTP). " << ex.what() << std::endl;
+      msg << TrigConf::MSGTC::ERROR << "problem when building L1 menu structure (CTP). "
+         << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -255,13 +267,14 @@ TrigConf::L1Menu::thresholdNames() const
 const std::vector<std::shared_ptr<TrigConf::L1Threshold>>&
 TrigConf::L1Menu::thresholds(std::string_view typeName) const
 {
-  const auto it = m_thresholdsByType.find(typeName);
-  if (it == m_thresholdsByType.end()) {
-    std::cerr << "No threshold type '" << typeName
-              << "' defined in the thresholds section of the L1 menu" << std::endl;
-    throw std::out_of_range("No threshold type defined in the thresholds section of the L1 menu");
-  }
-  return it->second;
+   const auto it = m_thresholdsByType.find(typeName);
+   if (it == m_thresholdsByType.end()) {
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::WARNING << "No threshold type '" << typeName 
+         << "' defined in the thresholds section of the L1 menu" << TrigConf::endmsgtc;
+      throw std::out_of_range("No threshold type defined in the thresholds section of the L1 menu");
+   }
+   return it->second;
 }
 
 std::vector<std::shared_ptr<TrigConf::L1Threshold>> 
@@ -279,32 +292,33 @@ TrigConf::L1Menu::thresholds() const
 const TrigConf::L1Threshold&
 TrigConf::L1Menu::threshold(std::string_view thresholdName) const
 {
-  const auto it = m_thresholdsByName.find(thresholdName);
-  if (it == m_thresholdsByName.end()) {
-    std::cerr << "No threshold '" << thresholdName
-              << "' defined in the thresholds section of the L1 menu" << std::endl;
-    throw std::out_of_range("No threshold defined in the thresholds section of the L1 menu");
-  }
-
-  return *it->second;
+   const auto it = m_thresholdsByName.find(thresholdName);
+   if (it == m_thresholdsByName.end()) {
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::WARNING << "No threshold '" << thresholdName
+         << "' defined in the thresholds section of the L1 menu" << TrigConf::endmsgtc;
+      throw std::out_of_range("No threshold defined in the thresholds section of the L1 menu");
+   }
+   return *it->second;
 }
 
 /** Access to L1Threshold by type and mapping index */
 const TrigConf::L1Threshold&
 TrigConf::L1Menu::threshold(std::string_view typeName, unsigned int mapping) const
 {
-  const auto typeIt = m_thresholdsByTypeAndMapping.find(typeName);
-  if (typeIt == m_thresholdsByTypeAndMapping.end()) {
-    std::cerr << "No threshold of type '" << typeName
-              << "' defined in the thresholds section of the L1 menu" << std::endl;
+   TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+   const auto typeIt = m_thresholdsByTypeAndMapping.find(typeName);
+   if (typeIt == m_thresholdsByTypeAndMapping.end()) {
+      msg << TrigConf::MSGTC::WARNING << "No threshold of type '" << typeName
+         << "' defined in the thresholds section of the L1 menu" << TrigConf::endmsgtc;
     throw std::out_of_range("No threshold type defined in the thresholds section of the L1 menu");
   }
 
   const auto mappingIt = typeIt->second.find(mapping);
   if (mappingIt == typeIt->second.end()) {
-    std::cerr << "No threshold of type '" << typeName
+    msg << TrigConf::MSGTC::WARNING << "No threshold of type '" << typeName
               << "' with mapping " << mapping
-              << " defined in the thresholds section of the L1 menu" << std::endl;
+              << " defined in the thresholds section of the L1 menu" << TrigConf::endmsgtc;
     throw std::out_of_range("No threshold mapping defined in the thresholds section of the L1 menu");
   }
 
@@ -324,7 +338,8 @@ TrigConf::L1Menu::connectorNameFromThreshold(const std::string & thresholdName) 
       return m_threshold2ConnectorName.at(thresholdName);
    }
    catch(...) {
-      std::cerr << "Threshold '" << thresholdName << "' not defined as triggerline in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "Threshold '" << thresholdName << "' not defined as triggerline in the L1 menu" << TrigConf::endmsgtc;
       throw;      
    }
 }
@@ -345,7 +360,8 @@ TrigConf::L1Menu::connector(const std::string & connectorName) const {
       return m_connectors.at(connectorName);
    }
    catch(std::exception & ex) {
-      std::cerr << "No connector " << connectorName << " defined in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No connector " << connectorName << " defined in the L1 menu" << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -361,7 +377,8 @@ TrigConf::L1Menu::topoAlgorithmNames(const std::string & category) const
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "No algorithm category '" << category << "' defined in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No algorithm category '" << category << "' defined in the L1 menu" << TrigConf::endmsgtc;
       throw;
    }
    return algoNames;
@@ -378,7 +395,8 @@ TrigConf::L1Menu::topoAlgorithmOutputNames(const std::string & category) const
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "No algorithm category '" << category << "' defined in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No algorithm category '" << category << "' defined in the L1 menu" << TrigConf::endmsgtc;
       throw;
    }
    return outputNames;
@@ -397,7 +415,8 @@ TrigConf::L1Menu::algorithm(const std::string & algoName, std::string_view categ
       return * itr->second.at(algoName);
    }
    catch(std::exception & ex) {
-      std::cerr << "No algorithm " << algoName << " in the " << category << "category  defined in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No algorithm " << algoName << " in the " << category << "category  defined in the L1 menu" << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -420,7 +439,10 @@ TrigConf::L1Menu::algorithmFromTriggerline(const std::string & triggerlineName) 
       return * m_algorithmsByOutput.at(category).at(outputName);
    }
    catch(std::exception & ex) {
-      std::cerr << "L1Menu::algorithmFromTriggerLine(): No output " << outputName << " defined by any algorithm of category " << category << " in the L1 menu. (It was asked for " << triggerlineName << ")" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No output " << outputName 
+         << " defined by any algorithm of category " << category 
+         << " in the L1 menu. (It was asked for " << triggerlineName << ")" << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -432,7 +454,8 @@ TrigConf::L1Menu::algorithmFromOutput(const std::string & bareOutputName, const 
       return * m_algorithmsByOutput.at(type).at(bareOutputName);
    }
    catch(std::exception & ex) {
-      std::cerr << "No output " << bareOutputName << " defined by any algorithm of type " << type << " in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No output " << bareOutputName << " defined by any algorithm of type " << type << " in the L1 menu" << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -444,7 +467,8 @@ TrigConf::L1Menu::board(const std::string & boardName) const
       return m_boards.at(boardName);
    }
    catch(std::exception & ex) {
-      std::cerr << "No board " << boardName << " defined in the L1 menu" << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1Menu");
+      msg << TrigConf::MSGTC::ERROR << "No board " << boardName << " defined in the L1 menu" << TrigConf::endmsgtc;
       throw;
    }
 }

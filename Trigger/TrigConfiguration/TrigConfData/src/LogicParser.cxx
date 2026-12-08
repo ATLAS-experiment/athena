@@ -4,6 +4,8 @@
 
 #include "TrigConfData/LogicParser.h"
 
+#include "TrigConfBase/MsgStream.h"
+
 #include <boost/tokenizer.hpp>
 #include <iostream>
 #include <string>
@@ -57,7 +59,8 @@ TrigConf::LogicParser::parse(const std::string & expr) {
       node = buildTree(exprTok);
       node->setExpression(expr);
    } catch (LogicParsingException & ex) {
-      std::cerr << "Error in expression " << expr << ":" << ex.msg() << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::LogicParser");
+      msg << TrigConf::MSGTC::ERROR << "Error in expression " << expr << ":" << ex.msg() << TrigConf::endmsgtc;
       throw;
       return nullptr;
    }
