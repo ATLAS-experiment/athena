@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //////////////////////////////////////////////////////////////////////////////////////////////
@@ -69,22 +69,22 @@ public:
   ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc {this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 
   //Declare Properties  
-  bool m_checkCabling;
-  bool m_tgclv1file;
+  Gaudi::Property<bool> m_checkCabling{this, "CheckCabling", false};
+  Gaudi::Property<bool> m_tgclv1file{this, "TgcLv1File", true};
 
-  std::string m_chamberName;
-  std::string m_StationSize;
-  int m_sector;
-  int m_side;
-  int m_lastEvent;
-  int m_cosmicStation;
+  Gaudi::Property<std::string> m_chamberName{this, "ChamberName", "XXX"};
+  Gaudi::Property<std::string> m_StationSize{this, "StationSize", "XXX"};
+  Gaudi::Property<int> m_sector{this, "Sector", 0};
+  Gaudi::Property<int> m_side{this, "Side", 0};
+  Gaudi::Property<int> m_lastEvent{this, "LastEvent", 0};
+  Gaudi::Property<int> m_cosmicStation{this, "CosmicStation", 0};
   SG::ReadHandleKey<Muon::TgcPrepDataContainer> m_tgc_PrepDataContainerName{this,"TgcPrepDataContainer","TGC_Measurements","TGC PRDs"};
   SG::ReadHandleKey<Muon::TgcCoinDataContainer> m_tgc_CoinContainerName{this,"OutputCoinCollection","TrigT1CoinDataCollection","TGC coincidences"};
   SG::ReadHandleKey<Muon::MdtPrepDataContainer> m_mdt_PrepDataContainerName{this,"MdtPrepDataContainer","MDT_DriftCircles","MDT PRDs"};
   SG::ReadHandleKey<xAOD::MuonSegmentContainer> m_mdt_SegmentCollectionName{this,"MdtSegmentCollection","MuonSegments","muon segments"};
 
-  int m_MdtAdcCut;
-  int m_MdtTdcCut;
+  Gaudi::Property<int> m_MdtAdcCut{this, "MdtAdcCut", 50};
+  Gaudi::Property<int> m_MdtTdcCut{this, "MdtTdcCut", 1600};
 
   //////////////////////////////////////////////////
   // Variables and Functions for TGC Efficiency Maps
