@@ -4,6 +4,8 @@
 
 #include <AthRemoteExecCodecs/BytestreamCodec.h>
 #include <AthRemoteExecCodecs/EDMSerialiserCodec.h>
+#include <AthRemoteExecCodecs/RootTBufferCodec.h>
 
 DECLARE_COMPONENT( AthRemoteExec::BytestreamCodec )
 DECLARE_COMPONENT( AthRemoteExec::EDMSerialiserCodec )
+DECLARE_COMPONENT( AthRemoteExec::RootTBufferCodec )
