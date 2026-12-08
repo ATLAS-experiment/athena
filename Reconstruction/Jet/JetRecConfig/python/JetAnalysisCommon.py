@@ -165,10 +165,16 @@ class Configured:
         """
         if issubclass(self._cppclass, ROOT.EL.AnaReentrantAlgorithm):
             alg=ROOT.EL.AnaReentrantAlgorithmConfig()
+        elif issubclass(self._cppclass, ROOT.asg.AsgService):
+            alg = ROOT.asg.AsgServiceConfig()
         else:
             alg=ROOT.EL.AnaAlgorithmConfig()
+            
 
         alg.setTypeAndName( self.typeAndName() )
+
+        
+        
         self.assignAllProperties(alg)
         return alg
 
@@ -196,13 +202,18 @@ class Configured:
     def setPropToAnaAlg(self, k, v):
         alg=self._anaAlg
         if isinstance(v , Configured):
-            # it must be a Tool :
-            try:
-                alg.addPrivateTool(v.fullname(), v.type)
-            except RuntimeError:
-                # this means the tool is already declared, nothing to do.
-                pass #
-            v.assignAllProperties(alg)
+            if 'Svc' in v.type:
+                # there's no way we can reliably setup/configure a service.
+                # just do nothing and rely on users to have called something like config.createService() beforehand
+                return 
+            else:
+                # it must be a Tool :
+                try:
+                    alg.addPrivateTool(v.fullname(), v.type)                    
+                except RuntimeError:
+                    # this means the tool is already declared, nothing to do.
+                    pass #
+                v.assignAllProperties(alg)
         elif isinstance(v, ConfArray ):
             # it is a Tool array 
             v.assignAllProperties(alg)
@@ -326,7 +337,9 @@ class ComponentAccumulatorMockUp:
     def __init__(self, name="ca"):
         self.name = name
         self.algs = []
-
+        self._privateTool = None
+        self._primary = None
+        
     def __iter__(self):
         return iter(self.algs)
     
@@ -335,6 +348,16 @@ class ComponentAccumulatorMockUp:
     def addEventAlgo(self, alg, primary=False, sequenceName=""):
         self.algs +=[alg]
         setattr(self, alg._name, alg)
+
+
+    def addService(self, svc, primary=False, **kwargs):
+        ## Services are treated as Algs in EventLoop
+        self.algs +=[svc]
+        if primary:
+            self._primary = svc
+
+    def setPrivateTools(self, tool):
+        self._privateTool=tool
         
     def merge(self, ca, sequenceName=""):
         myTNs = set( alg.typeAndName() for alg in self.algs)
@@ -343,8 +366,19 @@ class ComponentAccumulatorMockUp:
             if tn not in myTNs:
                 self.algs.append(alg)
                 setattr(self, alg._name, alg)
-        
 
+    def popToolsAndMerge(self, other):
+        self.merge(other)
+        return other._privateTool
+
+    def getPrimaryAndMerge(self, comp):
+        self.merge(comp)
+        return comp._primary
+
+    def wasMerged(self):
+        pass
+
+    
 ComponentAccumulator = ModuleType("ComponentAccumulator")
 ComponentAccumulator.ComponentAccumulator = ComponentAccumulatorMockUp
 
