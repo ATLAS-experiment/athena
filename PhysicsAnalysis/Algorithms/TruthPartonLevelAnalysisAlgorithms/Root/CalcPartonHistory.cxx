@@ -216,8 +216,12 @@ void CalcPartonHistory::TraceParticle(
 
   path.push_back(p);
 
-  // Leaf node: record the completed path.
-  if (p->nChildren() == 0) {
+  // Leaf node: record the completed path. A node whose child links all point
+  // to particles not written to the DAOD is also a leaf.
+  bool hasChild = false;
+  for (std::size_t i = 0; i < p->nChildren() && !hasChild; ++i)
+    hasChild = p->child(i) != nullptr;
+  if (!hasChild) {
     allPaths.push_back(path);
     path.pop_back();
     return;
