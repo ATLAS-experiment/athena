@@ -120,6 +120,9 @@ def StandaloneMuonOutputCfg(flags):
                           "xAOD::TrackParticleAuxContainer#MuonCmbTrackParticlesLRTAux.",
                           "xAOD::TrackParticleContainer#MuonSTACOTrackParticlesLRT",
                           "xAOD::TrackParticleAuxContainer#MuonSTACOTrackParticlesLRTAux."]
+            if flags.Muon.doInsideOutCombined:
+                aod_items += ["xAOD::TrackParticleContainer#MuonInsideOutTrackParticlesLRT",
+                              "xAOD::TrackParticleAuxContainer#MuonInsideOutTrackParticlesLRTAux."]
             if flags.Muon.buildMETrack:
                 aod_items += ["xAOD::TrackParticleContainer#MuonMeTrackParticlesLRT",
                               "xAOD::TrackParticleAuxContainer#MuonMeTrackParticlesLRTAux."]
@@ -147,6 +150,11 @@ def StandaloneMuonOutputCfg(flags):
                                                             InputActsTracksLocation = "MuonCmbTracksLRT",
                                                             OutputActsTracksLocation = "MuonCmbTracksLRT"))
                 esd_items += MuonTrackContainersToPersistify("MuonCmbTracksLRT")
+                if flags.Muon.doInsideOutCombined:
+                    result.merge(ActsToXAODTrackConverterAlgCfg(flags, name = "InsideOutTracksLRTToXAODTrackConverterAlg",
+                                                                InputActsTracksLocation = "MuonInsideOutTracksLRT",
+                                                                OutputActsTracksLocation = "MuonInsideOutTracksLRT"))
+                    esd_items += MuonTrackContainersToPersistify("MuonInsideOutTracksLRT")
                 if flags.Muon.buildMETrack:
                     result.merge(ActsToXAODTrackConverterAlgCfg(flags, name = "MeTracksLRTToXAODTrackConverterAlg",
                                                                 InputActsTracksLocation = "MuonMeTracksLRT",
@@ -232,7 +240,11 @@ def MuonCombinedReconstructionConfigR4(flags):
         MuonTags+=["MuonTagsMuidCo"]
         if flags.Muon.doInsideOutCombined:
             from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import MuonInsideOutCombinedFitAlgCfg
-            result.merge(MuonInsideOutCombinedFitAlgCfg(flags))
+            ### some scheduling business due to the drift sign stamping, ensure the inside-out fit runs after the relevant muon tag containers are available
+            fitsBefore = [("MuonR4::MuonTagContainer", "MuonTagsSA")]
+            if flags.Acts.doLargeRadius:
+                fitsBefore += [("MuonR4::MuonTagContainer", "MuonTagsMuidCoLRT")]
+            result.merge(MuonInsideOutCombinedFitAlgCfg(flags, ExtraInputs = fitsBefore))
             MuonTags+=["MuonTagsMuGirl"]
     
     result.merge(MuidSaTagMakerAlgCfg(flags,
@@ -271,6 +283,14 @@ def LRT_MuonCombinedReconstructionConfigR4(flags):
     
     result.merge(LRT_MuonCombinedFitAlgCfg(flags))
     MuonTags+=["MuonTagsMuidCoLRT"]
+
+    if flags.Muon.doInsideOutCombined:
+        from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import LRT_MuonInsideOutCombinedFitAlgCfg
+        ###some scheduling business due to the drift sign stamping, ensure this algorithm runs after the relevant muon tag containers are available
+        result.merge(LRT_MuonInsideOutCombinedFitAlgCfg(flags,
+                        ExtraInputs = [("MuonR4::MuonTagContainer", "MuonTagsSA"),
+                                       ("MuonR4::MuonTagContainer", "MuonTagsMuGirl")]))
+        MuonTags+=["MuonTagsMuGirlLRT"]
     
     result.merge(MuonCreatorAlgCfg(flags, name = "MuonActsCreatorAlg_LRT",
                                       TagKeys=MuonTags, MuonKey="MuonsLRT", ClusterContainerName=""))
@@ -313,6 +333,11 @@ def MuonTruthChainCfg(flags):
             result.merge(MuonActsTruthMatchingCfg(flags, TrackContainer="MuonCmbTracksLRT",
                                                 ParticleContainer="MuonCmbTrackParticlesLRT", 
                                                 isCombined =True))
+            if flags.Muon.doInsideOutCombined:
+                tracks+=["MuonInsideOutTrackParticlesLRT"]
+                result.merge(MuonActsTruthMatchingCfg(flags, TrackContainer="MuonInsideOutTracksLRT",
+                                                      ParticleContainer="MuonInsideOutTrackParticlesLRT",
+                                                      isCombined =True))
             if flags.Muon.buildMETrack:
                 tracks+=["MuonMeTrackParticlesLRT"]
                 result.merge(MuonActsTruthMatchingCfg(flags, TrackContainer="MuonMeTracksLRT",

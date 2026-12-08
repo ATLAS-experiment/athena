@@ -91,6 +91,21 @@ def MuonInsideOutCombinedFitAlgCfg(flags, name="MuonInsideOutCombinedFitAlg", **
     result.addEventAlgo(the_alg, primary = True)
     return result
 
+def LRT_MuonInsideOutCombinedFitAlgCfg(flags, name="LRT_MuonInsideOutCombinedFitAlg", **kwargs):
+    """Inside-out combined fit of the large-radius ID tracks tagged by the LRT SegmentTaggingAlg."""
+    from AthenaCommon.SystemOfUnits import GeV
+    kwargs.setdefault("SegmentTagKey", "SegmentTagsLRT")
+    kwargs.setdefault("MuonTagKey", "MuonTagsMuGirlLRT")
+    kwargs.setdefault("CombinedParticleKey", "MuonInsideOutTrackParticlesLRT")
+    kwargs.setdefault("CombinedTrackKey", "MuonInsideOutTracksLRT")
+    ### Fake candidates accumulate just above the 2.5 GeV threshold of the ID track selection
+    kwargs.setdefault("minPt", 3.*GeV)
+    ### The q/p pull requirement removes more correct candidates than fakes: switch it off (value <= 0)
+    kwargs.setdefault("maxQoverPPull", -1.)
+    ### Nearly all fakes are tagged in one station: loosen the chi2 requirement for two or more tagged stations only
+    kwargs.setdefault("maxFitChi2OverNdofMultiStation", 30.)
+    return MuonInsideOutCombinedFitAlgCfg(flags, name = name, **kwargs)
+
 def MuonInDetTrackSelectionAlgCfg(flags, name="MuonCombinedInDetCandidateAlgR4", **kwargs):
     result = ComponentAccumulator()
     if not flags.Acts.TrackingGeometry.UseBlueprint:

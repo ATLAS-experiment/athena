@@ -173,10 +173,14 @@ namespace MuonCombinedR4 {
     }
 
     bool InsideOutCombinedFitAlg::passesFitQuality(const ActsTrk::MutableTrackContainer::TrackProxy& fitted,
-                                                   const xAOD::TrackParticle& idTrack) const {
+                                                   const xAOD::TrackParticle& idTrack,
+                                                   const std::size_t nTagStations) const {
         const double redChi2 = fitted.chi2() / std::max(1., static_cast<double>(fitted.nDoF()));
-        if (redChi2 > m_maxRedChi2) {
-            ATH_MSG_VERBOSE(__func__<<"() "<<__LINE__<<" - Fit chi2/nDoF "<<redChi2<<" too large.");
+        const double maxRedChi2 = (nTagStations > 1 && m_maxRedChi2MultiStation > 0.) ?
+                                  m_maxRedChi2MultiStation.value() : m_maxRedChi2.value();
+        if (redChi2 > maxRedChi2) {
+            ATH_MSG_VERBOSE(__func__<<"() "<<__LINE__<<" - Fit chi2/nDoF "<<redChi2<<" above "<<maxRedChi2
+                            <<" for "<<nTagStations<<" tagged station(s).");
             return false;
         }
         /** Loose sanity check: the combined momentum should be compatible with the ID one. Both
@@ -223,7 +227,7 @@ namespace MuonCombinedR4 {
             return nullptr;
         }
         auto fitted = fitResult->getTrack(0);
-        if (!passesFitQuality(fitted, idTrk)) {
+        if (!passesFitQuality(fitted, idTrk, nStations(tag))) {
             return nullptr;
         }
         const EventContext& ctx{*ship.calContext.get<const EventContext*>()};

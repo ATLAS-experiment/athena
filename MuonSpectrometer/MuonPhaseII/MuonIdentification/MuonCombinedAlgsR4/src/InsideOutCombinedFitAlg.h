@@ -64,15 +64,19 @@ namespace MuonCombinedR4 {
             StatusCode prepareDataShip(const EventContext& ctx, DataShip& ship) const;
             /** @brief Returns whether the segment-tag candidate passes the preselection */
             bool passesPreselection(const MuonR4::MuonTag& tag) const;
-            /** @brief Number of distinct MS stations (chamber indices) among the tagged segments */
+            /** @brief Number of distinct MS stations (Muon::MuonStationIndex::StIndex) among the tagged segments.
+             *         Small and large sectors of a layer count once, barrel and endcap separately */
             static std::size_t nStations(const MuonR4::MuonTag& tag);
             /** @brief Fits the ID + tagged-segment measurements. Returns the output tag or nullptr */
             MuonR4::MuonTag* fitCandidate(const MuonR4::MuonTag& tag, DataShip& ship) const;
             /** @brief Post-fit quality requirements on the fitted track
              *  @param fitted: The fitted combined track
-             *  @param idTrack: The ID track particle of the candidate (for the q/p compatibility) */
+             *  @param idTrack: The ID track particle of the candidate (for the q/p compatibility)
+             *  @param nTagStations: Number of distinct MS stations among the tagged segments
+             *                       (selects the chi2 requirement) */
             bool passesFitQuality(const ActsTrk::MutableTrackContainer::TrackProxy& fitted,
-                                  const xAOD::TrackParticle& idTrack) const;
+                                  const xAOD::TrackParticle& idTrack,
+                                  const std::size_t nTagStations) const;
             /** @brief Collect the ID measurements from the Acts track behind the ID track particle */
             std::vector<Acts::SourceLink> idMeasurements(const xAOD::TrackParticle& idTrack) const;
             /** @brief Collect the non-outlier measurements on the tagged segments. The MDT drift
@@ -125,6 +129,10 @@ namespace MuonCombinedR4 {
             Gaudi::Property<float> m_maxTagChi2{this, "maxTagChi2PerSegment", 10.f};
             /** @brief Post-fit: maximum reduced chi2 of the combined fit */
             Gaudi::Property<double> m_maxRedChi2{this, "maxFitChi2OverNdof", 8.};
+            /** @brief Post-fit: maximum reduced chi2 of the combined fit for candidates tagged in two or more
+             *         MS stations, as fake candidates are concentrated in the single-station ones.
+             *         A value <= 0 applies maxFitChi2OverNdof to all candidates. */
+            Gaudi::Property<double> m_maxRedChi2MultiStation{this, "maxFitChi2OverNdofMultiStation", -1.};
             /** @brief Post-fit: maximum |pull| between fitted q/p and the ID q/p (at the reference) */
             Gaudi::Property<double> m_maxQoverPPull{this, "maxQoverPPull", 5.};
             /** @brief Post-fit: minimum number of MS stations still on the fitted track */
