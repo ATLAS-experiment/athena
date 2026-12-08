@@ -39,17 +39,18 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
     acc = ComponentAccumulator()
 
     # Schedule extra jets collections
+    # (no EMTopo jets: there are no CaloCalTopoClusters in the HI AODs,
+    #  the HI jets AntiKt4HIJets are used instead, as in EGAM11)
     from JetRecConfig.StandardSmallRJets import (
-        AntiKt4EMTopo,
         AntiKt4PV0Track,
         AntiKt4Truth,
     )
     from JetRecConfig.JetRecConfig import JetRecCfg
 
-    jetList = [AntiKt4EMTopo, AntiKt4PV0Track, AntiKt4Truth]
+    jetList = [AntiKt4PV0Track, AntiKt4Truth]
     for jd in jetList:
         acc.merge(JetRecCfg(flags, jd))
-    JetKey = "AntiKt4EMTopoJets"
+    JetKey = "AntiKt4HIJets"
 
     # Common augmentations
     # cannot use PhysCommon sequence because
@@ -82,23 +83,13 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
     # - do event cleaning
     # but taus are missing in HI derivations so need to do differently
 
-    # Decorate if jet passed JVT criteria
-    from JetJvtEfficiency.JetJvtEfficiencyToolConfig import getJvtSelToolCfg
-
-    algName = "DFJet_EventCleaning_passJvtAlg"
-    passJvtTool = acc.popToolsAndMerge(getJvtSelToolCfg(flags, "AntiKt4EMTopoJets"))
-    passJvtTool.PassFlagName = "DFCommonJets_passJvt"
-    acc.addEventAlgo(
-        CompFactory.JetDecorationAlg(
-            algName, JetContainer="AntiKt4EMTopoJets", Decorators=[passJvtTool]
-        )
-    )
+    # NO JVT criteria in HI data (as in EGAM11)
 
     # Decorate if jet passes OR and save decoration DFCommonJets_passOR
     # Use modified OR that does not check overlaps with tauls
     from AssociationUtils.AssociationUtilsConfig import OverlapRemovalToolCfg
 
-    outputLabel = "DFCommonJets_passOR_EMTopo"
+    outputLabel = "DFCommonJets_passOR_HI"
     bJetLabel = ""  # default
     tauLabel = ""  # workaround for missing taus
     tauKey = ""  # workaround for missing taus
@@ -111,58 +102,14 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
         "OverlapRemovalGenUseAlg",
         OverlapLabel=outputLabel,
         OverlapRemovalTool=orTool,
+        JetKey=JetKey,
         TauKey=tauKey,
         TauLabel=tauLabel,
         BJetLabel=bJetLabel,
     )
     acc.addEventAlgo(algOR)
 
-    # Do the cleaning
-    from JetSelectorTools.JetSelectorToolsConfig import (
-        EventCleaningToolCfg,
-        JetCleaningToolCfg,
-    )
-
-    workingPoints = ["Loose"]
-    prefix = "DFCommonJets_"
-
-    for wp in workingPoints:
-        cleaningLevel = wp + "Bad"
-        # LLP WPs have a slightly different name format
-        if "LLP" in wp:
-            cleaningLevel = wp.replace("LLP", "BadLLP")
-
-        jetCleaningTool = acc.popToolsAndMerge(
-            JetCleaningToolCfg(
-                flags,
-                "JetCleaningTool_" + cleaningLevel,
-                "AntiKt4EMTopoJets",
-                cleaningLevel,
-                False,
-            )
-        )
-        acc.addPublicTool(jetCleaningTool)
-
-        ecTool = acc.popToolsAndMerge(
-            EventCleaningToolCfg(flags, "EventCleaningTool_" + wp, cleaningLevel)
-        )
-        ecTool.JetCleanPrefix = prefix
-        ecTool.OrDecorator = "passOR_EMTopo"
-        ecTool.JetContainer = "AntiKt4EMTopoJets"
-        ecTool.JetCleaningTool = jetCleaningTool
-        acc.addPublicTool(ecTool)
-
-        # Alg to calculate event-level and jet-level cleaning variables
-        # Only store event-level flags for Loose* WPs
-        eventCleanAlg = CompFactory.EventCleaningTestAlg(
-            "EventCleaningTestAlg_" + wp,
-            EventCleaningTool=ecTool,
-            JetCollectionName="AntiKt4EMTopoJets",
-            EventCleanPrefix=prefix,
-            CleaningLevel=cleaningLevel,
-            doEvent=("Loose" in wp),
-        )
-        acc.addEventAlgo(eventCleanAlg)
+    # NO event cleaning in HI data (as in EGAM11)
 
     # ====================================================================
     # Common calo decoration tools
@@ -369,7 +316,6 @@ def EGAM12KernelCfg(flags, name="EGAM12Kernel", **kwargs):
 def EGAM12Cfg(flags):
     acc = ComponentAccumulator()
 
-    JetKey = "AntiKt4EMTopoJets"
     EGAM12TriggerListsHelper = None
 
     # configure skimming/thinning/augmentation tools
@@ -405,6 +351,8 @@ def EGAM12Cfg(flags):
         "Electrons",
         "GSFTrackParticles",
         "egammaClusters",
+        "AntiKt4HIJets",
+        "BTagging_AntiKt4HI",
     ]
 
     # on MC we also add:
@@ -430,10 +378,8 @@ def EGAM12Cfg(flags):
         "Electrons",
         "Photons",
         "Muons",
-        "TauJets",
         "InDetTrackParticles",
         "PrimaryVertices",
-        JetKey,
     ]
 
     if flags.Input.isMC:
