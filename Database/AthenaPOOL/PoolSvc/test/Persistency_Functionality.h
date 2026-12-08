@@ -6,40 +6,38 @@
 #define TEST_SESSION_FUNCTIONALITY_H
 
 #include "PersTestBase.h"
-
 #include "SimpleTestClass.h"
 #include "TestClassPrimitives.h"
-#include "TestClassVectors.h"
 #include "TestClassSTLContainers.h"
 #include "TestClassSTLContainersExt.h"
+#include "TestClassVectors.h"
 
 class Token;
-class DbType; 
+class DbType;
 
 class TestDriver : public PersTestBase {
-  public:
-    explicit TestDriver( const std::string& catname = "PersF.catatlog.xml" );
+public:
+  explicit TestDriver(const std::string& catname = "PersF.catatlog.xml");
 
-    int execute();
-    void runTestForStorageType(const DbType& storageType);
+  int execute();
+  void runTestForStorageType(const DbType& storageType);
 
-    void write( DbType storageType );
-    void read();
-    void readCollections();
-    void clearCache();
-    void readFileSizes();
+  void write(DbType storageType);
+  void read();
+  void readCollections();
+  void clearCache();
+  void readFileSizes();
 
-  private:
-    std::string           m_fileName1;
-    std::string           m_fileName2;
-    int                   m_events;
-    int                   m_eventsToCommitAndHold;
-    std::vector< Token* >                     m_tokens;
-    std::vector< SimpleTestClass >            m_simpleTestClass;
-    std::vector< TestClassPrimitives >        m_testClassPrimitives;
-    std::vector< TestClassVectors >           m_testClassVectors;
-    std::vector< TestClassSTLContainers >     m_testClassSTLContainers;
+private:
+  std::string m_fileName1;
+  std::string m_fileName2;
+  int m_events;
+  int m_eventsToCommitAndHold;
+  std::vector<Token*> m_tokens;
+  std::vector<SimpleTestClass> m_simpleTestClass;
+  std::vector<TestClassPrimitives> m_testClassPrimitives;
+  std::vector<TestClassVectors> m_testClassVectors;
+  std::vector<TestClassSTLContainers> m_testClassSTLContainers;
 };
 
 #endif
-

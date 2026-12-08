@@ -19,12 +19,12 @@ ApplicationMgr       INFO Application Manager Started successfully
 EventP...stencySvc   INFO Added successfully Conversion service McCnvSvc
 AthenaEventLoopMgr   INFO   ===>>>  start of run 0    <<<===
 AthenaEventLoopMgr   INFO   ===>>>  start processing event #1, run #0 0 events processed so far  <<<===
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO DMTest::S2 [EC2D9BCD-4B99-41EB-A799-82BAF48887FC]
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO DataHeader_p6 [4DDBD295-EFCE-472A-9EC8-15CD35A9EB8D]
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO DataHeaderForm_p6 [7BE56CEF-C866-4BEE-9348-A5F34B5F1DAD]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO DMTest::S2 [EC2D9BCD-4B99-41EB-A799-82BAF48887FC]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO DataHeader_p6 [4DDBD295-EFCE-472A-9EC8-15CD35A9EB8D]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO DataHeaderForm_p6 [7BE56CEF-C866-4BEE-9348-A5F34B5F1DAD]
 AthenaEventLoopMgr   INFO   ===>>>  done processing event #1, run #0 1 events processed so far  <<<===
 AthenaEventLoopMgr   INFO   ===>>>  start processing event #2, run #0 1 events processed so far  <<<===
 IOVSvc               INFO No IOVSvcTool associated with store "StoreGateSvc"

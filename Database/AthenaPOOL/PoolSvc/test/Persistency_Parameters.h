@@ -5,24 +5,23 @@
 #ifndef PERSISTENCY_PARAMETERS_H
 #define PERSISTENCY_PARAMETERS_H
 
-#include "PersTestBase.h"
-
 #include <map>
 #include <string>
 
+#include "PersTestBase.h"
 
 class TestDriver : public PersTestBase {
-  public:
-    TestDriver(const std::string& filename, const std::string& catname);
+public:
+  TestDriver(const std::string& filename, const std::string& catname);
 
-    int execute();
+  int execute();
 
-    void write();
-    void read();
+  void write();
+  void read();
 
-  private:
-    std::string           m_fileName;
-    std::map< std::string, std::string > m_parameters;
+private:
+  std::string m_fileName;
+  std::map<std::string, std::string> m_parameters;
 };
 
 #endif

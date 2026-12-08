@@ -5,42 +5,38 @@
 #ifndef POOLSVC_SESSIONTOOL_H
 #define POOLSVC_SESSIONTOOL_H
 
-#include "GaudiKernel/IFileMgr.h"
-#include "GaudiKernel/ToolHandle.h"
-
-#include "AthenaBaseComps/AthAlgTool.h"
-#include "DataModelRoot/RootType.h"
-
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
 
-namespace Gaudi {
-  class IFileCatalog;
-}
+#include "AthenaBaseComps/AthAlgTool.h"
+#include "DataModelRoot/RootType.h"
+#include "GaudiKernel/IFileMgr.h"
+#include "GaudiKernel/ToolHandle.h"
 
-class Database;
+namespace Gaudi { class IFileCatalog; }
+
+class FileDescriptor;
 class IStorageTool;
 class Placement;
 class Token;
 
 /** @class SessionTool
-  */
+ */
 class SessionTool : virtual public AthAlgTool {
 public:
   /// Constructors
-  explicit SessionTool(const std::string& type,
-                       const std::string& name,
-                       const IInterface* parent);
+  explicit SessionTool(const std::string& type, const std::string& name, const IInterface* parent);
 
   /// Destructor
   virtual ~SessionTool();
 
-  SessionTool (const SessionTool&) = delete;
-  SessionTool& operator= (const SessionTool&) = delete;
+  virtual void setupFC(Gaudi::IFileCatalog& fileCatalog, int ageLimit = -1);
 
-  virtual void setupFC( Gaudi::IFileCatalog& fileCatalog, int ageLimit = -1 );
+  StatusCode finalize() override final;
+
+  void closeSession();
 
   /** Retrieves an object from persistent store and return with type information
    *  The handle to the reflection class is necessary to later delete the object.
@@ -53,9 +49,9 @@ public:
    *
    * In case of failure zero is returned.
    */
-  virtual void* readObject( const Token& token, void* object = 0 );
+  virtual void* readObject(const Token& token, void* object = 0);
 
-  virtual Database* connectForRead( const std::string& fileName , long tech );
+  virtual FileDescriptor* connectForRead(const std::string& fileName);
 
   /**  registerForWrite registers an object for writing to the persistent medium
    *   higher level interactions with the framework are necessary.
@@ -66,24 +62,9 @@ public:
    *
    * @return Token*   the token address of the persistent object. I case of failure 0 is returned.
    */
-  virtual Token* registerForWrite( const Placement& place, const void* object, const RootType& type );
+  virtual Token* registerForWrite(const Placement& place, const void* object, const RootType& type);
 
-  virtual Database* connectForWrite( const std::string& fileName , long tech );
-
-  /// Registers a database
-  void registerDatabase( Database* dbH, const std::string& lfn  = "" );
-
-  /// Deregisters a database.
-  void deregisterDatabase( Database* dbH);
-
-  /// Looks up a database by its file id
-  Database* lookupByFID( const std::string& fid );
-
-  /// Looks up a database by its physical file name
-  Database* lookupByPFN( const std::string& pfn );
-
-  /// Looks up a database by its logical file name
-  Database* lookupByLFN( const std::string& lfn );
+  virtual FileDescriptor* connectForWrite(const std::string& fileName, long tech);
 
   /** Explicitly disconnects all the databases.
    *  If a transaction is active, then all the changes since the last commit are aborted.
@@ -91,7 +72,7 @@ public:
   virtual bool disconnectAll();
 
   /// Starts a new transaction. Returns the success of the operation
-  virtual bool startTransaction( Io::IoFlag type = Io::READ );
+  virtual bool startTransaction(Io::IoFlag type = Io::READ);
 
   /// Commits the transaction.
   virtual bool commit();
@@ -102,50 +83,68 @@ public:
   /// Returns the transaction type
   virtual Io::IoFlag openMode() const { return m_transactionType; }
 
-  /// Returns the file catalog in use
-  virtual Gaudi::IFileCatalog& fileCatalog();
-
   /// Connects to a database.
-  Database* connect( long technology,
-                     Io::IoFlag transType,
-                     const std::string& fid,
-                     const std::string& pfn );
+  FileDescriptor* connect(long technology, Io::IoFlag transType, const std::string& fid, const std::string& pfn);
 
   /// Disconnects from a database.
-  void disconnect( Database* dbH );
+  void disconnect(FileDescriptor* fdH, bool erase = true);
 
   /// Fetches the FID by trying to temporatily connect to a database.
-  std::string fidForPfn( long technology, const std::string& pfn );
+  std::string fidForPfn(long technology, const std::string& pfn);
 
-  bool attributeOfType( long technology,
-                        const std::string& attributeName,
-                        void* data,
-                        const std::type_info& typeInfo,
-                        const std::string& option );
+  Token* getContToken(FileDescriptor& fd, const std::string& containerName, const unsigned long ientry);
 
-  bool setAttributeOfType( long technology,
-                           const std::string& attributeName,
-                           const void* data,
-                           const std::type_info& typeInfo,
-                           const std::string& option );
+  bool attributeOfType(long technology, const std::string& attributeName, void* data, const std::type_info& typeInfo,
+                       const std::string& option);
 
-  void closeSession();
-  StatusCode finalize() override final;
+  bool attributeOfType(FileDescriptor& fd, const std::string& attributeName, void* data, const std::type_info& typeInfo,
+                       const std::string& option);
+
+  bool attributeOfType(FileDescriptor& fd, const std::string& containerName, const std::string& attributeName,
+                       void* data, const std::type_info& typeInfo, const std::string& option);
+
+  bool setAttributeOfType(long technology, const std::string& attributeName, const void* data,
+                          const std::type_info& typeInfo, const std::string& option);
+
+  bool setAttributeOfType(FileDescriptor& fd, const std::string& attributeName, const void* data,
+                          const std::type_info& typeInfo, const std::string& option);
+
+  bool setAttributeOfType(FileDescriptor& fd, const std::string& containerName, const std::string& attributeName,
+                          const void* data, const std::type_info& typeInfo, const std::string& option);
 
 private:
+  /// Registers a database
+  void registerFileDescriptor(FileDescriptor* fdH, long technology, const std::string& lfn = "");
+
+  /// Deregisters a database.
+  void deregisterFileDescriptor(FileDescriptor* fdH);
+
+  /// Looks up a database by its file id
+  FileDescriptor* lookupByFID(const std::string& fid);
+
+  /// Looks up a database by its physical file name
+  FileDescriptor* lookupByPFN(const std::string& pfn);
+
+  /// Looks up a database by its logical file name
+  FileDescriptor* lookupByLFN(const std::string& lfn);
+
   /// Returns the storage tool for given a technology type.
-  ToolHandle<IStorageTool>& storageTool( long technology );
+  ToolHandle<IStorageTool>& storageTool(long technology);
 
-  Gaudi::IFileCatalog*                      m_catalog;
-  int                                       m_ageLimit;
-  Io::IoFlag                                m_transactionType;
-  std::map< long, ToolHandle<IStorageTool> >    m_dbStorageMap;
+private:
+  Gaudi::IFileCatalog* m_catalog;
+  int m_ageLimit;
+  Io::IoFlag m_transactionType;
+  std::map<long, ToolHandle<IStorageTool> > m_dbStorageMap;
 
-  std::set< Database* >                     m_databases;
-  std::map< std::string, Database* >        m_fidToDb;
-  std::map< std::string, Database* >        m_pfnToDb;
-  std::map< std::string, Database* >        m_lfnToDb;
-  std::map< std::string, std::set< std::string > > m_fidToLfns;
+  std::set<FileDescriptor*> m_files;
+  std::map<std::string, FileDescriptor*> m_fidToFd;
+  std::map<std::string, FileDescriptor*> m_pfnToFd;
+
+  std::map<std::string, FileDescriptor*> m_lfnToFd;
+  std::map<std::string, std::set<std::string> > m_fidToLfns;
+
+  std::map<FileDescriptor*, long> m_dbToTech;
 };
 
 #endif

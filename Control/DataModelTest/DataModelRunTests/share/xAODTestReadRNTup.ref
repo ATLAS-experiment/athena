@@ -102,16 +102,16 @@ xAODTestReadPLinks   INFO plinksInfo
 xAODTestReadPLinks   INFO   plinkInfo_DLinks: () (cvec) 
 xAODTestReadPLinks   INFO   link: (cvec:3)  links: (ctrig:4) (:inv) (cvec:6)
 xAODTestReadPLinks   INFO   decorLink: (ctrig:4) decorVLinks: (:inv) (cvec:9)
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO DataVector<DMTest::H_v2> [CD6C3074-425B-4C08-AF1C-43D7E8C84288]
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO DMTest::HAuxContainer_v2 [2BDBFB04-C1C2-4B14-A977-3A61B8054700]
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO xAOD::ShallowAuxInfo [BE505E75-8760-4F39-9331-689CB5443DB1]
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO xAOD::ShallowAuxContainer [C63C39D7-9501-49DC-B1B0-6AD98B1AEEFA]
-Pool...StorageTool   INFO Building shape according to reflection information using shape ID for: 
-Pool...StorageTool   INFO xAOD::AuxContainerBase [C87C71B3-B03F-42FC-AF99-DF497F148397]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO DataVector<DMTest::H_v2> [CD6C3074-425B-4C08-AF1C-43D7E8C84288]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO DMTest::HAuxContainer_v2 [2BDBFB04-C1C2-4B14-A977-3A61B8054700]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO xAOD::ShallowAuxInfo [BE505E75-8760-4F39-9331-689CB5443DB1]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO xAOD::ShallowAuxContainer [C63C39D7-9501-49DC-B1B0-6AD98B1AEEFA]
+PoolSv...ROOT_Tree   INFO Building shape according to reflection information using shape ID for:  
+PoolSv...ROOT_Tree   INFO xAOD::AuxContainerBase [C87C71B3-B03F-42FC-AF99-DF497F148397]
 AthenaEventLoopMgr   INFO   ===>>>  done processing event #1, run #0 1 events processed so far  <<<===
 AthenaEventLoopMgr   INFO   ===>>>  start processing event #2, run #0 1 events processed so far  <<<===
 xAODTestReadCVec     INFO cvec aux items: aFloat, anInt, anInt2, cEL, dInt1, dVar1

@@ -6,29 +6,30 @@
 #define FILECATALOGOPERATIONS_H
 
 #include <string>
-#include "SimpleTestClass.h"
+
 #include "PersTestBase.h"
+#include "SimpleTestClass.h"
 
 class Token;
 
 class TestDriver : public PersTestBase {
-  public:
-    explicit TestDriver( const std::string& catname = "FCO.catatlog.xml" );
+public:
+  explicit TestDriver(const std::string& catname = "FCO.catatlog.xml");
 
-    int execute();
+  int execute();
 
-    void write();
-    void addlfns();
-    void read();
-  
-  private:
-    std::string           m_fileName1;
-    std::string           m_lfn1;
-    std::string           m_fileName2;
-    std::string           m_lfn2;
-    std::string           m_fileName3;
-    std::string           m_lfn3;
-    int                   m_events;
+  void write();
+  void addlfns();
+  void read();
+
+private:
+  std::string m_fileName1;
+  std::string m_lfn1;
+  std::string m_fileName2;
+  std::string m_lfn2;
+  std::string m_fileName3;
+  std::string m_lfn3;
+  int m_events;
 };
 
 #endif

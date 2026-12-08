@@ -5,26 +5,26 @@
 #ifndef FILEOPENWITHOUTCATALOG_H
 #define FILEOPENWITHOUTCATALOG_H
 
-#include "SimpleTestClass.h"
-#include "PersTestBase.h"
-
-#include <vector>
 #include <string>
+#include <vector>
+
+#include "PersTestBase.h"
+#include "SimpleTestClass.h"
 
 class TestDriver : public PersTestBase {
-  public:
-    TestDriver(const std::string& filename, const std::string& catname);
+public:
+  TestDriver(const std::string& filename, const std::string& catname);
 
-    int execute();
+  int execute();
 
-    void write();
-     // read back using possibly a different path and name type
-     void read(const std::string& fileName = "");  // by default use the name used for writing
+  void write();
+  // read back using possibly a different path and name type
+  void read(const std::string& fileName = "");  // by default use the name used for writing
 
-    std::string           m_fileName;
+  std::string m_fileName;
 
 private:
-    std::vector< SimpleTestClass > m_simpleTestClass;
+  std::vector<SimpleTestClass> m_simpleTestClass;
 };
 
 #endif
