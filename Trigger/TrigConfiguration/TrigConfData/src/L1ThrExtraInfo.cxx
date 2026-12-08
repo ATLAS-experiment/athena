@@ -4,6 +4,8 @@
 
 #include "TrigConfData/L1ThrExtraInfo.h"
 
+#include "TrigConfBase/MsgStream.h"
+
 #include <cmath>
 
 
@@ -90,7 +92,9 @@ TrigConf::L1ThrExtraInfo::addExtraInfo(const std::string & thrTypeName, const bo
       }
    }
    catch(std::exception & ex) {
-      std::cerr << "L1ThrExtraInfo::addExtraInfo: exception occured when building extra info for " << thrTypeName << std::endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1ThrExtraInfo");
+      msg << TrigConf::MSGTC::WARNING << "exception occured when creating extra info for " 
+      << thrTypeName << ": " << ex.what() << TrigConf::endmsgtc;
       throw;
    }
    return std::weak_ptr<TrigConf::L1ThrExtraInfoBase>( m_emptyInfo );
@@ -204,7 +208,8 @@ TrigConf::L1ThrExtraInfo::thrExtraInfo(const std::string & thrTypeName) const
       return * m_thrExtraInfo.at(thrTypeName);
    }
    catch(std::exception & ex) {
-      std::cerr << "Threshold type " << thrTypeName << " does not have extra info defined" << endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1ThrExtraInfo");
+      msg << TrigConf::MSGTC::WARNING << "Threshold type " << thrTypeName << " does not have extra info defined: " << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -221,7 +226,9 @@ TrigConf::L1ThrExtraInfo_EMTAULegacy::isolation(std::string_view thrType, size_t
   }
   auto it  = m_isolation.find(thrType);
   if (it == m_isolation.end()){
-    std::cerr << "Threshold type " << name() << " does not have isolation parameters for type " << thrType << endl;
+    TrigConf::MsgStreamTC msg("TrigConfData::L1ThrExtraInfo_EMTAULegacy");
+    msg << TrigConf::MSGTC::WARNING << "Threshold type " << name()
+      << " does not have isolation parameters for type " << thrType << TrigConf::endmsgtc;
     throw std::out_of_range("No isolation parameters for threshold type " + std::string(thrType));
   }
   return it->second[bit - 1];
@@ -749,7 +756,8 @@ TrigConf::L1ThrExtraInfo_MU::rpcIdxForPt(unsigned int pt) const
       return m_rpcPtMap.at(pt);
    }
    catch(std::exception & ex) {
-      std::cerr << "No RPC index defined for pt " << pt << endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1ThrExtraInfo_MU");
+      msg << TrigConf::MSGTC::WARNING << "No RPC index defined for pt " << pt << ": " << ex.what() << TrigConf::endmsgtc;
       throw;
    }   
 }
@@ -762,7 +770,8 @@ TrigConf::L1ThrExtraInfo_MU::tgcIdxForPt(unsigned int pt) const
       return m_tgcPtMap.at(pt);
    }
    catch(std::exception & ex) {
-      std::cerr << "No TGC index defined for pt " << pt << endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1ThrExtraInfo_MU");
+      msg << TrigConf::MSGTC::WARNING << "No TGC index defined for pt " << pt << ": " << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 }
@@ -836,7 +845,9 @@ TrigConf::L1ThrExtraInfo_MU::exclusionList(const std::string & listName) const
       return m_roiExclusionLists.at(listName);
    }
    catch(std::exception & ex) {
-      std::cerr << "No exclusion list '" << listName << "' defined in MU threshold exlusionLists" << endl;
+      TrigConf::MsgStreamTC msg("TrigConfData::L1ThrExtraInfo_MU");
+      msg << TrigConf::MSGTC::WARNING << "No exclusion list '" << listName << "' defined in MU threshold exlusionLists: " 
+         << ex.what() << TrigConf::endmsgtc;
       throw;
    }
 }

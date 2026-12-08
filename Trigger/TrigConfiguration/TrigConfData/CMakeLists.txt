@@ -18,7 +18,7 @@ atlas_add_library ( TrigConfData
                     TrigConfData/*.h src/*.cxx
                     PUBLIC_HEADERS TrigConfData
                     INCLUDE_DIRS ${Boost_INCLUDE_DIRS}
-                    LINK_LIBRARIES ${Boost_LIBRARIES} ${extra_libs} CxxUtils )
+                    LINK_LIBRARIES ${Boost_LIBRARIES} ${extra_libs} CxxUtils TrigConfBase)
 
 # Put the TRIGCONF_STANDALONE and XAOD_STANDALONE compiler flags explicitly on
 # the library. This is necessary for Point-1 projects to build against these

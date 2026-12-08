@@ -8,6 +8,9 @@
 #include "TrigConfData/L1ThresholdBase.h"
 #include "TrigConfData/L1Threshold.h"
 
+#include "TrigConfBase/MsgStream.h"
+
+
 /**
  *
  *  L1Threshold base class
