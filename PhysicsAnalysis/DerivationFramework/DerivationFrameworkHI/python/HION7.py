@@ -1,5 +1,5 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
-# HION7.py 
+# HION7.py
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -9,10 +9,10 @@ from AthenaCommon.CFElements import seqAND
 from AthenaCommon.Logging import logging
 log = logging.getLogger("HION7Cfg")
 
+
 #########################################################################################
 # in place of common PhysCommonAugmentations:
 def PhysAugmentationsHION7Cfg(flags):
-
     """Configure the physics augmentation for HION7"""
     acc = ComponentAccumulator()
 
@@ -31,17 +31,17 @@ def PhysAugmentationsHION7Cfg(flags):
         acc.merge(AddHFAndDownstreamParticlesCfg(flags))
         acc.merge(AddStandardTruthContentsCfg(
                   flags,
-                  navInputCollections =["TruthElectrons",
-                                        "TruthMuons",
-                                        "TruthPhotons",
-                                        "TruthTaus",
-                                        "TruthNeutrinos",
-                                        "TruthBSM",
-                                        "TruthBottom",
-                                        "TruthTop",
-                                        "TruthBoson",
-                                        "TruthCharm",
-                                        "TruthHFWithDecayParticles"]))
+                  navInputCollections=["TruthElectrons",
+                                       "TruthMuons",
+                                       "TruthPhotons",
+                                       "TruthTaus",
+                                       "TruthNeutrinos",
+                                       "TruthBSM",
+                                       "TruthBottom",
+                                       "TruthTop",
+                                       "TruthBoson",
+                                       "TruthCharm",
+                                       "TruthHFWithDecayParticles"]))
         # Re-point links on reco objects
         acc.merge(AddMiniTruthCollectionLinksCfg(flags))
         acc.merge(AddPVCollectionCfg(flags))
@@ -50,16 +50,17 @@ def PhysAugmentationsHION7Cfg(flags):
     from DerivationFrameworkMuons.MuonsCommonConfig import MuonsCommonCfg
     from DerivationFrameworkEGamma.EGammaCommonConfig import EGammaCommonCfg
     acc.merge(InDetCommonCfg(flags,
-                             DoVertexFinding = flags.Tracking.doVertexFinding,
-                             AddPseudoTracks = flags.Tracking.doPseudoTracking,
-                             DecoLRTTTVA = False,
-                             DoR3LargeD0 = flags.Tracking.doLargeD0,
-                             StoreSeparateLargeD0Container = flags.Tracking.storeSeparateLargeD0Container,
-                             MergeLRT = False))
+                             DoVertexFinding=flags.Tracking.doVertexFinding,
+                             AddPseudoTracks=flags.Tracking.doPseudoTracking,
+                             DecoLRTTTVA=False,
+                             DoR3LargeD0=flags.Tracking.doLargeD0,
+                             StoreSeparateLargeD0Container=flags.Tracking.storeSeparateLargeD0Container,
+                             MergeLRT=False))
     acc.merge(MuonsCommonCfg(flags))
     acc.merge(EGammaCommonCfg(flags))
 
     return acc
+
 
 def getDFJets(flags):
     """ Create updated version of AntiKt*HIJets"""
@@ -70,7 +71,7 @@ def getDFJets(flags):
     acc.merge(HIJetRecCfg(flags))
     if flags.HeavyIon.doHIBTagging:
         from BTagging.FlavorTaggingConfig import FlavorTaggingCfg
-        acc.merge(FlavorTaggingCfg(flags, JetColl+"AntiKt4HIJets"))
+        acc.merge(FlavorTaggingCfg(flags, JetColl + "AntiKt4HIJets"))
         from FlavorTagDiscriminants.TrackLeptonConfig import TrackLeptonDecorationCfg
         acc.merge(TrackLeptonDecorationCfg(flags))
 
@@ -78,63 +79,64 @@ def getDFJets(flags):
 
 
 #########################################################################################
-#Skiming
+# Skimming
+#########################################################################################
 def HION7SkimmingToolCfg(flags, format="HION7"):
     """Configure the example skimming tool"""
     acc = ComponentAccumulator()
     JetColl = flags.HeavyIon.HIJetPrefix
 
-    #Trigger selection
+    # Trigger selection
     filterList = []
     from DerivationFrameworkHI import ListTriggers
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
     from CoolConvUtilities.ParticleTypeUtil import getTypeForRun
-    info=getTypeForRun(flags.Input.RunNumbers[0])
+    info = getTypeForRun(flags.Input.RunNumbers[0])
     isSmallSystem = False
     if (info.getBeam1Type() < 11) or (info.getBeam2Type() < 11):
         isSmallSystem = True
 
-
     if not flags.Input.isMC and not flags.Overlay.DataOverlay:
         log.info('project: ', flags.Input.ProjectName,
-              ', isSmallSystem: ', isSmallSystem)
-        TriggerDict = ListTriggers.GetTriggers(flags.Input.ProjectName, isSmallSystem,"HION7")
+                 ', isSmallSystem: ', isSmallSystem)
+        TriggerDict = ListTriggers.GetTriggers(flags.Input.ProjectName, isSmallSystem, "HION7")
         for key in TriggerDict:
             filterList_trig = []
             expression = (
-                'count('+JetColl+'AntiKt4HIJets.pt >' + str(TriggerDict[key]) + '*GeV) >=1  ||  ' +
-                'count('+JetColl+'AntiKt2HIJets.pt >' + str(TriggerDict[key]) + '*GeV) >=1 ')
+                'count(' + JetColl + 'AntiKt4HIJets.pt >' + str(TriggerDict[key]) + '*GeV) >=1  ||  ' +
+                'count(' + JetColl + 'AntiKt2HIJets.pt >' + str(TriggerDict[key]) + '*GeV) >=1 ')
 
             StringSkimmingTool = acc.addPublicTool(acc.getPrimaryAndMerge(
                 xAODStringSkimmingToolCfg(
-                    flags, name = format+"StringSkimmingTool_"+key,
-                    expression = expression)), primary = True)
+                    flags, name=format + "StringSkimmingTool_" + key,
+                    expression=expression)), primary=True)
             filterList_trig += [StringSkimmingTool]
 
             TriggerSkimmingTool = (
                 CompFactory.DerivationFramework.TriggerSkimmingTool(
-                    name = format+"TriggerSkimmingTool_"+key,
-                    TriggerListOR = [key]))
+                    name=format + "TriggerSkimmingTool_" + key,
+                    TriggerListOR=[key]))
             acc.addPublicTool(TriggerSkimmingTool)
             filterList_trig += [TriggerSkimmingTool]
 
-            SkimmingTool_trig  = (
+            SkimmingTool_trig = (
                 CompFactory.DerivationFramework.FilterCombinationAND(
-                    name=format+"SkimmingTool_trig_"+key,
+                    name=format + "SkimmingTool_trig_" + key,
                     FilterList=filterList_trig))
             acc.addPublicTool(SkimmingTool_trig)
             filterList += [SkimmingTool_trig]
-    
-    SkimmingTool = CompFactory.DerivationFramework.FilterCombinationOR(
-        name=format+"SkimmingTool", FilterList=filterList)
-    acc.addPublicTool(SkimmingTool, primary = True)
 
-    return(acc)                             
+    SkimmingTool = CompFactory.DerivationFramework.FilterCombinationOR(
+        name=format + "SkimmingTool", FilterList=filterList)
+    acc.addPublicTool(SkimmingTool, primary=True)
+
+    return acc
+
 
 def HION7GlobalAugmentationToolCfg(flags):
     """Configure the example augmentation tool"""
     acc = ComponentAccumulator()
-    
+
     # Configure the augmentation tool
     # This adds FCalEtA, FCalEtC, ...
     doTopoClus = True
@@ -146,9 +148,9 @@ def HION7GlobalAugmentationToolCfg(flags):
 
     cutLevelNames = ["HILoose", "HITight"]
     from InDetTrackSelectionTool.InDetTrackSelectionToolConfig import (
-            InDetTrackSelectionTool_HILoose_Cfg,
-            InDetTrackSelectionTool_HITight_Cfg
-            )
+        InDetTrackSelectionTool_HILoose_Cfg,
+        InDetTrackSelectionTool_HITight_Cfg
+    )
 
     InDetTrackSelectionTool_HILoose = acc.popToolsAndMerge(
         InDetTrackSelectionTool_HILoose_Cfg(flags))
@@ -157,14 +159,13 @@ def HION7GlobalAugmentationToolCfg(flags):
         InDetTrackSelectionTool_HITight_Cfg(flags))
     acc.addPublicTool(InDetTrackSelectionTool_HITight, primary=False)
 
-
     augmentation_tool = CompFactory.DerivationFramework.HIGlobalAugmentationTool(name="HION7AugmentationTool",
-                                                                                 nHarmonic=5, # to capture higher-order harmonics for anisotropic flow
-                                                                                 doTopoClusDec = doTopoClus,
-                                                                                 CaloClusterKey = caloClusterKey,
-                                                                                 TrackSelectionTools = [InDetTrackSelectionTool_HILoose, InDetTrackSelectionTool_HITight],
-                                                                                 cutLevels = cutLevelNames
-                                                                                )
+                                                                                 nHarmonic=5,  # to capture higher-order harmonics for anisotropic flow
+                                                                                 doTopoClusDec=doTopoClus,
+                                                                                 CaloClusterKey=caloClusterKey,
+                                                                                 TrackSelectionTools=[InDetTrackSelectionTool_HILoose, InDetTrackSelectionTool_HITight],
+                                                                                 cutLevels=cutLevelNames
+                                                                                 )
     acc.addPublicTool(augmentation_tool, primary=True)
 
     return acc
@@ -173,27 +174,24 @@ def HION7GlobalAugmentationToolCfg(flags):
 def HION7JetAugmentationToolCfg(flags):
     """Configure the example augmentation tool"""
     acc = ComponentAccumulator()
-    
+
     # Configure the augmentation tool
     # This adds FCalEtA, FCalEtC, ...
-    jvtTool = CompFactory.JetVertexTaggerTool(name="JVTToolEMTopo",
-                                              JetContainer="AntiKt4EMTopoJets")
-                                            
+    jvtTool = acc.addPublicTool(CompFactory.JetVertexTaggerTool(name="JVTToolEMTopo",
+                                                                JetContainer="AntiKt4EMTopoJets"))
 
     augmentation_tool = CompFactory.DerivationFramework.HIJetAugmentationTool(name="HION7JetAugmentationTool",
-                                                                                 DeltaRJetMatching = 0.3,
-                                                                                 HIJetContainerKey="DFAntiKt4HIJets",
-                                                                                 CaloJetContainerKey = "AntiKt4EMTopoJets",
-                                                                                 JVTToolEMTopo = jvtTool
-                                                                                 )
-    acc.addPublicTool(jvtTool)
+                                                                              DeltaRJetMatching=0.3,
+                                                                              HIJetContainerKey="DFAntiKt4HIJets",
+                                                                              CaloJetContainerKey="AntiKt4EMTopoJets",
+                                                                              JVTToolEMTopo=jvtTool
+                                                                              )
     acc.addPublicTool(augmentation_tool, primary=True)
 
     return acc
 
+
 #########################################################################################
-
-
 def HION7KernelCfg(flags, name='HION7Kernel', **kwargs):
     """Configure the derivation framework driving algorithm (kernel)"""
     acc = ComponentAccumulator()
@@ -203,17 +201,42 @@ def HION7KernelCfg(flags, name='HION7Kernel', **kwargs):
 
     JetColl = flags.HeavyIon.HIJetPrefix
 
-    ExtraData  = []
-    ExtraData += ['xAOD::JetContainer/'+JetColl+'AntiKt2HIJets']
-    ExtraData += ['xAOD::JetContainer/'+JetColl+'AntiKt4HIJets']
-    acc.addSequence( seqAND("HION7Sequence") )
+    ExtraData = []
+    ExtraData += ['xAOD::JetContainer/' + JetColl + 'AntiKt2HIJets']
+    ExtraData += ['xAOD::JetContainer/' + JetColl + 'AntiKt4HIJets']
+    acc.addSequence(seqAND("HION7Sequence"))
     acc.getSequence("HION7Sequence").ExtraDataForDynamicConsumers = ExtraData
     acc.getSequence("HION7Sequence").ProcessDynamicDataDependencies = True
 
-#########################################################################################
-#Thinning
+    #######################################################################################
+    # Augmentations
+    #######################################################################################
+    augmentationTools = []
+
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        HION7GlobalAugmentationToolCfg(flags)
+    ))
+
+    from AthenaConfiguration.Enums import HIMode
+    if flags.Reco.HIMode != HIMode.HI:
+        augmentationTools.append(acc.getPrimaryAndMerge(
+            HION7JetAugmentationToolCfg(flags)
+        ))
+
+    #######################################################################################
+    # Skimming
+    #######################################################################################
+    skimmingTools = []
+    if not flags.Input.isMC:  # no skimming in MC
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            HION7SkimmingToolCfg(flags)
+        ))
+
+    #######################################################################################
+    # Thinning
+    #######################################################################################
     from CoolConvUtilities.ParticleTypeUtil import getTypeForRun
-    info=getTypeForRun(flags.Input.RunNumbers[0])
+    info = getTypeForRun(flags.Input.RunNumbers[0])
     isSmallSystem = False
     if (info.getBeam1Type() < 11) or (info.getBeam2Type() < 11):
         isSmallSystem = True
@@ -221,79 +244,77 @@ def HION7KernelCfg(flags, name='HION7Kernel', **kwargs):
     if isSmallSystem:
         pTCut = 15
 
-    from DerivationFrameworkInDet.InDetToolsConfig import TrackParticleThinningCfg,JetTrackParticleThinningCfg
-    
-    minTrackPt = flags.HeavyIon.MinTrackPt
-    track_thinning_expression  = "InDetTrackParticles.pt > "+str(minTrackPt)+"*GeV"
-    TrackParticleThinningTool  = acc.getPrimaryAndMerge(TrackParticleThinningCfg(
-         flags,
-         name                    = "PHYSTrackParticleThinningTool",
-         StreamName              = kwargs['StreamName'], 
-         SelectionString         = track_thinning_expression,
-         InDetTrackParticlesKey  = "InDetTrackParticles"))
+    thinningTools = []
 
-    AntiKt2HIJetsThinningTool  = acc.getPrimaryAndMerge(JetTrackParticleThinningCfg(
-         flags,
-         name                    = "AntiKt2HIJetsThinningTool",
-         StreamName              = kwargs['StreamName'],
-         JetKey                  = JetColl+"AntiKt2HIJets",
-         SelectionString         = JetColl+"AntiKt2HIJets.pt > "+ str(pTCut) +"*GeV",
-         InDetTrackParticlesKey  = "InDetTrackParticles"))
-    
-    AntiKt4HIJetsThinningTool  = acc.getPrimaryAndMerge(JetTrackParticleThinningCfg(
-         flags,
-         name                    = "AntiKt4HIJetsThinningTool",
-         StreamName              = kwargs['StreamName'],
-         JetKey                  = JetColl+"AntiKt4HIJets",
-         SelectionString         = JetColl+"AntiKt4HIJets.pt > "+ str(pTCut) +"*GeV",
-         InDetTrackParticlesKey  = "InDetTrackParticles"))
-    
-    thinningTools = [TrackParticleThinningTool,
-                    AntiKt2HIJetsThinningTool,
-                    AntiKt4HIJetsThinningTool]
+    from DerivationFrameworkInDet.InDetToolsConfig import TrackParticleThinningCfg, JetTrackParticleThinningCfg
+
+    minTrackPt = flags.HeavyIon.MinTrackPt
+    track_thinning_expression = "InDetTrackParticles.pt > " + str(minTrackPt) + "*GeV"
+    thinningTools.append(acc.getPrimaryAndMerge(
+        TrackParticleThinningCfg(
+            flags,
+            name="PHYSTrackParticleThinningTool",
+            StreamName=kwargs['StreamName'],
+            SelectionString=track_thinning_expression,
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
+    thinningTools.append(acc.getPrimaryAndMerge(
+        JetTrackParticleThinningCfg(
+            flags,
+            name="AntiKt2HIJetsThinningTool",
+            StreamName=kwargs['StreamName'],
+            JetKey=JetColl + "AntiKt2HIJets",
+            SelectionString=JetColl + "AntiKt2HIJets.pt > " + str(pTCut) + "*GeV",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
+    thinningTools.append(acc.getPrimaryAndMerge(
+        JetTrackParticleThinningCfg(
+            flags,
+            name="AntiKt4HIJetsThinningTool",
+            StreamName=kwargs['StreamName'],
+            JetKey=JetColl + "AntiKt4HIJets",
+            SelectionString=JetColl + "AntiKt4HIJets.pt > " + str(pTCut) + "*GeV",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
     if flags.Input.isMC or flags.Overlay.DataOverlay:
         from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import GenericTruthThinningCfg
-        truth_thinning_expression = "(TruthParticles.status==1) && (TruthParticles.pt > "+str(minTrackPt-0.2)+"*GeV) && (abs(TruthParticles.eta) < 2.7)"
-        TruthParticleThinningTool = acc.getPrimaryAndMerge(GenericTruthThinningCfg(flags,
-            name="TruthParticleThinningTool",
-            StreamName=kwargs['StreamName'],
-            ParticleSelectionString = truth_thinning_expression
-            )
-        )
-        thinningTools += [TruthParticleThinningTool]
+        truth_thinning_expression = "(TruthParticles.status==1) && (TruthParticles.pt > " + str(minTrackPt - 0.2) + "*GeV) && (abs(TruthParticles.eta) < 2.7)"
+        thinningTools.append(acc.getPrimaryAndMerge(
+            GenericTruthThinningCfg(flags,
+                                    name="TruthParticleThinningTool",
+                                    StreamName=kwargs['StreamName'],
+                                    ParticleSelectionString=truth_thinning_expression
+                                    )
+        ))
 
-#########################################################################################
-    globalAugmentationTool = acc.getPrimaryAndMerge(HION7GlobalAugmentationToolCfg(flags))
-    augmentationTool=[globalAugmentationTool]
-    from AthenaConfiguration.Enums import HIMode
-    if flags.Reco.HIMode != HIMode.HI:
-        jetAugmentationTool = acc.getPrimaryAndMerge(HION7JetAugmentationToolCfg(flags))
-        augmentationTool=[globalAugmentationTool,jetAugmentationTool]
-    if flags.Input.isMC: #no skimming in MC
-        acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(name,ThinningTools = thinningTools, AugmentationTools=augmentationTool),sequenceName="HION7Sequence")
-    else:
-        skimmingTool = acc.getPrimaryAndMerge(HION7SkimmingToolCfg(flags))
-        acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(name,ThinningTools = thinningTools, SkimmingTools = [skimmingTool], AugmentationTools=augmentationTool),sequenceName="HION7Sequence")
+    acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(name,
+                                                                      AugmentationTools=augmentationTools,
+                                                                      SkimmingTools=skimmingTools,
+                                                                      ThinningTools=thinningTools),
+                     sequenceName="HION7Sequence")
 
     return acc
 
 
 def HION7Cfg(flags):
-    
+
     acc = ComponentAccumulator()
 
     JetColl = flags.HeavyIon.HIJetPrefix
 
-    acc.merge(HION7KernelCfg(flags, name="HION7Kernel",StreamName = "StreamDAOD_HION7"))
+    acc.merge(HION7KernelCfg(flags, name="HION7Kernel", StreamName="StreamDAOD_HION7"))
 
     from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
     from DerivationFrameworkHI import ListSlimming
-    
+
 #########################################################################################
-#Slimming
-    HION7SlimmingHelper = SlimmingHelper("HION7SlimmingHelper", NamesAndTypes = flags.Input.TypedCollections, flags = flags)
+# Slimming
+    HION7SlimmingHelper = SlimmingHelper("HION7SlimmingHelper", NamesAndTypes=flags.Input.TypedCollections, flags=flags)
     HION7SlimmingHelper.SmartCollections = ListSlimming.HION7SmartCollections()
     AllVars = ListSlimming.HION7AllVarContent()
     AllVars += ListSlimming.HION7ExtraContainersTrigger()
@@ -305,7 +326,7 @@ def HION7Cfg(flags):
             FtagBaseContent.add_truth_to_slimming_helper(HION7SlimmingHelper)
     if flags.HeavyIon.doHIBTagging:
         from DerivationFrameworkFlavourTag.FtagBaseContent import add_common_augmentation
-        add_common_augmentation(flags, acc, HION7SlimmingHelper, JetColl+"AntiKt4HIJets")
+        add_common_augmentation(flags, acc, HION7SlimmingHelper, JetColl + "AntiKt4HIJets")
         AllVars += ListSlimming.HION7AllVarFromFTAG1()
         # update AppendToDictionary
         extra_AppendToDictionary = {}
@@ -317,13 +338,13 @@ def HION7Cfg(flags):
     HION7SlimmingHelper.ExtraVariables = ExtraVars
     HION7SlimmingHelper.AllVariables = AllVars
 
-    HION7ItemList  = HION7SlimmingHelper.GetItemList()
-    HIJetRemovedBranches=ListSlimming.makeHIJetRemovedBranchList()
-    jet_var_str = '.-'.join ([''] + HIJetRemovedBranches)
-    jetRlist = flags.HeavyIon.Jet.RValues #Default [0.2,0.4]
+    HION7ItemList = HION7SlimmingHelper.GetItemList()
+    HIJetRemovedBranches = ListSlimming.makeHIJetRemovedBranchList()
+    jet_var_str = '.-'.join([''] + HIJetRemovedBranches)
+    jetRlist = flags.HeavyIon.Jet.RValues  # Default [0.2,0.4]
     for jetR in jetRlist:
-        output = ["xAOD::JetContainer#"+JetColl+"AntiKt"+str(jetR)+"HIJets",
-                "xAOD::JetAuxContainer#"+JetColl+"AntiKt"+str(jetR)+"HIJetsAux.-PseudoJet"+jet_var_str]
+        output = ["xAOD::JetContainer#" + JetColl + "AntiKt" + str(jetR) + "HIJets",
+                  "xAOD::JetAuxContainer#" + JetColl + "AntiKt" + str(jetR) + "HIJetsAux.-PseudoJet" + jet_var_str]
         HION7ItemList += output
 
     acc.merge(OutputStreamCfg(flags, "DAOD_HION7", ItemList=HION7ItemList, AcceptAlgs=["HION7Kernel"]))
