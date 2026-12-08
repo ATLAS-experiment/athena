@@ -114,7 +114,6 @@ StatusCode HltEventLoopMgr::initialize()
   ATH_MSG_INFO(" ---> TimeoutDebugStreamName    = " << m_timeoutDebugStreamName.value());
   ATH_MSG_INFO(" ---> TruncationDebugStreamName = " << m_truncationDebugStreamName.value());
   ATH_MSG_INFO(" ---> setMagFieldFromPtree      = " << m_setMagFieldFromPtree.value());
-  ATH_MSG_INFO(" ---> execAtStart               = " << m_execAtStart.value());
   ATH_MSG_INFO(" ---> forceRunNumber            = " << m_forceRunNumber.value());
   ATH_MSG_INFO(" ---> forceLumiblock            = " << m_forceLumiblock.value());
   ATH_MSG_INFO(" ---> forceStartOfRunTime       = " << m_forceSOR_ns.value());
@@ -362,9 +361,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
     // Initialize COOL helper (needs to be done after IOVDbSvc has loaded all folders)
     ATH_CHECK(m_coolHelper->readFolderInfo());
 
-    // Run optional algs/sequences (e.g. CondAlgs ATR-26138)
-    ATH_CHECK(execAtStart(m_currentRunCtx));
-
     // close any open files (e.g. THistSvc)
     ATH_CHECK(m_ioCompMgr->io_finalize());
 
@@ -406,24 +402,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
 
   ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::FAILURE;
-}
-
-
-// =============================================================================
-StatusCode HltEventLoopMgr::execAtStart(const EventContext& ctx) const
-{
-  IAlgManager* algMgr = Gaudi::svcLocator()->as<IAlgManager>();
-
-  StatusCode sc;
-  for (const std::string& name : m_execAtStart) {
-    SmartIF<IAlgorithm>& alg = algMgr->algorithm(name, /*createIf*/false);
-    if ( alg ) {
-      ATH_MSG_INFO("Executing " << alg->name() << "...");
-      sc &= alg->sysExecute(ctx);
-    }
-    else ATH_MSG_WARNING("Cannot find algorithm or sequence " << name);
-  }
-  return sc;
 }
 
 
