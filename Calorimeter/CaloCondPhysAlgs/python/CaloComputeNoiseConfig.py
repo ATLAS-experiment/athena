@@ -64,7 +64,7 @@ def CaloComputeNoiseCfg(flagsIn,mu=60,nsamp=4,dt=25,output='cellnoise_data.root'
        #result.merge(addOverride(flags,"/LAR/NoiseOflSCi/CellNoise", "LARNoiseOflSCCellNoise-empty"))
        result.getService("IOVDbSvc").Folders.append("/LAR/ElecCalibMCSC/HVScaleCorr")
        result.getCondAlgo("CondInputLoader").Load.add(("CondAttrListCollection","/LAR/ElecCalibMCSC/HVScaleCorr"))
-       result.addCondAlgo(CompFactory.getComp("LArFlatConditionsAlg<LArHVScaleCorrSC>")(ReadKey="/LAR/ElecCalibMCSC/HVScaleCorr", WriteKey="LArHVScaleCorrSC"))
+       result.addCondAlgo(CompFactory.getComp("LArFlatConditionsAlg<LArHVScaleCorr>")(ReadKey="/LAR/ElecCalibMCSC/HVScaleCorr", WriteKey="LArHVScaleCorrSC"),isSC=True)
        pass
     else:
        result.merge(addOverride(flags,"/LAR/ElecCalibMC/MinBias", minbiastag))

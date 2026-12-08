@@ -3,7 +3,7 @@
 */
 
 #include "LArPhysWaveToShapeSC.h"
-#include "LArCOOLConditions/LArShapeSC.h"
+#include "LArCOOLConditions/LArShapeFlat.h"
 #include "LArRawConditions/LArWaveHelper.h"
 
 #include "LArIdentifier/LArOnline_SuperCellID.h"
@@ -142,7 +142,7 @@ StatusCode LArPhysWaveToShapeSC::stop()
   CHECK(detStore()->record(coll,"/LAR/ElecCalibSC/Shape"));
   coll->add(0,attrList);
 
-  LArShapeSC* scShape=new LArShapeSC(coll);
+  LArShapeFlat* scShape=new LArShapeFlat(coll,m_onlineSCID);
   CHECK(detStore()->record(scShape,"ShapeSC"));
 
   return StatusCode::SUCCESS;

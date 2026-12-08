@@ -36,9 +36,9 @@
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 #include "StoreGate/StoreGateSvc.h"
 
-#include "LArCOOLConditions/LArPedestalSC.h"
-#include "LArCOOLConditions/LArRampSC.h"
-#include "LArCOOLConditions/LArNoiseSC.h"
+#include "LArCOOLConditions/LArPedestalFlat.h"
+#include "LArCOOLConditions/LArRampFlat.h"
+#include "LArCOOLConditions/LArNoiseFlat.h"
 
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
@@ -128,7 +128,7 @@ StatusCode FixLArElecSCCalib::fix1() {
    // Fix1 is for scaling the Pedestals and Rams 
    int n=0;
 
-   const LArPedestalSC *ped = nullptr;
+   const ILArPedestal *ped = nullptr;
    CHECK(detStore()->retrieve(ped, "Pedestal_orig"));
 
   coral::AttributeListSpecification* spec = new coral::AttributeListSpecification();
@@ -170,7 +170,7 @@ StatusCode FixLArElecSCCalib::fix1() {
 
    // Now ramp
    n=0;
-   const LArRampSC *ramp = nullptr;
+   const ILArRamp *ramp = nullptr;
    CHECK(detStore()->retrieve(ramp, "Ramp_orig"));
 
   spec = new coral::AttributeListSpecification();
@@ -446,8 +446,8 @@ StatusCode FixLArElecSCCalib::fix4() {
 
    // Fix1 is for scaling the Noise 
 
-   SG::ReadCondHandle<LArNoiseSC> noiseHdl{m_noiseKey};
-   const LArNoiseSC* scnoise{*noiseHdl};
+   SG::ReadCondHandle<ILArNoise> noiseHdl{m_noiseKey};
+   const ILArNoise* scnoise{*noiseHdl};
    if(!scnoise) {
        ATH_MSG_ERROR( "Do not have noise from key " << m_noiseKey.key() );
        return StatusCode::FAILURE;

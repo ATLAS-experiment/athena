@@ -8,7 +8,7 @@
 #include <string>
 #include "AthenaBaseComps/AthMessaging.h"
 
-class LArOnlineID;
+class LArOnlineID_Base;
 class StatusCode;
 
 class LArCondFlatBase
@@ -16,13 +16,15 @@ class LArCondFlatBase
 {
 
  public:
-  LArCondFlatBase(const std::string& name);
+  LArCondFlatBase() = delete;
+  LArCondFlatBase(const std::string& name, const LArOnlineID_Base* onlineId=nullptr);
+    //nullptr only for backward compatiblity, remove later
   ~LArCondFlatBase() = default;
   StatusCode initializeBase();
   
  protected:
-  bool 	m_isInitialized{};
-  const LArOnlineID*          m_onlineHelper{};
+  const LArOnlineID_Base* m_onlineHelper=nullptr;
+  bool 	m_isInitialized=false; 
 };
 
 #endif

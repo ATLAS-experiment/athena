@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Dear emacs, this is -*-c++-*-
@@ -8,18 +8,19 @@
 
 #include "LArElecCalib/ILArMinBias.h" 
 #include "LArCOOLConditions/LArSingleFloatBlob.h"
-#include "LArCOOLConditions/LArCondSuperCellBase.h"
+#include "LArCOOLConditions/LArCondFlatBase.h"
 
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArMinBiasSC: public ILArMinBias,
-                          public LArCondSuperCellBase,
+                          public LArCondFlatBase,
 		          public LArSingleFloatBlob {
 
 public:
-  LArMinBiasSC(); 
-  LArMinBiasSC(const CondAttrListCollection* attrList);
+  LArMinBiasSC() = delete; 
+  LArMinBiasSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
 
   virtual ~LArMinBiasSC();
 

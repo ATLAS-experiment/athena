@@ -22,7 +22,7 @@ class LArDSPConfig:
 {  
 
 protected:
-  LArDSPConfig();
+  LArDSPConfig(const LArOnlineID_Base* onlineId); //used by LArDSPConfigWrite
 
  public:  
 
@@ -36,7 +36,8 @@ protected:
   };
 
 
-  LArDSPConfig(const AthenaAttributeList* attrList);
+  LArDSPConfig() = delete;
+  LArDSPConfig(const AthenaAttributeList* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArDSPConfig();
 
   bool good() const { return m_isInitialized && m_nFebs>0; }
@@ -74,7 +75,8 @@ class LArDSPConfigWrite  : public LArDSPConfig {
 
   
 public:
-  LArDSPConfigWrite();
+  LArDSPConfigWrite() = delete;
+  LArDSPConfigWrite(const LArOnlineID_Base* onlineId);
 
   //void initializeBlob(const nSamples);
 

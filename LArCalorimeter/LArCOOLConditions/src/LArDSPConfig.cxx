@@ -6,20 +6,18 @@
 
 #include "CoralBase/Blob.h"
 
-LArDSPConfig::LArDSPConfig()
-  : LArCondFlatBase("LArDSPConfig"),
+LArDSPConfig::LArDSPConfig(const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArDSPConfig",onlineId),
     m_attrList(nullptr),m_pBlob(nullptr),m_nFebs(0) 
 {}
 
 LArDSPConfig::~LArDSPConfig()  {}
 
 
-LArDSPConfig::LArDSPConfig(const AthenaAttributeList* attrList)
-  : LArCondFlatBase("LArDSPConfig"),
+LArDSPConfig::LArDSPConfig(const AthenaAttributeList* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArDSPConfig",onlineId),
     m_attrList(attrList),m_pBlob(nullptr),m_nFebs(0)
 {
-  if (initializeBase().isFailure()) return;
-
   const coral::Blob& myBlob = (*m_attrList)["febdata"].data<coral::Blob>();
   m_pBlob=static_cast<const uint8_t*>(myBlob.startingAddress());
   m_nFebs=myBlob.size()/sizeof(uint8_t); //FIXME check if we get the expected value
@@ -42,10 +40,9 @@ bool  LArDSPConfig::useLGRampInterceptByHash(const IdentifierHash& febHash) cons
   return ((m_pBlob[febHash] & LGRAMPINTERCEPT_MASK) !=0);
 }
 
-LArDSPConfigWrite::LArDSPConfigWrite() : m_pBlob_nc(nullptr)  {
-
-  if (this->initializeBase().isFailure()) return;
-    
+LArDSPConfigWrite::LArDSPConfigWrite(const LArOnlineID_Base* onlineId) :
+  LArDSPConfig(onlineId),
+  m_pBlob_nc(nullptr)  {
 
   if (m_onlineHelper) { // Should never actually be null, but avoids a coverity warning.
     m_nFebs=m_onlineHelper->febHashMax();

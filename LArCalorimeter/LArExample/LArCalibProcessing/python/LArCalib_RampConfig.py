@@ -144,14 +144,14 @@ def LArRampCfg(flags):
        
        if flags.LArCalib.isSC:
          fldr="/LAR/ElecCalibFlatSC/Ramp"
-         rmpFlt=CompFactory.getComp("LArFlatConditionsAlg<LArRampSC>")("RampFltVal")
        else:  
          fldr="/LAR/ElecCalibFlat/Ramp"
-         rmpFlt=CompFactory.getComp("LArFlatConditionsAlg<LArRampFlat>")("RampFltVal")
+         
+       rmpFlt=CompFactory.getComp("LArFlatConditionsAlg<LArRampFlat>")("RampFltVal")
        result.merge(addFolders(flags,fldr,"LAR_ONL"))
        condLoader=result.getCondAlgo("CondInputLoader")
        condLoader.Load.add(("CondAttrListCollection",fldr))
-
+       rmpFlt.isSC=flags.LArCalib.isSC
        rmpFlt.ReadKey=fldr
        rmpFlt.WriteKey="LArRampRef"
        result.addCondAlgo(rmpFlt)

@@ -1,24 +1,16 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCOOLConditions/LArPedestalFlat.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
-#include "CoralBase/Blob.h"
-#include "CoralBase/Attribute.h"
-#include "CoralBase/AttributeList.h"
-#include "CoralBase/AttributeListSpecification.h"
+//#include "CoralBase/Blob.h"
+//#include "CoralBase/Attribute.h"
+//#include "CoralBase/AttributeList.h"
+//#include "CoralBase/AttributeListSpecification.h"
 
-LArPedestalFlat::LArPedestalFlat()
-  : LArCondFlatBase("LArPedestalFlat")
-{}
-
-
-LArPedestalFlat::LArPedestalFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LArPedestalFlat")
-{
-  if (initializeBase().isFailure()) return;
- 
+LArPedestalFlat::LArPedestalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArPedestalFlat",onlineId) {
   readBlob(attrList,msg());
   return;
 }

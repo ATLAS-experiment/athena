@@ -30,19 +30,11 @@ LArOFCCondAlg              =  CompFactory.getComp("LArFlatConditionsAlg<LArOFCFl
 LArShapeCondAlg            =  CompFactory.getComp("LArFlatConditionsAlg<LArShapeFlat>")
 LArNoiseCondAlg            =  CompFactory.getComp("LArFlatConditionsAlg<LArNoiseFlat>")
 
-LArHVScaleCorrSCCondFlatAlg  =  CompFactory.getComp("LArFlatConditionsAlg<LArHVScaleCorrSC>")
-LArDAC2uASCCondAlg           =  CompFactory.getComp("LArFlatConditionsAlg<LArDAC2uASC>")
-LArRampSCCondAlg             =  CompFactory.getComp("LArFlatConditionsAlg<LArRampSC>")
-LAruA2MeVSCCondAlg           =  CompFactory.getComp("LArFlatConditionsAlg<LAruA2MeVSC>")
+#Flat implementation, so far only used for SuperCells 
 LArfSamplSCCondAlg           =  CompFactory.getComp("LArFlatConditionsAlg<LArfSamplSC>")
-LArShapeSCCondAlg            =  CompFactory.getComp("LArFlatConditionsAlg<LArShapeSC>")
-LArPedestalSCCondAlg         =  CompFactory.getComp("LArFlatConditionsAlg<LArPedestalSC>")
-LArNoiseSCCondAlg            =  CompFactory.getComp("LArFlatConditionsAlg<LArNoiseSC>")
 LArMinBiasSCCondAlg          =  CompFactory.getComp("LArFlatConditionsAlg<LArMinBiasSC>")
 LArAutoCorrSCCondAlg         =  CompFactory.getComp("LArFlatConditionsAlg<LArAutoCorrSC>")
 LArPileupAverageSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArMinBiasAverageSC>")
-LArMphysOverMcalSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArMphysOverMcalSC>")
-LArOFCSCCondAlg              =  CompFactory.getComp("LArFlatConditionsAlg<LArOFCSC>")
 
 
 def LArElecCalibDBCfg(flags,condObjs):
@@ -135,14 +127,14 @@ def LArElecCalibDBSCCfg(flags,condObjs,sqlite=None):
 
     sqliteFolders=getSqliteContent(flags.IOVDb.SqliteInput,tuple(flags.IOVDb.SqliteFolders),flags.IOVDb.DatabaseInstance)
 
-    _larCondDBFoldersDataSC = {"Ramp":("LArRampSC","/LAR/ElecCalibFlatSC/Ramp", LArRampSCCondAlg ),
-                               "DAC2uA":("LArDAC2uASC","/LAR/ElecCalibFlatSC/DAC2uA",LArDAC2uASCCondAlg),
-                               "Pedestal":("LArPedestalSC","/LAR/ElecCalibFlatSC/Pedestal",LArPedestalSCCondAlg),
-                               "uA2MeV":("LAruA2MeVSC","/LAR/ElecCalibFlatSC/uA2MeV", LAruA2MeVSCCondAlg),
-                               "MphysOverMcal":("LArMphysOverMcalSC","/LAR/ElecCalibFlatSC/MphysOverMcal",LArMphysOverMcalSCCondAlg),
-                               "OFC":("LArOFCSC","/LAR/ElecCalibFlatSC/OFC",LArOFCSCCondAlg),
-                               "Shape":("LArShapeSC","/LAR/ElecCalibFlatSC/Shape",LArShapeSCCondAlg),
-                               "HVScaleCorr":("LArHVScaleCorrSC","/LAR/ElecCalibFlatSC/HVScaleCorr",LArHVScaleCorrSCCondFlatAlg),
+    _larCondDBFoldersDataSC = {"Ramp":("LArRampSC","/LAR/ElecCalibFlatSC/Ramp", LArRampCondAlg ),
+                               "DAC2uA":("LArDAC2uASC","/LAR/ElecCalibFlatSC/DAC2uA",LArDAC2uACondAlg),
+                               "Pedestal":("LArPedestalSC","/LAR/ElecCalibFlatSC/Pedestal",LArPedestalCondAlg),
+                               "uA2MeV":("LAruA2MeVSC","/LAR/ElecCalibFlatSC/uA2MeV", LAruA2MeVCondAlg),
+                               "MphysOverMcal":("LArMphysOverMcalSC","/LAR/ElecCalibFlatSC/MphysOverMcal",LArMphysOverMcalCondAlg),
+                               "OFC":("LArOFCSC","/LAR/ElecCalibFlatSC/OFC",LArOFCCondAlg),
+                               "Shape":("LArShapeSC","/LAR/ElecCalibFlatSC/Shape",LArShapeCondAlg),
+                               "HVScaleCorr":("LArHVScaleCorrSC","/LAR/ElecCalibFlatSC/HVScaleCorr",LArHVScaleCorrCondFlatAlg),
                                "fSampl":("LArfSamplSC","/LAR/ElecCalibMCSC/fSampl",LArfSamplSCCondAlg),
                            }
 
@@ -152,7 +144,7 @@ def LArElecCalibDBSCCfg(flags,condObjs,sqlite=None):
 
     for condData in condObjs:
         try:
-            outputKey,fldr,calg=_larCondDBFoldersDataSC[condData]
+            outputKey,fldr,Calg=_larCondDBFoldersDataSC[condData]
         except KeyError:
             raise ConfigurationError("No conditions data %s found for SCdata" % condData)
 
@@ -165,14 +157,18 @@ def LArElecCalibDBSCCfg(flags,condObjs,sqlite=None):
         if condData == "fSampl":
             #Sampling Fraction is always read from MC-db
             dbString="<db>COOLOFL_LAR/OFLP200</db>"
-            result.addCondAlgo(calg(ReadKey="LArfSampl", WriteKey=outputKey))
-            calg = None
+            result.addCondAlgo(Calg(ReadKey="LArfSampl", WriteKey=outputKey))
+            Calg = None
         else:
             dbString=sqlite or "<db>COOLONL_LAR/CONDBR2</db>"
         iovDbSvc.Folders.append(fldr+dbString)# (addFolder(flags,fldr,"LAR_ONL",'CondAttrListCollection'))
         condLoader.Load.add((persClass,fldr))
-        if calg is not None:
-            result.addCondAlgo(calg (ReadKey=fldr, WriteKey=outputKey))
+        if Calg is not None:
+            calg=Calg(ReadKey=fldr, WriteKey=outputKey, isSC=True)
+            calg.name+="SC"
+            # for very early data22-runs, at least MPhysOverMcalSC in CONDBR2 is nonsense
+            if min(flags.Input.RunNumbers) < 424647: calg.skipCheck=True 
+            result.addCondAlgo(calg)
 
     return result
 
@@ -289,14 +285,14 @@ def LArElecCalibDBMCCfg(flags,folders,detdb="LAR_OFL"):
 
 def LArElecCalibDBMCSCCfg(flags,folders,detdb="LAR_OFL"):
     _larCondDBFoldersMC = {
-                           "RampSC":('CondAttrListCollection',"/LAR/ElecCalibMCSC/Ramp","LArRampSC", LArRampSCCondAlg ),
-                           "DAC2uASC":('CondAttrListCollection',"/LAR/ElecCalibMCSC/DAC2uA","LArDAC2uASC",LArDAC2uASCCondAlg),
-                           "uA2MeVSC":('CondAttrListCollection',"/LAR/ElecCalibMCSC/uA2MeV","LAruA2MeVSC",LAruA2MeVSCCondAlg),
+                           "RampSC":('CondAttrListCollection',"/LAR/ElecCalibMCSC/Ramp","LArRampSC", LArRampCondAlg ),
+                           "DAC2uASC":('CondAttrListCollection',"/LAR/ElecCalibMCSC/DAC2uA","LArDAC2uASC",LArDAC2uACondAlg),
+                           "uA2MeVSC":('CondAttrListCollection',"/LAR/ElecCalibMCSC/uA2MeV","LAruA2MeVSC",LAruA2MeVCondAlg),
                            "fSamplSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/fSampl',"LArfSamplSC",LArfSamplSCCondAlg),
-                           "ShapeSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/Shape',"LArShapeSC",LArShapeSCCondAlg),
+                           "ShapeSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/Shape',"LArShapeSC",LArShapeCondAlg),
                            "PileupAverageSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/LArPileupAverage',"LArPileupAverageSC",LArPileupAverageSCCondAlg),
-                           "PedestalSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/Pedestal',"LArPedestalSC",LArPedestalSCCondAlg),
-                           "NoiseSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/Noise',"LArNoiseSC",LArNoiseSCCondAlg),
+                           "PedestalSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/Pedestal',"LArPedestalSC",LArPedestalCondAlg),
+                           "NoiseSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/Noise',"LArNoiseSC",LArNoiseCondAlg),
                            "MinBiasSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/MinBias',"LArMinBiasSC",LArMinBiasSCCondAlg),
                            "AutoCorrSC":('CondAttrListCollection','/LAR/ElecCalibMCSC/AutoCorr',"LArAutoCorrSC",LArAutoCorrSCCondAlg)
                        }
@@ -305,13 +301,15 @@ def LArElecCalibDBMCSCCfg(flags,folders,detdb="LAR_OFL"):
     folderlist=[]
     for folder in folders:
         try:
-            classname,fldr,key,calg=_larCondDBFoldersMC[folder]
+            classname,fldr,key,Calg=_larCondDBFoldersMC[folder]
         except KeyError:
             raise ConfigurationError("No conditions data %s found for Monte Carlo" % folder)
 
         folderlist+=[(fldr,detdb,classname),]
-        if calg is not None:
-            result.addCondAlgo(calg(ReadKey=fldr,WriteKey=key))
+        if Calg is not None:
+            calg=Calg(ReadKey=fldr,WriteKey=key,isSC=True)
+            calg.name+="SC"
+            result.addCondAlgo(calg)
 
     result.merge(addFolderList(flags,folderlist,db="OFLP200"))
     return result

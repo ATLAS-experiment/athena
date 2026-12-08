@@ -3,20 +3,13 @@
 */
 
 #include "LArCOOLConditions/LArDAC2uAFlat.h"
-#include "LArIdentifier/LArOnlineID.h"
-
-LArDAC2uAFlat::LArDAC2uAFlat()
-  : LArCondFlatBase("LArDAC2uAFlat")
-{}
+#include "LArIdentifier/LArOnlineID_Base.h"
 
 LArDAC2uAFlat::~LArDAC2uAFlat() {}
 
 
-LArDAC2uAFlat::LArDAC2uAFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LArDAC2uAFlat")
-{
-  if (initializeBase().isFailure()) return;
- 
+LArDAC2uAFlat::LArDAC2uAFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArDAC2uAFlat",onlineId) {
   readBlob(attrList,"DAC2uA",msg());
 
   if (m_pValues.size()!=1) {

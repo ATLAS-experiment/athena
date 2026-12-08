@@ -485,7 +485,7 @@ StatusCode LArOFFCRawChannelBuilder::execute(const EventContext& ctx) const {
     if (!m_run2DSPThresholdsKey.empty()) {
       SG::ReadCondHandle<AthenaAttributeList> dspThrshAttr(
           m_run2DSPThresholdsKey, ctx);
-      run2DSPThresh = std::make_unique<LArDSPThresholdsFlat>(*dspThrshAttr);
+      run2DSPThresh = std::make_unique<LArDSPThresholdsFlat>(*dspThrshAttr,m_onlineId);
       if (!run2DSPThresh->good()) [[unlikely]] {
         ATH_MSG_ERROR(
             "Failed to initialize LArDSPThresholdFlat from attribute list "

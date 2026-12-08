@@ -289,7 +289,8 @@ if __name__=='__main__':
        dbString = "<db>sqlite://;schema="+args.sqlite+";dbname=CONDBR2" if args.sqlite else  "<db>COOLONL_LAR/CONDBR2</db>"
        from IOVDbSvc.IOVDbSvcConfig import addFolders
        cfg.merge(addFolders(flags,fldr,detDb=dbString,className="CondAttrListCollection"))
-       LArOFCSCCondAlg  =  CompFactory.getComp("LArFlatConditionsAlg<LArOFCSC>")("LArOFCSCCaliCondAlg")
+       LArOFCSCCondAlg  =  CompFactory.getComp("LArFlatConditionsAlg<LArOFC>")("LArOFCSCCaliCondAlg")
+       LArOFCSCCondAlg.isSC=True
        LArOFCSCCondAlg.ReadKey=fldr
        LArOFCSCCondAlg. WriteKey=ckey
        cfg.addCondAlgo(LArOFCSCCondAlg)
@@ -328,6 +329,7 @@ if __name__=='__main__':
        if flags.LArCalib.isSC:
           ckey="LArShapeSC"
           LArShapeSCCondAlg =  CompFactory.getComp("LArFlatConditionsAlg<LArShapeSC>")
+          LArShapeSCCondAlg.isSC=True
           cfg.addCondAlgo(LArShapeSCCondAlg(ReadKey=fld,WriteKey=ckey))
        else:   
           ckey="LArShapeSym"
@@ -482,10 +484,10 @@ if __name__=='__main__':
            cfg.merge(addFolders(flags,myfld,detDb=mydb,className="CondAttrListCollection"))  
            cfg.merge(addFolders(flags,myfldav,detDb=mydb,className="CondAttrListCollection"))  
 
-        larMinBiasSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArMinBiasSC>")   
+        larMinBiasSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArMinBiasSC>")
         larMinBiasAverageSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArMinBiasAverageSC>")   
-        cfg.addCondAlgo(larMinBiasSCCondAlg(ReadKey=myfld, WriteKey="LArMinBiasSC"))
-        cfg.addCondAlgo(larMinBiasAverageSCCondAlg(ReadKey=myfldav, WriteKey="LArMinBiasAverageSC"))
+        cfg.addCondAlgo(larMinBiasSCCondAlg(ReadKey=myfld, WriteKey="LArMinBiasSC"),isSC=True)
+        cfg.addCondAlgo(larMinBiasAverageSCCondAlg(ReadKey=myfldav, WriteKey="LArMinBiasAverageSC"),isSC=True)
         cfg.addEventAlgo(CompFactory.LArMinBias2Ntuple(ContainerKey="LArMinBiasSC",ContainerKeyAv="LArMinBiasAverageSC",isSC=True, BadChanKey="LArBadChannelSC"))
      else:
         myfld="/LAR/ElecCalibMC/MinBias"
@@ -520,7 +522,7 @@ if __name__=='__main__':
            cfg.merge(addFolders(flags,myfld,detDb=mydb,className="CondAttrListCollection"))  
 
         larNoiseSCCondAlg    =  CompFactory.getComp("LArFlatConditionsAlg<LArNoiseSC>")   
-        cfg.addCondAlgo(larNoiseSCCondAlg(ReadKey=myfld, WriteKey="LArNoiseSC"))
+        cfg.addCondAlgo(larNoiseSCCondAlg(ReadKey=myfld, WriteKey="LArNoiseSC"),isSC=True)
         bchkey="LArBadChannelSC"
 
      else:

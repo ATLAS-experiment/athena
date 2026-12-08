@@ -3,13 +3,14 @@
 */
 
 #include "LArCOOLConditions/LArOFCweightSC.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 
 LArOFCweightSC::LArOFCweightSC()
-  : LArCondSuperCellBase ("LArOFCweightSC")
+  : LArCondFlatBase ("LArOFCweightSC")
 {}
 
-LArOFCweightSC::LArOFCweightSC(const CondAttrListCollection* attrList)
-  : LArCondSuperCellBase ("LArOFCweightSC")
+LArOFCweightSC::LArOFCweightSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase ("LArOFCweightSC",onlineId)
 {
   if (initializeBase().isFailure()) return;
  
@@ -22,6 +23,6 @@ LArOFCweightSC::LArOFCweightSC(const CondAttrListCollection* attrList)
 
 
 const float& LArOFCweightSC::getW(const HWIdentifier& hwid) const {
-  const IdentifierHash hash=m_scOnlineID->channel_Hash(hwid);
+  const IdentifierHash hash=m_onlineHelper->channel_Hash(hwid);
   return this->getDataByHash(hash,0);
 }

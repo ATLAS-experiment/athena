@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //Dear emacs, this is -*-c++-*-
@@ -13,15 +13,14 @@
 #include <vector>
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArRampFlat: 
   public ILArRamp, public LArCondFlatBase, public LArRampBlob
 {  
- private:
-  LArRampFlat();
-
  public:  
-  LArRampFlat(const CondAttrListCollection* attrList);
+  LArRampFlat() = delete;
+  LArRampFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArRampFlat( );
 
   bool good() const { return m_isInitialized && m_nChannels>0; }

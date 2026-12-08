@@ -3,21 +3,15 @@
 */
 
 #include "LArCOOLConditions/LArMphysOverMcalFlat.h"
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 
-
-LArMphysOverMcalFlat::LArMphysOverMcalFlat()
-  : LArCondFlatBase("LArMphysOverMcalFlat")
-{}
 
 LArMphysOverMcalFlat::~LArMphysOverMcalFlat() {}
 
 
-LArMphysOverMcalFlat::LArMphysOverMcalFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LArMphysOverMcalFlat")
+LArMphysOverMcalFlat::LArMphysOverMcalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArMphysOverMcalFlat",onlineId)
 {
-  if (initializeBase().isFailure()) return;
-  
   this->readBlob(attrList,"MphysOverMcal",msg());
 
   return;

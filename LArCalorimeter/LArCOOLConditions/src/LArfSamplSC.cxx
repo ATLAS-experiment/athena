@@ -3,21 +3,13 @@
 */
 
 #include "LArCOOLConditions/LArfSamplSC.h"
-
+#include "LArIdentifier/LArOnlineID_Base.h"
 
 //const float LArfSamplSC::errorcode=ILArfSampl::ERRORCODE;
 
-LArfSamplSC::LArfSamplSC()
-  : LArCondSuperCellBase ("LArfSamplSC"),
-    m_null(0.)
-{}
 
-LArfSamplSC::~LArfSamplSC() {}
-
-
-LArfSamplSC::LArfSamplSC(const CondAttrListCollection* attrList)
-  : LArCondSuperCellBase ("LArfSamplSC"),
-    m_null(0.)
+LArfSamplSC::LArfSamplSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase ("LArfSamplSC",onlineId) 
 {
   if (initializeBase().isFailure()) return;
  
@@ -32,7 +24,7 @@ LArfSamplSC::LArfSamplSC(const CondAttrListCollection* attrList)
 
 
 const float& LArfSamplSC::FSAMPL(const HWIdentifier& hwid) const {
-  const IdentifierHash hash=m_scOnlineID->channel_Hash(hwid);
+  const IdentifierHash hash=m_onlineHelper->channel_Hash(hwid);
   return this->getDataByHash(hash,0);
 }
 

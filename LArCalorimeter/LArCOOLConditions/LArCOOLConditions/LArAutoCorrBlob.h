@@ -22,6 +22,8 @@ public:
   LArAutoCorrBlob();
   ~LArAutoCorrBlob();
 
+  unsigned nChannels() const { return m_nChannels; }
+
 protected:
   void readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
 

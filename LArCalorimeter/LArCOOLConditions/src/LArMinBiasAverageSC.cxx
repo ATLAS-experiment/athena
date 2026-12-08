@@ -1,21 +1,13 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCOOLConditions/LArMinBiasAverageSC.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 
 
-//const float LArMinBiasAverageSC::errorcode=ILArMinBiasAverage::ERRORCODE;
-
-LArMinBiasAverageSC::LArMinBiasAverageSC()
-  : LArCondSuperCellBase ("LArMinBiasAverageSC")
-{}
-
-LArMinBiasAverageSC::~LArMinBiasAverageSC() {}
-
-
-LArMinBiasAverageSC::LArMinBiasAverageSC(const CondAttrListCollection* attrList)
-  : LArCondSuperCellBase ("LArMinBiasAverageSC")
+LArMinBiasAverageSC::LArMinBiasAverageSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase ("LArMinBiasAverageSC",onlineId)
 {
   if (initializeBase().isFailure()) return;
  
@@ -30,7 +22,7 @@ LArMinBiasAverageSC::LArMinBiasAverageSC(const CondAttrListCollection* attrList)
 
 
 const float& LArMinBiasAverageSC::minBiasAverage(const HWIdentifier& hwid) const {
-  const IdentifierHash hash=m_scOnlineID->channel_Hash(hwid);
+  const IdentifierHash hash=m_onlineHelper->channel_Hash(hwid);
   return this->getDataByHash(hash, 0);
 }
 

@@ -1,25 +1,26 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef LARCOOLCONDITIONS_LARMINBIASAVERAGESC_H
 #define LARCOOLCONDITIONS_LARMINBIASAVERAGESC_H
 
 #include "LArElecCalib/ILArMinBiasAverage.h" 
 #include "LArCOOLConditions/LArSingleFloatBlob.h"
-#include "LArCOOLConditions/LArCondSuperCellBase.h"
+#include "LArCOOLConditions/LArCondFlatBase.h"
 
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArMinBiasAverageSC: public ILArMinBiasAverage,
-                          public LArCondSuperCellBase,
+                          public LArCondFlatBase,
 		          public LArSingleFloatBlob {
 
 public:
-  LArMinBiasAverageSC(); 
-  LArMinBiasAverageSC(const CondAttrListCollection* attrList);
+  LArMinBiasAverageSC()=delete; 
+  LArMinBiasAverageSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* online);
 
-  virtual ~LArMinBiasAverageSC();
+  virtual ~LArMinBiasAverageSC()=default;
 
   bool good() const { return m_isInitialized && m_nChannels>0; }
   

@@ -13,16 +13,16 @@
 
 class IdentifierHash;
 class AthenaAttributeList;
+class LArOnlineID_Base;
 class HWIdentifier;
 
 class LArDSPThresholdsFlat: public LArCondFlatBase {
   
-private: 
-  LArDSPThresholdsFlat(); //private default constructor
-  
 public:
-  LArDSPThresholdsFlat(const AthenaAttributeList* attrList);
+  LArDSPThresholdsFlat() = delete;
+  LArDSPThresholdsFlat(const AthenaAttributeList* attrList, const LArOnlineID_Base* onlineId);
   bool good() const { return m_isInitialized && m_nChannels>0; }
+  unsigned nChannels() const { return m_nChannels; }
 
   
   // retrieving DSPThresholds using online ID

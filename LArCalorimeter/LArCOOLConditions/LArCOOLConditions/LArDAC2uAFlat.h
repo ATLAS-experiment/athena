@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Dear emacs, this is -*-c++-*-
@@ -11,14 +11,15 @@
 #include "LArCOOLConditions/LArCondFlatBase.h"
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArDAC2uAFlat: public ILArDAC2uA,
 		     public LArCondFlatBase,
 		     public LArSingleFloatBlob {
 
 public:
-  LArDAC2uAFlat(); 
-  LArDAC2uAFlat(const CondAttrListCollection* attrList);
+  LArDAC2uAFlat() = delete;
+  LArDAC2uAFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
 
   virtual ~LArDAC2uAFlat();
 

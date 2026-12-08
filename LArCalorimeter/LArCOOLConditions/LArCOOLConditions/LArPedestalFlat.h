@@ -15,18 +15,16 @@
 
 
 class CondAttrListCollection;
-
+class LArOnlineID_Base;
 class LArPedestalFlat: public ILArPedestal, 
 		       public LArCondFlatBase,
                        public LArPedestalBlob {
   
-private: 
-  LArPedestalFlat(); //private default constructor
+ 
   
 public:
-  LArPedestalFlat(const CondAttrListCollection* attrList);
-
-  //~LArPedestalFlat();
+  LArPedestalFlat() = delete;
+  LArPedestalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
 
   bool good() const { return m_isInitialized && m_nChannels>0; }
 

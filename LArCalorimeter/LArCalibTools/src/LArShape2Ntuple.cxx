@@ -6,7 +6,6 @@
 #include "LArRawConditions/LArShapeComplete.h"
 #include "LArRawConditions/LArShape32MC.h"
 #include "LArCOOLConditions/LArShapeFlat.h"
-#include "LArCOOLConditions/LArShapeSC.h"
 #include "CaloIdentifier/CaloGain.h"
 
 LArShape2Ntuple::~LArShape2Ntuple() 

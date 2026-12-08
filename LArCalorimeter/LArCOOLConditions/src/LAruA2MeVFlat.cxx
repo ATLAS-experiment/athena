@@ -3,21 +3,15 @@
 */
 
 #include "LArCOOLConditions/LAruA2MeVFlat.h"
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 
-
-LAruA2MeVFlat::LAruA2MeVFlat()
-  : LArCondFlatBase("LAruA2MeVFlat")
-{}
 
 LAruA2MeVFlat::~LAruA2MeVFlat() {}
 
 
-LAruA2MeVFlat::LAruA2MeVFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LAruA2MeVFlat")
+LAruA2MeVFlat::LAruA2MeVFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LAruA2MeVFlat",onlineId)
 {
-  if (initializeBase().isFailure()) return;
- 
   readBlob(attrList,"uA2MeV",msg());
 
   if (m_pValues.size()!=1) {

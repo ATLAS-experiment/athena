@@ -30,7 +30,7 @@ StatusCode LArFillDSPConfig::stop() {
   const unsigned nFebs=m_onlineID->febHashMax();
   
 
-  LArDSPConfigWrite larDSPConfig;
+  LArDSPConfigWrite larDSPConfig(m_onlineID);
   
   for (unsigned iFeb=0;iFeb<nFebs;++iFeb) {
     const HWIdentifier febId=m_onlineID->feb_Id(iFeb);
@@ -54,7 +54,7 @@ StatusCode LArFillDSPConfig::stop() {
     const AthenaAttributeList*  attrList_read=nullptr;
     ATH_CHECK(detStore()->retrieve(attrList_read,m_folderName));
   
-    LArDSPConfig config(attrList_read);
+    LArDSPConfig config(attrList_read,m_onlineID);
   
     for (auto fit= m_onlineID->feb_begin();fit!=m_onlineID->feb_end();++fit) {
       unsigned ps=config.peakSample(*fit);

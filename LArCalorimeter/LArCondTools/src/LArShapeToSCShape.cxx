@@ -5,7 +5,7 @@
 #include "LArShapeToSCShape.h"
 #include "CaloDetDescr/ICaloSuperCellIDTool.h"
 #include "LArElecCalib/ILArShape.h"
-#include "LArCOOLConditions/LArShapeSC.h"
+#include "LArCOOLConditions/LArShapeFlat.h"
 #include "CaloIdentifier/CaloCell_SuperCell_ID.h"
 
 #include "LArIdentifier/LArOnline_SuperCellID.h"
@@ -180,7 +180,7 @@ StatusCode LArShapeToSCShape::execute(const EventContext& ctx)
 
   ATH_MSG_INFO("Total number of SuperCells:" << nTotalIds << ", Tile:" << nTileIds 
                << ", LAr: " << nTotalIds-nTileIds);
-  LArShapeSC* scShape=new LArShapeSC(coll);
+  LArShapeFlat* scShape=new LArShapeFlat(coll,onlSCID);
   CHECK(detStore()->record(scShape,"ShapeSC"));
 
   return StatusCode::SUCCESS;

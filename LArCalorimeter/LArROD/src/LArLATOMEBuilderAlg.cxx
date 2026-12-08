@@ -9,13 +9,6 @@
 #include "LArRawEvent/LArSCDigitContainer.h"
 #include "LArIdentifier/LArOnline_SuperCellID.h"
 #include "AthAllocators/DataPool.h"
-#include "LArCOOLConditions/LArPedestalSC.h"
-#include "LArCOOLConditions/LArOFCSC.h"
-#include "LArCOOLConditions/LArRampSC.h"
-#include "LArCOOLConditions/LArDAC2uASC.h"
-#include "LArCOOLConditions/LAruA2MeVSC.h"
-#include "LArCOOLConditions/LArMphysOverMcalSC.h"
-#include "LArCOOLConditions/LArHVScaleCorrSC.h"
 #include <cmath>
 
 
@@ -70,34 +63,13 @@ StatusCode LArLATOMEBuilderAlg::execute(const EventContext& ctx) const {
   dataItemsPool.reserve(inputContainer->size());
 
   //Get Conditions input
-  SG::ReadCondHandle<ILArPedestal> pedHdl(m_keyPedestalSC,ctx);
-  const LArPedestalSC* Peds=dynamic_cast<const LArPedestalSC*>(pedHdl.cptr());
-  if (!Peds) return StatusCode::FAILURE;
-
-  SG::ReadCondHandle<ILArOFC> ofcHdl(m_keyOFCSC,ctx);
-  const LArOFCSC* OFCs=dynamic_cast<const LArOFCSC*>(ofcHdl.cptr());
-  if (!OFCs) return StatusCode::FAILURE;
-
-  SG::ReadCondHandle<ILArRamp> rampHdl(m_keyRampSC,ctx);
-  const LArRampSC* Ramps=dynamic_cast<const LArRampSC*>(rampHdl.cptr());
-  if (!Ramps) return StatusCode::FAILURE;
-
-  SG::ReadCondHandle<ILArDAC2uA> dac2uaHdl(m_keyDAC2uASC,ctx);
-  const LArDAC2uASC* DAC2uAs=dynamic_cast<const LArDAC2uASC*>(dac2uaHdl.cptr());
-  if (!DAC2uAs) return StatusCode::FAILURE;
-
-  SG::ReadCondHandle<ILAruA2MeV> ua2mevHdl(m_keyuA2MeVSC,ctx);
-  const LAruA2MeVSC* uA2MeVs=dynamic_cast<const LAruA2MeVSC*>(ua2mevHdl.cptr());
-  if (!uA2MeVs) return StatusCode::FAILURE;
-
-  SG::ReadCondHandle<ILArMphysOverMcal> mphysHdl(m_keyMphysOverMcalSC,ctx);
-  const LArMphysOverMcalSC* MphysOverMcals=dynamic_cast<const LArMphysOverMcalSC*>(mphysHdl.cptr());
-  if (!MphysOverMcals) return StatusCode::FAILURE;
-
-  SG::ReadCondHandle<ILArHVScaleCorr> hvHdl(m_keyHVScaleCorrSC,ctx);
-  const LArHVScaleCorrSC* HVScaleCorrs=dynamic_cast<const LArHVScaleCorrSC*>(hvHdl.cptr());
-  if (!HVScaleCorrs) return StatusCode::FAILURE;
-
+  SG::ReadCondHandle<ILArPedestal> Peds(m_keyPedestalSC,ctx);
+  SG::ReadCondHandle<ILArOFC> OFCs(m_keyOFCSC,ctx);
+  SG::ReadCondHandle<ILArRamp> Ramps(m_keyRampSC,ctx);
+  SG::ReadCondHandle<ILArDAC2uA> DAC2uAs(m_keyDAC2uASC,ctx);
+  SG::ReadCondHandle<ILAruA2MeV> uA2MeVs(m_keyuA2MeVSC,ctx);
+  SG::ReadCondHandle<ILArMphysOverMcal> MphysOverMcals(m_keyMphysOverMcalSC,ctx);
+  SG::ReadCondHandle<ILArHVScaleCorr> HVScaleCorrs(m_keyHVScaleCorrSC,ctx);
   SG::ReadCondHandle<LArOnOffIdMapping> cabling(m_cablingKey,ctx);
 
   unsigned int nEnergies=m_nEnergies;
@@ -116,8 +88,8 @@ StatusCode LArLATOMEBuilderAlg::execute(const EventContext& ctx) const {
     const std::vector<short>& samples=digit->samples();
     int gain=digit->gain();
     float ped=Peds->pedestal(id,gain);
-    LArOFCSC::OFCRef_t ofca=OFCs->OFC_a(id,gain);
-    LArOFCSC::OFCRef_t ofcb=OFCs->OFC_b(id,gain);
+    ILArOFC::OFCRef_t ofca=OFCs->OFC_a(id,gain);
+    ILArOFC::OFCRef_t ofcb=OFCs->OFC_b(id,gain);
     ILArRamp::RampRef_t ramp=Ramps->ADC2DAC(id,gain);
     float dac2ua=DAC2uAs->DAC2UA(id);
     float ua2mev=uA2MeVs->UA2MEV(id);

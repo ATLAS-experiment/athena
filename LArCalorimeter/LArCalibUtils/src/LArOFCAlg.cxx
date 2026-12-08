@@ -172,7 +172,7 @@ StatusCode LArOFCAlg::stop()
     if (blob.size()<3) {
       ATH_MSG_INFO( "Found empty blob, nothing to do");
     } else {
-      m_DSPConfig = std::make_unique<LArDSPConfig>(attrList);
+      m_DSPConfig = std::make_unique<LArDSPConfig>(attrList,m_onlineID);
     }
   }
 
