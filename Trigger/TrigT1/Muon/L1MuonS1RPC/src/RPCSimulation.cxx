@@ -127,7 +127,7 @@ namespace L1Muon
       // Create a new candidate
       float eta = truthMuon->eta();
       float phi = truthMuon->phi();
-      float pt = truthMuon->pt();
+      float pt = truthMuon->pt() / Gaudi::Units::GeV; // IL1CandData::setL1Pt expects GeV
       /// Set the charge bit to zero for negative muons, 1 for positive muons
       uint8_t charge = truthMuon->charge() < 0 ? 0 : 1;
 

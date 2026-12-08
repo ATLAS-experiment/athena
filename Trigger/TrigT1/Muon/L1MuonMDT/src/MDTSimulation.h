@@ -12,6 +12,8 @@
 #include "MuonIdHelpers/IMuonIdHelperSvc.h"
 #include "xAODTrigL1Muon/L1RPCCandData.h"
 #include "xAODTrigL1Muon/L1RPCCandDataContainer.h"
+#include "xAODTrigL1Muon/L1MDTCandDataContainer.h"
+#include "xAODTrigL1Muon/L1MDTCandDataAuxContainer.h"
 #include "L1MuonMDTTools/ISegmentFinderTool.h"
 #include "StoreGate/ReadCondHandleKey.h"
 #include "MuonReadoutGeometryR4/MdtReadoutElement.h"
@@ -105,9 +107,12 @@ private:
   SG::ReadHandleKey<xAOD::L1RPCCandDataContainer> m_barrelCandidateKey{this, "RPCCandKey", "L1RPCCandData"};
   /// Optional transient output with the per-candidate intermediate results (hits, segments, pT).
   /// Nothing is written if the key is empty.
-  SG::WriteHandleKey<L1MDT::CandidateInfoContainer> m_candInfoKey{this, "CandidateInfoKey", "",
+  SG::WriteHandleKey<L1MDT::CandidateInfoContainer> m_candInfoKey{this, "L1MDTCandidateInfo", "L1MDTCandidateInfo",
       "Transient output with the hits, segments and pT estimate of each processed candidate"};
-
+  /// Output Trigger candidates
+  SG::WriteHandleKey<xAOD::L1MDTCandDataContainer> m_outputCandKey{this, "MDTCandKey", "L1MDTCandData",
+                                                                         "LVL1 xAOD Barrel trigger candidates in the Muon MDT"};
+    
   };
 } // namespace L1Muon
 

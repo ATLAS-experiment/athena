@@ -31,6 +31,7 @@ namespace L1Muon {
     ATH_CHECK(m_legendreSegmentFinder.retrieve());
     ATH_CHECK(m_ptEstimationTool.retrieve());
     ATH_CHECK(m_candInfoKey.initialize(SG::AllowEmpty));
+    ATH_CHECK(m_outputCandKey.initialize());
     ATH_CHECK(m_calibTool.retrieve(EnableTool{!m_calibTool.empty()}));
     if (m_calibTool.empty()) {
       ATH_MSG_INFO("No CalibrationTool: the hit extraction has no time window");
@@ -54,6 +55,10 @@ namespace L1Muon {
     const ActsTrk::GeometryContext& gctx = *geoCtx;
     std::array<float, 4> z_positions{}, r_positions{};
 
+    // output candidates container
+    SG::WriteHandle<xAOD::L1MDTCandDataContainer> outputCands_handle(m_outputCandKey, ctx);
+    ATH_CHECK(outputCands_handle.record(std::make_unique<xAOD::L1MDTCandDataContainer>(), std::make_unique<xAOD::L1MDTCandDataAuxContainer>()));
+    auto outputCands = outputCands_handle.ptr();
     /// Optional record of the intermediate results of every candidate
     std::unique_ptr<L1MDT::CandidateInfoContainer> candInfos{};
     if (!m_candInfoKey.empty()) candInfos = std::make_unique<L1MDT::CandidateInfoContainer>();
@@ -77,8 +82,8 @@ namespace L1Muon {
       L1MDT::CandidateInfo* info{nullptr};
       if (candInfos) {
         info = &candInfos->emplace_back();
-        info->seedIndex = cand->index();
-        info->eta = eta;
+        info->seedIndex = cand->index(); // index to the RPC candidate
+        info->eta = eta;  // this is eta and phi of the RPC candidate
         info->phi = phi;
         info->m = m;
         info->b = b;
@@ -118,6 +123,19 @@ namespace L1Muon {
         info->hits[Acts::toUnderlying(Outer)] = boHits;
       }
 
+      const auto fallbackToRPCCandidate = [&]() {
+        auto* mdtCand = outputCands->push_back(std::make_unique<xAOD::L1MDTCandData>());
+        mdtCand->initialize(cand->l1SubdetectorId(), cand->l1SectorId(), cand->bcTag());
+        mdtCand->setL1Eta(eta);
+        mdtCand->setL1Phi(phi);
+        mdtCand->setL1Pt(static_cast<float>(cand->l1Pt()) * xAOD::IL1CandData_v1::ptResolution());
+        mdtCand->setL1Threshold(0);
+        mdtCand->setL1CandCharge(cand->l1CandCharge());
+        mdtCand->setL1MdtFlag(0);
+        mdtCand->setL1MdtPt(0);
+        mdtCand->setL1MdtEta(cand->l1Eta());
+      };
+
       // Require at least two stations with enough hits
       int nStationsWithEnoughHits = 0;
       if (biHits.size() >= 3) ++nStationsWithEnoughHits;
@@ -125,11 +143,11 @@ namespace L1Muon {
       if (boHits.size() >= 3) ++nStationsWithEnoughHits;
 
       if (nStationsWithEnoughHits < 2) {
-        ATH_MSG_DEBUG("Bad candidate: fewer than 2 stations with enough MDT hits");
+        ATH_MSG_DEBUG("Fewer than two stations have at least three MDT hits; writing RPC fallback candidate");
+        fallbackToRPCCandidate();
         continue;
-      } else {
-        ATH_MSG_DEBUG("Good candidate");
       }
+      ATH_MSG_DEBUG("At least two stations have enough MDT hits");
 
       // Run the segment finder independently for each station
       std::vector<L1MDT::Segment> biSegmentsCSF;
@@ -139,7 +157,6 @@ namespace L1Muon {
       std::vector<L1MDT::Segment> biSegmentsLEG;
       std::vector<L1MDT::Segment> bmSegmentsLEG;
       std::vector<L1MDT::Segment> boSegmentsLEG;
-
 
       if (biHits.size() >= 2) {
         ATH_CHECK(m_csfSegmentFinder->findSegments(biHits, gctx, m, b, biSegmentsCSF));
@@ -154,31 +171,20 @@ namespace L1Muon {
         ATH_CHECK(m_legendreSegmentFinder->findSegments(boHits, gctx, m, b, boSegmentsLEG));
       }
 
-
-      ATH_MSG_DEBUG("CSF segment summary: "
-      << " BI=" << biSegmentsCSF.size()
-      << " BM=" << bmSegmentsCSF.size()
-      << " BO=" << boSegmentsCSF.size());
-
-
-      ATH_MSG_DEBUG("LEG segment summary: "
-      << " BI=" << biSegmentsLEG.size()
-      << " BM=" << bmSegmentsLEG.size()
-      << " BO=" << boSegmentsLEG.size());
+      ATH_MSG_DEBUG("CSF segment summary: " << " BI=" << biSegmentsCSF.size() << " BM=" << bmSegmentsCSF.size() << " BO=" << boSegmentsCSF.size());
+      ATH_MSG_DEBUG("LEG segment summary: " << " BI=" << biSegmentsLEG.size() << " BM=" << bmSegmentsLEG.size() << " BO=" << boSegmentsLEG.size());
 
       const L1MDT::Segment* biSeg = biSegmentsCSF.empty() ? nullptr : &biSegmentsCSF.front();
       const L1MDT::Segment* bmSeg = bmSegmentsCSF.empty() ? nullptr : &bmSegmentsCSF.front();
       const L1MDT::Segment* boSeg = boSegmentsCSF.empty() ? nullptr : &boSegmentsCSF.front();
 
+      int numRecoSegments = (biSeg ? 1 : 0) + (bmSeg ? 1 : 0) + (boSeg ? 1 : 0);
+      ATH_MSG_DEBUG("Number of reconstructed segments: " << numRecoSegments);
+
       const auto ptResult = m_ptEstimationTool->estimatePt(biSeg, bmSeg, boSeg);
 
       if (ptResult) {
-        ATH_MSG_DEBUG("pT estimate | "
-                       << "nStations=" << ptResult->nStations
-                       << " pt=" << ptResult->pt
-                       << " deltaBeta=" << ptResult->deltaBeta
-                       << " sagitta=" << ptResult->sagitta
-                       << " leverArm=" << ptResult->leverArm);
+        ATH_MSG_DEBUG("pT estimate | " << "nStations=" << ptResult->nStations << " pt=" << ptResult->pt << " deltaBeta=" << ptResult->deltaBeta << " sagitta=" << ptResult->sagitta << " leverArm=" << ptResult->leverArm);
       } else {
         ATH_MSG_DEBUG("pT estimate not available for this candidate");
       }
@@ -194,6 +200,30 @@ namespace L1Muon {
         info->legendreSegments[Acts::toUnderlying(Outer)] = std::move(boSegmentsLEG);
         info->ptEstimate = ptResult;
       }
+      if (numRecoSegments < 2) {
+        ATH_MSG_DEBUG("Fewer than two segments; writing RPC fallback candidate");
+        fallbackToRPCCandidate();
+        continue;
+      }
+
+      auto* mdtCand = outputCands->push_back(std::make_unique<xAOD::L1MDTCandData>());
+      mdtCand->initialize(cand->l1SubdetectorId(), cand->l1SectorId(), cand->bcTag());
+      mdtCand->setL1Eta(eta);
+      mdtCand->setL1Phi(phi);
+      mdtCand->setL1Pt(static_cast<float>(cand->l1Pt()) * xAOD::IL1CandData_v1::ptResolution());
+      mdtCand->setL1Threshold(0);
+      mdtCand->setL1CandCharge(cand->l1CandCharge());
+      mdtCand->setL1MdtFlag(1);
+
+      if (ptResult) {
+        ATH_MSG_DEBUG("Estimated pt: " << ptResult->pt);
+        float ptClamped = std::clamp(std::abs(ptResult->pt / 1000.F), 0.0f, xAOD::IL1CandData_v1::ptRange());
+        uint8_t ptBinary = static_cast<uint8_t>(std::lround(ptClamped / xAOD::IL1CandData_v1::ptResolution()));
+        mdtCand->setL1MdtPt(ptBinary);
+        ATH_MSG_DEBUG("Setting MDT pt to: " << ptResult->pt << " (binary: " << static_cast<int>(ptBinary) << ")");
+      }
+      mdtCand->setL1MdtEta(cand->l1Eta());
+
     }
 
     if (candInfos) {
