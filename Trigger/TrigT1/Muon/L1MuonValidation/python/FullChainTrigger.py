@@ -10,6 +10,7 @@ if __name__ == "__main__":
     parser = SetupArgParser()
     parser.set_defaults(inputFile= MuonPhaseIITestDefaults.RDO_R3)
     parser.set_defaults(nEvents = 20)
+    parser.add_argument("--run-mdt-validation", action="store_true", help="Run the L1 MDT validation algorithm")
     args = parser.parse_args()
     from AthenaConfiguration.AllConfigFlags import initConfigFlags
     flags = initConfigFlags()
@@ -17,7 +18,7 @@ if __name__ == "__main__":
     flags.Detector.GeometryTGC = True
     flags.Detector.GeometryMM = True
     flags.Detector.GeometrysTGC = True
-    
+    flags.Detector.GeometryMDT = True
     flags.Common.MsgSuppression = False
     flags.Output.RDOFileName = "test.RDO.pool.root"
     flags, acc = setupGeoR4TestCfg(args, flags)
@@ -25,6 +26,12 @@ if __name__ == "__main__":
 
     run_rpc_chain = flags.Detector.GeometryRPC
     run_mdt_chain = run_rpc_chain and flags.Detector.GeometryMDT
+    run_mdt_validation = args.run_mdt_validation and run_mdt_chain
+    if args.run_mdt_validation and not run_mdt_chain:
+        raise RuntimeError(
+            "Cannot run the L1 MDT validation algorithm because the MDT chain is disabled. "
+            "Enable RPC and MDT geometry to run L1 MDT validation."
+        )
     if not run_rpc_chain:
         _log.warning(
             "Skipping the truth-based RPC and dependent MDT chains")
@@ -88,6 +95,11 @@ if __name__ == "__main__":
             "xAOD::L1RPCCandDataContainer#L1RPCCandData",
             "xAOD::L1RPCCandDataAuxContainer#L1RPCCandDataAux.",
         ]
+    if run_mdt_chain:
+        itemList += [
+            "xAOD::L1MDTCandDataContainer#L1MDTCandData",
+            "xAOD::L1MDTCandDataAuxContainer#L1MDTCandDataAux."
+        ]
     itemList += [
         "xAOD::L1TGCCandDataContainer#L1TGCCandData",
         "xAOD::L1TGCCandDataAuxContainer#L1TGCCandDataAux.",
@@ -96,6 +108,10 @@ if __name__ == "__main__":
         "xAOD::L1NSWCandDataContainer#L1NSWCandidates",
         "xAOD::L1NSWCandDataAuxContainer#L1NSWCandidatesAux."
     ]
+
+    if run_mdt_validation:
+        from L1MDTValidation.L1MDTValidationConfig import L1MDTValCfg
+        acc.merge(L1MDTValCfg(flags, name="L1MDTValAlg", outFile="L1MDTValidation.root"))
 
     acc.merge(OutputStreamCfg(flags,
                               "RDO",
