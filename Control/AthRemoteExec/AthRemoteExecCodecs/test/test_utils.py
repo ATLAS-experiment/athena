@@ -11,7 +11,8 @@ from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.MainServicesConfig import MainServicesCfg
 from AthenaPoolCnvSvc.PoolReadConfig import PoolReadCfg
-from AthRemoteExecCodecs.Codecs import ByteStream, EDMSerialise
+from AthRemoteExecCodecs.Codecs import ByteStream, RootTBuffer, EDMSerialise
+from McEventSelector.McEventSelectorConfig import McEventSelectorCfg
 from AthRemoteExecCore.RemoteExecCodecs import Codec, Direction
 from AthRemoteExecCore.RemoteExecFragments import (
     REMOTE_EXEC_REQUEST_KEY,
@@ -62,6 +63,21 @@ def test_RawEventDigestCfg(
             Cache="bs_in",
             Size="bsSize",
             Hash="bsHash",
+        )
+    )
+
+    return cfg
+
+
+def test_RootObjectModifyCfg(flags) -> ComponentAccumulator:
+    """Server side: modify the decoded histogram for the return trip"""
+
+    cfg = ComponentAccumulator()
+    cfg.addEventAlgo(
+        CompFactory.AthRemoteExec.test_RootObjectModifyAlg(
+            "RemoteExecSeqRootObjectModify",
+            Input="test_hist",
+            Output="test_hist_back",
         )
     )
 
@@ -133,6 +149,16 @@ def CodecsTopCfg(flags) -> RemoteExecTop:
             ),
         },
         types={"lar_out": "HLT::HLTResultMT"},  # Needed to resolve 'lar_out' type
+    )
+
+    remote.add(
+        "RemoteExecSeqRootObject",
+        test_RootObjectModifyCfg(flags),
+        outputs=["test_hist_back"],
+        boundaries={
+            "test_hist": RootTBuffer(),
+            "test_hist_back": RootTBuffer(),
+        },
     )
 
     return remote
@@ -345,6 +371,35 @@ def test_LArRawChannelsPassCfg(flags) -> ComponentAccumulator:
             ExtraOutputs={
                 ("LArRawChannelContainer", "StoreGateSvc+LArRawChannels"),
             },
+        ),
+    )
+
+    return cfg
+
+
+def RootObjectClientCfg(flags, target, **kwargs) -> ComponentAccumulator:
+    """Configure the input-less root-tbuffer round-trip client job.
+
+    McEventSelector generates the events; the histogram that travels is
+    created in this very job.
+    """
+
+    cfg = MainServicesCfg(flags)
+    cfg.merge(McEventSelectorCfg(flags))
+
+    fragment = CodecsTopCfg(flags).onClient().fragment("RemoteExecSeqRootObject")
+    cfg.addEventAlgo(
+        RequestAlg("RemoteExecRootObjectRequest", fragment, target=target, **kwargs)
+    )
+
+    cfg.addEventAlgo(
+        CompFactory.AthRemoteExec.test_RootObjectCreateAlg(
+            "RemoteExecRootObjectCreate", Output="test_hist"
+        )
+    )
+    cfg.addEventAlgo(
+        CompFactory.AthRemoteExec.test_RootObjectVerifyAlg(
+            "RemoteExecRootObjectVerify", Input="test_hist_back"
         )
     )
 

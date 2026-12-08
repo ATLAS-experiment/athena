@@ -129,3 +129,24 @@ class EDMSerialise(Codec):
     encoding = "edm-serialiser"
     tool_type = CompFactory.AthRemoteExec.EDMSerialiserCodec
     schema_source = Source.derived
+
+
+class RootTBuffer(Codec):
+    """Codec for sending over any type with a ROOT dictionary.
+
+    An example of using this codec:
+    ```python
+    remote.add(
+        ...
+        boundaries={
+            "root_object": RootTBuffer(),
+            ...
+        },
+        ...
+    )
+    ```
+    """
+
+    encoding = "root-tbuffer"
+    tool_type = CompFactory.AthRemoteExec.RootTBufferCodec
+    schema_source = Source.derived
