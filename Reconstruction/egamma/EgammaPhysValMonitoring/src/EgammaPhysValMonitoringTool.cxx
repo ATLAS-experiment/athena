@@ -65,7 +65,6 @@ StatusCode EgammaPhysValMonitoringTool::initialize()
   ATH_MSG_INFO("Initializing " << name() << "...");
   ATH_MSG_INFO("using OQ quality cuts: " << m_useOQQuality);
   ATH_CHECK(ManagedMonitorToolBase::initialize());
-  ATH_CHECK(m_truthClassifier.retrieve()); 
   ATH_CHECK(m_Electron_VeryLooseNoPix_LLHTool.retrieve()); 
   ATH_CHECK(m_Electron_LooseNoPix_LLHTool.retrieve()); 
   ATH_CHECK(m_Electron_MediumNoPix_LLHTool.retrieve()); 

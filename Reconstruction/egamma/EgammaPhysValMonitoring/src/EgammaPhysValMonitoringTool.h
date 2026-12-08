@@ -17,8 +17,6 @@
 #include "GaudiKernel/ToolHandle.h"
 #include "Gaudi/Property.h"
 
-#include "MCTruthClassifier/IMCTruthClassifier.h"
-
 // Local includes
 #include "AthenaMonitoring/ManagedMonitorToolBase.h"
 
@@ -46,7 +44,6 @@
 
 #include "EgammaAnalysisInterfaces/IAsgElectronLikelihoodTool.h"
 
-class IMCTruthClassifier;
 namespace EgammaPhysValMonitoring {
 
 
@@ -113,9 +110,6 @@ class ATLAS_NOT_THREAD_SAFE EgammaPhysValMonitoringTool
   ElectronValidationPlots m_oElectronValidationPlots;
   PhotonValidationPlots m_oPhotonValidationPlots;
   LRTElectronValidationPlots m_oLRTElectronValidationPlots;
-  
-  ToolHandle<IMCTruthClassifier>  m_truthClassifier {this,
-      "MCTruthClassifier", "EMMCTruthClassifier", "Handle of MCTruthClassifier"};
 
   ToolHandle<IAsgElectronLikelihoodTool> m_Electron_VeryLooseNoPix_LLHTool{
       this,
