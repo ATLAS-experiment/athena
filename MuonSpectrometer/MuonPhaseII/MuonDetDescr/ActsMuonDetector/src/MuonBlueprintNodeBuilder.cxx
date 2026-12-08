@@ -34,6 +34,7 @@
 #include "Acts/Utilities/MultiAxisSpec.hpp"
 #include "Acts/Surfaces/RectangleBounds.hpp"
 #include "Acts/Navigation/FrustumNavigationPolicy.hpp"
+#include "Acts/Navigation/TryAllNavigationPolicy.hpp"
 #include "ActsInterop/Logger.h"
 
 #include "MuonReadoutGeometryR4/Chamber.h"
@@ -265,7 +266,15 @@ MuonBlueprintNodeBuilder::buildMuonNode(const Acts::GeometryContext& tgContext,
     if(m_useFrustumNav){
     	ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Using Frustum Navigation Policy");
       Acts::Experimental::FrustumNavigationPolicy::Config frustumConfig;
-      muonNode->setNavigationPolicyFactory(std::make_shared<Acts::NavigationPolicyFactory>(Acts::NavigationPolicyFactory{}.add<Acts::Experimental::FrustumNavigationPolicy>(frustumConfig)));
+      //this is needed for the frustum to find material surfaces that are not portals of bounding boxes so couldnt be found by the frustum
+      Acts::TryAllNavigationPolicy::Config tryAllConfig;
+      tryAllConfig.portals = false;
+      tryAllConfig.sensitives = false;
+      std::shared_ptr<Acts::NavigationPolicyFactory> navFactory = 
+        std::make_shared<Acts::NavigationPolicyFactory>(Acts::NavigationPolicyFactory{}.add<Acts::Experimental::FrustumNavigationPolicy>(frustumConfig)
+                                       .add<Acts::TryAllNavigationPolicy>(tryAllConfig));
+
+      muonNode->setNavigationPolicyFactory(navFactory);
     }
 
     //loop through the nodes-material pairs to add the nodes to the muon node and assign the material to the faces 
