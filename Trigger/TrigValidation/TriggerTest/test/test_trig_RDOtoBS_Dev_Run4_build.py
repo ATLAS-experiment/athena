@@ -50,8 +50,7 @@ ex.job_options = 'TriggerJobOpts/runHLT.py'
 ex.threads = 1 
 ex.input = ''
 ex.args += '--filesInput created.BS'
-# FIXME: need to configure LAr readout (ATR-33161)
-#ex.args += ' --preInclude "Campaigns.MC23PhaseIIPileUp200"'
+ex.args += ' --preInclude "Campaigns.MC23PhaseIIPileUp200"'
 ex.flags = ['Trigger.triggerMenuSetup="Dev_pp_run4"', 'Trigger.doLVL1=True', 'Trigger.EDMVersion=4',
             f'IOVDb.GlobalTag="{defaultConditionsTags.RUN4_MC}"',
             f'GeoModel.AtlasVersion="{geotag}"', 'GeoModel.Align.Dynamic=False',
