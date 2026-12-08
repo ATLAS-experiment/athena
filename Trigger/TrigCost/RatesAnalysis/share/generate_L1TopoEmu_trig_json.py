@@ -24,7 +24,6 @@ def parse_args():
 grouped_triggers = {
     # All primaries
     'L1_ALL_PRI_BPH': [
-        #'L1_BPH-2M9-0DR15-2MU3VF', PS 15
         'L1_BPH-2M9-2DR15-2MU5VF',
         'L1_BPH-8M15-0DR22-2MU5VF',
         'L1_BPH-0M10-3MU3VF',
@@ -94,7 +93,33 @@ grouped_triggers = {
         'L1_LFV-MU8VF',
         'L1_eTAU40HT',
         'L1_eTAU60HM',
-    ]
+    ],
+
+    'L1_EOF_BPH': [
+        'L1_BPH-2M9-0DR15-2MU3VF',
+        'L1_BPH-2M9-2DR15-2MU5VF',
+        'L1_LFV-MU5VF',
+    ],
+
+    'L1_EOF_MU': [
+        'L1_DY-BOX-2MU3VF',
+        'L1_2MU5VF',
+        'L1_3MU3V',
+    ],
+
+    'L1_EOF_EM': [
+        'L1_2eEM9',
+    ],
+
+    'L1_EOF_J': [
+        'L1_jJ90',
+        'L1_3jJ40p0ETA25',
+    ],
+
+    'L1_EOF_TAU': [
+        'L1_cTAU30M_2cTAU20M_DR-eTAU30eTAU20',
+        'L1_2cTAU50M_DPHI-2eTAU50',
+    ],
 }
 
 
@@ -107,10 +132,13 @@ def main():
         return ' | '.join((f'({trigdef})' if '&' in trigdef else trigdef) for trigdef in deflist)
 
     all_triggers = set()
+    all_primary_triggers = set()
     for group, triggers in grouped_triggers.items():
         deflist = []
         for trig in triggers:
             all_triggers.add(trig)
+            if 'ALL_PRI' in group:
+                all_primary_triggers.add(trig)
             deflist.append(menu['items'][trig]['definition'])
 
         emu_trig = {
@@ -120,6 +148,13 @@ def main():
         emu_groups.append(emu_trig)
 
     alldefs = [menu['items'][trig]['definition'] for trig in sorted(list(all_triggers))]
+    all_primary_defs = [menu['items'][trig]['definition'] for trig in sorted(list(all_primary_triggers))]
+    emu_groups.append(
+        {
+            'name': 'L1_PRIMARY',
+            'definition': compose_defs(all_primary_defs)
+        }
+    )
     emu_groups.append(
         {
             'name': 'L1_ALL',

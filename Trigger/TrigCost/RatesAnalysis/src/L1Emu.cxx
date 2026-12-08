@@ -48,6 +48,11 @@ std::set<std::pair<std::string,size_t> > TriggerGroup::getAllThresholdsMults() c
 
 
 
+TriggerGroupAND::TriggerGroupAND(std::unique_ptr<LogicalElement> pel) {
+    if(pel!=nullptr) {this->append(std::move(pel));}
+}
+
+
 bool TriggerGroupAND::evaluate(const std::unordered_map<std::string, size_t>& resultMap, bool debug) const {
     bool result = std::all_of(m_inputs.cbegin(),m_inputs.cend(),[resultMap](const std::unique_ptr<LogicalElement>& l) {return l->evaluate(resultMap);});
     if(debug) {
@@ -75,6 +80,11 @@ std::string TriggerGroupAND::to_string() const {
     return ss.str();
 };
 
+
+
+TriggerGroupOR::TriggerGroupOR(std::unique_ptr<LogicalElement> pel) {
+    if(pel!=nullptr) {this->append(std::move(pel));}
+}
 
 
 bool TriggerGroupOR::evaluate(const std::unordered_map<std::string, size_t>& resultMap, bool debug) const {
@@ -169,7 +179,7 @@ std::unique_ptr<LogicalElement> L1Emu::parseDefinition(const std::string& def) {
             // If already constructed, then this must be a group
             if(out) {
                 if (out->isGroup()) {
-                    static_cast<TriggerGroup*>(out.get())->append(parseThreshold(tmp_def.substr(pos)));
+                    static_cast<TriggerGroup*>(out.get())->append(std::move(parseThreshold(tmp_def.substr(pos))));
                 } else {
                     throw std::runtime_error("Defined output is not group");
                 }
@@ -184,7 +194,7 @@ std::unique_ptr<LogicalElement> L1Emu::parseDefinition(const std::string& def) {
             if(tmp_def[next_sep] == '&') {
                 if(!doAnd) {
                     doAnd = true;
-                    out = std::make_unique<TriggerGroupAND>();
+                    out = std::make_unique<TriggerGroupAND>(std::move(out));
                 }
                 if(next_sep-pos>0) { // Ignore &(
                     static_cast<TriggerGroup*>(out.get())->append(parseDefinition(tmp_def.substr(pos,next_sep-pos)));
@@ -193,7 +203,7 @@ std::unique_ptr<LogicalElement> L1Emu::parseDefinition(const std::string& def) {
             } else if (tmp_def[next_sep] == '|') {
                 if(!doOr) {
                     doOr = true;
-                    out = std::make_unique<TriggerGroupOR>();
+                    out = std::make_unique<TriggerGroupOR>(std::move(out));
                 }
                 if(next_sep-pos>0) { // Ignore |(
                     static_cast<TriggerGroup*>(out.get())->append(parseDefinition(tmp_def.substr(pos,next_sep-pos)));
