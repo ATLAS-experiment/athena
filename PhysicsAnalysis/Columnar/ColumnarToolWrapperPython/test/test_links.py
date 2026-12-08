@@ -136,9 +136,9 @@ def test_required_input_branch_names_key_index_vector():
 
 def test_required_input_branch_names_iterate():
     """Integration: uproot.iterate can read the branches of a key+index link."""
-    path = os.environ.get("ASG_TEST_FILE_LITE_MC", "")
-    if not os.path.exists(path):
-        print(f"skipping: {path} not available")
+    path = physlite_test_file()
+    if path is None:
+        print("skipping: the PHYSLITE test file is not available")
         return
     import uproot
 

@@ -133,7 +133,7 @@ TEST_F (ColumnarPhysLiteTest, AsgElectronEfficiencyCorrectionTool)
 {
   asg::AsgToolConfig toolConfig;
   toolConfig.setTypeAndName (columnar::add_cmode("CP")+"::AsgElectronEfficiencyCorrectionTool/" + makeUniqueName());
-  ASSERT_SUCCESS (toolConfig.setProperty ("MapFilePath", "ElectronEfficiencyCorrection/2015_2018/rel21.2/Precision_Summer2020_v1/map4.txt"));
+  ASSERT_SUCCESS (toolConfig.setProperty ("MapFilePath", "ElectronEfficiencyCorrection/2015_2025/rel22.2/2026_Run2Run3_Recommendation_v3/map1.txt"));
   ASSERT_SUCCESS (toolConfig.setProperty ("ForceDataType", unsigned (PATCore::ParticleDataType::Full)));
   ASSERT_SUCCESS (toolConfig.setProperty ("CorrelationModel", "TOTAL"));
   ASSERT_SUCCESS (toolConfig.setProperty ("RecoKey", "Reconstruction"));

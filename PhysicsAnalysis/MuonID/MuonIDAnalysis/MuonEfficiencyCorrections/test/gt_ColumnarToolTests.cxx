@@ -221,7 +221,7 @@ TEST_F (ColumnarPhysLiteTest, MuonEfficiencyScaleFactors)
 {
   asg::AsgToolConfig toolConfig;
   toolConfig.setTypeAndName (columnar::add_cmode("CP")+"::MuonEfficiencyScaleFactors/" + makeUniqueName());
-  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "230213_Preliminary_r22run2_loosefix"));
+  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "251211_Preliminary_r24run3"));
   ToolHandle<MuonEfficiencyScaleFactors> myToolHandle;
   std::shared_ptr<void> cleanup;
   ASSERT_SUCCESS (toolConfig.makeTool (myToolHandle, cleanup));
@@ -236,7 +236,7 @@ TEST_F (ColumnarPhysLiteTest, MuonEfficiencyScaleFactors_systematics)
 {
   asg::AsgToolConfig toolConfig;
   toolConfig.setTypeAndName (columnar::add_cmode("CP")+"::MuonEfficiencyScaleFactors/" + makeUniqueName());
-  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "230213_Preliminary_r22run2_loosefix"));
+  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "251211_Preliminary_r24run3"));
   ToolHandle<MuonEfficiencyScaleFactors> myToolHandle;
   std::shared_ptr<void> cleanup;
   ASSERT_SUCCESS (toolConfig.makeTool (myToolHandle, cleanup));
@@ -254,7 +254,7 @@ TEST_F (ColumnarPhysLiteTest, MuonEfficiencyScaleFactors_isolation)
   asg::AsgToolConfig toolConfig;
   toolConfig.setTypeAndName (columnar::add_cmode("CP")+"::MuonEfficiencyScaleFactors/" + makeUniqueName());
   ASSERT_SUCCESS (toolConfig.setProperty ("WorkingPoint", "Loose_VarRadIso"));
-  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "230213_Preliminary_r22run2_loosefix"));
+  ASSERT_SUCCESS (toolConfig.setProperty ("CalibrationRelease", "251211_Preliminary_r24run3"));
   ToolHandle<MuonEfficiencyScaleFactors> myToolHandle;
   std::shared_ptr<void> cleanup;
   ASSERT_SUCCESS (toolConfig.makeTool (myToolHandle, cleanup));

@@ -85,7 +85,7 @@ namespace columnar
           throw std::runtime_error ("failed to expand input file name: " + inputFile);
         return fileName.Data();
       }
-      const std::string defaultEnvVar = isrntuple ? "ASG_TEST_FILE_RNTUPLE_LITE_MC" : "ASG_TEST_FILE_LITE_MC";
+      const std::string defaultEnvVar = isrntuple ? "ASG_TEST_FILE_RNTUPLE_LITE_MC" : "ASG_TEST_FILE_LITE_RUN3_MC";
       const char *fileName = std::getenv (defaultEnvVar.c_str());
       if (fileName == nullptr)
         throw std::runtime_error ("missing " + defaultEnvVar + " (alternatively set \"inputFile\" in the COLUMNAR_TEST_CONFIG file)");
