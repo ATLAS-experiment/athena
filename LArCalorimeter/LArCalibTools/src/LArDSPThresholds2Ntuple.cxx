@@ -64,7 +64,7 @@ StatusCode LArDSPThresholds2Ntuple::stop() {
         return StatusCode::SUCCESS;
       }
       
-      df=std::make_unique< LArDSPThresholdsFlat>(attrList);
+      df=std::make_unique< LArDSPThresholdsFlat>(attrList,m_onlineId);
 
    } else {
       sc=detStore()->retrieve(dc);

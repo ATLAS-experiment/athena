@@ -125,7 +125,7 @@ StatusCode EventReaderAlg::execute(const EventContext& ctx){
 
     if (!m_run2DSPThresholdsKey.empty()) {
       SG::ReadCondHandle<AthenaAttributeList> dspThrshAttrHdl (m_run2DSPThresholdsKey,ctx);
-      m_run2DSPThresh   = std::unique_ptr<LArDSPThresholdsFlat>(new LArDSPThresholdsFlat(*dspThrshAttrHdl));
+      m_run2DSPThresh   = std::unique_ptr<LArDSPThresholdsFlat>(new LArDSPThresholdsFlat(*dspThrshAttrHdl,m_onlineLArID));
       ATH_MSG_DEBUG("DSPThreshold has set!");
     }
 

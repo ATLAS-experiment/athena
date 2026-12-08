@@ -3,22 +3,16 @@
 */
 
 #include "LArCOOLConditions/LArNoiseFlat.h"
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 
-
-LArNoiseFlat::LArNoiseFlat()
-  : LArCondFlatBase ("LArNoiseFlat")
-{}
 
 LArNoiseFlat::~LArNoiseFlat() {}
 
 
-LArNoiseFlat::LArNoiseFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase ("LArNoiseFlat")
+LArNoiseFlat::LArNoiseFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArNoiseFlat",onlineId)
 {
-  if (initializeBase().isFailure()) return;
- 
   readBlob(attrList,"Noise",msg());
 
   return;

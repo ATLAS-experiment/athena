@@ -62,7 +62,7 @@ StatusCode LArDSPConfig2Ntuple::stop() {
      return sc;
    }
       
-   LArDSPConfig larDSPConfig(attrList);
+   LArDSPConfig larDSPConfig(attrList,m_onlineId);
    if (!larDSPConfig.good()) {
      ATH_MSG_ERROR( "larDSPConfig failed to initialise correctly." );
      return StatusCode::FAILURE;

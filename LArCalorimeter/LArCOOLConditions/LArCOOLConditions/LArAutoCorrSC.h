@@ -8,20 +8,20 @@
 #define LARCOOLCONDITIONS_LARAUTOCORRSUPERCELL_H
 
 #include "LArElecCalib/ILArAutoCorr.h" 
-#include "LArCOOLConditions/LArCondSuperCellBase.h"
+#include "LArCOOLConditions/LArCondFlatBase.h"
 #include "LArCOOLConditions/LArAutoCorrBlob.h"
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArAutoCorrSC: 
-  public ILArAutoCorr, public LArCondSuperCellBase, public LArAutoCorrBlob
+  public ILArAutoCorr, public LArCondFlatBase, public LArAutoCorrBlob
 {  
- private:
-  LArAutoCorrSC();
+public:
+  LArAutoCorrSC()=delete;
 
- public:  
-  LArAutoCorrSC(const CondAttrListCollection* attrList);
-  virtual ~LArAutoCorrSC( );
+  LArAutoCorrSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
+  virtual ~LArAutoCorrSC()=default;
 
   bool good() const { return m_isInitialized && m_nChannels>0; }
 

@@ -12,14 +12,15 @@
 
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArNoiseFlat: public ILArNoise,
 		    public LArCondFlatBase,
 		    public LArSingleFloatBlob {
 
 public:
-  LArNoiseFlat(); 
-  LArNoiseFlat(const CondAttrListCollection* attrList);
+  LArNoiseFlat() = delete;
+  LArNoiseFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
 
   virtual ~LArNoiseFlat();
 

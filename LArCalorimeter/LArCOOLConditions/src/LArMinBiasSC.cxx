@@ -3,19 +3,10 @@
 */
 
 #include "LArCOOLConditions/LArMinBiasSC.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 
-
-//const float LArMinBiasSC::errorcode=ILArMinBias::ERRORCODE;
-
-LArMinBiasSC::LArMinBiasSC()
-  : LArCondSuperCellBase ("LArMinBiasSC")
-{}
-
-LArMinBiasSC::~LArMinBiasSC() {}
-
-
-LArMinBiasSC::LArMinBiasSC(const CondAttrListCollection* attrList)
-  : LArCondSuperCellBase ("LArMinBiasSC")
+LArMinBiasSC::LArMinBiasSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase ("LArMinBiasSC",onlineId)
 {
   if (initializeBase().isFailure()) return;
  
@@ -28,9 +19,11 @@ LArMinBiasSC::LArMinBiasSC(const CondAttrListCollection* attrList)
   return;
 }
 
+LArMinBiasSC::~LArMinBiasSC() {}
+
 
 const float& LArMinBiasSC::minBiasRMS(const HWIdentifier& hwid) const {
-  const IdentifierHash hash=m_scOnlineID->channel_Hash(hwid);
+  const IdentifierHash hash=m_onlineHelper->channel_Hash(hwid);
   return this->getDataByHash(hash, 0);
 }
 

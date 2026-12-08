@@ -235,7 +235,7 @@ StatusCode LArDSPThresholdFillInline::stop() {
 
     ATH_CHECK( detStore()->retrieve(attr,m_key) );
    
-    LArDSPThresholdsFlat cont(attr);
+    LArDSPThresholdsFlat cont(attr,m_onlineID);
     if (!cont.good()){
       ATH_MSG_ERROR("LArDSPThresholdsFlat did not initialise.");
       return StatusCode::FAILURE;

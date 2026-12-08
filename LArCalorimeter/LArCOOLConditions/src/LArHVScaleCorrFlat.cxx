@@ -3,23 +3,17 @@
 */
 
 #include "LArCOOLConditions/LArHVScaleCorrFlat.h"
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 
 
-
-LArHVScaleCorrFlat::LArHVScaleCorrFlat()
-  : LArCondFlatBase("LArHVScaleCorrFlat")
-{}
 
 LArHVScaleCorrFlat::~LArHVScaleCorrFlat() 
 {}
 
 
-LArHVScaleCorrFlat::LArHVScaleCorrFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LArHVScaleCorrFlat")
+LArHVScaleCorrFlat::LArHVScaleCorrFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArHVScaleCorrFlat",onlineId)
 {
-  if (initializeBase().isFailure()) return;
-  
   this->readBlob(attrList,"HVScaleCorr",msg());
 
   if (m_pValues.size()!=1) {

@@ -4,11 +4,13 @@
   Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
 */
 
+#include <functional>
 template<class T>
 StatusCode LArFlatConditionsAlg<T>::initialize() {
   // Read Handles
   ATH_CHECK( m_readKey.initialize() );
   ATH_CHECK( m_writeKey.initialize() );
+  ATH_CHECK(detStore()->retrieve(m_onlineId, m_isSC.value() ? "LArOnline_SuperCellID" :"LArOnlineID"));
 
   return StatusCode::SUCCESS;
 }
@@ -24,6 +26,10 @@ StatusCode LArFlatConditionsAlg<T>::execute(const EventContext& ctx) const {
     return StatusCode::SUCCESS;
   }  
 
+
+
+
+
   SG::ReadCondHandle<CondAttrListCollection> readHandle{m_readKey, ctx};
   const CondAttrListCollection* attr{*readHandle};
   if (attr==nullptr) {
@@ -32,8 +38,19 @@ StatusCode LArFlatConditionsAlg<T>::execute(const EventContext& ctx) const {
   }
   writeHandle.addDependency(readHandle);
 
-  std::unique_ptr<T> flat=std::make_unique<T>(attr);
-  
+  std::unique_ptr<T> flat=std::make_unique<T>(attr,m_onlineId);
+
+  if (m_skipCheck==false && flat->nChannels()>1 && flat->nChannels() != m_onlineId->channelHashMax()) {
+    ATH_MSG_ERROR("Flat CDO does not have the expected number of channels. Found " 
+      << flat->nChannels() << ", expected " << m_onlineId->channelHashMax());
+    if (m_isSC) {
+      ATH_MSG_ERROR("Algorithm is in SuperCell mode");  
+    }else {
+      ATH_MSG_ERROR("Algorithm is NOT in SuperCell mode");
+    }
+    return StatusCode::FAILURE;
+  }
+
   if(writeHandle.record(std::move(flat)).isFailure()) {
     ATH_MSG_ERROR("Could not record LArFlatConditions object with " 
 		  << writeHandle.key() 

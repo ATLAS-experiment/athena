@@ -1,27 +1,19 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCOOLConditions/LArOFCFlat.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 #include "CoralBase/Blob.h"
 
-LArOFCFlat::LArOFCFlat()
-  : LArCondFlatBase("LArOFCFlat"),
-    m_nChannels(0),
-    m_nSamples(0)
-  {}
-
 LArOFCFlat::~LArOFCFlat() {}
 
 
-LArOFCFlat::LArOFCFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LArOFCFlat"),
+LArOFCFlat::LArOFCFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArOFCFlat",onlineId),
     m_nChannels(0),
     m_nSamples(0)
 {
-  if (initializeBase().isFailure()) return;
- 
   if (!attrList) return;
 
   CondAttrListCollection::const_iterator gainIt=attrList->begin();

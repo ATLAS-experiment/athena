@@ -34,7 +34,7 @@
 //Histograms
 //LAr infos:
 #include "Identifier/HWIdentifier.h"
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnline_SuperCellID.h"
 #include "LArRawEvent/LArDigit.h"
 #include "CaloGeoHelpers/CaloSampling.h"
 #include "LArRawEvent/LArSCDigit.h"
@@ -42,8 +42,6 @@
 #include "CaloIdentifier/CaloCell_SuperCell_ID.h"
 #include "CaloDetDescr/CaloDetDescrElement.h"
 #include "LArTrigStreamMatching.h"
-
-#include "LArCOOLConditions/LArPedestalSC.h"
 
 //STL:
 #include <sstream>

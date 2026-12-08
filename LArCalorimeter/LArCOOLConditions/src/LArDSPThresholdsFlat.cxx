@@ -5,28 +5,18 @@
 #include "LArCOOLConditions/LArDSPThresholdsFlat.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
 #include "Identifier/IdentifierHash.h"
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 #include "CoralBase/Blob.h"
 #include "CoralBase/Attribute.h"
 #include "CoralBase/AttributeList.h"
 
-LArDSPThresholdsFlat::LArDSPThresholdsFlat():
-  LArCondFlatBase("LArDSPThresholdsFlat"),
-  m_nChannels(0),
-  m_ptQThr(nullptr),
-  m_psamplesThr(nullptr),
-  m_ptrigSumThr(nullptr)
-  
-{}
-
-LArDSPThresholdsFlat::LArDSPThresholdsFlat(const AthenaAttributeList* attrList):
-  LArCondFlatBase("LArDSPThresholdsFlat"),
+LArDSPThresholdsFlat::LArDSPThresholdsFlat(const AthenaAttributeList* attrList, const LArOnlineID_Base* onlineId):
+  LArCondFlatBase("LArDSPThresholdsFlat",onlineId),
   m_nChannels(0),
   m_ptQThr(nullptr),
   m_psamplesThr(nullptr),
   m_ptrigSumThr(nullptr) 
 {
-  if (initializeBase().isFailure()) return;
   readBlob(attrList);
   return;
 }

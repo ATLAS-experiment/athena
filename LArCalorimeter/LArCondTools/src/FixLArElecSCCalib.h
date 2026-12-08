@@ -12,7 +12,7 @@
 #include "LArCabling/LArOnOffIdMapping.h"
 #include "LArRecConditions/LArCalibLineMapping.h"
 #include "LArRawConditions/LArMCSym.h"
-#include "LArCOOLConditions/LArNoiseSC.h"
+#include "LArElecCalib/ILArNoise.h"
 
 #include <string>
 
@@ -49,7 +49,7 @@ class FixLArElecSCCalib : public AthAlgorithm
   SG::ReadCondHandleKey<LArCalibLineMapping>  m_CLKeySC{this, "SCCalibLineKey", "LArCalibLineMapSC", "SG calib line key"};
   SG::ReadCondHandleKey<LArMCSym> m_mcSymKey
   { this, "MCSymKey", "LArMCSym", "SG Key of LArMCSym object" };
-  SG::ReadCondHandleKey<LArNoiseSC> m_noiseKey { this, "NoiseKey", "LArNoiseSC", "SG Key of noise" };
+  SG::ReadCondHandleKey<ILArNoise> m_noiseKey { this, "NoiseKey", "LArNoiseSC", "SG Key of noise" };
 
 
   DoubleProperty   m_fixFactor{this, "FixFactor",  0.0, "which factor to apply"};

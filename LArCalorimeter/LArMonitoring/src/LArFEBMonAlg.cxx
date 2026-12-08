@@ -167,7 +167,7 @@ StatusCode LArFEBMonAlg::fillHistograms(const EventContext& ctx) const {
     else if (!m_run2DSPThresholdsKey.empty()) {
       ATH_MSG_DEBUG("Loading run2 version of LAr DSP Thresholds");
       SG::ReadCondHandle<AthenaAttributeList> dspThrshAttr (m_run2DSPThresholdsKey, ctx);
-      LArDSPThresholdsFlat dspThreshFlat(*dspThrshAttr);
+      LArDSPThresholdsFlat dspThreshFlat(*dspThrshAttr,m_onlineHelper);
       if (!dspThreshFlat.good()) {
         ATH_MSG_WARNING( "Failed to initialize LArDSPThresholdFlat from attribute list loaded from " << m_run2DSPThresholdsKey.key()
                          << ". Will not fill histograms." ); 

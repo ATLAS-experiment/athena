@@ -3,22 +3,16 @@
 */
 
 #include "LArCOOLConditions/LArRampFlat.h" 
-#include "LArIdentifier/LArOnlineID.h"
+#include "LArIdentifier/LArOnlineID_Base.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 #include "CoralBase/Blob.h"
-
-LArRampFlat::LArRampFlat()
-  : LArCondFlatBase("LArRampFlat")
-{}
 
 LArRampFlat::~LArRampFlat()  {}
 
 
-LArRampFlat::LArRampFlat(const CondAttrListCollection* attrList)
-  : LArCondFlatBase("LArRampFlat")
+LArRampFlat::LArRampFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
+  : LArCondFlatBase("LArRampFlat",onlineId)
 {
-  if (initializeBase().isFailure()) return;
- 
   readBlob(attrList,msg());
 }
 

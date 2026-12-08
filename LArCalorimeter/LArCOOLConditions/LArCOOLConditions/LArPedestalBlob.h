@@ -18,6 +18,8 @@ class LArPedestalBlob {
 public:
   LArPedestalBlob();
   ~LArPedestalBlob();
+
+  unsigned nChannels() const { return m_nChannels; }
   //enum {ERRORCODE = LArElecCalib::ERRORCODE};
 
 protected:

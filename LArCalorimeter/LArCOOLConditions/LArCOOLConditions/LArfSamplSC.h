@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Dear emacs, this is -*-c++-*-
@@ -8,20 +8,21 @@
 
 #include "LArElecCalib/ILArfSampl.h" 
 #include "LArCOOLConditions/LArSingleFloatBlob.h"
-#include "LArCOOLConditions/LArCondSuperCellBase.h"
+#include "LArCOOLConditions/LArCondFlatBase.h"
 
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
 
 class LArfSamplSC: public ILArfSampl,
-		   public LArCondSuperCellBase,
+		   public LArCondFlatBase,
 		   public LArSingleFloatBlob {
 
 public:
-  LArfSamplSC(); 
-  LArfSamplSC(const CondAttrListCollection* attrList);
+  LArfSamplSC()=delete; 
+  LArfSamplSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineID);
 
-  virtual ~LArfSamplSC();
+  virtual ~LArfSamplSC()=default;
 
   bool good() const { return m_isInitialized && m_nChannels>0; }
   
@@ -33,7 +34,7 @@ public:
   
 private:
   //static const float errorcode;
-  const float m_null;
+  const float m_null=0;
 
 };
 

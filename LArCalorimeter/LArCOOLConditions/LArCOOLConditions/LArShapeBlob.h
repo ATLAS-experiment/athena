@@ -24,6 +24,8 @@ class LArShapeBlob {
   LArShapeBlob();
   ~LArShapeBlob( );
 
+  unsigned nChannels() const { return m_nChannels; }
+
 
   void readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
 

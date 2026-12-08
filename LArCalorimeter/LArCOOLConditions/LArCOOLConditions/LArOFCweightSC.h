@@ -7,17 +7,20 @@
 #define LARCOOLCONDITIONS_OFCWEIGHTSC_H
 
 #include "LArCOOLConditions/LArSingleFloatBlob.h"
-#include "LArCOOLConditions/LArCondSuperCellBase.h"
+#include "LArCOOLConditions/LArCondFlatBase.h"
 
 class CondAttrListCollection;
+class LArOnlineID_Base;
+class HWIdentifier;
+
 
 class LArOFCweightSC:
-		   public LArCondSuperCellBase,
+		   public LArCondFlatBase,
 		   public LArSingleFloatBlob {
 
 public:
   LArOFCweightSC(); 
-  LArOFCweightSC(const CondAttrListCollection* attrList);
+  LArOFCweightSC(const CondAttrListCollection* attrList, const LArOnlineID_Base*);
 
   virtual ~LArOFCweightSC() = default;
 
