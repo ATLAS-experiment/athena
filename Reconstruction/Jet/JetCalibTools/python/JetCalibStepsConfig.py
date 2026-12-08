@@ -327,6 +327,8 @@ def jetDNNCalibStep(flags, **configDic):
     configDic["ORTInferenceTool"] = onnxAcc.popToolsAndMerge(
         OnnxRuntimeInferenceToolCfg(flags, model_fname=onnxModelPath, name="ORTInferenceTool_DNN")
     )
+    # We cannot return onnxAcc (caller expects the tool instance, not CA), so to  avoid a warning call wasMerged() :
+    onnxAcc.wasMerged()
 
     # Set-up the calibration step
     DNNCalibStep = CompFactory.JetDNNCalibStep("JetDNNCalib", **configDic)

@@ -35,6 +35,12 @@ class JetCalibAlgConfig(ConfigBlock):
 
     def makeAlgs(self, config):
 
+        if not isAthena and not config.getContainerMeta('EventInfo', 'OnnxEnabled', False):
+            # In AnalysisBase the mock-up classes from JetAnalysisCommon are unable
+            # to configure services. We must create those needed before configuring the algorithms
+            #  which need them. Here we create the OnnxRuntimeSvc needed for the DNN calib step
+            config.createService("AthOnnx::OnnxRuntimeSvc","OnnxRuntimeSvc") 
+
         config.setSourceName (self.calibratedJets, self.inputJets, originalName = self.inputJets)
 
         if config.wantCopy (self.calibratedJets) :

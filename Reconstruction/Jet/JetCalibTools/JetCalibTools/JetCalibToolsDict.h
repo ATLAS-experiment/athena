@@ -27,5 +27,6 @@
 #include "JetCalibTools/InSituCalibStep.h"
 #include "JetCalibTools/InSituJMSCalibStep.h"
 #include "JetCalibTools/Generic4VecCorrectionStep.h"
+#include "JetCalibTools/JetDNNCalibStep.h"
 
 #endif
