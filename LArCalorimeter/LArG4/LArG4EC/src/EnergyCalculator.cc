@@ -138,7 +138,7 @@ G4bool EnergyCalculator::Process_Default(const G4Step* step, std::vector<LArHitD
     return false;
   }
 
-  G4double E = step->GetTotalEnergyDeposit() * step->GetTrack()->GetWeight();
+  G4double E = step->GetTotalEnergyDeposit();
   if (m_birksLaw) {
     const G4ThreeVector midpoint = (startPointinLocal + endPointinLocal) * 0.5;
     const G4double wholeStepLengthCm = step->GetStepLength() / Units::cm;
@@ -146,6 +146,8 @@ G4bool EnergyCalculator::Process_Default(const G4Step* step, std::vector<LArHitD
     const G4double efield = 0.01 * m_HVHelper->GetVoltage(midpoint) / gap; // estimate Efield[KV/cm]
     E = (*m_birksLaw)(E, wholeStepLengthCm, efield);
   }
+  // Apply the statistical track weight after Birks' law.
+  E *= step->GetTrack()->GetWeight();
 
   hdata[0].energy = (this->*m_ecorr_method)(E, startPointinLocal, endPointinLocal, 0.654321);
   // 0.654321 is arbitrary number. This value is not used for this type of process.

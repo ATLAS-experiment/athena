@@ -304,7 +304,8 @@ G4double MinBiasScintillatorSD::BirkLaw(const G4Step* aStep) const {
   //
   const G4String myMaterial("tile::Scintillator");
 
-  const G4double destep(aStep->GetTotalEnergyDeposit() * aStep->GetTrack()->GetWeight());
+  // Calculate dE/dx from the physical deposit, before statistical weighting.
+  const G4double destep(aStep->GetTotalEnergyDeposit());
   //  doesn't work with shower parameterization
   //  G4Material* material = aStep->GetTrack()->GetMaterial();
   //  G4double charge      = aStep->GetTrack()->GetDefinition()->GetPDGCharge();
@@ -327,7 +328,7 @@ G4double MinBiasScintillatorSD::BirkLaw(const G4Step* aStep) const {
       G4cout << " Destep: " << destep / CLHEP::keV << " keV" << " response after Birk: " << response / CLHEP::keV
              << " keV" << G4endl;
     }
-    return response;
+    return response * aStep->GetTrack()->GetWeight();
   }
-  return destep;
+  return destep * aStep->GetTrack()->GetWeight();
 }

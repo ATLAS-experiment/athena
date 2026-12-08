@@ -76,10 +76,12 @@ G4bool LArFCALCalculatorBase::Process(const G4Step* a_step, std::vector<LArHitDa
   // make sure hdata is reset
   hdata.resize(1);
   // First, get the energy.
-  hdata[0].energy = a_step->GetTotalEnergyDeposit() * a_step->GetTrack()->GetWeight();
+  hdata[0].energy = a_step->GetTotalEnergyDeposit();
 
   G4double stepLengthCm = a_step->GetStepLength() / Units::cm;
   if(m_birksLaw)  hdata[0].energy = (*m_birksLaw)(hdata[0].energy, stepLengthCm, 10);
+  // Apply the statistical track weight after Birks' law.
+  hdata[0].energy *= a_step->GetTrack()->GetWeight();
 
   // Find out how long it took the energy to get here.
   G4StepPoint* pre_step_point = a_step->GetPreStepPoint();

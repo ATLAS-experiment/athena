@@ -109,7 +109,7 @@ G4bool EnergyCalculator::Process_Barrett(const G4Step* step, std::vector<LArHitD
     } // end of calibr. calculator
   }  // end if cell id not found
   // compute signal in 'normal' calculator mode, if cellid is found
-  G4double E = step->GetTotalEnergyDeposit() * step->GetTrack()->GetWeight();
+  G4double E = step->GetTotalEnergyDeposit();
   if (m_birksLaw){
     const G4ThreeVector midpoint = (startPointinLocal + endPointinLocal) * 0.5;
     const G4double wholeStepLengthCm = step->GetStepLength() / CLHEP::cm;
@@ -124,6 +124,8 @@ G4bool EnergyCalculator::Process_Barrett(const G4Step* step, std::vector<LArHitD
       0.01 * m_HVHelper->GetVoltageBarrett(phi, compartment, eta_bin) / gap; // estimate Efield[KV/cm]
     E = (*m_birksLaw)(E, wholeStepLengthCm, efield);
   }
+  // Apply the statistical track weight after Birks' law.
+  E *= step->GetTrack()->GetWeight();
 
   hdata[0].energy = (this->*m_ecorr_method)(E, startPointinLocal, endPointinLocal, PhiStartOfPhiDiv);
   return true;

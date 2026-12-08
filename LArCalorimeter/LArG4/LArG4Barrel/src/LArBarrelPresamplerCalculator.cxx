@@ -185,12 +185,14 @@ G4bool LArBarrelPresamplerCalculator::Process(const G4Step* a_step, std::vector<
   ATH_MSG_DEBUG("   nsub_step,delta " << nsub_step << " " << delta);
 #endif
 
-  G4double energy = a_step->GetTotalEnergyDeposit() * a_step->GetTrack()->GetWeight();
+  G4double energy = a_step->GetTotalEnergyDeposit();
   if (m_BirksLaw) {
      const double EField = 10. ; // 10 kV/cm electric field in presampler gap
      const double wholeStepLengthCm = a_step->GetStepLength() / CLHEP::cm;
      energy = (*m_birksLaw)(energy, wholeStepLengthCm, EField);
   }
+  // Apply the statistical track weight after Birks' law.
+  energy *= a_step->GetTrack()->GetWeight();
 
   // loop over sub steps
 

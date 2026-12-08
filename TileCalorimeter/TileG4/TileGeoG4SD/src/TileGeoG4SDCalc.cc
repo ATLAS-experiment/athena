@@ -871,7 +871,8 @@ G4double TileGeoG4SDCalc::BirkLaw(const G4Step* aStep) const
   // RKB = 0.013  g/(MeV*cm**2)  and  C = 9.6e-6  g**2/((MeV**2)(cm**4))
 
   const G4String myMaterial = "tile::Scintillator";
-  const G4double destep = aStep->GetTotalEnergyDeposit() * aStep->GetTrack()->GetWeight();
+  // Calculate dE/dx from the physical deposit, before statistical weighting.
+  const G4double destep = aStep->GetTotalEnergyDeposit();
   //  doesn't work with shower parameterisation
   //  G4Material* material = aStep->GetTrack()->GetMaterial();
   //  G4double charge      = aStep->GetTrack()->GetDefinition()->GetPDGCharge();
@@ -901,10 +902,10 @@ G4double TileGeoG4SDCalc::BirkLaw(const G4Step* aStep) const
     // G4cout << " Destep: " << destep/CLHEP::keV << " keV"
     // << " response after Birk: "  << response/CLHEP::keV << " keV" << G4endl;
     // }
-    return response;
+    return response * aStep->GetTrack()->GetWeight();
   }
   else {
-    return destep;
+    return destep * aStep->GetTrack()->GetWeight();
   }
 }
 
