@@ -57,9 +57,16 @@ StatusCode L1TopoRatesCalculator::initialize() {
     
     for (size_t i = 0; i < m_userDefinedNames.value().size(); ++i) {
         m_userDefinedMap[m_userDefinedNames.value()[i]] = m_userDefinedDefinitions.value()[i];
-        auto el = m_l1EmuMap.try_emplace(m_userDefinedNames.value()[i],m_userDefinedNames.value()[i],m_userDefinedDefinitions.value()[i]);
+        auto el = m_l1EmuMap.try_emplace(
+            m_userDefinedNames.value()[i],
+            m_userDefinedNames.value()[i],
+            m_userDefinedDefinitions.value()[i]
+        );
         // Check that insertion succeeded
         ATH_CHECK(el.second);
+        ATH_MSG_INFO("Emulate " << m_userDefinedNames.value()[i] << " with definition:");
+        ATH_MSG_INFO(m_userDefinedDefinitions.value()[i]);
+        ATH_MSG_INFO(el.first->second.to_string());
     }
     for (const std::string& L1_item : m_L1_items_json) {
         bool found = false;

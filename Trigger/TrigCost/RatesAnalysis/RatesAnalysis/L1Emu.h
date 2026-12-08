@@ -65,6 +65,8 @@ class TriggerGroupAND: public TriggerGroup {
     public:
     TriggerGroupAND() {};
 
+    TriggerGroupAND(std::unique_ptr<LogicalElement> pel);
+
     virtual bool evaluate(const std::unordered_map<std::string, size_t>& resultMap, bool debug=false)const override final;
 
     virtual std::string to_string() const override final;
@@ -75,6 +77,8 @@ class TriggerGroupOR: public TriggerGroup {
 
     public:
     TriggerGroupOR() {};
+
+    TriggerGroupOR(std::unique_ptr<LogicalElement> pel);
 
     virtual bool evaluate(const std::unordered_map<std::string, size_t>& resultMap, bool debug=false) const override final;
 
