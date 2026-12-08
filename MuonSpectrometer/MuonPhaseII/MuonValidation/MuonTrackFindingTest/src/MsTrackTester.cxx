@@ -187,6 +187,7 @@ namespace MuonValR4 {
                     unsigned short linkIdx = m_truthTrks->find(truthP);                    
                     return linkIdx;
                 }));
+            m_truthSegs->addVariable(std::make_unique<MuonVal::AuxElementBranch<float>>(m_tree, "TruthSegments_pt", "pt"));
             for (auto loc : {Location::Barrel, Location::Endcap}) {
                 m_truthSegs->addVariable(std::make_unique<MuonVal::GenericAuxDecorationBranch<unsigned short>>(m_tree,
                     std::format("TruthSegments_has{}Proj", loc), [loc, this](const SG::AuxElement* aux) -> unsigned short {
