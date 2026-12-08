@@ -18,12 +18,6 @@ def EgammaPhysValMonitoringToolCfg(flags, **kwargs):
     kwargs.setdefault("DetailLevel", 10)
     kwargs.setdefault("isMC", flags.Input.isMC)
 
-    if "MCTruthClassifier" not in kwargs:
-        from MCTruthClassifier.MCTruthClassifierConfig import (
-            MCTruthClassifierCaloTruthMatchCfg)
-        kwargs.setdefault("MCTruthClassifier", acc.popToolsAndMerge(
-            MCTruthClassifierCaloTruthMatchCfg(flags)))
-
     if flags.Tracking.doLargeD0:
         kwargs.setdefault("LRTElectronContainerName", "LRTElectrons")
 
