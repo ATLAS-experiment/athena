@@ -105,11 +105,11 @@ Sequence:
     Data: [Pileup, EtaJES, Insitu]
 ```
 
-Additionally, a `calibSeqKey` argument can be provided to `calibToolFromConfigFile()`/`calibConfigToToolList()` to specify an alternative sub-block to `Default` from which to extract the sequence. For example, dedicated `T0` or `Trigger` sequences can be used by setting `calibSeqKey = T0` or `Trigger` and providing corresponding sub-blocks in the YAML. If a sequence isn't provided for the sample type, the config falls back to `Default` (e.g. running the config below with `calibSeqKey = Test` for an MC sample).
+Additionally, a `calibSeqKey` argument can be provided to `calibToolFromConfigFile()`/`calibConfigToToolList()` to specify an alternative sub-block to `Default` from which to extract the sequence. For example, dedicated `T0` or `Trigger` sequences can be used by setting `calibSeqKey = T0` or `Trigger` and providing corresponding sub-blocks in the YAML. If a sequence isn't provided for the sample type under the given `calibSeqKey`, an error is thrown (e.g. running the config below with `calibSeqKey = Test` for an MC sample would throw an error). Note that YAML anchor (&) and alias (*) syntax can be used to avoid repeating the default sequences (e.g. see the `Trigger` sub-block below).
 
 ```yaml
 Sequence:
-  Default:
+  Default: &default
       FullSim: [Pileup, EtaJES, GSC, PtResidual, MC2MC, Smear]
       AF3: [Pileup, EtaJES, GSC, PtResidual, AF3, MC2MC, Smear]
       Data: [Pileup, EtaJES, GSC, PtResidual, Insitu]
@@ -117,8 +117,8 @@ Sequence:
     Data: [Pileup, EtaJES, Insitu]
   T0: [Pileup, EtaJES]
   Trigger: 
+    <<: *default
     MC: [Pileup, EtaJES, GSC, PtResidual]
-    Data: [Pileup, EtaJES, GSC, PtResidual, Insitu]
   Test: 
     Data: [Pileup, EtaJES, Insitu]
 ```
