@@ -822,3 +822,24 @@ def UnassociatedHitsDecoratorCfg(
     acc.addPublicTool(CompFactory.DerivationFramework.UnassociatedHitsDecorator(
         name, **kwargs), primary=True)
     return acc
+
+
+def ZmumuInvariantMassCfg(flags, name="ZmumuMass", **kwargs):
+    """ InvariantMassTool (AugmentationTool) """
+    acc = ComponentAccumulator()
+    sel_muon1 = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
+    sel_muon2 = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3 && Muons.passesIDCuts'
+    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import InvariantMassToolCfg
+    tool = acc.getPrimaryAndMerge(
+        InvariantMassToolCfg(flags,
+                             name,
+                             ContainerName="Muon",
+                             ObjectRequirements=sel_muon1,
+                             SecondObjectRequirements=sel_muon2,
+                             MassHypothesis=105.66,
+                             SecondMassHypothesis=105.66,
+                             StoreGateEntryName="DRZmumuMass",
+                             InputDecorNames=["Muons.ptcone40"])
+    )
+    acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name=f'{name}Kernel', AugmentationTools=[tool]))
+    return acc

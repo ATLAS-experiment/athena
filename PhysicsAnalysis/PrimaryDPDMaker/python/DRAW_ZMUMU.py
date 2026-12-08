@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -12,42 +12,54 @@ def DRAW_ZmumuKernelCfg(flags, name="DRAW_ZMUMUKernel", **kwargs):
     result = ComponentAccumulator()
     result.addSequence(seqAND("DRAWZMUMU_Sequence"))
 
+    augmentationTools = []
+
+    from MuonSelectorTools.MuonSelectorToolsConfig import MuonLoosenedNonCalibratedSelectionToolCfg
+    muon_sel_tool = result.addPublicTool(result.popToolsAndMerge(
+        MuonLoosenedNonCalibratedSelectionToolCfg(flags, name="DRAW_ZMUMU_MuonsSelector",
+                                                  MaxEta=3, MuQuality=2  # Use Medium muons
+                                                  )
+    ))
+    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import AsgSelectionToolWrapperCfg
+    augmentationTools.append(result.getPrimaryAndMerge(
+        AsgSelectionToolWrapperCfg(flags,
+                                   name="DRAW_ZMUMU_GoodMuon_SkimmingTool",
+                                   ContainerName="Muons",
+                                   StoreGateEntryName="isMedium_DRAWZmumu",
+                                   AsgSelectionTool=muon_sel_tool)
+    ))
+
     massEntryName = "DRZmumuMass"
     # Object selection strings
     sel_muon1 = 'Muons.pt > 25*GeV && Muons.ptcone40/Muons.pt < 0.3'
     sel_muon2 = 'Muons.pt > 20*GeV && Muons.ptcone40/Muons.pt < 0.3'
 
-    mass_tool = result.getPrimaryAndMerge(InvariantMassToolCfg(flags,
-                                                               name="DRZmumuMassTool",
-                                                               ContainerName="Muons",
-                                                               ObjectRequirements=sel_muon1,
-                                                               SecondObjectRequirements=sel_muon2,
-                                                               MassHypothesis=105.66,
-                                                               SecondMassHypothesis=105.66,
-                                                               StoreGateEntryName=massEntryName,
-                                                               InputDecorNames=["Muons.ptcone40"]))
+    augmentationTools.append(result.getPrimaryAndMerge(
+        InvariantMassToolCfg(flags,
+                             name="DRZmumuMassTool",
+                             ContainerName="Muons",
+                             ObjectRequirements=sel_muon1,
+                             SecondObjectRequirements=sel_muon2,
+                             MassHypothesis=105.66,
+                             SecondMassHypothesis=105.66,
+                             StoreGateEntryName=massEntryName,
+                             InputDecorNames=["Muons.ptcone40"])
+    ))
 
-    from DerivationFrameworkTools.DerivationFrameworkToolsConfig import AsgSelectionToolWrapperCfg
-    from MuonSelectorTools.MuonSelectorToolsConfig import MuonLoosenedNonCalibratedSelectionToolCfg
-    muon_sel_tool = result.popToolsAndMerge(MuonLoosenedNonCalibratedSelectionToolCfg(flags, name="DRAW_ZMUMU_MuonsSelector",
-                                                                 MaxEta=3, MuQuality=2  # Use Medium muons
-                                                                 ))
-    result.addPublicTool(muon_sel_tool)
-    muonSkimmingTool = result.getPrimaryAndMerge(AsgSelectionToolWrapperCfg(flags,
-                                                                            name="DRAW_ZMUMU_GoodMuon_SkimmingTool",
-                                                                            ContainerName="Muons",
-                                                                            StoreGateEntryName="isMedium_DRAWZmumu",
-                                                                            AsgSelectionTool=muon_sel_tool))
+    skimmingTools = []
+    filterList = []
 
     dimuonMassString = "( count (  {mass} > 70*GeV   &&  {mass} < 110*GeV ) >= 1 )".format(
         mass=massEntryName)
 
     muonSkimmingString = "( count (Muons.pt > 20*GeV && Muons.isMedium_DRAWZmumu == 1) >= 1)"
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
-    dimuonMassSkimmingTool = result.getPrimaryAndMerge(xAODStringSkimmingToolCfg(flags,
-                                                       name="DRAW_ZMUMU_DiMuonMass_SkimmingTool",
-                                                       expression="{mass} && {muon} ".format(mass=dimuonMassString,
-                                                                                             muon=muonSkimmingString)))
+    filterList.append(result.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(flags,
+                                  name="DRAW_ZMUMU_DiMuonMass_SkimmingTool",
+                                  expression="{mass} && {muon} ".format(mass=dimuonMassString,
+                                                                        muon=muonSkimmingString))
+    ))
 
     # needed for dynamic determination of lowest-unprescaled single-muon and dimuon triggers
     from TriggerMenuMT.TriggerAPI.TriggerAPI import TriggerAPI
@@ -61,19 +73,22 @@ def DRAW_ZmumuKernelCfg(flags, name="DRAW_ZMUMUKernel", **kwargs):
         print(" **** {trig}".format(trig=trig))
 
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import TriggerSkimmingToolCfg
-    triggerSkimmingTool = result.getPrimaryAndMerge(TriggerSkimmingToolCfg(flags,
-                                                                           name="DRAWZMUMUTriggerSkimmingTool",
-                                                                           TriggerListOR=allUnprescaledTriggers))
+    filterList.append(result.getPrimaryAndMerge(
+        TriggerSkimmingToolCfg(flags,
+                               name="DRAWZMUMUTriggerSkimmingTool",
+                               TriggerListOR=allUnprescaledTriggers)
+    ))
 
     # Event selection tool
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import FilterCombinationANDCfg
-    DRAW_ZMUMU_SkimmingTool = result.getPrimaryAndMerge(FilterCombinationANDCfg(flags,
-                                                        name="DRAW_ZMUMU_FinalFilter",
-                                                        FilterList=[dimuonMassSkimmingTool,
-                                                                    triggerSkimmingTool]))
+    skimmingTools.append(result.getPrimaryAndMerge(
+        FilterCombinationANDCfg(flags,
+                                name="DRAW_ZMUMU_FinalFilter",
+                                FilterList=filterList)
+    ))
 
-    kwargs.setdefault("AugmentationTools", [muonSkimmingTool, mass_tool])
-    kwargs.setdefault("SkimmingTools", [DRAW_ZMUMU_SkimmingTool])
+    kwargs.setdefault("AugmentationTools", augmentationTools)
+    kwargs.setdefault("SkimmingTools", skimmingTools)
     kwargs.setdefault("doChronoStat", flags.Concurrency.NumThreads <= 1)
     the_alg = CompFactory.DerivationFramework.DerivationKernel(name, **kwargs)
     result.addEventAlgo(the_alg, primary=True)
