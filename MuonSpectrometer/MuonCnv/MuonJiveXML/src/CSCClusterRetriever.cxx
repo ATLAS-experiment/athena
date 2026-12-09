@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CSCClusterRetriever.h"
@@ -20,9 +20,6 @@ namespace JiveXML {
     
     //Declare the interface
     declareInterface<IDataRetriever>(this);
- 
-    //And the properties
-    declareProperty("StoreGateKey", m_sgKey = "CSC_Clusters", "Name of the CSC_ClusterCollection");
   }
 
 
