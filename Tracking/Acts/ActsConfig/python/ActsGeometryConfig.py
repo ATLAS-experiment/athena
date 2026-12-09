@@ -86,7 +86,8 @@ def ActsTrackingGeometrySvcCfg(flags,
       blueprintTools += [acc.popToolsAndMerge(HgtdBlueprintNodeBuilderCfg(flags))]
     if flags.Detector.GeometryCalo:
       subDetectors += ["Calo"]
-      blueprintTools += [acc.popToolsAndMerge(caloBlueprintNodeBuilderCfg(flags))]
+      blueprintTools += [acc.popToolsAndMerge(CaloBlueprintNodeBuilderCfg(flags))]
+      refineTools+=[acc.popToolsAndMerge(SimpleCaloMaterialDecoratorCfg(flags))]
     # Muon system is currently disabled for simulation. Enabling it for non-simulation use cases. 
     if flags.Muon.usePhaseIIGeoSetup and 'ACTS' not in flags.Sim.ISF.Simulator.value:
       subDetectors += ["Muon"]
@@ -336,7 +337,15 @@ def HgtdBlueprintNodeBuilderCfg(
     return result
 
 
-def caloBlueprintNodeBuilderCfg(flags,
+def SimpleCaloMaterialDecoratorCfg(flags,
+                                   name: str = "SimpleCaloMaterialDecorator",
+                                   **kwargs) -> ComponentAccumulator:
+    result = ComponentAccumulator()
+    the_tool = CompFactory.ActsTrk.SimpleCaloMaterialDecorator(name, **kwargs)
+    result.setPrivateTools(the_tool)
+    return result
+
+def CaloBlueprintNodeBuilderCfg(flags,
                                    name: str = "CaloBlueprintNodeBuilder",
                                    **kwargs) -> ComponentAccumulator:
     result = ComponentAccumulator()
