@@ -21,7 +21,7 @@
 // See the jobOption in share folder for more information.
 //
 
-#include "ParticleDecayer/ParticleDecayer.h"
+#include "ParticleDecayer.h"
 #include "GeneratorObjects/McEventCollection.h"
 #include "CLHEP/Random/RandomEngine.h"
 #include <cmath> //M_PI
@@ -177,7 +177,7 @@ StatusCode ParticleDecayer::setDecayPosition( CLHEP::HepRandomEngine* engine, He
             }
          else if( m_particleLifeTime > 0 ) // Fixed proper lifetime distribution. Note that if m_particleLifeTime <= 0. ctau remains 0
             {
-               ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- set lifetime of the dark photon according to ctau = " << m_particleLifeTime);
+               ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- set lifetime of the dark photon according to ctau = " << m_particleLifeTime.value());
                ctau = rnd_ExpLifetime(engine,m_particleLifeTime);
             }
       }else if (m_doUniformDecay)
@@ -220,41 +220,6 @@ StatusCode ParticleDecayer::setDecayPosition( CLHEP::HepRandomEngine* engine, He
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-ParticleDecayer::ParticleDecayer(const std::string& name, ISvcLocator* pSvcLocator) : 
-   GenModule(name, pSvcLocator),
-   m_truthParticleContainerName("GEN_EVENT"),
-   m_gendata(std::unique_ptr<GenData>()),
-   m_eventCounter(0)
-{
-  declareProperty("McEventCollection",     m_truthParticleContainerName);  
-  declareProperty("LJType",                m_LJType = 1); //1 = one dark photon per LeptonJet, 2 = two dark photons per LeptonJet
-  declareProperty("ScalarPDGID",           m_scalarPDGID); //new PDG ID of the scalar 
-  declareProperty("ScalarMass",            m_scalarMass); //new mass of the scalar in MeV
-  declareProperty("ParticleID",            m_particleID = MC::GEANTINO0); //PDG ID of the geantino
-  declareProperty("ParticleMass",          m_particleMass = 400); //new mass of the dark photon in MeV (default 400 MeV)
-  declareProperty("ParticleLifeTime",      m_particleLifeTime = 0); //ctau of the dark photon in mm (default prompt)
-  declareProperty("ParticlePolarization",  m_particlePolarization = 0); //polarization of the dark photon (default 0 : isotropic decay, -1 : transverse, 1 : longitudinal)
-  declareProperty("OppositePolarization",  m_oppositePolarization = false);//In case of LJType == 2 and opposite polarization for the two dark photons in the event
-  declareProperty("ParticlePDGID",         m_particlePDGID = 700022); //new PDG ID of the dark photon (default 700022)
-  declareProperty("DecayOnlyStable",       m_decayOnlyStable = false); 
-  declareProperty("DecayBRElectrons",      m_BRElectron = 1.); //BR of dark photon decay to electrons  
-  declareProperty("DecayBRMuons",          m_BRMuon = 0.); //BR of dark photon decay to muons 
-  declareProperty("DecayBRPions",          m_BRPion = 0.); //BR of dark photon decay to pions 
-
-  //Choose between the different types of displaced decays
-  declareProperty("DoUniformDecay",               m_doUniformDecay = false);
-  declareProperty("DoExponentialDecay",           m_doExponentialDecay = true );
-  declareProperty("ExpDecayDoVariableLifetime",   m_expDecayDoVariableLifetime   = false );
-  declareProperty("ExpDecayPercentageToKeep",     m_expDecayFractionToKeep       = 0.8   );
-  declareProperty("ExpDecayDoTruncateLongDecays", m_expDecayDoTruncateLongDecays = false );
-
-  //Dimensions within which to decay in case of non-prompt events
-  declareProperty("BarrelRadius",                 m_barrelRadius         = 10.e3 );      // outer limit for decay radius
-  declareProperty("EndCapDistance",               m_endCapDistance       = 15.e3 );      // outer limit along z for decays in endcap
-  declareProperty("ThetaEndCapBarrel",            m_thetaEndCapBarrel    = 0.439067982); // theta if where to switch between barrel and endcap (default: eta = 1.5)
-}
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 StatusCode ParticleDecayer::genInitialize()
 {
@@ -268,18 +233,18 @@ StatusCode ParticleDecayer::genInitialize()
    double TOTBR = m_BRElectron + m_BRMuon + m_BRPion;
    if (TOTBR>1.0000001) {
       ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio sum is larger than 1!! Please check the values in your jobOption.");
-      ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio Electrons " << m_BRElectron);
-      ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio Muons     " << m_BRMuon);
-      ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio Pions     " << m_BRPion);
+      ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio Electrons " << m_BRElectron.value());
+      ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio Muons     " << m_BRMuon.value());
+      ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Branching Ratio Pions     " << m_BRPion.value());
       ATH_MSG_FATAL("ParticleDecayer::genInitialize:   -- Total Branching Ratio     " << TOTBR);
       return StatusCode::FAILURE;
    }
 
-   ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- daughters randomly produced: " << m_BRElectron << "% e, " << m_BRMuon << "% mu, " << m_BRPion << "% pi");
+   ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- daughters randomly produced: " << m_BRElectron.value() << "% e, " << m_BRMuon.value() << "% mu, " << m_BRPion.value() << "% pi");
 
    if( m_LJType != 1 && m_LJType != 2 )
       {
-         ATH_MSG_FATAL("LJType is set to " << m_LJType);
+         ATH_MSG_FATAL("LJType is set to " << m_LJType.value());
          ATH_MSG_FATAL("LJType has to be set to either 1 or 2");
          return StatusCode::FAILURE;
       }
@@ -342,7 +307,7 @@ StatusCode ParticleDecayer::fillEvt(HepMC::GenEvent* event) {
      if (m_LJType == 1) {
         ATH_MSG_DEBUG("ParticleDecayer::fillEvt: -- only one dark photon per LeptonJet");
         ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- found MC particle with PDG ID = " << genpart->pdg_id());
-        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- assign the new mass of the dark photon, m = " << m_particleMass);
+        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- assign the new mass of the dark photon, m = " << m_particleMass.value());
 
         //Change the mass of the parent particle ( set by user input + command )
         //Changes the magnitude of the spatial part of the 4-momentum such that the new 4-momentum has the desired inv mass
@@ -352,7 +317,7 @@ StatusCode ParticleDecayer::fillEvt(HepMC::GenEvent* event) {
         CHECK( setDecayPosition( engine, genpart, event ) );
 
         //assign the new PDG_ID of the particle
-        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- set the new PDG ID =  " << m_particlePDGID);
+        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- set the new PDG ID =  " << m_particlePDGID.value());
         genpart->set_pdg_id(m_particlePDGID);  
            
         //set the new status (decayed) of the particle
@@ -372,7 +337,7 @@ StatusCode ParticleDecayer::fillEvt(HepMC::GenEvent* event) {
 
         ATH_MSG_DEBUG("ParticleDecayer::fillEvt: -- two dark photons per LeptonJet");
         ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- found MC particle with PDG ID = " << genpart->pdg_id());
-        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- assign the new mass of the dark scalar, m = " << m_scalarMass);
+        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- assign the new mass of the dark scalar, m = " << m_scalarMass.value());
 
         //Get the mass of the parent particle ( set by user input + command )
         //Change the mass of the parent particle ( set by user input + command )
@@ -380,7 +345,7 @@ StatusCode ParticleDecayer::fillEvt(HepMC::GenEvent* event) {
            CHECK( changeMass( genpart, m_scalarMass ) ); 
 
         //set the new PDG_ID of the scalar
-        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- set the new PDG ID =  " << m_scalarPDGID);
+        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- set the new PDG ID =  " << m_scalarPDGID.value());
         genpart->set_pdg_id(m_scalarPDGID);  
 
         //set the new status (decayed) of the scalar
@@ -393,7 +358,7 @@ StatusCode ParticleDecayer::fillEvt(HepMC::GenEvent* event) {
            
         ///*** Now allow the two-body decay of the scalar
         ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- allow the two-body decay of the dark scalar to dark photons...");
-        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- dark photon has PDG ID = " << m_particlePDGID);
+        ATH_MSG_DEBUG("ParticleDecayer::fillEvt:   -- dark photon has PDG ID = " << m_particlePDGID.value());
 
         std::vector<CLHEP::HepLorentzVector> darkPhotonLVs; 
         CHECK( getDecayProducts( engine, CLHEP::HepLorentzVector( genpart->momentum().px(), genpart->momentum().py(), genpart->momentum().pz(), genpart->momentum().e() ),
@@ -428,7 +393,7 @@ StatusCode ParticleDecayer::fillEvt(HepMC::GenEvent* event) {
 
      }else
         {
-           ATH_MSG_FATAL("LJType set to " << m_LJType );
+           ATH_MSG_FATAL("LJType set to " << m_LJType.value() );
            ATH_MSG_FATAL("LJType must be 1 or 2" );
            return StatusCode::FAILURE;
         }
