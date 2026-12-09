@@ -25,7 +25,7 @@ public:
   unsigned nChannels() const { return m_nChannels; }
 
 protected:
-  void readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
+  bool readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
 
   ILArRamp::RampRef_t ADC2DACByHash(const IdentifierHash& hs, int gain) const {
     const float* start=m_pRamp[gain]+hs*m_nPoints;

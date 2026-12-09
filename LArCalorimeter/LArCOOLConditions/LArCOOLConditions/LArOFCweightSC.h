@@ -24,7 +24,7 @@ public:
 
   virtual ~LArOFCweightSC() = default;
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   
   // retrieving weight using online ID  
   const float& getW(const HWIdentifier& chid) const;

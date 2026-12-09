@@ -65,6 +65,7 @@ LArOFCFlat::LArOFCFlat(const CondAttrListCollection* attrList, const LArOnlineID
   }
   m_nChannels=blobSize/(sizeof(float)*m_nSamples);
   ATH_MSG_DEBUG( "Found data for " << m_nChannels );
+  m_isInitialized=true;
 }
 
 LArOFCFlat::OFCRef_t LArOFCFlat::OFC_a(const HWIdentifier&  onId, int gain, int tbin) const {

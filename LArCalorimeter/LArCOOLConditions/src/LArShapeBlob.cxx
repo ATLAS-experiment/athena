@@ -14,14 +14,14 @@ LArShapeBlob::LArShapeBlob():
 LArShapeBlob::~LArShapeBlob() {}
 
 
-void LArShapeBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
+bool LArShapeBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
   m_nChannels=0;
   m_nSamples=0;
   m_pShape.clear();
   m_pShapeDer.clear();
   m_pTimeOffset.clear();
  
-   if (!attrList) return;
+   if (!attrList) return false;
 
   CondAttrListCollection::const_iterator gainIt=attrList->begin();
   CondAttrListCollection::const_iterator gainIt_e=attrList->end();
@@ -38,7 +38,7 @@ void LArShapeBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& m
     const unsigned gain=gainIt->first;
     if (gain>=attrList->size() || gain>2) {
       msg << MSG::ERROR << "Found unexpected COOL-channel (=gain) number:" << gain << endmsg;
-      return; //ERROR
+      return false; //ERROR
     }
     const coral::AttributeList& attr=gainIt->second;
     const coral::Blob& shapeaBlob = attr["Shape"].data<coral::Blob>();
@@ -51,12 +51,12 @@ void LArShapeBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& m
     if (blobSize!=shapeaBlob.size() || blobSize!=shapebBlob.size()) {
       msg << MSG::ERROR << "Unequal blob size (" << blobSize << "/" 
 	       << shapeaBlob.size() << "/" << shapebBlob.size() << ")" <<endmsg;
-      return;
+      return false;
     }
     if (m_nSamples!=attr["nSamples"].data<unsigned>()) {
       msg << MSG::ERROR << "Unequal number of samples (" << m_nSamples << "/" 
 	  << attr["nSamples"].data<unsigned>() << ")" << endmsg;
-      return;
+      return false;
     }
 
 
@@ -67,8 +67,9 @@ void LArShapeBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& m
 
   if (m_nSamples==0) {
     msg << MSG::ERROR << "Number of samples is zero!" << endmsg;
-    return;
+    return false;
   }  
   m_nChannels=blobSize/(sizeof(float)*m_nSamples);
   msg << MSG::DEBUG << "Found data for " << m_nChannels << endmsg;
+  return true;
 }

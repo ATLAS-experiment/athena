@@ -4,14 +4,8 @@
 
 #include "LArCOOLConditions/LArCondFlatBase.h"
 #include "LArIdentifier/LArOnlineID_Base.h"
-#include "GaudiKernel/StatusCode.h"
 
 LArCondFlatBase::LArCondFlatBase (const std::string& name, const LArOnlineID_Base* onlineId) :
   AthMessaging(name),
-  m_onlineHelper(onlineId),
-  m_isInitialized(m_onlineHelper!=nullptr)
+  m_onlineHelper(onlineId)
 {}
-
-StatusCode LArCondFlatBase::initializeBase() {
-  return (StatusCode::SUCCESS);
-}

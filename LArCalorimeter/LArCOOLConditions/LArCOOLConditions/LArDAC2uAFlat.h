@@ -23,7 +23,7 @@ public:
 
   virtual ~LArDAC2uAFlat();
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   
   // retrieving LArDAC2uA using online ID  
   virtual const float& DAC2UA(const HWIdentifier& chid) const;

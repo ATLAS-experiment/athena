@@ -40,6 +40,11 @@ StatusCode LArFlatConditionsAlg<T>::execute(const EventContext& ctx) const {
 
   std::unique_ptr<T> flat=std::make_unique<T>(attr,m_onlineId);
 
+  if (!flat->good()) {
+    ATH_MSG_ERROR("Initialisation of flat CDO from CondAttributeListCollection with key " << m_readKey.key() << "failed.");
+    return StatusCode::FAILURE;
+  }
+
   if (m_skipCheck==false && flat->nChannels()>1 && flat->nChannels() != m_onlineId->channelHashMax()) {
     ATH_MSG_ERROR("Flat CDO does not have the expected number of channels. Found " 
       << flat->nChannels() << ", expected " << m_onlineId->channelHashMax());

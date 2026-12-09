@@ -24,7 +24,7 @@ public:
 
   virtual ~LArNoiseFlat();
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   
   // retrieving LArNoise using online ID  
   virtual const float& noise(const HWIdentifier& chid, int gain) const;

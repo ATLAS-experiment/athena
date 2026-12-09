@@ -23,7 +23,7 @@ class LArRampFlat:
   LArRampFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArRampFlat( );
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
 
   virtual  RampRef_t ADC2DAC(const HWIdentifier&  CellID, int gain) const ;  
 

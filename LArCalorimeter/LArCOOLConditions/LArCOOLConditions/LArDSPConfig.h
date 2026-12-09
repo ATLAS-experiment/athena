@@ -40,7 +40,7 @@ protected:
   LArDSPConfig(const AthenaAttributeList* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArDSPConfig();
 
-  bool good() const { return m_isInitialized && m_nFebs>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nFebs>0; }
 
 
   bool  useMGRampInterceptByHash(const IdentifierHash& febHash) const;

@@ -13,7 +13,7 @@ LArNoiseFlat::~LArNoiseFlat() {}
 LArNoiseFlat::LArNoiseFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArNoiseFlat",onlineId)
 {
-  readBlob(attrList,"Noise",msg());
+  m_isInitialized=readBlob(attrList,"Noise",msg());
 
   return;
 }

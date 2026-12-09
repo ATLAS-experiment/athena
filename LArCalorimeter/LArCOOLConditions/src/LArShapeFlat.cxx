@@ -13,7 +13,7 @@ LArShapeFlat::~LArShapeFlat() {}
 LArShapeFlat::LArShapeFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArShapeFlat",onlineId)
 {
-  readBlob(attrList,msg());
+  m_isInitialized=readBlob(attrList,msg());
 }
 
 

@@ -24,7 +24,7 @@ public:
 
   virtual ~LArMinBiasSC();
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   
   // retrieving LArMinBias using online ID  
   virtual const float& minBiasRMS(const HWIdentifier& chid) const;

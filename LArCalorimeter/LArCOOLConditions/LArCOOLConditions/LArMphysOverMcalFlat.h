@@ -22,7 +22,7 @@ public:
   LArMphysOverMcalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArMphysOverMcalFlat();
   
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
 
   // retrieving MphysOverMcal using online ID  
   virtual const float& MphysOverMcal(const HWIdentifier& chid, int gain) const;

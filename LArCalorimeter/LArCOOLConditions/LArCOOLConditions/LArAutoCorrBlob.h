@@ -25,7 +25,7 @@ public:
   unsigned nChannels() const { return m_nChannels; }
 
 protected:
-  void readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
+  bool readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
 
   ILArAutoCorr::AutoCorrRef_t autocorrByHash(const IdentifierHash& hs, int gain) const {
     const float* start=m_pAutoCorr[gain]+hs*m_nPoints;

@@ -26,7 +26,7 @@ public:
   LArPedestalFlat() = delete;
   LArPedestalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
 
   
   // retrieving Pedestal using online ID

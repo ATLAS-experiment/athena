@@ -8,9 +8,7 @@
 LArMinBiasSC::LArMinBiasSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase ("LArMinBiasSC",onlineId)
 {
-  if (initializeBase().isFailure()) return;
- 
-  readBlob(attrList,"MinBias",msg());
+  m_isInitialized=readBlob(attrList,"MinBias",msg());
 
   if (m_pValues.size()!=1) {
     ATH_MSG_ERROR( "Found unexpected number of gains (" << m_pValues.size() <<"). Expected exactly one gain." );

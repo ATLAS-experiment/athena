@@ -22,6 +22,7 @@ LArDSPConfig::LArDSPConfig(const AthenaAttributeList* attrList, const LArOnlineI
   m_pBlob=static_cast<const uint8_t*>(myBlob.startingAddress());
   m_nFebs=myBlob.size()/sizeof(uint8_t); //FIXME check if we get the expected value
   //m_nSamples=m_attr["nSamples"].data<unsigned>();
+  m_isInitialized=true;
 }
 
 uint8_t LArDSPConfig::peakSampleByHash(const IdentifierHash& febHash) const  { 
