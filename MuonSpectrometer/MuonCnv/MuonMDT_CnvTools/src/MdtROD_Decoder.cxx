@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // The data format is described in ATL-DAQ-2003-023 / ATL-COM-MUON-2003-011
@@ -21,8 +21,6 @@ static const InterfaceID IID_IMdtROD_Decoder("MdtROD_Decoder", 1, 0);
 MdtROD_Decoder::MdtROD_Decoder(const std::string& type, const std::string& name, const IInterface* parent) :
     AthAlgTool(type, name, parent) {
     declareInterface<MdtROD_Decoder>(this);
-
-    declareProperty("SpecialROBNumber", m_specialROBNumber = -1);
 }
 
 const InterfaceID& MdtROD_Decoder::interfaceID() { return IID_IMdtROD_Decoder; }
