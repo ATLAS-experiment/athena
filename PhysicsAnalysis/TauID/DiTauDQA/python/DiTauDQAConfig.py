@@ -1,6 +1,5 @@
-
 #
-#  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #
 
 '''@file DiTauDQAConfig.py
@@ -12,10 +11,23 @@
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 
-def PhysValDiTauCfg(flags, **kwargs):
+def PhysValDiTau_common_cfg(flags, **kwargs):
     acc = ComponentAccumulator()
 
     kwargs.setdefault("DiTauContainerName", "DiTauJetsLowPt")
+
+    from DiTauDQA.DiTauDQATools import (
+        DiTauDQANominalDiTauSelectionToolCfg, DiTauDQATauTruthMatchingToolCfg)
+    kwargs.setdefault("NominalDiTauSelectionTool", acc.popToolsAndMerge(
+        DiTauDQANominalDiTauSelectionToolCfg(flags)))
+    kwargs.setdefault("DiTauTruthMatchingTool", acc.popToolsAndMerge(
+        DiTauDQATauTruthMatchingToolCfg(flags)))
+
+    return acc, kwargs
+
+
+def PhysValDiTauCfg(flags, **kwargs):
+    acc, kwargs = PhysValDiTau_common_cfg(flags, **kwargs)
    
     from AthenaCommon.Constants import WARNING
     kwargs.setdefault("EnableLumi", False)
@@ -23,11 +35,12 @@ def PhysValDiTauCfg(flags, **kwargs):
     kwargs.setdefault("DetailLevel", 10)
     kwargs.setdefault("isMC", flags.Input.isMC)
 
-    from DiTauDQA.DiTauDQATools import DiTauDQANominalDiTauSelectionToolCfg,DiTauDQATauTruthMatchingToolCfg
-    kwargs.setdefault("NominalDiTauSelectionTool", DiTauDQANominalDiTauSelectionToolCfg(flags))
-    kwargs.setdefault("DiTauTruthMatchingTool", DiTauDQATauTruthMatchingToolCfg(flags))
-
     tool = CompFactory.PhysValDiTau(name=kwargs["DiTauContainerName"], **kwargs)
     acc.setPrivateTools(tool)
     return acc
 
+def PhysValDiTauGMCfg(flags, name="PhysValDiTauGM", **kwargs):
+    acc, kwargs = PhysValDiTau_common_cfg(flags, **kwargs)
+
+    acc.addEventAlgo(CompFactory.PhysValDiTauGM(name, **kwargs))
+    return acc
