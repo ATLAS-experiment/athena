@@ -6,16 +6,16 @@
 #define EFINTERFACESVC_H
 
 #include "GaudiKernel/IIncidentListener.h"
-#include "Gaudi/Interfaces/IOptionsSvc.h"
 #include "AthenaBaseComps/AthService.h"
-#include "CxxUtils/checker_macros.h"
-#include "eformat/eformat.h"
+
 #include "df_ef_interface/df_ef_interface.h"
+
 #include <boost/dll.hpp>
 #include <boost/property_tree/ptree.hpp>
 #include <queue>
 #include <mutex>
 #include <memory>
+
 
 /** @class EFInterfaceSvc
  *  @brief A service managing all the communication with the df_ef interface, for online use.
@@ -35,17 +35,16 @@ public:
     STOP         ///< stop transition (no more events)
   };
 
-  EFInterfaceSvc(const std::string& name, ISvcLocator *svc );
+  using base_class::base_class;
   virtual ~EFInterfaceSvc() noexcept override {}
 
-  virtual StatusCode initialize ATLAS_NOT_THREAD_SAFE () override;
+  virtual StatusCode initialize() override;
   virtual StatusCode stop() override;
   virtual StatusCode finalize() override;
-
   virtual void handle(const Incident& incident) override;
-  virtual Status getNext(std::unique_ptr<uint32_t[]>& rawEventPtr);
+
+  Status getNext(std::unique_ptr<uint32_t[]>& rawEventPtr);
   void eventDone(std::unique_ptr<uint32_t[]> rawEventPtr);
-  boost::property_tree::ptree prepInterfacePTree();
 
   // Event Counters
   uint32_t m_acceptedEvents{0};
@@ -53,6 +52,9 @@ public:
   uint32_t m_processedEvents{0};
 
 private:
+  boost::property_tree::ptree prepInterfacePTree();
+  void loadLibrary();
+
   boost::dll::shared_library m_efdfinterface_library; ///< Library with the df_ef_interface implementation
   std::unique_ptr<daq::df_ef_interface::EventHandler> m_eventHandler;
   std::queue<std::future<std::unique_ptr<uint32_t []>>> m_getNextFuture; 

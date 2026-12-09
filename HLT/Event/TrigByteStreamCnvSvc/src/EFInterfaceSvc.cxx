@@ -1,74 +1,97 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "EFInterfaceSvc.h"
-#include "AthenaBaseComps/AthMsgStreamMacros.h"
+
 #include "GaudiKernel/IIncidentSvc.h"
+#include "GaudiKernel/ConcurrencyFlags.h"
+#include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include "AthenaInterprocess/Incidents.h"
+
 #include "eformat/eformat.h"
+
 #include <functional>
 #include <boost/property_tree/json_parser.hpp>
 
-EFInterfaceSvc::EFInterfaceSvc(const std::string& name, ISvcLocator* svc)
-  : base_class(name, svc)
-{
-}
 
-StatusCode EFInterfaceSvc::initialize ATLAS_NOT_THREAD_SAFE ()
+StatusCode EFInterfaceSvc::initialize()
 {
   ATH_MSG_DEBUG("EFInterfaceSvc initialized");
-  ServiceHandle<IIncidentSvc> incSvc("IncidentSvc", name());
-  ATH_CHECK( incSvc.retrieve() );
-  incSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
+
+  if (Gaudi::Concurrency::ConcurrencyFlags::numProcs() == 0) {
+    loadLibrary();
+  }
+  else {  // in MP-mode delay loading library
+    ServiceHandle<IIncidentSvc> incSvc("IncidentSvc", name());
+    ATH_CHECK( incSvc.retrieve() );
+    incSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
+  }
+
   return StatusCode::SUCCESS;
 }
 
-/**************************************************************************************/
+
+void EFInterfaceSvc::loadLibrary()
+{
+  ATH_MSG_DEBUG("Going to initialize the EFInterface");
+
+  const std::string full_libname = "lib" + m_interface_library_name + ".so";
+  m_efdfinterface_library = boost::dll::shared_library(full_libname,
+                                                       boost::dll::load_mode::type::search_system_folders |
+                                                       boost::dll::load_mode::type::rtld_global);
+
+  // Load shared library
+  using cEventHandler = std::unique_ptr<daq::df_ef_interface::EventHandler> (const boost::property_tree::ptree&);
+
+  std::function<cEventHandler> factory;
+  try {
+    factory = m_efdfinterface_library.get<cEventHandler>("createEventHandler");
+  } catch (std::exception & ex) {
+    ATH_MSG_ERROR("Cannot load function createEventHandler from "
+                  << full_libname << ": " << ex.what());
+    throw;
+  }
+
+  // Prepare config ptree
+  boost::property_tree::ptree configTree = prepInterfacePTree();
+  std::ostringstream oss;
+  boost::property_tree::write_json(oss, configTree, true);
+  ATH_MSG_INFO("EFInterface configuration:\n" << oss.str());
+
+  // Create event handler
+  try {
+    m_eventHandler = factory(configTree);
+  } catch (std::exception & ex) {
+    ATH_MSG_ERROR("Cannot create EventHandler: " << ex.what());
+    throw;
+  }
+
+  // Open the EventHandler connection
+  try {
+    ATH_MSG_DEBUG("Opening EventHandler");
+    m_eventHandler->open();
+  }
+  catch (daq::df_ef_interface::CommunicationError & ex) {
+    ATH_MSG_ERROR("CommunicationError while opening EventHandler: " << ex.what());
+    throw;
+  }
+  catch (std::exception & ex) {
+    ATH_MSG_ERROR("Exception while opening EventHandler: " << ex.what());
+    throw;
+  }
+  catch (...) {
+    ATH_MSG_ERROR("Unknown exception while opening EventHandler");
+    throw;
+  }
+
+}
+
 
 void EFInterfaceSvc::handle(const Incident& incident)
 {
-  if (incident.type() == AthenaInterprocess::UpdateAfterFork::type()) 
-  {
-    ATH_MSG_DEBUG("Going to initialize the EFInterface"); 
-    std::string full_libname = "lib" + m_interface_library_name + ".so";
-    m_efdfinterface_library = boost::dll::shared_library(full_libname, boost::dll::load_mode::type::search_system_folders | boost::dll::load_mode::type::rtld_global);
-    using cEventHandler = std::unique_ptr<daq::df_ef_interface::EventHandler> (const boost::property_tree::ptree&);
-    std::function<cEventHandler> cs;
-    try {
-      cs = m_efdfinterface_library.get<cEventHandler>("createEventHandler");
-    } catch (std::exception & ex) {
-      ATH_MSG_ERROR("Cant load function createEventHandler. Are you trying to use incorrect library? - " << ex.what());
-      throw; 
-    }
-    //Add Tree
-    boost::property_tree::ptree configTree = prepInterfacePTree();
-    std::ostringstream oss;
-    boost::property_tree::write_json(oss, configTree, true);
-    ATH_MSG_INFO("EFInterface configuration:\n" << oss.str());
-    try {
-      m_eventHandler = cs(configTree);
-    } catch (std::exception & ex) {
-      ATH_MSG_ERROR("Cant create EventHandler from DataSource library. Are you trying to use incorrect configuration? - " << ex.what());
-      throw;
-    }
-    // Going to open the EventHandler connection
-    try {
-      ATH_MSG_DEBUG("Opening EventHandler");
-      m_eventHandler->open();
-    } 
-    catch (daq::df_ef_interface::CommunicationError & ex) {
-      ATH_MSG_ERROR("CommunicationError while opening EventHandler: " << ex.what());
-      throw;
-    } 
-    catch (std::exception & ex) {
-      ATH_MSG_ERROR("Exception while opening EventHandler: " << ex.what());
-      throw;
-    } 
-    catch (...) {
-      ATH_MSG_ERROR("Unknown exception while opening EventHandler");
-      throw;
-    }
+  if (incident.type() == AthenaInterprocess::UpdateAfterFork::type()) {
+    loadLibrary();
   }
 }
 
@@ -106,7 +129,6 @@ StatusCode EFInterfaceSvc::stop()
 
 StatusCode EFInterfaceSvc::finalize()
 {
-  ATH_MSG_DEBUG("EFInterfaceSvc finalized");
   m_eventHandler.reset();
   m_efdfinterface_library.unload();
   return StatusCode::SUCCESS;
