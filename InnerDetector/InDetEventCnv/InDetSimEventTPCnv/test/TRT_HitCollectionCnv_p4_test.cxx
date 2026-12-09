@@ -22,7 +22,6 @@
 #include "GeneratorObjectsTPCnv/initMcEventCollection.h"
 #include "AtlasHepMC/GenParticle.h"
 #include "AtlasHepMC/GenEvent.h"
-#include "AtlasHepMC/Operators.h"
 
 using Athena_test::isEqual;
 using std::atan2;

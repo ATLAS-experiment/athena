@@ -23,7 +23,6 @@ ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 
 // HepMC includes
 #include "AtlasHepMC/GenEvent.h"
-#include "AtlasHepMC/Operators.h"
 
 // CLHEP includes
 #include "CLHEP/Units/SystemOfUnits.h"
@@ -314,16 +313,16 @@ namespace MCTesting {
         << gammaLink3a2 << " --- " << gammaLink2a <<std::endl;
     ASSERT_EQ(out.str(),"Testing HepMcParticleLink streamer Event index 0 (event number) , Unique ID 5 (id) , McEventCollection TruthEvent --- Event index 1 (event number) , Unique ID 5 (id) , McEventCollection TruthEvent\n");
 
-    ASSERT_EQ(*gammaLink1a, *gammaLink1b);
-    ASSERT_EQ(*gammaLink1b, *gammaLink1c);
-    ASSERT_EQ(*gammaLink1c, *gammaLink2a);
-    ASSERT_EQ(*gammaLink2a, *gammaLink2b);
-    ASSERT_EQ(*gammaLink2b, *gammaLink2c);
-    ASSERT_EQ(*gammaLink2c, *gammaLink3a);
-    ASSERT_EQ(*gammaLink3a, *gammaLink3b);
-    ASSERT_EQ(*gammaLink3b, *gammaLink3c);
-    ASSERT_EQ(*gammaLink4a, *gammaLink3c);
-    ASSERT_EQ(*gammaLink4b, *gammaLink2a);
+    ASSERT_EQ(gammaLink1a.cptr()->id(), gammaLink1b.cptr()->id());
+    ASSERT_EQ(gammaLink1b.cptr()->id(), gammaLink1c.cptr()->id());
+    ASSERT_EQ(gammaLink1c.cptr()->id(), gammaLink2a.cptr()->id());
+    ASSERT_EQ(gammaLink2a.cptr()->id(), gammaLink2b.cptr()->id());
+    ASSERT_EQ(gammaLink2b.cptr()->id(), gammaLink2c.cptr()->id());
+    ASSERT_EQ(gammaLink2c.cptr()->id(), gammaLink3a.cptr()->id());
+    ASSERT_EQ(gammaLink3a.cptr()->id(), gammaLink3b.cptr()->id());
+    ASSERT_EQ(gammaLink3b.cptr()->id(), gammaLink3c.cptr()->id());
+    ASSERT_EQ(gammaLink4a.cptr()->id(), gammaLink3c.cptr()->id());
+    ASSERT_EQ(gammaLink4b.cptr()->id(), gammaLink2a.cptr()->id());
 
     ASSERT_EQ(gammaLink1a, gammaLink1b);
     ASSERT_EQ(gammaLink1a, gammaLink1c);
@@ -432,7 +431,7 @@ namespace MCTesting {
     ASSERT_EQ( HepMC::uniqueID(particle1), testLink1b.id());
     ASSERT_EQ( refEvtNum1, testLink1b.eventIndex());
     ASSERT_EQ( dummyIndex1, testLink1b.getEventPositionInCollection(sg));
-    ASSERT_EQ(*(testLink1a.cptr()),*(testLink1b.cptr()));
+    ASSERT_EQ(testLink1a.cptr()->id(), testLink1b.cptr()->id());
     // A HepMcParticleLink built using the id and the position of
     // the GenEvent.
     HepMcParticleLink testLink1c(HepMC::uniqueID(particle1),dummyIndex1,
@@ -1280,7 +1279,7 @@ namespace MCTesting {
     ASSERT_EQ(HepMC::uniqueID(particle1), testLink1b.id());
     ASSERT_EQ( refEvtNum1, testLink1b.eventIndex());
     ASSERT_EQ( dummyIndex1, testLink1b.getEventPositionInCollection(sg));
-    ASSERT_EQ(*(testLink1a.cptr()),*(testLink1b.cptr()));
+    ASSERT_EQ(testLink1a.cptr()->id(), testLink1b.cptr()->id());
     // HepMcParticleLink built using a GenParticle pointer and the
     // event_number of the GenEvent.
     HepMcParticleLink testLink1c(particle1,event_number1,HepMcParticleLink::IS_EVENTNUM);

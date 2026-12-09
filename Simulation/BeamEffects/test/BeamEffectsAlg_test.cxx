@@ -23,7 +23,6 @@ ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 #include "AtlasHepMC/GenEvent.h"
 #include "AtlasHepMC/GenVertex.h"
 #include "AtlasHepMC/GenParticle.h"
-#include "AtlasHepMC/Operators.h"
 
 // CLHEP includes
 #include "CLHEP/Vector/LorentzVector.h"
@@ -168,10 +167,10 @@ namespace SimTesting {
     ASSERT_TRUE( outputTestDataKey.initialize().isSuccess() );
     SG::ReadHandle<McEventCollection>     outputTestDataHandle{outputTestDataKey,ctx};
     ASSERT_TRUE( outputTestDataHandle.isValid() );
-    ASSERT_EQ(*(HepMC::signal_process_vertex(outputTestDataHandle->at(0))), *(HepMC::signal_process_vertex((const HepMC::GenEvent*)inputTestDataHandle->at(0))));
-    ASSERT_EQ(**(outputTestDataHandle->at(0)->vertices().begin()), **(((const HepMC::GenEvent*)inputTestDataHandle->at(0))->vertices().begin()));
-    ASSERT_EQ(*(outputTestDataHandle->at(0)->beams().at(0)),*(inputTestDataHandle->at(0)->beams().at(0)));
-    ASSERT_EQ(*(outputTestDataHandle->at(0)->beams().at(1)),*(inputTestDataHandle->at(0)->beams().at(1)));
+    ASSERT_EQ(HepMC::signal_process_vertex(outputTestDataHandle->at(0))->id(), HepMC::signal_process_vertex((const HepMC::GenEvent*)inputTestDataHandle->at(0))->id());
+    ASSERT_EQ((*(outputTestDataHandle->at(0)->vertices().begin()))->id(), (*(((const HepMC::GenEvent*)inputTestDataHandle->at(0))->vertices().begin()))->id());
+    ASSERT_EQ(outputTestDataHandle->at(0)->beams().at(0)->id(), inputTestDataHandle->at(0)->beams().at(0)->id());
+    ASSERT_EQ(outputTestDataHandle->at(0)->beams().at(1)->id(), inputTestDataHandle->at(0)->beams().at(1)->id());
   }
 
 } // <-- namespace SimTesting

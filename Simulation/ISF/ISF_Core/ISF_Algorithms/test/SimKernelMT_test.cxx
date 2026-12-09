@@ -36,7 +36,6 @@ ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 #include "gtest/gtest.h"
 #include "gmock/gmock.h"
 
-#include "AtlasHepMC/Operators.h"
 #include "TruthUtils/MagicNumbers.h"
 #include "TruthUtils/ParticleConstants.h"
 
@@ -389,7 +388,7 @@ DECLARE_COMPONENT( MockEntryLayerTool )
         break;
       }
 
-      eventsAreEqual = **aVertexIterator == **bVertexIterator;
+      eventsAreEqual = (*aVertexIterator)->id() == (*bVertexIterator)->id();
 
       ++aVertexIterator;
       ++bVertexIterator;
