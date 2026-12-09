@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CSCDIGITTOCSCRDOTOOL_H
@@ -25,7 +25,7 @@
 
 class CscDigitToCscRDOTool final : public extends<AthAlgTool, IMuonDigitizationTool> {
 public:
-    CscDigitToCscRDOTool(const std::string& type, const std::string& name, const IInterface* pIID);
+    using base_class::base_class;
     virtual ~CscDigitToCscRDOTool() = default;
 
     virtual StatusCode initialize() override;
@@ -37,11 +37,11 @@ private:
 
     std::map<uint16_t, CscRawDataCollection*> m_cscRdoMap;
     uint16_t m_samplingRate{};  //!< set during initialize from cscCalibTool
-    uint16_t m_numSamples{4};
-    uint16_t m_latency{0};
+    Gaudi::Property<uint16_t> m_numSamples{this, "NumSamples", 4};
+    Gaudi::Property<uint16_t> m_latency{this, "Latency", 0};
     double m_startTime{};    //!< set during initialize from cscCalibTool
     double m_signalWidth{};  //!< set during initialize from cscCalibTool
-    bool m_addNoise{true};
+    Gaudi::Property<bool> m_addNoise{this, "addNoise", true};
     uint16_t m_numberOfIntegration{};  //!< set during initialize from cscCalibTool
 
 protected:

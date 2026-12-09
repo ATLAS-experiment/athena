@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONCSC_CNVTOOLS_CSCRDOCONTRAWEVENTTOOL_H
@@ -12,12 +12,12 @@
 #include "ByteStreamCnvSvcBase/FullEventAssembler.h"
 #include "ByteStreamData/RawEvent.h"
 #include "CSC_Hid2RESrcID.h"
+#include "CSCcabling/CSCcablingSvc.h"
 #include "GaudiKernel/ServiceHandle.h"
 #include "MuonCSC_CnvTools/ICSC_RDOtoByteStreamTool.h"
 #include "MuonIdHelpers/IMuonIdHelperSvc.h"
 #include <string>
 
-class CSCcablingSvc;
 
 namespace Muon {
     /*
@@ -30,7 +30,7 @@ namespace Muon {
     public:
         /** constructor
          */
-        CscRdoContByteStreamTool(const std::string& type, const std::string& name, const IInterface* parent);
+        using base_class::base_class;
 
         virtual ~CscRdoContByteStreamTool() = default;
 
@@ -52,9 +52,9 @@ namespace Muon {
 
         ServiceHandle<CSCcablingSvc> m_cabling{this, "CablingSvc", "CSCcablingSvc"};
 
-        uint16_t m_rodVersion{};
-        bool m_isCosmic{};
-        bool m_isOldCosmic{};
+        Gaudi::Property<uint16_t> m_rodVersion{this, "RODVersion", 0x0200};
+        Gaudi::Property<bool> m_isCosmic{this, "IsCosmicData", false};
+        Gaudi::Property<bool> m_isOldCosmic{this, "IsOldCosmicData", false};
     };
 }  // namespace Muon
 
