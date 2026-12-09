@@ -54,7 +54,7 @@ private:
 class EvtInclusiveDecay:public GenBase {
 
 public:
-  EvtInclusiveDecay(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
   virtual ~EvtInclusiveDecay();
 
   StatusCode initialize();
@@ -105,52 +105,54 @@ private:
   EvtGen*                 m_myEvtGen{};
 
   // jobOption params
-  std::string m_pdtFile;
-  std::string m_decayFile;
-  std::string m_userDecayFile;
-  std::string m_randomStreamName;
-  std::string m_inputKeyName;
-  std::string m_outputKeyName;
+  Gaudi::Property<std::string> m_pdtFile{this, "pdtFile", "inclusive.pdt"};
+  Gaudi::Property<std::string> m_decayFile{this, "decayFile", "2014inclusive.dec"};
+  Gaudi::Property<std::string> m_userDecayFile{this, "userDecayFile", ""};
+  Gaudi::Property<std::string> m_randomStreamName{this, "randomStreamName", "EVTGEN"};
+  Gaudi::Property<std::string> m_inputKeyName{this, "inputKeyName", "GEN_EVENT"};
+  Gaudi::Property<std::string> m_outputKeyName{this, "outputKeyName", "GEN_EVENT_EVTGEN"};
 
-  bool m_readExisting;
+  Gaudi::Property<bool> m_readExisting{this, "readExisting", false};
   // Largest particle barcode and lowest vertex barcode of the event, with readExisting
   int m_maxParticleBarcode = 0;
   int m_minVertexBarcode = 0;
-  bool m_prohibitFinalStateDecay;
-  bool m_prohibitReDecay;
-  bool m_prohibitUnDecay;
-  bool m_prohibitRemoveSelfDecay;
-  std::vector<int> m_blackList;
+  Gaudi::Property<bool> m_prohibitFinalStateDecay{this, "prohibitFinalStateDecay", false};
+  Gaudi::Property<bool> m_prohibitReDecay{this, "prohibitReDecay", false};
+  Gaudi::Property<bool> m_prohibitUnDecay{this, "prohibitUnDecay", true};
+  Gaudi::Property<bool> m_prohibitRemoveSelfDecay{this, "prohibitRemoveSelfDecay", false};
+  // We have decided to blacklist Tau decays because we are not sure whether the polarization
+  // would be properly passed to EvtGen
+  Gaudi::Property<std::vector<int>> m_blackList{this, "blackList", {15}};
   std::set<int> m_blackListSet;   // filed from m_blackList for speed optimization
 
-  bool m_allowAllKnownDecays;
-  bool m_allowDefaultBDecays;
-  std::vector<int> m_whiteList;
+  Gaudi::Property<bool> m_allowAllKnownDecays{this, "allowAllKnownDecays", true};
+  Gaudi::Property<bool> m_allowDefaultBDecays{this, "allowDefaultBDecays", true};
+  Gaudi::Property<std::vector<int>> m_whiteList{this, "whiteList", {}};
   std::set<int> m_whiteListSet;   // filed from m_whilteList for speed optimization
 
-  bool m_printHepMCBeforeEvtGen;
-  bool m_printHepMCAfterEvtGen;
-  bool m_printHepMCHighlighted;
-  bool m_printHepMCHighLightTopLevelDecays;
+  Gaudi::Property<bool> m_printHepMCBeforeEvtGen{this, "printHepMCBeforeEvtGen", false};
+  Gaudi::Property<bool> m_printHepMCAfterEvtGen{this, "printHepMCAfterEvtGen", false};
+  Gaudi::Property<bool> m_printHepMCHighlighted{this, "printHepMCHighlighted", true};
+  Gaudi::Property<bool> m_printHepMCHighLightTopLevelDecays{this, "printHepMCHighLightTopLevelDecays", true};
 
-  bool m_checkDecayTree;
-  bool m_checkDecayChannels;
+  Gaudi::Property<bool> m_checkDecayTree{this, "checkDecayTree", false};
+  Gaudi::Property<bool> m_checkDecayChannels{this, "checkDecayChannels", false};
   std::map<int,long> m_noDecayChannels;
 
-  int m_nRepeatedDecays;
+  int m_nRepeatedDecays{0};
 
-  int m_maxNRepeatedDecays;
+  Gaudi::Property<int> m_maxNRepeatedDecays{this, "maxNRepeatedDecays", 1};
 
-  bool m_applyUserSelection;
-  bool m_userSelRequireOppositeSignedMu;
-  double m_userSelMu1MinPt;
-  double m_userSelMu2MinPt;
-  double m_userSelMu1MaxEta;
-  double m_userSelMu2MaxEta;
-  double m_userSelMinDimuMass;
-  double m_userSelMaxDimuMass;
-  bool m_isfHerwig;
-  bool m_setVMtransversePol;
+  Gaudi::Property<bool> m_applyUserSelection{this, "applyUserSelection", false};
+  Gaudi::Property<bool> m_userSelRequireOppositeSignedMu{this, "userSelRequireOppositeSignedMu", true};
+  Gaudi::Property<double> m_userSelMu1MinPt{this, "userSelMu1MinPt", 0.};
+  Gaudi::Property<double> m_userSelMu2MinPt{this, "userSelMu2MinPt", 0.};
+  Gaudi::Property<double> m_userSelMu1MaxEta{this, "userSelMu1MaxEta", 102.5};
+  Gaudi::Property<double> m_userSelMu2MaxEta{this, "userSelMu2MaxEta", 102.5};
+  Gaudi::Property<double> m_userSelMinDimuMass{this, "userSelMinDimuMass", 0.};
+  Gaudi::Property<double> m_userSelMaxDimuMass{this, "userSelMaxDimuMass", -1.}; // set to negative to not apply cut
+  Gaudi::Property<bool> m_isfHerwig{this, "isfHerwig", false};
+  Gaudi::Property<bool> m_setVMtransversePol{this, "setVMtransversePol", false};
 };
 
 #endif
