@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #pragma once
@@ -15,7 +15,7 @@
 class MuonCacheCreator : public IDCCacheCreatorBase {
 public:
     /// Constructor
-    MuonCacheCreator(const std::string &name, ISvcLocator *pSvcLocator);
+    using IDCCacheCreatorBase::IDCCacheCreatorBase;
     /// Destructor
     virtual ~MuonCacheCreator() = default;
 
@@ -27,10 +27,10 @@ public:
 
 protected:
     /// Write handle key for the MDT CSM cache container
-    SG::WriteHandleKey<MdtCsm_Cache> m_MdtCsmCacheKey;
-    SG::WriteHandleKey<CscRawDataCollection_Cache> m_CscCacheKey;
-    SG::WriteHandleKey<RpcPad_Cache> m_RpcCacheKey;
-    SG::WriteHandleKey<TgcRdo_Cache> m_TgcCacheKey;
+    SG::WriteHandleKey<MdtCsm_Cache> m_MdtCsmCacheKey{this, "MdtCsmCacheKey", ""};
+    SG::WriteHandleKey<CscRawDataCollection_Cache> m_CscCacheKey{this, "CscCacheKey", ""};
+    SG::WriteHandleKey<RpcPad_Cache> m_RpcCacheKey{this, "RpcCacheKey", ""};
+    SG::WriteHandleKey<TgcRdo_Cache> m_TgcCacheKey{this, "TgcCacheKey", ""};
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
     BooleanProperty m_disableWarning{this, "DisableViewWarning", false};
 
