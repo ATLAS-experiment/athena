@@ -88,6 +88,41 @@ HLT_e35_lhloose_nopix_lrtmedium_L1eEM26M
 HLT_e30_lhloose_nopix_lrtmedium_L1eEM26M
 
 
+#####################################################################
+# trig_nscan_Run2                                                   #
+# MS-only narrow-scan dimuon, collision seeds (Run 2)               #
+# not in the Run 2 TriggerAPI lowest-unprescaled lists              #
+#####################################################################
+HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan05_L1MU20_J40
+HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan05_L1MU20_XE30
+HLT_mu20_msonly_mu10noL1_msonly_nscan03_noComb
+HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb
+HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU20_J40
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU20_XE30
+
+
+#####################################################################
+# trig_bib_nscan_Run2                                               #
+# MS-only narrow-scan dimuon, EMPTY and UNPAIRED seeds (Run 2, BIB) #
+#####################################################################
+HLT_mu20_msonly_mu10noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_ISO
+HLT_mu20_msonly_mu10noL1_msonly_nscan03_noComb_L1MU6_EMPTY
+HLT_mu20_msonly_mu10noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_NONISO
+HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_ISO
+HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_NONISO
+HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb_L1MU6_EMPTY
+HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_ISO
+HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_NONISO
+HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb_L1MU6_EMPTY
+HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_NONISO
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU4_EMPTY
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU4_UNPAIRED_ISO
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU6_EMPTY
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_noComb_L1MU4_EMPTY
+HLT_mu20_msonly_mu6noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_ISO
+
+
 ###########################################
 # trig_emu_djmass_Run3                    #
 # Electron or muon + VBF + DJMASS (Run 3) #
