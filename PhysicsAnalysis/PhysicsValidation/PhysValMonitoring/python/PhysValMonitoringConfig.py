@@ -231,8 +231,8 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doTopoCluster and
         not flags.PhysVal.TopoCluster.useLegacy):
-        logger.warning("TopoCluster PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from PFODQA.ClusterDAQConfig import PhysValClusterGMCfg
+        acc.merge(PhysValClusterGMCfg(flags))
 
     if (flags.PhysVal.doZee and
         not flags.PhysVal.Zee.useLegacy):
