@@ -6,6 +6,7 @@
 #include "xAODTruth/TruthVertex.h"
 #include "TruthUtils/HepMCHelpers.h"
 #include "TruthUtils/MagicNumbers.h"
+#include "TruthUtils/TruthClassifiers.h"
 
 #include "xAODTruth/TruthParticleContainer.h"
 #include "AthContainers/ConstDataVector.h"
@@ -27,7 +28,6 @@
 #include <algorithm>
 
 using namespace std;
-using namespace MCTruthPartClassifier;
 
 CopyTruthJetParticles::CopyTruthJetParticles(const std::string& name)
   : AsgTool(name) {}

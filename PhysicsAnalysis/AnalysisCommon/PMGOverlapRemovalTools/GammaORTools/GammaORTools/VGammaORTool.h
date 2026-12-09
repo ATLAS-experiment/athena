@@ -8,7 +8,6 @@
 #include <vector>
 #include <map>
 #include <string>
-#include "MCTruthClassifier/IMCTruthClassifier.h"
 #include <xAODTruth/TruthParticleContainer.h>
 #include <xAODTruth/TruthParticle.h>
 #include "AsgTools/AsgTool.h"
@@ -145,9 +144,6 @@ private:
 
   // Implementation of Eq 3.4 in  https://arxiv.org/pdf/hep-ph/9801442
   float frixioneFunc(float dR, float dR0, float exponent, float epsilon) const;
-
-  // MCTruthClassifier
-  asg::AnaToolHandle<IMCTruthClassifier> m_truthClassifier;
 
   // CONFIGURATION =================================================
 

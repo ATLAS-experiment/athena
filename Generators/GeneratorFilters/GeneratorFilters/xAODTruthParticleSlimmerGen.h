@@ -10,7 +10,6 @@
 #include "xAODTruth/TruthEvent.h"
 #include "xAODTruth/TruthEventContainer.h"
 #include "xAODTruth/TruthMetaDataContainer.h"
-#include "MCTruthClassifier/IMCTruthClassifier.h"
 
 /// @brief Algorithm to skim the xAOD truth particle container for generators filters
 ///        in fact we want to remove barcode 0 particles and particles with duplicated barcodes
@@ -32,7 +31,6 @@ private:
   SG::WriteHandleKey<xAOD::TruthParticleContainer> m_xaodTruthParticleContainerNameGen{this, "xAODTruthParticleContainerNameGen",  "TruthGen"};
   SG::ReadHandleKey<xAOD::TruthEventContainer> m_xaodTruthEventContainerName{this, "xAODTruthEventContainerName", "TruthEvents"};
 
-  PublicToolHandle<IMCTruthClassifier> m_classif{this, "MCTruthClassifier", "MCTruthClassifier/DFCommonTruthClassifier"};
 }; // class xAODTruthParticleSlimmerGen
 
 #endif //GENERATORFILTERS_XAODTRUTHPARTICLESLIMMERPHOGEN_H

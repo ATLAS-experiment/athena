@@ -31,10 +31,7 @@ def CreatexAODSlimmedContainerCfg(flags, containerName, **kwargs):
     elif containerName=="TruthLightLeptons":
         cfg.addEventAlgo(CompFactory.xAODTruthParticleSlimmerLightLepton('xAODTruthParticleSlimmerLightLepton'))
     elif containerName=="TruthGen":
-        from MCTruthClassifier.MCTruthClassifierConfig import DFCommonMCTruthClassifierCfg
-        cfg.addEventAlgo(CompFactory.xAODTruthParticleSlimmerGen(name='xAODTruthParticleSlimmerGen',
-                                                                 MCTruthClassifier=cfg.addPublicTool(cfg.popToolsAndMerge(DFCommonMCTruthClassifierCfg(flags)))
-                                                                 ))
+        cfg.addEventAlgo(CompFactory.xAODTruthParticleSlimmerGen(name='xAODTruthParticleSlimmerGen'))
     else:
         raise NameError(f"containerName '{containerName}' unknown, bailing out")
     return cfg

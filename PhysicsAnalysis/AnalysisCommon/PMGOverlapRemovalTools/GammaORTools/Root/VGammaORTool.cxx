@@ -3,11 +3,12 @@
 */
 
 #include "GammaORTools/VGammaORTool.h"
+#include "TruthUtils/HepMCHelpers.h"
 #include "TruthUtils/MagicNumbers.h"
+#include "TruthUtils/TruthClasses.h"
 
 VGammaORTool::VGammaORTool(const std::string& name)
-  : asg::AsgTool(name),
-    m_truthClassifier("MCTruthClassifier",this) {
+  : asg::AsgTool(name) {
 
   declareProperty("n_leptons", m_n_leptons = -2);
   declareProperty("lepton_pdgIds", m_lepton_pdgIds = {11, -11, 13, -13, 15, -15});

@@ -12,28 +12,6 @@ from AthenaCommon import Logging
 jrtlog = Logging.logging.getLogger('ParticleJetToolsConfig')
 
 from AthenaConfiguration.ComponentFactory import CompFactory
-# workaround for missing JetRecConfig in AthAnalysis
-try:
-    from JetRecConfig.JetRecConfig import isAnalysisRelease
-except ModuleNotFoundError:
-    def isAnalysisRelease():
-        return True
-
-# Putting MCTruthClassifier here as we needn't stick jet configs in really foreign packages
-def getMCTruthClassifier():
-    # Assume mc15 value
-    truthclassif = CompFactory.MCTruthClassifier(
-        "JetMCTruthClassifier"
-        )
-    if not isAnalysisRelease() :
-        truthclassif.xAODTruthLinkVector= ""
-    # Config neessary only for Athena releases
-    import os
-    if "AtlasProject" in os.environ.keys():
-        if os.environ["AtlasProject"] in ["Athena","AthDerivation"]:
-            truthclassif.ParticleCaloExtensionTool=""
-    return truthclassif
-
 # Generates truth particle containers for truth labeling
 truthpartoptions = {
     "Partons":{"ToolType":CompFactory.CopyTruthPartons,"ptmin":5000},
@@ -61,12 +39,9 @@ def getCopyTruthLabelParticles(truthtype):
 
 # Generates input truth particle containers for truth jets
 def getCopyTruthJetParticles(modspec, cflags):
-    truthclassif = getMCTruthClassifier()
-
     truthpartcopy = CompFactory.CopyTruthJetParticles(
         "truthpartcopy"+modspec,
-        OutputName="JetInputTruthParticles"+modspec,
-        MCTruthClassifier=truthclassif)
+        OutputName="JetInputTruthParticles"+modspec)
     if modspec=="NoWZ":
         truthpartcopy.IncludePromptLeptons=False
         truthpartcopy.IncludePromptPhotons=False
@@ -91,16 +66,12 @@ def getCopyTruthJetParticlesGEN(modspec, cflags):
     IMPORTANT : this is expected to be temporary, only to reproduce the EVTGEN r21 config with the new config. The definitions should be harmonized with reco-level at some point and this function removed.
     The source for r21 EVTGEN config was in GeneratorFilters/share/common/GenerateTruthJets.py
     """
-    truthclassif = getMCTruthClassifier()
-
     if modspec == "":
         return CompFactory.CopyTruthJetParticles("truthpartcopy",
-                                                 OutputName="JetInputTruthParticlesGEN",
-                                                 MCTruthClassifier=truthclassif)
+                                                 OutputName="JetInputTruthParticlesGEN")
     elif modspec=="NoWZ":
          return CompFactory.CopyTruthJetParticles("truthpartcopywz",
                                                   OutputName="JetInputTruthParticlesGENNoWZ",
-                                                  MCTruthClassifier=truthclassif,
                                                   IncludePromptLeptons=False)
 
 
