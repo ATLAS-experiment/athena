@@ -253,7 +253,12 @@ namespace VKalVrtAthena {
     ATH_CHECK( m_MuonLocation.initialize() );
     ATH_CHECK( m_ElectronLocation.initialize() );
     ATH_CHECK( m_PrimVrtLocation.initialize() );
-    
+
+    // Check Return StatusCode::Failure if the user-specified container names have duplication.
+    if( m_secondaryVerticesContainerName.value() == m_all2trksVerticesContainerName.value()) {
+      ATH_MSG_ERROR( " > " << __FUNCTION__ << ": detected duplicated user-specified container name. Please check your job property" );
+      return StatusCode::FAILURE;
+    }
     //
     ATH_MSG_INFO("initialize: Exit VrtSecInclusive::initialize()");
     return StatusCode::SUCCESS;
@@ -349,23 +354,6 @@ namespace VKalVrtAthena {
       vertexingStatusDecor(*eventInfo) = m_vertexingStatus;
       ATH_CHECK(defineDummyCollections(ctx));
       return StatusCode::SUCCESS;
-    }
-
-
-    ///////////////////////////////////////////////////////////////////////////
-    //
-    // Setup StoreGate Variables
-    //
-
-    // Check Return StatusCode::Failure if the user-specified container names have duplication.
-    {
-      std::vector<std::string> userContainerNames { m_secondaryVerticesContainerName, m_all2trksVerticesContainerName };
-      std::set<std::string> userContainerNamesSet;
-      for( auto& name : userContainerNames ) userContainerNamesSet.insert( name );
-      if( userContainerNamesSet.size() != userContainerNames.size() ) {
-        ATH_MSG_ERROR( " > " << __FUNCTION__ << ": detected duplicated user-specified container name. Please check your job property" );
-        return StatusCode::FAILURE;
-      }
     }
 
 
