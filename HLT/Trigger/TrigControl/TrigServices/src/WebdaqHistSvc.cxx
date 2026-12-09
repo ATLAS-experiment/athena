@@ -5,6 +5,7 @@
 #include "WebdaqHistSvc.h"
 
 #include "GaudiKernel/IIncidentSvc.h"
+#include "GaudiKernel/ConcurrencyFlags.h"
 #include "AthenaInterprocess/Incidents.h"
 #include "AthenaMonitoringKernel/OHLockedHist.h"
 
@@ -81,27 +82,51 @@ StatusCode WebdaqHistSvc::initialize ATLAS_NOT_THREAD_SAFE()
   } 
   ATH_MSG_INFO("TDAQ_OH_SERVER value: " << m_tdaqOHServerName);
 
-  // Incident handler
-  ServiceHandle<IIncidentSvc> incSvc("IncidentSvc", name());
-  ATH_CHECK( incSvc.retrieve() );
-  incSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
+  if (Gaudi::Concurrency::ConcurrencyFlags::numProcs() > 0) {
+    ServiceHandle<IIncidentSvc> incSvc("IncidentSvc", name());
+    ATH_CHECK( incSvc.retrieve() );
+    incSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
+  }
 
   return StatusCode::SUCCESS;
 }
 
 /**************************************************************************************/
 
+void WebdaqHistSvc::startMonitoringTask()
+{
+  ATH_MSG_INFO("Going to initialize the monitoring thread");
+
+  m_thread = std::thread( &WebdaqHistSvc::monitoringTask, this, m_appName,
+                          m_numSlots, m_intervalSeconds, std::ref(m_histoMapUpdated),
+                          m_PublicationIncludeNameRegex);
+
+  // OH doesn't allow multiple providers for a given server.
+  // Need to modify the path for one of the threads to avoid the issue.
+  m_threadFast = std::thread( &WebdaqHistSvc::monitoringTask, this, m_appName+"_fast",
+                              m_numSlotsFast, m_intervalSecondsFast, std::ref(m_histoMapUpdatedFast),
+                              m_fastPublicationIncludeNameRegex);
+}
+
+
+/**************************************************************************************/
+
 void WebdaqHistSvc::handle(const Incident& incident)
 {
   if (incident.type() == AthenaInterprocess::UpdateAfterFork::type()) {
-    ATH_MSG_INFO("Going to initialize the monitoring thread");
-
-    m_thread = std::thread( &WebdaqHistSvc::monitoringTask, this, m_appName, m_numSlots, m_intervalSeconds, std::ref(m_histoMapUpdated), m_PublicationIncludeNameRegex);
-
-    // OH doesn't allow multiple providers for a given server.
-    // Need to modify the path for one of the threads to avoid the issue.
-    m_threadFast = std::thread( &WebdaqHistSvc::monitoringTask, this, m_appName+"_fast", m_numSlotsFast, m_intervalSecondsFast, std::ref(m_histoMapUpdatedFast), m_fastPublicationIncludeNameRegex);
+    startMonitoringTask();
   }
+}
+
+/**************************************************************************************/
+
+StatusCode WebdaqHistSvc::start()
+{
+  // MP-case is done via incident handler
+  if (Gaudi::Concurrency::ConcurrencyFlags::numProcs() == 0) {
+    startMonitoringTask();
+  }
+  return StatusCode::SUCCESS;
 }
 
 /**************************************************************************************/
