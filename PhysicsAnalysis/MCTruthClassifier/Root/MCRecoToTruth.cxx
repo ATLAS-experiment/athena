@@ -2,10 +2,12 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#ifndef GENERATIONBASE
 #include "AsgDataHandles/ReadHandle.h"
 #include "MCTruthClassifier/MCTruthClassifier.h"
 using namespace MCTruthPartClassifier;
+
+#ifndef GENERATIONBASE
+#include "xAODEgamma/EgammaxAODHelpers.h"
 
 IMCTruthClassifier::Result
 MCTruthClassifier::particleTruthClassifier(const EventContext& ctx, const xAOD::TrackParticle* trkPtr) const

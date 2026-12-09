@@ -19,7 +19,6 @@
 
 #include "GeneratorFilters/xAODTruthParticleSlimmerGen.h"
 
-#include "MCTruthClassifier/IMCTruthClassifier.h"
 
 xAODTruthParticleSlimmerGen::xAODTruthParticleSlimmerGen(const std::string &name, ISvcLocator *svcLoc)
     : AthAlgorithm(name, svcLoc)
@@ -31,7 +30,6 @@ StatusCode xAODTruthParticleSlimmerGen::initialize()
   ATH_CHECK(m_xaodTruthParticleContainerNameGen.initialize());
   ATH_MSG_INFO("xAOD output TruthParticleContainerGen name = " << m_xaodTruthParticleContainerNameGen.key());
   ATH_CHECK(m_xaodTruthEventContainerName.initialize());
-  ATH_CHECK(m_classif.retrieve());
 
     return StatusCode::SUCCESS;
 }

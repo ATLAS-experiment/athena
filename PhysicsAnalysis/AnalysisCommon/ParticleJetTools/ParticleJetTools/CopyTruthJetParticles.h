@@ -16,7 +16,6 @@
 #include "AsgTools/ToolHandle.h"
 #include "AsgTools/PropertyWrapper.h"
 #include "xAODTruth/TruthParticle.h"
-#include "MCTruthClassifier/IMCTruthClassifier.h"
 #include <vector>
 #include <map>
 
@@ -44,9 +43,6 @@ private:
                            std::map<const xAOD::TruthParticle*,unsigned int>& tc_results) const;
 
   bool comesFrom( const xAOD::TruthParticle* tp, const int pdgID, std::vector<int>& used_vertices ) const;
-
-  /// Handle on MCTruthClassifier for finding prompt leptons
-  ToolHandle<IMCTruthClassifier> m_classif{this, "MCTruthClassifier", ""};
 
   /// Key for input truth event
   SG::ReadHandleKey<xAOD::TruthEventContainer> m_truthEventKey{this, "TruthEventKey", "TruthEvents", "SG Key for input truth event container"};

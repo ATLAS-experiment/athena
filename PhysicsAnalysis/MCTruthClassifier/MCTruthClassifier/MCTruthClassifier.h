@@ -23,7 +23,6 @@ CREATED:  Sep 2007
 // For making PID selections easier
 #include "TruthUtils/HepMCHelpers.h"
 #include "TruthUtils/MagicNumbers.h"
-#include "TruthUtils/DecayProducts.h"
 #include "TruthUtils/MCTruthClassifierGen.h"
 
 #ifndef XAOD_ANALYSIS
@@ -36,7 +35,6 @@ CREATED:  Sep 2007
 //EDM includes
 #include "xAODTracking/TrackParticle.h"
 #include "xAODCaloEvent/CaloCluster.h"
-#include "xAODEgamma/EgammaxAODHelpers.h"
 #include "xAODEgamma/Electron.h"
 #include "xAODEgamma/Photon.h"
 #include "xAODMuon/Muon.h"
@@ -46,9 +44,6 @@ CREATED:  Sep 2007
 #include "RecoToolInterfaces/IParticleCaloExtensionTool.h"
 #include "CaloDetDescr/CaloDetDescrManager.h"
 #include "ParticlesInConeTools/ITruthParticlesInConeTool.h"
-#include "TrkEventPrimitives/PropDirection.h"
-#include "TrkParametersIdentificationHelpers/TrackParametersIdHelper.h"
-#include "AthenaKernel/Units.h"
 #endif
 
 #include <cmath>
@@ -170,16 +165,7 @@ protected:
     return {type, origin, thePart, outCome};
   }
 
-public:
 #ifndef GENERATIONBASE /*These can not run in Generation only release*/
-  //Main method for Track to Truth association
-  const xAOD::TruthParticle* getGenPart(const xAOD::TrackParticle*) const;
-#ifndef XAOD_ANALYSIS
-  //Main method for egamma clusters to Truth Particle association
-  const xAOD::TruthParticle* egammaClusMatch(const EventContext& ctx, const xAOD::CaloCluster*, bool isFwrdEle) const;
-#endif
-
-protected:
   virtual Result particleTruthClassifier(const EventContext& ctx, const xAOD::TrackParticle*) const override final;
 
   virtual Result particleTruthClassifier(const EventContext& ctx, const xAOD::Electron*) const override final;
@@ -189,12 +175,19 @@ protected:
   virtual Result particleTruthClassifier(const EventContext& ctx, const xAOD::Muon*) const override final;
 
   virtual Result particleTruthClassifier(const EventContext& ctx, const xAOD::CaloCluster*) const override final;
-
 #endif
 
 private:
 
+#ifndef GENERATIONBASE
+  //Main method for Track to Truth association
+  const xAOD::TruthParticle* getGenPart(const xAOD::TrackParticle*) const;
+#endif
+
 #if !defined(XAOD_ANALYSIS) && !defined(GENERATIONBASE)
+  //Main method for egamma clusters to Truth Particle association
+  const xAOD::TruthParticle* egammaClusMatch(const EventContext& ctx, const xAOD::CaloCluster*, bool isFwrdEle) const;
+
   bool genPartToCalo(const EventContext& ctx,
                      const xAOD::CaloCluster* clus,
                      const xAOD::TruthParticle* thePart,
