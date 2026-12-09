@@ -1,30 +1,10 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "MuonPrdSelector/MuonPrdSelectorAlg.h"
+#include "MuonPrdSelectorAlg.h"
 
 #include <iomanip>
-
-// Constructor with parameters:
-MuonPrdSelectorAlg::MuonPrdSelectorAlg(const std::string &name, ISvcLocator *pSvcLocator) 
-  : AthAlgorithm(name,pSvcLocator),
-    m_mdtPRDs_in(nullptr), m_rpcPRDs_in(nullptr), m_tgcPRDs_in(nullptr), m_cscPRDs_in(nullptr),
-    m_mdtPRDs_out(nullptr), m_rpcPRDs_out(nullptr), m_tgcPRDs_out(nullptr), m_cscPRDs_out(nullptr)
-{
-  declareProperty("MDT_PRDinputContainer"      , m_inputContainer_mdt  = "MDT_DriftCircles_unfiltered"  );
-  declareProperty("MDT_PRDoutputContainer"     , m_outputContainer_mdt = "MDT_DriftCircles"             );
-
-  declareProperty("RPC_PRDinputContainer"      , m_inputContainer_rpc  = "RPC_Measurements_unfiltered"  );
-  declareProperty("RPC_PRDoutputContainer"     , m_outputContainer_rpc = "RPC_Measurements"             );
-
-  declareProperty("TGC_PRDinputContainer"      , m_inputContainer_tgc  = "TGC_Measurements_unfiltered"  );
-  declareProperty("TGC_PRDoutputContainer"     , m_outputContainer_tgc = "TGC_Measurements"             );
-
-  declareProperty("CSC_PRDinputContainer"      , m_inputContainer_csc  = "CSC_Measurements_unfiltered"      );
-  declareProperty("CSC_PRDoutputContainer"     , m_outputContainer_csc = "CSC_Measurements"                 );
-}
-
 
 // Initialize method:
 StatusCode MuonPrdSelectorAlg::initialize()
@@ -96,36 +76,36 @@ StatusCode MuonPrdSelectorAlg::retrieveContainers() {
   StatusCode sc = evtStore()->retrieve( m_mdtPRDs_in, m_inputContainer_mdt );
   if( sc.isFailure() ) {
     ATH_MSG_WARNING( "Could not retrieve MDT PRDs input container " 
-                     << m_inputContainer_mdt  );
+                     << m_inputContainer_mdt.value()  );
   } else {
-    ATH_MSG_DEBUG( "Retrieved MDT PRDs input container " << m_inputContainer_mdt << " ( " 
+    ATH_MSG_DEBUG( "Retrieved MDT PRDs input container " << m_inputContainer_mdt.value() << " ( " 
                    << m_mdtPRDs_in->size() << " ) "  );
   }
 
   sc = evtStore()->retrieve( m_rpcPRDs_in, m_inputContainer_rpc );
   if( sc.isFailure() ) {
     ATH_MSG_WARNING( "Could not retrieve RPC PRDs input container " 
-                     << m_inputContainer_rpc  );
+                     << m_inputContainer_rpc.value()  );
   } else {
-    ATH_MSG_DEBUG( "Retrieved RPC PRDs input container " << m_inputContainer_rpc << " ( " 
+    ATH_MSG_DEBUG( "Retrieved RPC PRDs input container " << m_inputContainer_rpc.value() << " ( " 
                    << m_rpcPRDs_in->size() << " ) "  );
   }
 
   sc = evtStore()->retrieve( m_tgcPRDs_in, m_inputContainer_tgc );
   if( sc.isFailure() ) {
     ATH_MSG_WARNING( "Could not retrieve TGC PRDs input container " 
-                     << m_inputContainer_tgc  );
+                     << m_inputContainer_tgc.value()  );
   } else {
-    ATH_MSG_DEBUG( "Retrieved TGC PRDs input container " << m_inputContainer_tgc << " ( " 
+    ATH_MSG_DEBUG( "Retrieved TGC PRDs input container " << m_inputContainer_tgc.value() << " ( " 
                    << m_tgcPRDs_in->size() << " ) "  );
   }
 
   sc = evtStore()->retrieve( m_cscPRDs_in, m_inputContainer_csc );
   if( sc.isFailure() ) {
     ATH_MSG_WARNING( "Could not retrieve CSC PRDs input container " 
-                     << m_inputContainer_csc  );
+                     << m_inputContainer_csc.value()  );
   } else {
-    ATH_MSG_DEBUG( "Retrieved CSC PRDs input container " << m_inputContainer_csc << " ( " 
+    ATH_MSG_DEBUG( "Retrieved CSC PRDs input container " << m_inputContainer_csc.value() << " ( " 
                    << m_cscPRDs_in->size() << " ) "  );
   }
 
@@ -135,16 +115,16 @@ StatusCode MuonPrdSelectorAlg::retrieveContainers() {
 
 StatusCode MuonPrdSelectorAlg::recordContainers() {
   StatusCode sc = evtStore()->record( m_mdtPRDs_out, m_outputContainer_mdt );
-  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record MDT PRDs to output container " << m_outputContainer_mdt  );
+  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record MDT PRDs to output container " << m_outputContainer_mdt.value()  );
 
   sc = evtStore()->record( m_rpcPRDs_out, m_outputContainer_rpc );
-  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record RPC PRDs to output container " << m_outputContainer_rpc  );
+  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record RPC PRDs to output container " << m_outputContainer_rpc.value()  );
 
   sc = evtStore()->record( m_tgcPRDs_out, m_outputContainer_tgc );
-  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record TGC PRDs to output container " << m_outputContainer_tgc  );
+  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record TGC PRDs to output container " << m_outputContainer_tgc.value()  );
 
   sc = evtStore()->record( m_cscPRDs_out, m_outputContainer_csc );
-  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record CSC PRDs to output container " << m_outputContainer_csc  );
+  if( sc.isFailure() ) ATH_MSG_DEBUG( "Could not record CSC PRDs to output container " << m_outputContainer_csc.value()  );
   return sc;
 }
 

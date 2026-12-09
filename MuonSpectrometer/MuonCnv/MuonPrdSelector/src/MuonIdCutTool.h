@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TESTTOOL_H
@@ -41,40 +41,42 @@ class MuonIdCutTool :  virtual public IMuonIdCutTool, public AthAlgTool   {
     virtual bool isCut(Identifier ID) const;
     virtual bool isCut(MuonCalib::MuonFixedId id) const;
     
-    bool m_cutStationRegion;
-    bool m_cutStationName;
-    bool m_cutSubstation;
-    bool m_cutEE;
-    bool m_cutEta;
-    bool m_cutPhi;
+    Gaudi::Property<bool> m_cutStationRegion{this, "CutStationRegion", false}; //0 inner, 1 extra(BEE), 2 middle, 3 outer
+    Gaudi::Property<bool> m_cutStationName{this, "CutStationName", true}; //integer which maps to BIL etc.
+    Gaudi::Property<bool> m_cutSubstation{this, "CutSubstation", false}; //do you want to cut on gas-gap or multilayer
+    Gaudi::Property<bool> m_cutEE{this, "CutEE", false}; //cut all EES, leave some EEL
+    Gaudi::Property<bool> m_cutEta{this, "CutEta", false};
+    Gaudi::Property<bool> m_cutPhi{this, "CutPhi", false};
 
-    std::vector<std::string> m_EELList; //list of EEL chambers to keep
-    std::vector<int>    m_mdtRegionList;
-    std::vector<int>    m_cscRegionList;
-    std::vector<int>    m_rpcRegionList;
-    std::vector<int>    m_tgcRegionList;
+    Gaudi::Property<std::vector<std::string>> m_EELList{this, "EELList", {}}; //list of EEL chambers to keep
+    Gaudi::Property<std::vector<int>> m_mdtRegionList{this, "CutMdtRegionList", {}};
+    Gaudi::Property<std::vector<int>> m_cscRegionList{this, "CutCscRegionList", {}};
+    Gaudi::Property<std::vector<int>> m_rpcRegionList{this, "CutRpcRegionList", {}};
+    Gaudi::Property<std::vector<int>> m_tgcRegionList{this, "CutTgcRegionList", {}};
 
-    std::vector<int>    m_mdtStationNameList;
-    std::vector<int>    m_cscStationNameList;
-    std::vector<int>    m_rpcStationNameList;
-    std::vector<int>    m_tgcStationNameList;
+    Gaudi::Property<std::vector<int>> m_mdtStationNameList{this, "CutMdtStationNameList", {}}; //cut these station names
+    Gaudi::Property<std::vector<int>> m_cscStationNameList{this, "CutCscStationNameList", {}};
+    Gaudi::Property<std::vector<int>> m_rpcStationNameList{this, "CutRpcStationNameList", {}};
+    Gaudi::Property<std::vector<int>> m_tgcStationNameList{this, "CutTgcStationNameList", {}};
 
-    std::vector<int>    m_mdtMultilayerList;
-    std::vector<int>    m_rpcDoubletRList;
-    std::vector<int>    m_rpcGasGapList;
-    std::vector<int>    m_tgcGasGapList;
+    Gaudi::Property<std::vector<int>> m_mdtMultilayerList{this, "CutMdtMultilayerList", {}}; //entries in these lists are matched
+    Gaudi::Property<std::vector<int>> m_rpcDoubletRList{this, "CutRpcDoubletRList", {}}; //to entries in the stationName list.
+    Gaudi::Property<std::vector<int>> m_rpcGasGapList{this, "CutRpcGasGapList", {}}; //the size of each list should be the same
+    Gaudi::Property<std::vector<int>> m_tgcGasGapList{this, "CutTgcGasGapList", {}};
 
-    std::vector<int>    m_mdtBarEtaList;
-    std::vector<int>    m_mdtEndEtaList;
-    std::vector<int>    m_mdtSectorList;
-    std::vector<int>    m_rpcEtaList;
-    std::vector<int>    m_rpcSectorList; 
-    std::vector<int>    m_cscEtaList;
-    std::vector<int>    m_cscSectorList;    
+    // the following properties are the eta/phi sectors to keep
+    Gaudi::Property<std::vector<int>> m_mdtBarEtaList{this, "MdtBarrelEtaList", {}}; // -8 to 8, 0 would refer to eta = 0
+    Gaudi::Property<std::vector<int>> m_mdtEndEtaList{this, "MdtEndcapEtaList", {}}; // -6 to 6, abs value increases with |R|
+    Gaudi::Property<std::vector<int>> m_mdtSectorList{this, "MdtSectorList", {}}; // 1 to 8 for the whole detector, 1 points in +x
+    Gaudi::Property<std::vector<int>> m_rpcEtaList{this, "RpcEtaList", {}}; // -8 to 8, 0 would refer to eta = 0
+    Gaudi::Property<std::vector<int>> m_rpcSectorList{this, "RpcSectorList", {}}; // 1 to 8 for the whole detector, 1 points in +x
+    Gaudi::Property<std::vector<int>> m_cscEtaList{this, "CscEtaList", {}}; // 1 is the only value
+    Gaudi::Property<std::vector<int>> m_cscSectorList{this, "CscSectorList", {}}; // 1 to 8 for the whole detector, 1 points in +x
 
-    std::vector<int>    m_tgcEtaList;
-    std::vector<int>    m_tgcEndPhiList;    
-    std::vector<int>    m_tgcForPhiList;       
+    // tgcs go by a different eta/phi numbering scheme and so must be cut separately
+    Gaudi::Property<std::vector<int>> m_tgcEtaList{this, "TgcEtaList", {}}; // -5 to 5, [roughly] matches the endcap mdt naming scheme
+    Gaudi::Property<std::vector<int>> m_tgcEndPhiList{this, "TgcEndcapPhiList", {}}; // 1 to 48 endcap
+    Gaudi::Property<std::vector<int>> m_tgcForPhiList{this, "TgcForwardPhiList", {}}; // 1 to 24 forward
 
   private:
  
