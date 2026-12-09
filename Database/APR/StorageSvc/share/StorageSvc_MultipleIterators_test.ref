@@ -4,14 +4,16 @@ MultipleIteratorsTest                      INFO  - loading library test_StorageT
 MultipleIteratorsTest                      INFO  Testing the writing operations
 MultipleIteratorsTest                      INFO Creating StorageTool
 MultipleIteratorsTest                      INFO Starting ROOT_All WRITE     Session
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 MultipleIteratorsTest                      INFO Disconnecting StorageTool
 MultipleIteratorsTest                      INFO Ending Session
 MultipleIteratorsTest                      INFO  ...done
 MultipleIteratorsTest                      INFO  Testing the parallel iterators in the same container
 MultipleIteratorsTest                      INFO Creating StorageTool
 MultipleIteratorsTest                      INFO Starting ROOT_All READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 MultipleIteratorsTest                      INFO Disconnecting StorageTool
 MultipleIteratorsTest                      INFO Ending Session
 MultipleIteratorsTest                      INFO  ...done

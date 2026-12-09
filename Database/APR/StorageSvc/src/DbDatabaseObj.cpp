@@ -32,14 +32,15 @@ void makeKey(const Token* tok, Guid& guid)  {
 }
 
 // Standard Constructor
-DbDatabaseObj::DbDatabaseObj( DbDomain&       dom,
-                              const std::string&   pfn,
-                              const std::string&   fid,
-                              Io::IoFlag    mod)
+DbDatabaseObj::DbDatabaseObj( DbDomain&           dom,
+                              const std::string&  pfn,
+                              const std::string&  fid,
+                              Io::IoFlag          mod)
 : Base(fid, mod, dom.type(), dom.techFactory()),
-  APRMessaging( pfn ),
+  AthMessaging( pfn ),
   m_dom(dom), m_info(0), m_string_t(0), m_logon(pfn), m_fileAge(0)
 {
+  setLevel( dom.msgLevel() );
   std::unique_ptr<Token> tok(new Token());
   tok->setTechnology(dom.type().type());
   tok->setClassID(Guid::null());

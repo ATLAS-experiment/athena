@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef RNTUPLEAUXDYNWRITER_H
@@ -11,16 +11,16 @@
 
 
 namespace SG {
-class IAuxStoreIO;
+   class IAuxStoreIO;
 }
 
 namespace RootAuxDynIO {
 
-   class  RNTupleAuxDynWriter : public AthMessaging, public IRNTupleAuxDynWriter, public AuxDynAttrAccess {
-   
-public:
+class  RNTupleAuxDynWriter : public AthMessaging, public IRNTupleAuxDynWriter, public AuxDynAttrAccess 
+{
+ public:
    /// Default Constructor
-   explicit RNTupleAuxDynWriter(TClass& tc);
+   explicit RNTupleAuxDynWriter(TClass& tc, MSG::Level lvl);
    
    /// Default Destructor
    virtual ~RNTupleAuxDynWriter() = default;

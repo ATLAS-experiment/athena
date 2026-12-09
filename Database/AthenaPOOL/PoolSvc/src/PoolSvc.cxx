@@ -27,7 +27,6 @@
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
 #include "SessionTool.h"
-#include "StorageSvc/DbPrint.h"
 #include "StorageSvc/DbType.h"
 
 bool isNumber(const std::string& s) {
@@ -67,10 +66,7 @@ StatusCode PoolSvc::initialize() {
   if (!allGood) {
     return (StatusCode::FAILURE);
   }
-
-  MSG::Level athLvl = msg().level();
-  ATH_MSG_DEBUG("OutputLevel is " << (int)athLvl);
-  DbPrintLvl::setLevel(athLvl);
+  ATH_MSG_DEBUG("OutputLevel is " << (int)msg().level());
   return (setupPersistencySvc());
 }
 
@@ -732,7 +728,7 @@ bool PoolSvc::createCatalog() {
     return false;
   }
   // set the output level of the XMLCatalog component - works only if the Gaudi AppMgr was initialized
-  Gaudi::svcLocator()->service<IMessageSvc>("MessageSvc")->setOutputLevel("XMLCatalog", DbPrint::getOutputLvl());
+  Gaudi::svcLocator()->service<IMessageSvc>("MessageSvc")->setOutputLevel("XMLCatalog", msg().level());
   m_catalogMgr->removeCatalog("*");
   for (auto& catalog : m_readCatalog.value()) {
     ATH_MSG_DEBUG("POOL ReadCatalog is " << catalog);

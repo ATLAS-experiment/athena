@@ -1,14 +1,15 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "StorageSvc/DbReflex.h"
-#include "StorageSvc/DbPrint.h"
+#include "AthenaKernel/getMessageSvc.h"
+#include "GaudiKernel/MsgStream.h"
 
 using namespace std;
 
 
-bool testGuid( const string& guid, bool shouldwork, DbPrint& mylog )
+bool testGuid( const string& guid, bool shouldwork, MsgStream& mylog )
 {
    
    RootType typ = DbReflex::forGuid( Guid(guid) );
@@ -25,8 +26,9 @@ bool testGuid( const string& guid, bool shouldwork, DbPrint& mylog )
 //coverity[root_function]
 int main()
 {
-   DbPrint mylog("APR Guid TEST");
+   MsgStream mylog( Athena::getMessageSvc(Athena::Options::Eager,true), "APR Guid TEST" );
    mylog.setLevel( MSG::VERBOSE );
+
    bool res = true;
    res = testGuid( "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAF", false, mylog ) and res;
    res = testGuid( "F41DF744-242D-11E6-B472-02163E010CEC", true, mylog ) and res;

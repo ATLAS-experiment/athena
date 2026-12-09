@@ -5,6 +5,7 @@
 #define IROOTAUXDYN_IO_H
 
 #include "GaudiKernel/StatusCode.h"
+#include "AthenaBaseComps/AthMessaging.h"
 
 #include "RootAuxDynIO/RootAuxDynDefs.h"
 
@@ -106,14 +107,14 @@ namespace RootAuxDynIO
 
       virtual std::unique_ptr<IRootAuxDynWriter>
       getBranchAuxDynWriter(TTree&, TClass&, int bufferSize, int splitLevel,
-                            int offsettab_len, bool do_branch_fill) const = 0;
+                            int offsettab_len, bool do_branch_fill, MSG::Level lvl) const = 0;
 
       virtual std::unique_ptr<IRNTupleAuxDynWriter>
-      getNTupleAuxDynWriter(TClass &tc) const = 0;
+      getNTupleAuxDynWriter(TClass &tc, MSG::Level lvl) const = 0;
 
       virtual std::unique_ptr<IRootAuxDynReader>
       getNTupleAuxDynReader(const std::string& field_name, const std::string& field_type,
-                            ROOT::RNTupleReader* reader) const = 0;
+                            ROOT::RNTupleReader* reader, MSG::Level lvl) const = 0;
 
       virtual std::unique_ptr<IAuxDynShare> getAuxDynShare(const IAthenaSerializeSvc* serSvc, IAthenaIPCTool* ipcTool) const = 0;
 

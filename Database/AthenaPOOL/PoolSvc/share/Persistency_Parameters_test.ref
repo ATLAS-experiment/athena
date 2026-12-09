@@ -4,10 +4,12 @@ Persistency_Par...    INFO Loading shared libraries:
 Persistency_Par...    INFO  - loading library test_PoolSvcTestDictionaryDict
 Persistency_Par...    INFO Writing parameters in the database.
 Persistency_Par...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Par...    INFO Committing the transaction.
 Persistency_Par...    INFO ...done
 Persistency_Par...    INFO Reading the parameters back from the database.
 Persistency_Par...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Par...    INFO Committing the transaction.
 Persistency_Par...    INFO ...done
 Persistency_Par...    INFO Exiting...

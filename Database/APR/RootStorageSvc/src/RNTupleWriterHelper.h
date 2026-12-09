@@ -5,7 +5,7 @@
 #ifndef RNTUPLEWRITERHELPER_H
 #define RNTUPLEWRITERHELPER_H
 
-#include "StorageSvc/DbPrint.h"
+#include "AthenaBaseComps/AthMessaging.h"
 
 #include "ROOT/REntry.hxx"
 #include "ROOT/RField.hxx"
@@ -24,11 +24,12 @@ class TFile;
 
 namespace RootStorageSvc {
 
-class RNTupleWriterHelper : public APRMessaging {
+class RNTupleWriterHelper : public AthMessaging {
  public:
   /// Constructor
   RNTupleWriterHelper(TFile* file, const std::string& ntupleName,
-                      bool enableBufferedWrite, bool enableMetrics);
+                      bool enableBufferedWrite, bool enableMetrics,
+                      MSG::Level lvl);
 
   /// Default Destructor
   ~RNTupleWriterHelper() = default;

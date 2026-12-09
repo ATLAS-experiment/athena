@@ -16,13 +16,17 @@ class IStorageTool;
 class FileDescriptor;
 
 /// Small helper base class for pool tests 
-class TestBase : public AthMessaging {
+class TestBase : public AthMessaging 
+{
    SmartIF<IMessageSvc> m_msgSvc;
+   MSG::Level m_msgLvl;
+
 public:
-  TestBase( const std::string& testname);
+  TestBase( const std::string& testname, MSG::Level lvl = MSG::INFO );
+  virtual ~TestBase();
+
   TestBase(const TestBase&) = delete;
   TestBase& operator=(const TestBase&) = delete;
-  virtual ~TestBase();
 
   /// load local dictionary libraries for the test
   void loadLibraries( const std::vector<std::string>& libraries );

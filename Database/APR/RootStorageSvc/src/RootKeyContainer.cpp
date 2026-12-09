@@ -230,7 +230,8 @@ StatusCode RootKeyContainer::open(DbDatabase&           dbH,
                                   Io::IoFlag          mode)
 {
   m_name = dir_nam;
-
+  setLevel(dbH.msgLevel());
+  
   // Sanitise the name by replacing '/' with '_' (excluding the slash separating
   // the container name from the object name)
   std::string sanitisedName(dir_nam);

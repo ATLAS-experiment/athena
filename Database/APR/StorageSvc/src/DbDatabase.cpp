@@ -43,9 +43,9 @@ void DbDatabase::switchPtr(DbDatabaseObj* obj) {
 }
 
 /// Open Database
-StatusCode DbDatabase::open(DbDomain&       domH,
-                            const string&   pfn, 
-                            const string&   fid, 
+StatusCode DbDatabase::open(DbDomain&     domH,
+                            const string& pfn, 
+                            const string& fid, 
                             Io::IoFlag    mode)
 {
   if ( domH.isValid() )   {
@@ -211,3 +211,6 @@ void DbDatabase::setAge(int value)
 int DbDatabase::age()  const
 {  return isValid() ? ptr()->age() : 0;                                 }
 
+/// Access msg level
+MSG::Level DbDatabase::msgLevel()  const
+{  return isValid() ? ptr()->msgLevel() : MSG::NIL;                     }

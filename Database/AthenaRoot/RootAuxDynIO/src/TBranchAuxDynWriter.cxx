@@ -38,16 +38,19 @@ namespace RootAuxDynIO
       }
    }
 
-
    TBranchAuxDynWriter::TBranchAuxDynWriter( TTree& tree, TClass& cls, int bufferSize, int splitLevel,
-                                             int offsettab_len, bool branch_fill ) :
-      AthMessaging ("TBranchAuxDynWriter"), AuxDynAttrAccess(cls),
+                                             int offsettab_len, bool branch_fill,
+                                             MSG::Level lvl )
+      : AthMessaging("TBranchAuxDynWriter"),
+      AuxDynAttrAccess(cls),
       m_ttree( &tree ),
       m_bufferSize( bufferSize ),
       m_splitLevel( splitLevel ),
       m_branchOffsetTabLen( offsettab_len ),
       m_branchFillMode( branch_fill )
-   { }
+   {
+      setLevel(lvl);
+   }
 
 
    /* Copied from RootTreeContainer::setBranchOffsetTabLen - probably should be kept in sych with it */

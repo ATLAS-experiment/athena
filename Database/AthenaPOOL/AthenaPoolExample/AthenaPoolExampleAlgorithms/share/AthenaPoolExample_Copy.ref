@@ -270,6 +270,7 @@ POOLContainerForm(DataHeaderForm)                   DEBUG Opened container POOLC
 SimplePoolReplica1.root                             DEBUG ---->Class:DataHeaderForm_p6
 SimplePoolReplica1.root                             DEBUG ---->[0]:DataHeaderForm_p6 Typ:DataHeaderForm_p6 [21] Size:0 Offset:0 #Elements:1
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG beam energy "" tag could not be converted to float
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG Failed to set xAOD::FileMetaData::simFlavour or xAOD::FileMetaData::isDataOverlay. Trying to get them from input metadata store.
@@ -319,6 +320,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -357,6 +359,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -395,6 +398,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -433,6 +437,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -471,6 +476,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -510,6 +516,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -548,6 +555,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -586,6 +594,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -624,6 +633,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -662,6 +672,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -701,6 +712,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -739,6 +751,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -777,6 +790,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -815,6 +829,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -853,6 +868,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -892,6 +908,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -930,6 +947,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -968,6 +986,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -1006,6 +1025,7 @@ StreamCopy.StreamCopyTool                           DEBUG Connected to SimplePoo
 StreamCopy.StreamCopyTool                           DEBUG Recorded DataHeader with key  'DataHeaderKey':'StreamCopy'
 StreamCopy                                          DEBUG connectOutput done for SimplePoolReplica1.root
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of runNumbers
 StreamCopy.StreamCopy_FileMetaDataCreatorTool       DEBUG retrieved existing list of lumiBlocks
@@ -1084,6 +1104,7 @@ MetaDataHdrForm(DataHeaderForm)                     DEBUG    attributes# = 1
 MetaDataHdrForm(DataHeaderForm)                     DEBUG Branch container 'DataHeaderForm'
 MetaDataHdrForm(DataHeaderForm)                     DEBUG Opened container MetaDataHdrForm(DataHeaderForm) of type ROOT_Tree
 StreamCopy.StreamCopyTool                           DEBUG In commitOutput
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::FileMetaDataAuxInfo_v1_FileMetaDataAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolReplica1.root
 StreamCopy                                          DEBUG Metadata items written: 4
 MetaDataSvc                                         DEBUG Unlocking metadata tools

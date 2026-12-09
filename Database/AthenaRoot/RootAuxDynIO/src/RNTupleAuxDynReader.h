@@ -42,7 +42,7 @@ namespace RootAuxDynIO
 
 
       /// create Reader for Aux attributes of an AuxContainer object stored in a given field
-      RNTupleAuxDynReader(const std::string& field_name, const std::string& field_type, ROOT::RNTupleReader* reader);
+      RNTupleAuxDynReader(const std::string& field_name, const std::string& field_type, ROOT::RNTupleReader* reader, MSG::Level lvl);
 
       /// initialize once the mode of the Aux store is known
       void init(bool standalone);

@@ -5,10 +5,10 @@
 #define DBCONTAINEROBJ_H 1
 
 // Framework include files
+#include "AthenaBaseComps/AthMessaging.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbContainer.h"
-#include "StorageSvc/DbPrint.h"
 #include "DbAccessObj.h"
 
 /** @class DbContainerObj DbContainerObj.h src/DbContainerObj.h
@@ -26,7 +26,7 @@
     *
     * @author  M.Frank
     */
-class DbContainerObj : public  DbAccessObjBase, public APRMessaging {
+class DbContainerObj : public  DbAccessObjBase, virtual public AthMessaging {
   private:
     /// Pointer to interface of the technology dependent part
     ITechContainer*               m_info;

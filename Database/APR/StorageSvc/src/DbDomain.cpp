@@ -16,9 +16,9 @@ DbDomain::DbDomain(DbDomainObj* dom)   {
   if ( dom ) setType(dom->type());
 }
 
-StatusCode DbDomain::open(ITechFactory* imp, const DbType& typ, Io::IoFlag mod)  {
+StatusCode DbDomain::open(ITechFactory* imp, const DbType& typ, Io::IoFlag mod, MSG::Level lvl) {
   if ( !isValid() ) {
-    DbDomainObj* dom = new DbDomainObj(imp, typ.majorType(), mod);
+    DbDomainObj* dom = new DbDomainObj(imp, typ.majorType(), mod, lvl);
     switchPtr(dom);
     return dom->open(mod);
   }
@@ -136,3 +136,7 @@ StatusCode DbDomain::setOption(const DbOption& refOpt)
 /// Access domain specific options
 StatusCode DbDomain::getOption(DbOption& refOpt) const
 {  return isValid() ? ptr()->getOption(refOpt) : StatusCode::FAILURE;               }
+
+/// Access msg level
+MSG::Level DbDomain::msgLevel()  const
+{  return isValid() ? ptr()->msgLevel() : MSG::NIL;                     }

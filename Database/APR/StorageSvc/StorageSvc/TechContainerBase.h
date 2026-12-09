@@ -4,10 +4,10 @@
 #ifndef STORAGESVC_DBCONTAINERIMP_H
 #define STORAGESVC_DBCONTAINERIMP_H 1
 
+#include "AthenaBaseComps/AthMessaging.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/pool.h"
 #include "StorageSvc/ITechContainer.h"
-#include "StorageSvc/DbPrint.h"
 #include "GaudiKernel/StatusCode.h"
 
 #include <map>
@@ -27,7 +27,7 @@ class ITechContainer;
     *
     *  @author  M.Frank
     */
-class TechContainerBase : virtual public ITechContainer, public APRMessaging
+class TechContainerBase : virtual public ITechContainer, public AthMessaging
 {
   protected:
 

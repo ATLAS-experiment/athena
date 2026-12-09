@@ -44,7 +44,7 @@ constexpr const static auto FAILURE = StatusCode::FAILURE;
 
 /// Standard Constructor
 RootDatabase::RootDatabase() :
-        APRMessaging("RootDatabase"),
+        AthMessaging("RootDatabase"),
         m_file(nullptr), 
         m_defCompression(1),
         m_defCompressionAlg(1),
@@ -89,6 +89,7 @@ long long int RootDatabase::size()  const   {
 StatusCode RootDatabase::open(const DbDatabase& dbH,const std::string& nam,Io::IoFlag mode)
 {
   m_dbH = dbH;
+  setLevel(dbH.msgLevel());
   const char* fname = nam.c_str();
   Bool_t result = ( mode == Io::READ ) ? kFALSE : gSystem->AccessPathName(fname, kFileExists);
   DbOption opt1("DEFAULT_COMPRESSION","");
@@ -1038,7 +1039,7 @@ RootDatabase::getNTupleWriter(const std::string& ntuple_name, bool create)
 {
    auto& writer = m_ntupleWriterMap[ntuple_name];
    if( !writer and create ) {
-      writer = std::make_unique<RootStorageSvc::RNTupleWriterHelper>(m_file, ntuple_name, m_rntBufferedWriteEnabled, m_rntWriterMetricsEnabled);
+      writer = std::make_unique<RootStorageSvc::RNTupleWriterHelper>(m_file, ntuple_name, m_rntBufferedWriteEnabled, m_rntWriterMetricsEnabled, msg().level());
       writer->setUnsplitFieldsList(m_rntUnsplitFieldList);
       ATH_MSG_DEBUG("Created RNTuple Writer for ntuple: " << ntuple_name << " in file: " << m_file->GetName());
       ATH_MSG_DEBUG(" - Buffered Write Enabled: " << m_rntBufferedWriteEnabled);

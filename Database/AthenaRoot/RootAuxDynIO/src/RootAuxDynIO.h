@@ -50,14 +50,14 @@ namespace RootAuxDynIO
 
       virtual std::unique_ptr<IRootAuxDynWriter>
       getBranchAuxDynWriter(TTree&, TClass&, int bufferSize, int splitLevel,
-                            int offsettab_len, bool do_branch_fill) const override final;
+                            int offsettab_len, bool do_branch_fill, MSG::Level lvl) const override final;
 
       virtual std::unique_ptr<IRNTupleAuxDynWriter>
-      getNTupleAuxDynWriter(TClass &tc) const override final;
+      getNTupleAuxDynWriter(TClass &tc, MSG::Level lvl) const override final;
 
       virtual std::unique_ptr<IRootAuxDynReader>
       getNTupleAuxDynReader(const std::string& field_name, const std::string& field_type,
-                            ROOT::RNTupleReader* reader) const override final;
+                            ROOT::RNTupleReader* reader, MSG::Level lvl) const override final;
 
       virtual std::unique_ptr<IAuxDynShare> getAuxDynShare(const IAthenaSerializeSvc* serSvc, IAthenaIPCTool* ipcTool) const override final;
 

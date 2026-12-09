@@ -95,14 +95,14 @@ namespace RootAuxDynIO
    /// do_branch_fill -> flag telling to Fill each TBranch immediately
    std::unique_ptr<RootAuxDynIO::IRootAuxDynWriter>
    FactoryTool::getBranchAuxDynWriter(TTree& tree, TClass& cl, int bufferSize, int splitLevel,
-                                      int offsettab_len,  bool do_branch_fill) const {
+                                      int offsettab_len,  bool do_branch_fill, MSG::Level lvl) const {
       return std::make_unique<TBranchAuxDynWriter>(tree, cl, bufferSize, splitLevel,
-                                                   offsettab_len, do_branch_fill);
+                                                   offsettab_len, do_branch_fill, lvl);
    }
 
    std::unique_ptr<RootAuxDynIO::IRNTupleAuxDynWriter>
-   FactoryTool::getNTupleAuxDynWriter(TClass &tc) const {
-      return std::make_unique<RNTupleAuxDynWriter>(tc);
+   FactoryTool::getNTupleAuxDynWriter(TClass &tc, MSG::Level lvl) const {
+      return std::make_unique<RNTupleAuxDynWriter>(tc, lvl);
    }
 
 
@@ -115,8 +115,8 @@ namespace RootAuxDynIO
 
    std::unique_ptr<IRootAuxDynReader>
    FactoryTool::getNTupleAuxDynReader(const std::string& field_name, const std::string& field_type,
-                                      ROOT::RNTupleReader* reader) const {
-      return std::make_unique<RNTupleAuxDynReader>(field_name, field_type, reader);
+                                      ROOT::RNTupleReader* reader, MSG::Level lvl) const {
+      return std::make_unique<RNTupleAuxDynReader>(field_name, field_type, reader, lvl);
    }
 
 

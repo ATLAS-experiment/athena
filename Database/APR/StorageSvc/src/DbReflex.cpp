@@ -4,7 +4,7 @@
 #include "StorageSvc/DbReflex.h"
 #include "StorageSvc/DbTypeInfo.h"
 #include "StorageSvc/DbTransform.h"
-#include "StorageSvc/DbPrint.h"
+#include "AthenaKernel/getMessageSvc.h"
 
 #include "CxxUtils/MD5.h"
 
@@ -108,7 +108,7 @@ const RootType DbReflex::forGuid(const Guid& id)
      }
   }
 
-  DbPrint log("APR:DbReflex:forGuid");
+  MsgStream log( Athena::getMessageSvc(Athena::Options::Eager,true), "DbReflex:forGuid" );
 
   for( auto& el : GuidToClname ) {
      if( id==el.first ) {
@@ -130,7 +130,7 @@ const RootType DbReflex::forGuid(const Guid& id)
   std::lock_guard<std::mutex> lock (guidScanMutex);
 
   // GUID not in the map: scan all known types. refresh the map
-  log << MSG::WARNING << " doing GUID scan on ALL types for Class ID=" << id << endmsg;
+  log << MSG::WARNING << "doing GUID scan on ALL types for Class ID=" << id << endmsg;
 
   // disable TClass autoloading/parsing, restore settings on return
   class AutoloadGuard {

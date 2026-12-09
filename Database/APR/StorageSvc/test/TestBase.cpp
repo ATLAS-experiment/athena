@@ -15,16 +15,18 @@
 
 #include <stdexcept>
 
-TestBase::TestBase(const std::string& testname)
-  : AthMessaging(testname),
-    m_msgSvc(Athena::getMessageSvc(Athena::Options::Eager, true))
+TestBase::TestBase(const std::string& testname, MSG::Level lvl)
+  : AthMessaging( Athena::getMessageSvc(Athena::Options::Eager, true), testname ),
+    m_msgSvc( Athena::getMessageSvc() ),
+    m_msgLvl( lvl )
 {
    SmartIF<IProperty> prop(m_msgSvc);
    if( prop ) {
       // set the width of the component name field to 40
       prop->setProperty("Format", "% F%40W%S%7W%R%T %0W%M").ignore();
    }
-   m_msgSvc->setOutputLevel(MSG::INFO);
+   // set the message level for this Test (somehow does not propagate to the StorageTool)
+   setLevel(m_msgLvl);
    ATH_MSG_INFO("Created the test driver");
    loadLibraries( {"test_StorageTestDictionary"} );
 }
@@ -46,6 +48,7 @@ void TestBase::loadLibraries( const std::vector<std::string>& libraries )
       }
    }
 }
+#include "AthenaBaseComps/AthAlgTool.h"
 
 ToolHandle<IStorageTool> TestBase::createStorageTool()
 {
@@ -54,6 +57,11 @@ ToolHandle<IStorageTool> TestBase::createStorageTool()
    if( !storageTool.retrieve().isSuccess() ) {
       throw std::runtime_error( "Could not create a StorageTool" );
    }
+   // make sure out msgSvc with our line format is used
+   SmartIF<AthAlgTool> aat(storageTool.get());
+   aat->msg().setMsgSvc(m_msgSvc);
+   // make sure the msg level is set to our level
+   aat->msg().setLevel(m_msgLvl);
    return storageTool;
 }
 

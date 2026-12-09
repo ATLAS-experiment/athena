@@ -75,6 +75,7 @@ StatusCode RNTupleContainer::open( DbDatabase& dbH, const std::string& nam,
                                    const DbTypeInfo* info, Io::IoFlag mode)
 {
    m_name = nam;
+   setLevel(dbH.msgLevel());
    m_fieldDescs.clear();
    m_rootDb = dynamic_cast<RootDatabase*>(dbH.info());
    if( !dbH.isValid() or !info or !m_rootDb ) {
@@ -154,7 +155,7 @@ StatusCode RNTupleContainer::open( DbDatabase& dbH, const std::string& nam,
          if( dsc.auxdyn_writer ) {
             // Attach RNTuple Reader (owned by the DB)
             const std::string type_name = dsc.view->GetField().GetTypeName();
-            dsc.auxdyn_reader = m_auxDynTool->getNTupleAuxDynReader( dsc.fieldname, type_name, m_ntupleReader );
+            dsc.auxdyn_reader = m_auxDynTool->getNTupleAuxDynReader( dsc.fieldname, type_name, m_ntupleReader, msg().level() );
             // If we set up a reader, then disable aging
             // for this file.  That will prevent POOL from
             // deleting the file while we still have
@@ -198,7 +199,7 @@ StatusCode RNTupleContainer::initObjectFieldDesc( FieldDesc& dsc )
          // get rid of the AUX_POSTFIX dot at the end (converted to _ earlier)
          if (dsc.fieldname.ends_with("Aux_")) dsc.fieldname.back() = ':';
          if( m_auxDynTool and m_auxDynTool->hasAuxStoreIO(dsc.clazz) ) {
-            dsc.auxdyn_writer = m_auxDynTool->getNTupleAuxDynWriter(*dsc.clazz);
+            dsc.auxdyn_writer = m_auxDynTool->getNTupleAuxDynWriter(*dsc.clazz, msg().level());
             if( !dsc.auxdyn_writer ) {
                ATH_MSG_ERROR("Cannot get AuxDyn writer for " << dsc.fieldname);
                return StatusCode::FAILURE;

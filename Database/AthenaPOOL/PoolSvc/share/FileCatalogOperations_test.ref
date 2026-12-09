@@ -5,6 +5,7 @@ FileCatalogOper...    INFO  - loading library test_PoolSvcTestDictionaryDict
 FileCatalogOper...    INFO Writing objects in the database.
 FileCatalogOper...    INFO Creating the persistency service
 FileCatalogOper...    INFO Writing 100 objects
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 FileCatalogOper...    INFO Committing the transaction.
@@ -13,6 +14,7 @@ FileCatalogOper...    INFO Adding LFNs in the file catalog.
 FileCatalogOper...    INFO ...done
 FileCatalogOper...    INFO Reading the objects back from the database.
 FileCatalogOper...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 FileCatalogOper...    INFO PFN1 = FCO.pool1.root
 FileCatalogOper...    INFO Committing the transaction.
 FileCatalogOper...    INFO ...done

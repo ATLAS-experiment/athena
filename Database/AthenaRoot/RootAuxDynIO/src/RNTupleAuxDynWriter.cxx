@@ -13,10 +13,11 @@
 namespace RootAuxDynIO {
 
 /// Simple Constructor
-RNTupleAuxDynWriter::RNTupleAuxDynWriter(TClass& tc)
+RNTupleAuxDynWriter::RNTupleAuxDynWriter(TClass& tc, MSG::Level lvl)
    : AthMessaging(std::string("AuxDynAttrTool")),
      AuxDynAttrAccess(tc)
 {
+   setLevel(lvl);
 }
 
    
