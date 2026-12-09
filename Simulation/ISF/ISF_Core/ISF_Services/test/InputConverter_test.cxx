@@ -36,7 +36,6 @@ ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 // HepMC
 #include "AtlasHepMC/GenEvent.h"
 #include "AtlasHepMC/GenParticle.h"
-#include "AtlasHepMC/Operators.h"
 #include "GeneratorObjects/HepMcParticleLink.h"
 #include "GeneratorObjects/McEventCollection.h"
 #include "TruthUtils/MagicNumbers.h"
