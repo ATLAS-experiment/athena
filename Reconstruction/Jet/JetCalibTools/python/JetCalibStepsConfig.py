@@ -64,17 +64,22 @@ def puCorrectionStep(flags, **configDict):
     configDict.setdefault('OutScale', 'JetPileupScaleMomentum')
     configDict.setdefault('IsData', not flags.Input.isMC)
 
-    histoParamsMu = configDict.pop('histoParamsMu')
-    inputFile = PathResolver.FindCalibFile(configDict.pop('calibFile'))
-    histoParamsMu['inputFile'] = inputFile
+    if configDict.get('DoResidual', False):
+        histoParamsMu = configDict.pop('histoParamsMu')
+        inputFile = PathResolver.FindCalibFile(configDict.pop('calibFile'))
+        histoParamsMu['inputFile'] = inputFile
 
-    histoParamsNPV = configDict.pop('histoParamsNPV')
-    histoParamsNPV['inputFile'] = inputFile
+        histoParamsNPV = configDict.pop('histoParamsNPV')
+        inputFile = PathResolver.FindCalibFile(configDict.pop('calibFile'))
+        histoParamsMu['inputFile'] = inputFile
 
-    histToolMu = HistoInputCfg(flags, "HistToolMu", **histoParamsMu)
-    histToolNPV = HistoInputCfg(flags, "HistToolNPV", **histoParamsNPV)
-    configDict["histTool_mu"] = histToolMu
-    configDict["histTool_NPV"] = histToolNPV
+        histToolMu = HistoInputCfg(flags, "HistToolMu", **histoParamsMu)
+        histToolNPV = HistoInputCfg(flags, "HistToolNPV", **histoParamsNPV)
+        configDict["histTool_mu"] = histToolMu
+        configDict["histTool_NPV"] = histToolNPV
+    else:
+        configDict.pop('histoParamsMu', None)
+        configDict.pop('histoParamsNPV', None)
 
     PU_step = CompFactory.PileupCalibStep("PileUpCorrection", **configDict)
     return [PU_step]

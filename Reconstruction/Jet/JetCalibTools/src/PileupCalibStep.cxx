@@ -37,9 +37,10 @@ StatusCode PileupCalibStep::initialize() {
   CHECK_THEN_ERROR(m_doMuOnly && m_doNPVOnly,
 		   "It was requested to apply only the mu-based AND the NPV-based calibrations.");
 
-  CHECK_THEN_ERROR((m_mu_ref==-99 && !m_doNPVOnly), "OffsetCorrection.DefaultMuRef not specified.");
-
-  CHECK_THEN_ERROR( (m_NPV_ref==-99 && !m_doMuOnly), "OffsetCorrection.DefaultNPVRef not specified.");
+  if(m_doResidual){
+    CHECK_THEN_ERROR((m_mu_ref==-99 && !m_doNPVOnly), "DefaultMuRef not specified.");
+    CHECK_THEN_ERROR( (m_NPV_ref==-99 && !m_doMuOnly), "DefaultNPVRef not specified.");
+  }
 
   return StatusCode::SUCCESS;
 }
