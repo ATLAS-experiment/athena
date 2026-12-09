@@ -149,6 +149,8 @@ public:
     for (uint64_t vkey : m_vList) {
     	f.loadCache(vkey, 0,m_gTagCool, true);
     }
+    std::string tag=f.resolvedTag();
+    std::cout<<"CoolTag="<<tag<<std::endl;
   }
   void startCrest(){
     std::cout<<"Start CREST dump:"<<std::endl;
@@ -167,13 +169,14 @@ public:
     }
     CoralCrestManager mg(m_crest_str,m_crest_tag); 
     m_crest_folder_desc=mg.getFolderDescription();
-    if(m_head)
+    if(m_head){
       m_crest_folder_desc+="<tag>HEAD</tag>";
-    else if(m_crest_tag.ends_with("-HEAD"))
+    }else if(m_crest_tag.ends_with("-HEAD")){
       m_crest_folder_desc+="<tag>HEAD</tag>";
-    else if(m_tag.size()>0){
-      m_crest_folder_desc+="<tag>"+m_tag+"</tag>";	    
-    }    
+    }else if(m_tag.size()>0){
+      m_crest_folder_desc+="<tag>"+m_tag+"</tag>";
+    }
+    std::cout<<"CrestTag="<<m_crest_tag<<std::endl;    
     IOVDbParser parser(m_folder+m_crest_folder_desc,m_log);
     IOVDbConn connection("", true, m_log);
     IOVDbFolder f(&(connection), parser, m_log, &(*m_clidSvc), nullptr, false, false, IOVDbFolder::source_t::CRESTDB,m_crest_str,m_crest_tag,true);
