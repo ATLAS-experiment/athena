@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef SHERPA_I_SHERPA_I_H
@@ -17,7 +17,7 @@ namespace SHERPA {
 
 class Sherpa_i : public GenModule {
 public:
-  Sherpa_i(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenModule::GenModule;
   StatusCode genInitialize();
   StatusCode callGenerator();
   StatusCode genFinalize();
@@ -32,7 +32,13 @@ protected:
   SHERPA::Sherpa * p_sherpa{};
 
   #ifdef IS_SHERPA_3
-  /// Sherpa base settings (read from base fragment file) and run card snippet (from JO file)
+  /// Sherpa base settings (read from base fragment file)
+  StringProperty m_basefragment{this, "BaseFragment", ""};
+
+  /// Sherpa run card snippet (from JO file)
+  StringProperty m_runcard{this, "RunCard", ""};
+
+  /// Sherpa base settings and run card snippet, filled from the properties above
   std::map<std::string,std::string> m_inputfiles;
   #else
   /// Sherpa base settings (read from base fragment file)
