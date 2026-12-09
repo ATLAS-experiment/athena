@@ -47,7 +47,7 @@ namespace Muon {
 
     class RpcROD_Decoder : public extends<AthAlgTool, IRpcROD_Decoder> {
     public:
-        RpcROD_Decoder(const std::string& type, const std::string& name, const IInterface* p);
+        using base_class::base_class;
 
         virtual ~RpcROD_Decoder() = default;
 
@@ -93,7 +93,7 @@ namespace Muon {
         //====LBTAG==== Added 02112008 for buffer format check
         int m_printerror = 0;
         mutable std::atomic_int m_RPCcheckfail[13]{};
-        IntegerProperty m_maxprinterror;
+        IntegerProperty m_maxprinterror{this, "DataErrorPrintLimit", 1000};
 
         //====LBTAG==== Added 02112008 for buffer format check
         StatusCode checkdataformat(std::vector<uint16_t>*, int, int) const;
@@ -107,9 +107,9 @@ namespace Muon {
         SG::ReadCondHandleKey<RpcCablingCondData> m_rpcReadKey{this, "RpcCablingKey", "RpcCablingCondData", "Key of RpcCablingCondData"};
 
         // re-define the ROB number
-        IntegerProperty m_specialROBNumber;
+        IntegerProperty m_specialROBNumber{this, "SpecialROBNumber", -1};
         // flag to read old sector 13 data
-        BooleanProperty m_sector13Data;
+        BooleanProperty m_sector13Data{this, "Sector13Data", false};
     };
 
     inline StatusCode Muon::RpcROD_Decoder::checkdataformat(std::vector<uint16_t>* pdata, int ini, int end) const {
