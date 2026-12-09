@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONBYTESTREAM_MDTROD_DECODER_H
@@ -61,7 +61,7 @@ private:
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 
     /** TMP special ROB number for sector13 runs*/
-    int m_specialROBNumber{-1};
+    Gaudi::Property<int> m_specialROBNumber{this, "SpecialROBNumber", -1};
 
     // variables to count how often the caching kicks in
     // Mutable as this is just to count calls of const function

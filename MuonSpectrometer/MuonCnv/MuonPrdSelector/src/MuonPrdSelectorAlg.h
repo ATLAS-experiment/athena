@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONPRDSELECTORALG_H
@@ -33,7 +33,7 @@
 
 class MuonPrdSelectorAlg : public AthAlgorithm  {
  public:
-  MuonPrdSelectorAlg(const std::string &name,ISvcLocator *pSvcLocator); //!< Athena algorithm constructor
+  using AthAlgorithm::AthAlgorithm;
 
   // Basic algorithm methods:
   virtual StatusCode initialize();   //!< Algorithm initialization: retrieves StoreGate/DetectorStore/MuonIdHelpers/MuonPrepDataContainers
@@ -56,25 +56,25 @@ class MuonPrdSelectorAlg : public AthAlgorithm  {
 
   ToolHandle<IMuonIdCutTool> m_muonIdCutTool{this,"MuonIdCutTool","MuonIdCutTool/MuonIdCutTool","defines the cuts"};
 
-  std::string         m_inputContainer_mdt; //container names
-  std::string         m_inputContainer_rpc;
-  std::string         m_inputContainer_tgc;
-  std::string         m_inputContainer_csc;
+  Gaudi::Property<std::string> m_inputContainer_mdt{this, "MDT_PRDinputContainer", "MDT_DriftCircles_unfiltered"}; //container names
+  Gaudi::Property<std::string> m_inputContainer_rpc{this, "RPC_PRDinputContainer", "RPC_Measurements_unfiltered"};
+  Gaudi::Property<std::string> m_inputContainer_tgc{this, "TGC_PRDinputContainer", "TGC_Measurements_unfiltered"};
+  Gaudi::Property<std::string> m_inputContainer_csc{this, "CSC_PRDinputContainer", "CSC_Measurements_unfiltered"};
   
-  std::string         m_outputContainer_mdt;
-  std::string         m_outputContainer_rpc;
-  std::string         m_outputContainer_tgc;
-  std::string         m_outputContainer_csc;
+  Gaudi::Property<std::string> m_outputContainer_mdt{this, "MDT_PRDoutputContainer", "MDT_DriftCircles"};
+  Gaudi::Property<std::string> m_outputContainer_rpc{this, "RPC_PRDoutputContainer", "RPC_Measurements"};
+  Gaudi::Property<std::string> m_outputContainer_tgc{this, "TGC_PRDoutputContainer", "TGC_Measurements"};
+  Gaudi::Property<std::string> m_outputContainer_csc{this, "CSC_PRDoutputContainer", "CSC_Measurements"};
   
-  const Muon::MdtPrepDataContainer* m_mdtPRDs_in ;
-  const Muon::RpcPrepDataContainer* m_rpcPRDs_in ;
-  const Muon::TgcPrepDataContainer* m_tgcPRDs_in ;
-  const Muon::CscStripPrepDataContainer* m_cscPRDs_in ;
+  const Muon::MdtPrepDataContainer* m_mdtPRDs_in{nullptr};
+  const Muon::RpcPrepDataContainer* m_rpcPRDs_in{nullptr};
+  const Muon::TgcPrepDataContainer* m_tgcPRDs_in{nullptr};
+  const Muon::CscStripPrepDataContainer* m_cscPRDs_in{nullptr};
 
-  Muon::MdtPrepDataContainer* m_mdtPRDs_out ;
-  Muon::RpcPrepDataContainer* m_rpcPRDs_out ;
-  Muon::TgcPrepDataContainer* m_tgcPRDs_out ;
-  Muon::CscStripPrepDataContainer* m_cscPRDs_out ;
+  Muon::MdtPrepDataContainer* m_mdtPRDs_out{nullptr};
+  Muon::RpcPrepDataContainer* m_rpcPRDs_out{nullptr};
+  Muon::TgcPrepDataContainer* m_tgcPRDs_out{nullptr};
+  Muon::CscStripPrepDataContainer* m_cscPRDs_out{nullptr};
 };
 
 

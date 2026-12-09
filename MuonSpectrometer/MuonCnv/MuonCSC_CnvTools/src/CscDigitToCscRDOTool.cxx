@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CscDigitToCscRDOTool.h"
@@ -22,13 +22,6 @@ const uint16_t MAX_AMPL = 4095;  // 12-bit ADC
 
 /////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////
-
-CscDigitToCscRDOTool::CscDigitToCscRDOTool(const std::string& type, const std::string& name, const IInterface* pIID) :
-    base_class(type, name, pIID) {
-    declareProperty("NumSamples", m_numSamples);
-    declareProperty("Latency", m_latency);
-    declareProperty("addNoise", m_addNoise);
-}
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 

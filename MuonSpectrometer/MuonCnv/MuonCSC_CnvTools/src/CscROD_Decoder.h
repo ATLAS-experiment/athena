@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONCSC_CNVTOOL_CSCROD_DECODER_H
@@ -33,7 +33,7 @@ namespace Muon {
     public:
         /** constructor
          */
-        CscROD_Decoder(const std::string& type, const std::string& name, const IInterface* parent);
+        using base_class::base_class;
         virtual ~CscROD_Decoder() = default;
 
         virtual StatusCode initialize() override;
@@ -58,9 +58,9 @@ namespace Muon {
     private:
         CSC_Hid2RESrcID m_hid2re;
         ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc{this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
-        ServiceHandle<CSCcablingSvc> m_cabling;
-        bool m_isCosmic;
-        bool m_isOldCosmic;
+        ServiceHandle<CSCcablingSvc> m_cabling{"CSCcablingSvc", name()};
+        Gaudi::Property<bool> m_isCosmic{this, "IsCosmics", false};
+        Gaudi::Property<bool> m_isOldCosmic{this, "IsOldCosmics", false};
     };
 
 }  // namespace Muon

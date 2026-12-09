@@ -15,13 +15,6 @@ using eformat::helper::SourceIdentifier;
 using OFFLINE_FRAGMENTS_NAMESPACE::PointerType;
 using OFFLINE_FRAGMENTS_NAMESPACE::ROBFragment;
 
-/** constructor */
-Muon::CscROD_Decoder::CscROD_Decoder(const std::string& type, const std::string& name, const IInterface* parent) :
-    base_class(type, name, parent), m_cabling("CSCcablingSvc", name) {
-    declareProperty("IsCosmics", m_isCosmic = false);
-    declareProperty("IsOldCosmics", m_isOldCosmic = false);
-}
-
 StatusCode Muon::CscROD_Decoder::initialize() {
     // get the cabling service
     ATH_CHECK(m_cabling.retrieve());

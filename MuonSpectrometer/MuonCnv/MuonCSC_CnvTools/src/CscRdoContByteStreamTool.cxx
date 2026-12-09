@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CscRdoContByteStreamTool.h"
@@ -10,14 +10,6 @@
 #include "CscROD_Encoder.h"
 #include "MuonRDO/CscRawDataContainer.h"
 #include <map>
-// contructor
-Muon::CscRdoContByteStreamTool::CscRdoContByteStreamTool(const std::string& type, const std::string& name, const IInterface* parent) :
-    base_class(type, name, parent) {
-    declareProperty("RODVersion", m_rodVersion = 0x0200);
-    declareProperty("IsCosmicData", m_isCosmic = false);
-    declareProperty("IsOldCosmicData", m_isOldCosmic = false);
-}
-
 // initialize
 StatusCode Muon::CscRdoContByteStreamTool::initialize() {
     ATH_CHECK(AthAlgTool::initialize());

@@ -1,17 +1,8 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MuonCacheCreator.h"
-
-/// Constructor
-MuonCacheCreator::MuonCacheCreator(const std::string &name, ISvcLocator *pSvcLocator) :
-    IDCCacheCreatorBase(name, pSvcLocator), m_MdtCsmCacheKey(""), m_CscCacheKey(""), m_RpcCacheKey(""), m_TgcCacheKey("") {
-    declareProperty("MdtCsmCacheKey", m_MdtCsmCacheKey);
-    declareProperty("CscCacheKey", m_CscCacheKey);
-    declareProperty("RpcCacheKey", m_RpcCacheKey);
-    declareProperty("TgcCacheKey", m_TgcCacheKey);
-}
 
 StatusCode MuonCacheCreator::initialize() {
     ATH_CHECK(m_idHelperSvc.retrieve());

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef JIVEXML_MDTPREPDATARETRIEVER_H
@@ -40,8 +40,8 @@ namespace JiveXML {
 
     ServiceHandle<Muon::IMuonIdHelperSvc> m_idHelperSvc {this, "MuonIdHelperSvc", "Muon::MuonIdHelperSvc/MuonIdHelperSvc"};
 
-    int m_adcCut;
-    bool m_obeyMasked;
+    Gaudi::Property<int> m_adcCut{this, "AdcCut", 90, " Some ADC threshold cut"};
+    Gaudi::Property<bool> m_obeyMasked{this, "ObeyMasked", true, " Use info about masked channels"};
   };
   
 }

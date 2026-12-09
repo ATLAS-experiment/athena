@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "MuonPrdSelector/MuonIdCutTool.h"
+#include "MuonIdCutTool.h"
 
 #include "MuonCalibTools/IdToFixedIdTool.h"
 #include "MuonCalibIdentifier/MuonFixedId.h"
@@ -13,46 +13,6 @@
 MuonIdCutTool::MuonIdCutTool(const std::string& t,const std::string& n,const IInterface* p)  :  
   AthAlgTool(t,n,p) {
   declareInterface<IMuonIdCutTool>(this);
-  
-  declareProperty("CutStationRegion",m_cutStationRegion = false ); //0 inner, 1 extra(BEE), 2 middle, 3 outer
-  declareProperty("CutStationName",m_cutStationName = true ); //integer which maps to BIL etc.
-  declareProperty("CutSubstation",m_cutSubstation = false ); //do you want to cut on gas-gap or multilayer
-  declareProperty("CutEta",m_cutEta = false );
-  declareProperty("CutPhi",m_cutPhi = false ); 
-  declareProperty("CutEE",m_cutEE = false ); //cut all EES, leave some EEL
-
-
-  declareProperty("CutMdtRegionList",m_mdtRegionList );
-  declareProperty("CutCscRegionList",m_cscRegionList );
-  declareProperty("CutRpcRegionList",m_rpcRegionList );
-  declareProperty("CutTgcRegionList",m_tgcRegionList );
-  declareProperty("CutMdtStationNameList",m_mdtStationNameList );//cut these station names
-  declareProperty("CutCscStationNameList",m_cscStationNameList );
-  declareProperty("CutRpcStationNameList",m_rpcStationNameList );
-  declareProperty("CutTgcStationNameList",m_tgcStationNameList );
-  declareProperty("CutMdtMultilayerList",m_mdtMultilayerList );//entries in these lists are matched 
-  declareProperty("CutRpcDoubletRList",m_rpcDoubletRList );//to entries in the stationName list.
-  declareProperty("CutRpcGasGapList",m_rpcGasGapList );//the size of each list should be the same
-  declareProperty("CutTgcGasGapList",m_tgcGasGapList );
-  declareProperty("EELList",m_EELList ); //eta/sector to keep for EEL
-
-
-  //note that the following properties are the eta/phi sectors too keep
-  declareProperty("MdtBarrelEtaList",m_mdtBarEtaList );// -8 to 8, 0 would refer to eta = 0
-  declareProperty("MdtEndcapEtaList",m_mdtEndEtaList );// -6 to 6, abs value increases with |R|
-  declareProperty("MdtSectorList",m_mdtSectorList );// 1 to 8 for the whole detector, 1 points in +x
-  
-  declareProperty("RpcEtaList",m_rpcEtaList );// -8 to 8, 0 would refer to eta = 0
-  declareProperty("RpcSectorList",m_rpcSectorList );// 1 to 8 for the whole detector, 1 points in +x
-
-  declareProperty("CscEtaList",m_cscEtaList );// 1 is the only value
-  declareProperty("CscSectorList",m_cscSectorList );// 1 to 8 for the whole detector, 1 points in +x
-
-  //tgcs go by a different eta/phi numbering scheme and so must be cut separately
-  declareProperty("TgcEtaList",m_tgcEtaList );// -5 to 5, [roughly] matches the endcap mdt naming scheme
-  declareProperty("TgcEndcapPhiList",m_tgcEndPhiList );// 1 to 48 endcap
-  declareProperty("TgcForwardPhiList",m_tgcForPhiList );// 1 to 24 forward
-
 
   //The cuts are independent, but if you have both cutEta = true and cutPhi = true make
   //sure to set either both eta and phi or neither lists for a given technology, otherwise, the program will

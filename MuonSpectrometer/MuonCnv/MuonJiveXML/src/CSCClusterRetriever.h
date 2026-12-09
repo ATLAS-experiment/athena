@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef JIVEXML_CSCCLUSTERRETRIEVER_H
@@ -36,7 +36,7 @@ namespace JiveXML{
     const std::string m_typeName;
 
     ///The storegate key for the CSC collection
-    std::string m_sgKey;
+    Gaudi::Property<std::string> m_sgKey{this, "StoreGateKey", "CSC_Clusters", "Name of the CSC_ClusterCollection"};
   };
 
 }
