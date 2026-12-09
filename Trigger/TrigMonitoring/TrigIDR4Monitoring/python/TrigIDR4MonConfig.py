@@ -47,8 +47,8 @@ def TrigIDR4MonitoringCA( iflags, monlevels=None ):
         if flags.Input.isMC:
                 # this turns on the centra athena decoration algorithm
                 if flags.IDTPM2.useDecorations:
-                        from TrigIDR4Monitoring.TruthSelectBase import TruthPerigeeDecoratorCfg
-                        ca.merge( TruthPerigeeDecoratorCfg( flags ) )
+                        from TrigIDR4Monitoring.TruthSelectorBase import TruthPerigeeDecoratorCfg
+                        ca.merge( TruthPerigeeDecoratorCfg( iflags ) )
 
         # maybe this is too soom to specialise to IDTPM2, but hey ...
         

@@ -9,6 +9,8 @@
 
 #include "InDetPhysValTruthDecoratorAlg.h"
 #include "safeDecorator.h"
+#include "ActsInterop/UnitConverters.h"
+#include "Acts/Surfaces/PerigeeSurface.hpp"
 #include <limits>
 
 #include "xAODTruth/TruthVertex.h"
@@ -34,7 +36,12 @@ InDetPhysValTruthDecoratorAlg::~InDetPhysValTruthDecoratorAlg () {
 
 StatusCode
 InDetPhysValTruthDecoratorAlg::initialize() {
-  ATH_CHECK(m_extrapolator.retrieve());
+  if (!m_extrapolator.empty() && !m_actsExtrapolator.empty()) {
+    ATH_MSG_ERROR("Configure only one of Extrapolator and ActsExtrapolator");
+    return StatusCode::FAILURE;
+  }
+  ATH_CHECK(m_extrapolator.retrieve(EnableTool{m_actsExtrapolator.empty()}));
+  ATH_CHECK(m_actsExtrapolator.retrieve(EnableTool{!m_actsExtrapolator.empty()}));
   ATH_CHECK(m_beamSpotDecoKey.initialize());
   ATH_CHECK( m_truthPixelClusterName.initialize() );
   ATH_CHECK( m_truthSCTClusterName.initialize() );
@@ -158,8 +165,9 @@ InDetPhysValTruthDecoratorAlg::execute(const EventContext &ctx) const {
 
   if (not float_decor.empty()) {
     Amg::Vector3D perigeePos;
-    const xAOD::TruthVertex* truthVtx = getTruthHSEvent()->signalProcessVertex();
-    if (m_useTruthPVAsPerigee && truthVtx) {
+    const auto* event = m_useTruthPVAsPerigee ? getTruthHSEvent() : nullptr;
+    const auto* truthVtx = event ? event->signalProcessVertex() : nullptr;
+    if (truthVtx) {
        perigeePos = Amg::Vector3D(truthVtx->x(), truthVtx->y(), truthVtx->z());
     }
     else {
@@ -224,20 +232,12 @@ InDetPhysValTruthDecoratorAlg::decorateTruth(const xAOD::TruthParticle& particle
   const auto z_truth = ptruthVertex->z();
   const Amg::Vector3D position(xPos, yPos, z_truth);
   const float prodR_truth = std::sqrt(xPos * xPos + yPos * yPos);
-  // delete ptruthVertex;ptruthVertex=0;
-  const Trk::CurvilinearParameters cParameters(position, momentum, charge);
-
-  Trk::PerigeeSurface persf(perigeePos);
-
-  std::unique_ptr<const Trk::TrackParameters> tP ( m_extrapolator->extrapolate(ctx,
-                                                                               cParameters, 
-                                                                               persf, Trk::anyDirection, false) );
-  if (tP) {
-    float d0_truth = tP->parameters()[Trk::d0];
-    float theta_truth = tP->parameters()[Trk::theta];
-    float z0_truth = tP->parameters()[Trk::z0];
-    float phi_truth = tP->parameters()[Trk::phi];
-    float qOverP_truth = tP->parameters()[Trk::qOverP]; // P or Pt ??
+  if (auto pars = perigeeParameters(ctx, position, momentum, charge, perigeePos)) {
+    float d0_truth = (*pars)[Trk::d0];
+    float theta_truth = (*pars)[Trk::theta];
+    float z0_truth = (*pars)[Trk::z0];
+    float phi_truth = (*pars)[Trk::phi];
+    float qOverP_truth = (*pars)[Trk::qOverP];
     float z0st_truth = z0_truth * std::sin(theta_truth);
 
     // 'safeDecorator' used to prevent a crash in case of adding something which pre-exists.
@@ -253,9 +253,38 @@ InDetPhysValTruthDecoratorAlg::decorateTruth(const xAOD::TruthParticle& particle
 
     return true;
   } else {
-    ATH_MSG_DEBUG("The TrackParameters pointer for this TruthParticle is NULL");
+    ATH_MSG_DEBUG("Could not determine perigee parameters for this truth particle");
     return false;
   }
+}
+
+std::optional<AmgVector(5)>
+InDetPhysValTruthDecoratorAlg::perigeeParameters(const EventContext& ctx, const Amg::Vector3D& position,
+                                                const Amg::Vector3D& momentum, double charge,
+                                                const Amg::Vector3D& perigeePos) const {
+  if (m_actsExtrapolator.empty()) {
+    const Trk::CurvilinearParameters start(position, momentum, charge);
+    auto result = m_extrapolator->extrapolate(ctx, start, Trk::PerigeeSurface(perigeePos), Trk::anyDirection, false);
+    if (!result) return std::nullopt;
+    return result->parameters();
+  }
+
+  const double p = momentum.norm();
+  if (!(p > 0.) || !std::isfinite(p) || momentum.head<2>().squaredNorm() == 0.) return std::nullopt;
+  const auto start = Acts::BoundTrackParameters::createCurvilinear(
+      ActsTrk::convertPosToActs(position), momentum / p, charge / ActsTrk::energyToActs(p),
+      std::nullopt, Acts::ParticleHypothesis::pionLike(std::abs(charge)));
+  const auto surface = Acts::Surface::makeShared<Acts::PerigeeSurface>(ActsTrk::convertPosToActs(perigeePos).head<3>());
+  const auto direction = (position - perigeePos).head<2>().dot(momentum.head<2>()) > 0.
+                       ? Acts::Direction::Backward() : Acts::Direction::Forward();
+  auto result = m_actsExtrapolator->propagate(ctx, start, *surface, direction);
+  if (!result.ok()) {
+    ATH_MSG_DEBUG("Truth perigee propagation failed: " << result.error().message());
+    return std::nullopt;
+  }
+  const auto& pars = result->parameters();
+  return AmgVector(5){ActsTrk::lengthToAthena(pars[Acts::eBoundLoc0]), ActsTrk::lengthToAthena(pars[Acts::eBoundLoc1]),
+                      pars[Acts::eBoundPhi], pars[Acts::eBoundTheta], pars[Acts::eBoundQOverP] * ActsTrk::energyToActs(1.)};
 }
 
 const xAOD::TruthEvent*
@@ -266,7 +295,7 @@ InDetPhysValTruthDecoratorAlg::getTruthHSEvent() const {
     ATH_MSG_VERBOSE("Getting TruthEventContainer");
     SG::ReadHandle<xAOD::TruthEventContainer> truthEventContainer(m_truthEventName, ctx);
     if (truthEventContainer.isPresent()) {
-      event = (truthEventContainer.isValid()) ? truthEventContainer->at(0) : nullptr;
+      event = (truthEventContainer.isValid() && !truthEventContainer->empty()) ? truthEventContainer->front() : nullptr;
     }
     else {
       ATH_MSG_WARNING("TruthEventContainer name was specified, but no container is present");

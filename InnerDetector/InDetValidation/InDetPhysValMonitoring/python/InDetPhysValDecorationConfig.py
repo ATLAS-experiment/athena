@@ -4,7 +4,7 @@
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
-from TrkConfig.TrkConfigFlags import PerigeeExpression
+from TrkConfig.TrkConfigFlags import PerigeeExpression, TrackingComponent
 
 def canAddDecorator(flags):
     '''
@@ -108,18 +108,26 @@ def ParameterErrDecoratorAlgCfg(
     return acc
 
 
-def InDetPhysValTruthDecoratorAlgCfg(
-        flags, name="InDetPhysValTruthDecoratorAlg", **kwargs):
-    '''
-    create decoration algorithm which decorates truth particles with track parameters at the perigee.
-    '''
+def TrackingValidationTruthDecoratorCfg(flags, name="InDetPhysValTruthDecoratorAlg", **kwargs):
     acc = ComponentAccumulator()
+    if "Extrapolator" not in kwargs:
+        if ("ActsExtrapolator" not in kwargs and flags.Detector.GeometryITk
+                and TrackingComponent.ActsChain in flags.Tracking.recoChain):
+            from ActsConfig.ActsGeometryConfig import ActsExtrapolationToolCfg
+            kwargs["ActsExtrapolator"] = acc.popToolsAndMerge(ActsExtrapolationToolCfg(flags))
 
-    from TrkConfig.AtlasExtrapolatorConfig import AtlasExtrapolatorCfg
-    extrapolator = acc.popToolsAndMerge(AtlasExtrapolatorCfg(flags))
-    acc.addPublicTool(extrapolator)  # TODO: migrate to private?
-    kwargs.setdefault("Extrapolator", extrapolator)
+        # An empty Gaudi tool handle is truthy but has an empty string value.
+        if str(kwargs.get("ActsExtrapolator") or ""):
+            kwargs["Extrapolator"] = ""
+        else:
+            from TrkConfig.AtlasExtrapolatorConfig import AtlasExtrapolatorCfg
+            kwargs["Extrapolator"] = acc.addPublicTool(acc.popToolsAndMerge(AtlasExtrapolatorCfg(flags)))
 
+    acc.addEventAlgo(CompFactory.InDetPhysValTruthDecoratorAlg(name, **kwargs))
+    return acc
+
+
+def _idpvmTruthDecoratorDefaults(flags, **kwargs):
     if flags.Detector.GeometryITk:
         kwargs.setdefault("PixelClusterContainerName", "ITkPixelMeasurements")
         kwargs.setdefault("SCTClusterContainerName", "ITkStripMeasurements")
@@ -134,8 +142,12 @@ def InDetPhysValTruthDecoratorAlgCfg(
     kwargs.setdefault('UseTruthPVAsPerigee',
                       flags.Tracking.perigeeExpression is PerigeeExpression.Vertex)
 
-    acc.addEventAlgo(CompFactory.InDetPhysValTruthDecoratorAlg(name, **kwargs))
-    return acc
+    return kwargs
+
+
+def InDetPhysValTruthDecoratorAlgCfg(flags, name="InDetPhysValTruthDecoratorAlg", **kwargs):
+    kwargs.setdefault("ActsExtrapolator", "")  # Keep Trk as this factory's default, even for ActsChain.
+    return TrackingValidationTruthDecoratorCfg(flags, name, **_idpvmTruthDecoratorDefaults(flags, **kwargs))
 
 
 def TruthClassDecoratorAlgCfg(flags, name="TruthClassDecoratorAlg", **kwargs):
@@ -181,7 +193,7 @@ def AddDecoratorCfg(flags, **kwargs):
         from BeamSpotConditions.BeamSpotConditionsConfig import (
             BeamSpotCondAlgCfg)
         acc.merge(BeamSpotCondAlgCfg(flags))
-        acc.merge(InDetPhysValTruthDecoratorAlgCfg(flags))
+        acc.merge(TrackingValidationTruthDecoratorCfg(flags, **_idpvmTruthDecoratorDefaults(flags)))
 
     if flags.PhysVal.IDPVM.doValidateGSFTracks:
         acc.merge(AddGSFTrackDecoratorAlgCfg(flags))

@@ -19,19 +19,10 @@ def TruthPerigeeDecoratorCfg( flags, name="InDetPhysValTruthDecoratorAlg", **kwa
     create decoration algorithm which decorates
     truth particles with track parameters at the perigee.
     '''
-    acc = ComponentAccumulator()
-
-    from TrkConfig.AtlasExtrapolatorConfig import AtlasExtrapolatorCfg
-    extrapolator = acc.popToolsAndMerge( AtlasExtrapolatorCfg( flags ) )
-    acc.addPublicTool( extrapolator )
-    kwargs.setdefault( "Extrapolator", extrapolator )
-
-    # what is this for ???
-    #    kwargs.setdefault( 'TruthParticleIndexDecoration', 'origTruthIndex' )
-    kwargs.setdefault( "TruthParticleIndexDecoration", "" )
-
-    acc.addEventAlgo( CompFactory.InDetPhysValTruthDecoratorAlg( name, **kwargs ) )
-    return acc
+    from InDetPhysValMonitoring.InDetPhysValDecorationConfig import (
+        TrackingValidationTruthDecoratorCfg)
+    kwargs.setdefault("TruthParticleIndexDecoration", "")
+    return TrackingValidationTruthDecoratorCfg(flags, name, **kwargs)
 
 
 

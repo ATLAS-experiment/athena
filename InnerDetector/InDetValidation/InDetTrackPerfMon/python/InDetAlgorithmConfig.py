@@ -17,13 +17,6 @@ def TruthHitDecoratorAlgCfg( flags, name="InDetPhysValTruthDecoratorAlg", **kwar
     create decoration algorithm which decorates
     truth particles with track parameters at the perigee.
     '''
-    acc = ComponentAccumulator()
-
-    from TrkConfig.AtlasExtrapolatorConfig import AtlasExtrapolatorCfg
-    extrapolator = acc.popToolsAndMerge( AtlasExtrapolatorCfg( flags ) )
-    acc.addPublicTool( extrapolator )
-    kwargs.setdefault( "Extrapolator", extrapolator )
-
     PixelClusterContainerName = "PixelClusters"
     SCTClusterContainerName   = "SCT_Clusters"
     if flags.Detector.GeometryITk :
@@ -44,9 +37,9 @@ def TruthHitDecoratorAlgCfg( flags, name="InDetPhysValTruthDecoratorAlg", **kwar
             break
     kwargs.setdefault( 'TruthParticleIndexDecoration', 'origTruthIndex' if doTechEff else '' )
 
-    ## To be eventually migrated to IDTPM if need be
-    acc.addEventAlgo( CompFactory.InDetPhysValTruthDecoratorAlg( name, **kwargs ) )
-    return acc
+    from InDetPhysValMonitoring.InDetPhysValDecorationConfig import (
+        TrackingValidationTruthDecoratorCfg)
+    return TrackingValidationTruthDecoratorCfg(flags, name, **kwargs)
 
 
 def OfflineElectronDecoratorAlgCfg( flags, name="OfflineElectronDecoratorAlg", **kwargs ):

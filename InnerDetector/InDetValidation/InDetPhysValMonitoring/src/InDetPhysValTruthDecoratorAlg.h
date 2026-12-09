@@ -11,6 +11,7 @@
  * @date 27 March 2014
  **/
 // STL includes
+#include <optional>
 #include <string>
 #include "xAODTruth/TruthParticleContainer.h"
 #include "xAODTruth/TruthEventContainer.h"
@@ -18,6 +19,7 @@
 #include "AthenaBaseComps/AthReentrantAlgorithm.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "TrkExInterfaces/IExtrapolator.h"
+#include "ActsGeometryInterfaces/IExtrapolationTool.h"
 #include "StoreGate/ReadDecorHandleKeyArray.h"
 #include "StoreGate/WriteDecorHandleKey.h"
 #include "StoreGate/WriteDecorHandle.h"
@@ -50,9 +52,13 @@ private:
                                             bool > > &float_decor,
                      const Amg::Vector3D& perigeePos,
                      const std::vector<std::array<uint16_t, kNClusterTypes> > &counts) const;
+  std::optional<AmgVector(5)> perigeeParameters(const EventContext& ctx, const Amg::Vector3D& position,
+                                                const Amg::Vector3D& momentum, double charge,
+                                                const Amg::Vector3D& perigeePos) const;
   const xAOD::TruthEvent* getTruthHSEvent() const;
   bool decorateTruthTime(std::vector<std::pair<SG::WriteDecorHandle<xAOD::TruthParticleContainer, float>, bool>>& float_decor) const;
 
+  ToolHandle<ActsTrk::IExtrapolationTool> m_actsExtrapolator{this, "ActsExtrapolator", ""};
   PublicToolHandle<Trk::IExtrapolator> m_extrapolator
      {this,"Extrapolator","Trk::Extrapolator/AtlasExtrapolator",""};
   SG::ReadDecorHandleKeyArray<xAOD::EventInfo> m_beamSpotDecoKey
