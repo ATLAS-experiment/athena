@@ -220,8 +220,8 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doDiTau and
         not flags.PhysVal.DiTau.useLegacy):
-        logger.warning("DiTau PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from DiTauDQA.DiTauDQAConfig import PhysValDiTauGMCfg
+        acc.merge(PhysValDiTauGMCfg(flags))
 
     if (flags.PhysVal.doJet and
         not flags.PhysVal.Jet.useLegacy):

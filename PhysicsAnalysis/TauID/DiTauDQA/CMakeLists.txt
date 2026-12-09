@@ -9,7 +9,7 @@ find_package( ROOT COMPONENTS Core RIO Tree Physics )
 atlas_add_component( DiTauDQA
    src/*.h src/*.cxx src/components/*.cxx
    INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
-   LINK_LIBRARIES ${ROOT_LIBRARIES} xAODTau GaudiKernel AthenaMonitoringLib TauAnalysisToolsLib TrkValHistUtils AthContainers FourMomUtils )
+   LINK_LIBRARIES ${ROOT_LIBRARIES} xAODTau GaudiKernel AthenaMonitoringKernelLib AthenaMonitoringLib TauAnalysisToolsLib TrkValHistUtils AthContainers FourMomUtils )
 
 atlas_install_python_modules( python/*.py )
 atlas_install_scripts( scripts/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
