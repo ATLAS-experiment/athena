@@ -427,14 +427,6 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
   updateDFProps();
   ATH_MSG_INFO("Post-fork initialization for " << m_applicationName);
 
-  ATH_MSG_DEBUG("Initialising the scheduler after forking");
-  m_schedulerSvc = serviceLocator()->service(m_schedulerName, /*createIf=*/ true);
-  if ( !m_schedulerSvc.isValid()){
-    ATH_MSG_FATAL("Error retrieving " << m_schedulerName << " interface ISchedulerSvc");
-    return StatusCode::FAILURE;
-  }
-  ATH_MSG_DEBUG("Initialised " << m_schedulerName << " interface ISchedulerSvc");
-
   ATH_MSG_DEBUG("Trying a stop-start of CoreDumpSvc");
   SmartIF<IService> svc = serviceLocator()->service("CoreDumpSvc", /*createIf=*/ false);
   if (svc.isValid()) {
@@ -488,6 +480,10 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
 StatusCode HltEventLoopMgr::executeRun(int maxevt)
 {
   ATH_MSG_VERBOSE("start of " << __FUNCTION__);
+
+  ATH_MSG_DEBUG("Initialising scheduler " << m_schedulerName);
+  m_schedulerSvc = serviceLocator()->service(m_schedulerName, /*createIf=*/ true);
+  ATH_CHECK(m_schedulerSvc.isValid());
 
   if (m_monitorScheduler) ATH_CHECK(m_schedulerMonSvc->startMonitoring());
 
