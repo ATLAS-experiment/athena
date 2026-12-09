@@ -107,7 +107,8 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
             tauContainers += ["TauJets_EleRM"]
         from TauDQA.TauDQAConfig import PhysValTauCfg
         for container in tauContainers:
-            tools.append(acc.popToolsAndMerge(PhysValTauCfg(flags, tauContainer=container)))
+            tools.append(acc.popToolsAndMerge(PhysValTauCfg(
+                flags, TauContainerName=container)))
 
     if (flags.PhysVal.doDiTau and
         flags.PhysVal.DiTau.useLegacy):
@@ -215,8 +216,8 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doTau and
         not flags.PhysVal.Tau.useLegacy):
-        logger.warning("Tau PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from TauDQA.TauDQAConfig import PhysValTauGMCfg
+        acc.merge(PhysValTauGMCfg(flags))
 
     if (flags.PhysVal.doDiTau and
         not flags.PhysVal.DiTau.useLegacy):
