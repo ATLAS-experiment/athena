@@ -370,9 +370,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
     // Fire BeginRun incident
     m_incidentSvc->fireIncident(Incident(name(), IncidentType::BeginRun, m_currentRunCtx));
 
-    // Initialize COOL helper (needs to be done after IOVDbSvc has loaded all folders)
-    ATH_CHECK(m_coolHelper->readFolderInfo());
-
     // close any open files (e.g. THistSvc)
     ATH_CHECK(m_ioCompMgr->io_finalize());
 

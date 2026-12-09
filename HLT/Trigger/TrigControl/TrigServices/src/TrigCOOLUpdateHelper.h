@@ -16,6 +16,7 @@
 #include <vector>
 
 // Framework includes
+#include "GaudiKernel/IIncidentListener.h"
 #include "GaudiKernel/ServiceHandle.h"
 #include "GaudiKernel/StatusCode.h"
 
@@ -55,13 +56,14 @@ struct FolderUpdate {
 /**
  * @brief Tool to perform COOL updates during the run
  */
-class TrigCOOLUpdateHelper : public AthAlgTool {
+class TrigCOOLUpdateHelper : public extends<AthAlgTool, IIncidentListener> {
 public:
   TrigCOOLUpdateHelper(const std::string& type, const std::string& name, const IInterface* parent);
 
   virtual StatusCode initialize() override;
   virtual StatusCode start() override;
   virtual StatusCode stop() override;
+  virtual void handle(const Incident& inc) override;
 
   /**
    * @brief Perform COOL udpates if needed
@@ -87,12 +89,12 @@ public:
    */
   StatusCode extractFolderUpdates(const EventContext& ctx);
 
+private:
   /**
    * @brief Read information about existing COOL folders
    */
   StatusCode readFolderInfo();
 
-private:
   /**
    * @brief Reset COOL folder
    * @param folder COOL folder name
