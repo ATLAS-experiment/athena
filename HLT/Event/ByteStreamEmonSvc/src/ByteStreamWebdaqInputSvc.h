@@ -23,7 +23,6 @@
 
 #include <atomic>
 #include <memory>
-#include <mutex>
 #include <vector>
 #include <nlohmann/json.hpp>
 
@@ -93,11 +92,8 @@ class ByteStreamWebdaqInputSvc
   // The  subscription identifier, shared by all threads
   std::string m_subscription;
 
-  // Set by stop() to make blocking loops in nextEvent()/subscribe() return,
+  // Set by stop() to make blocking loops in nextEvent()/subscribe() return
   std::atomic<bool> m_signal_received;
-
-  // To guard against multiple metadata storage
-  std::mutex       m_mutex;
 };
 
 #endif
