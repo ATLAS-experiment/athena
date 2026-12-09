@@ -11,7 +11,6 @@
 #include <GaudiKernel/StatusCode.h>
 #include <detray/geometry/identifier.hpp>
 #include <vecmem/edm/details/types.hpp>
-#include <itksw/pix/endec/DecCore.hpp>
 #include <stdexcept>
 #include <cstddef>
 #include <cstdint>

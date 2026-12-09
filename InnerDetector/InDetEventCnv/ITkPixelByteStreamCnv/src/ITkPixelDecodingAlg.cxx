@@ -16,9 +16,6 @@
 #define SCOPED_TIMER(name, msg)
 #endif
 
-
-using namespace itksw::pix::endec;
-
 StatusCode ITkPixelDecodingAlg::initialize()
 {
     ATH_CHECK(m_decodingTool.retrieve());
