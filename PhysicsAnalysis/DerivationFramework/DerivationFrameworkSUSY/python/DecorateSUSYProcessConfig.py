@@ -1,9 +1,9 @@
 # Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
 
-#==============================================================================
+# ==============================================================================
 # SUSY signal process augmentation
 # Component accumulator version
-#==============================================================================
+# ==============================================================================
 
 def IsSUSYSignalRun3(flags):
     """Identify SUSY signal sample"""
@@ -43,9 +43,8 @@ def IsSUSYSignalRun3(flags):
               flags.Input.MCChannelNumber, "is SUSY:", isSUSY)
     return isSUSY
 
+
 # Configure SUSY signal tagger
-
-
 def SUSYSignalTaggerCfg(flags, derivationName):
     """Configure SUSY signal tagger"""
     from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
