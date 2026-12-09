@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "TruthIO/WriteHepMC.h"
+#include "WriteHepMC.h"
 #include "AtlasHepMC/IO_GenEvent.h"
 #include "AtlasHepMC/ReaderFactory.h"
 // Additional includes for dealing with event numbers
@@ -11,31 +11,21 @@
 #include "EventInfo/EventInfo.h"
 #include "EventInfo/EventID.h"
 
-WriteHepMC::WriteHepMC(const std::string& name, ISvcLocator* pSvcLocator)
-  : GenBase(name, pSvcLocator)
-{
-  declareProperty("OutputFile", m_outfile="events.hepmc");
-  declareProperty("Precision", m_precision=8);
-  declareProperty("Format", m_format="hepmc3");
-  declareProperty("Units", m_units="MEVMM");
-}
-
-
 StatusCode WriteHepMC::initialize() {
   CHECK(GenBase::initialize());
-  if (m_units.size() != 5) {
+  if (m_units.value().size() != 5) {
      return StatusCode::FAILURE;
   }
-  m_momentumunit = HepMC3::Units::momentum_unit(m_units.substr(0,3));
-  m_lengthunit = HepMC3::Units::length_unit(m_units.substr(3,2));
+  m_momentumunit = HepMC3::Units::momentum_unit(m_units.value().substr(0,3));
+  m_lengthunit = HepMC3::Units::length_unit(m_units.value().substr(3,2));
   if (m_format == "hepmc2" || m_format == "ascii") {
-    auto writer = std::make_shared<HepMC3::WriterAsciiHepMC2>(m_outfile);
+    auto writer = std::make_shared<HepMC3::WriterAsciiHepMC2>(m_outfile.value());
     writer->set_precision(m_precision);
     m_hepmcio = writer;
     
   }
   if (m_format == "hepmc3"  || m_format == "asciiv3") {
-    auto writer = std::make_shared<HepMC3::WriterAscii>(m_outfile);
+    auto writer = std::make_shared<HepMC3::WriterAscii>(m_outfile.value());
     writer->set_precision(m_precision);
     m_hepmcio = writer;
   }

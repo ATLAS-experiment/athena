@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRUTHIO_PRINTHIJINGPARS_H
@@ -11,7 +11,7 @@
 
 class PrintHijingPars:public GenBase {
 public:
-        PrintHijingPars(const std::string& name, ISvcLocator* pSvcLocator);
+        using GenBase::GenBase;
         StatusCode initialize();
         StatusCode execute(const EventContext& ctx);
         StatusCode finalize();
@@ -19,10 +19,10 @@ public:
 private:
 
   // Setable Properties:-
-  std::string m_key; 
-  bool  m_VerboseOutput;
-  uint64_t  m_firstEvt;
-  uint64_t  m_lastEvt;
+  Gaudi::Property<std::string> m_key{this, "HijingParamsKey", "Hijing_event_params"};
+  Gaudi::Property<bool> m_VerboseOutput{this, "VerboseOutput", true};
+  Gaudi::Property<uint64_t> m_firstEvt{this, "FirstEvent", 1};
+  Gaudi::Property<uint64_t> m_lastEvt{this, "LastEvent", 100000000};
 };
 
 #endif

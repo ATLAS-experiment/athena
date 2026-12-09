@@ -1,22 +1,11 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "TruthIO/DumpMC.h"
+#include "DumpMC.h"
 #include "GaudiKernel/PhysicalConstants.h"
 #include <CLHEP/Vector/LorentzVector.h>
 using namespace Gaudi::Units;
-
-
-DumpMC::DumpMC(const std::string& name, ISvcLocator* pSvcLocator)
-  : GenBase(name, pSvcLocator)
-{
-  declareProperty("McEventOutputKey", m_keyout="GEN_EVENT");
-  declareProperty("VerboseOutput", m_VerboseOutput=true);
-  declareProperty("DeepCopy", m_DeepCopy=false);
-  declareProperty("EtaPhi", m_EtaPhi=false);
-  declareProperty("PrintQuasiStableParticles", m_PrintQuasiStableParticles=false);
-}
 
 
 StatusCode DumpMC::initialize() {

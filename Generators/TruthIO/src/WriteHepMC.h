@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRUTHIO_WRITEHEPMC_H
@@ -13,14 +13,14 @@
 class WriteHepMC : public GenBase {
 public:
 
-  WriteHepMC(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
   StatusCode initialize() override;
   StatusCode execute(const EventContext& ctx) override;
 
-  std::string m_outfile;
-  int m_precision{8};
-  std::string m_format;
-  std::string m_units;
+  Gaudi::Property<std::string> m_outfile{this, "OutputFile", "events.hepmc"};
+  Gaudi::Property<int> m_precision{this, "Precision", 8};
+  Gaudi::Property<std::string> m_format{this, "Format", "hepmc3"};
+  Gaudi::Property<std::string> m_units{this, "Units", "MEVMM"};
 
   std::shared_ptr<HepMC3::Writer> m_hepmcio;
   HepMC3::Units::MomentumUnit m_momentumunit{};

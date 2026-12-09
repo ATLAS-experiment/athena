@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRUTHIO_PRINTMC_H
@@ -15,7 +15,7 @@
 class PrintMC : public GenBase {
 public:
 
-  PrintMC(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
   virtual StatusCode initialize() override;
   virtual StatusCode execute(const EventContext& ctx) override;
 
@@ -26,12 +26,12 @@ private:
       , "ReadHandleKey for xAOD::EventInfo" };
   
   std::string m_keyout;
-  bool  m_VerboseOutput;
-  std::string m_printsty;
-  bool m_vertexinfo;
-  uint64_t  m_firstEvt;
-  uint64_t  m_lastEvt;
-  bool m_trustHepMC;
+  Gaudi::Property<bool> m_VerboseOutput{this, "VerboseOutput", true, "Print out detailed information or not"};
+  Gaudi::Property<std::string> m_printsty{this, "PrintStyle", "Barcode", "Type of info to print out: 'Barcode' or 'Vertex'"};
+  Gaudi::Property<bool> m_vertexinfo{this, "VertexInfo", false, "Print out vertex information"};
+  Gaudi::Property<uint64_t> m_firstEvt{this, "FirstEvent", 1, "Lowest event number to print"};
+  Gaudi::Property<uint64_t> m_lastEvt{this, "LastEvent", 100000000, "Highest event number to print"};
+  Gaudi::Property<bool> m_trustHepMC{this, "TrustHepMC", false, "Use the event numbers in the HepMC record to choose the events to print"};
   std::shared_ptr<GenData> m_gendata{nullptr};
 
 };

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // HepMcTupleWriterTool.h 
@@ -85,22 +85,26 @@ class HepMcTupleWriterTool : public extends<AthAlgTool, IIOHepMcTool>
   HepMcParticles m_particles{};
 
   /// Pointer to @ ITHistSvc
-  ServiceHandle<ITHistSvc> m_tupleSvc;
+  ServiceHandle<ITHistSvc> m_tupleSvc{"THistSvc", name()};
 
   /** Location of the @c McEventCollection to be written out
    *  If there is more than 1 @c HepMC::GenEvent in the @c McEventCollection
    *  we will send warning messages, and just write the first one.
    */
-  StringProperty m_mcEventsName;
+  StringProperty m_mcEventsName{this, "McEvents", "GEN_EVENT", "Input location of the McEventCollection to write out"};
 
   /// Name of the output tuple file
-  StringProperty m_outputFileName;
+  StringProperty m_outputFileName{this, "Output", "hepmc.root",
+                                   "Name of the output file which will contain the HepMC tuple"
+                                   "\nEx: hepmc.root"};
 
   /// Name of the output tuple stream
-  StringProperty m_outputStreamName;
+  StringProperty m_outputStreamName{this, "OutputStream", "hepmc",
+                                     "Name of the stream which will contain the HepMC tuple"
+                                     "\nEx: hepmc"};
 
   /// cached pointer to the tuple
-  TTree* m_tuple;
+  TTree* m_tuple{nullptr};
 }; 
 
 #endif //> MCPARTICLETOOLS_HEPMCTUPLEWRITERTOOL_H

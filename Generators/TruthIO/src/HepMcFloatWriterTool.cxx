@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /////////////////////////////////////////////////////////////////// 
@@ -29,22 +29,9 @@ static const char * const s_protocolSep = ":";
 HepMcFloatWriterTool::HepMcFloatWriterTool( const std::string& type, 
 					    const std::string& name, 
 					    const IInterface* parent ) : 
-  base_class( type, name, parent ),
-  m_ioBackend( nullptr )
+  base_class( type, name, parent )
 {
-  //
-  // Property declaration
-  // 
-
-  declareProperty( "Output", 
-		   m_ioBackendURL = "ascii:hepmc.genevent.txt", 
-		   "Name of the back-end we'll use to write out the HepMC::GenEvent."
-		   "\nEx: ascii:hepmc.genevent.txt" );
   m_ioBackendURL.declareUpdateHandler( &HepMcFloatWriterTool::setupBackend,this );
-  
-  declareProperty( "McEvents",
-		   m_mcEventsName = "GEN_EVENT",
-		   "Input location of the McEventCollection to write out" );
 }
 
 /// Destructor

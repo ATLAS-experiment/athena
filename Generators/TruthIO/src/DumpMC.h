@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRUTHIO_DUMPMC_H
@@ -12,15 +12,15 @@
 class DumpMC : public GenBase {
 public:
 
-  DumpMC(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
   StatusCode initialize();
   StatusCode execute(const EventContext& ctx);
 
-  std::string m_keyout;
-  bool m_VerboseOutput;
-  bool m_DeepCopy;
-  bool m_EtaPhi;
-  bool m_PrintQuasiStableParticles;
+  Gaudi::Property<std::string> m_keyout{this, "McEventOutputKey", "GEN_EVENT"};
+  Gaudi::Property<bool> m_VerboseOutput{this, "VerboseOutput", true};
+  Gaudi::Property<bool> m_DeepCopy{this, "DeepCopy", false};
+  Gaudi::Property<bool> m_EtaPhi{this, "EtaPhi", false};
+  Gaudi::Property<bool> m_PrintQuasiStableParticles{this, "PrintQuasiStableParticles", false};
 };
 
 #endif
