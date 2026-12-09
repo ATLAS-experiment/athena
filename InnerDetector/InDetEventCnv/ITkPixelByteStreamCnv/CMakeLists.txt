@@ -51,6 +51,9 @@ atlas_add_component( ITkPixelByteStreamCnv
    AthDeviceInterfacesLib ActsGPUEventLib
    ${ITKPIXEL_CUDA_LIBRARIES})
 
+# Force inlining of some low-level functions in itksw::pix::endec
+target_compile_definitions( ITkPixelByteStreamCnv PRIVATE ITKSW_ENDEC_MSP2_FORCE_INLINE )
+
 if( CMAKE_CUDA_COMPILER )
   target_compile_definitions( ITkPixelByteStreamCnv PRIVATE ITKPIXEL_WITH_CUDA )
   set_target_properties( ITkPixelByteStreamCnv PROPERTIES

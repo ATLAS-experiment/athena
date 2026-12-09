@@ -5,7 +5,7 @@
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include <GaudiKernel/EventContext.h>
 #include <GaudiKernel/StatusCode.h>
-#include <itksw/pix/endec/DecCore.hpp>
+#include <itksw/pix/endec/CompleteStreamDecoder.hpp>
 #include <itksw/pix/endec/intf/Options.hpp>
 #include <cstdint>
 #include <functional>
@@ -164,7 +164,9 @@ StatusCode ITkPixelDecodingTool::aggregateData(
   if (m_failOnDecodingError) {
     decoding_cb.stopDecodingOnError();
   }
-  itksw::pix::endec::DecCore<TDecodingCallback> decoder(DECODING_FORMAT, decoding_cb);
+
+  itksw::pix::endec::DebugEventVoid debug_cb;
+  const size_t frame_size = static_cast<size_t>(64 - reserved_bits(DECODING_OPTIONS));
 
   uint32_t current_module_id = 0xFFFFFFFF;
   for (auto const & stream_info: streams_info) {
@@ -178,10 +180,9 @@ StatusCode ITkPixelDecodingTool::aggregateData(
     }
     decoding_cb.setChipID(stream_info.m_chipId);
 
-    decoder.initialize();
-    decoder.decode({bytestream_data.data() + stream_info.m_dataOffset,
-      stream_info.m_dataLength});
-    decoder.finalize();
+    itksw::pix::endec::decode_complete_stream(
+      {bytestream_data.data() + stream_info.m_dataOffset, stream_info.m_dataLength},
+      DECODING_FORMAT, decoding_cb, frame_size, debug_cb);
 
     if (m_failOnDecodingError && decoding_cb.getNbErrors() != 0) {
       ATH_MSG_ERROR("stopping because of decoding errors");
