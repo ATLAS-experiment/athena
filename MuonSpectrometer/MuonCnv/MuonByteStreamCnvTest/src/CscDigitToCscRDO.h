@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MUONBYTESTREAMCNVTEST_CSCDIGITTOCSCRDO_H
@@ -21,7 +21,7 @@
 
 class CscDigitToCscRDO : public AthAlgorithm {
 public:
-    CscDigitToCscRDO(const std::string& name, ISvcLocator* pSvcLocator);
+    using AthAlgorithm::AthAlgorithm;
     ~CscDigitToCscRDO() = default;
 
     virtual StatusCode initialize() override;
@@ -29,7 +29,7 @@ public:
     virtual bool isClonable() const override final { return true; }
 
 private:
-    ToolHandle<IMuonDigitizationTool> m_digTool{this};
+    ToolHandle<IMuonDigitizationTool> m_digTool{this, "CscDigitToRDOTool", "CscDigitToCscRDOTool"};
 };
 
 #endif
