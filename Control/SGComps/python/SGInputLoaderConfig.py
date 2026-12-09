@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -34,6 +34,15 @@ def SGInputLoaderCfg(flags, Load=None, **kwargs):
         # eventloopmgr provides the EventInfo for inputless jobs, so add this as an extra output
         # TODO: Would like to remove legacy EventInfo from Athena entirely in the future, then would remove this here too.
         alg.ExtraOutputs.add( ('EventInfo', 'StoreGateSvc+McEventInfo') )
+
+    # Teach the algorithm about the preloaded items.
+    for item in flags.Input.PreloadItems:
+        type_name, _, key = item.partition('#')
+        if not key:
+            raise ValueError('PreloadItems must be of the form "type#key"')
+        alg.ExtraOutputs.add( (type_name, f'StoreGateSvc+{key}') )
+        pass
+
     acc.addEventAlgo(alg, primary=True)
 
     return acc

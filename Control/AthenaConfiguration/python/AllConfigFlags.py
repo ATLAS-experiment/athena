@@ -78,6 +78,9 @@ def initConfigFlags():
     # Job number
     acf.addFlag("Input.JobNumber", 1, help='job number for pileup overlay')
     acf.addFlag('Input.FailOnUnknownCollections', False, help='fail on unknown collections in input load')
+    # Flags for pre-loading input objects for multi-threaded performance testing
+    acf.addFlag('Input.PreloadEvents', 0, type=int, help='number of events to preload in memory before processing')
+    acf.addFlag('Input.PreloadItems', [], type=list, help='list of items to preload in memory before processing')
 
     def _dataYearFromFlags(prevFlags):
         dataYear = GetFileMD(prevFlags.Input.Files).get("data_year", "")

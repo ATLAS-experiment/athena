@@ -57,11 +57,11 @@ class IEvtIdModifierSvc;
 
 /** @class AthenaHiveEventLoopMgr
     @brief The default ATLAS batch event loop manager.
-    
+
     @details It loops over input events according to
     job configuration. Among the main user-settable properties
-    "FailureMode" controls behaviour of event loop depending on return code of Algorithms. 
-    - 0: all non-SUCCESSes terminate job. 
+    "FailureMode" controls behaviour of event loop depending on return code of Algorithms.
+    - 0: all non-SUCCESSes terminate job.
     - 1: (DEFAULT) RECOVERABLE skips to next event, FAILURE terminates job.
     - 2: RECOVERABLE and FAILURE skip to next events
 */
@@ -164,7 +164,7 @@ protected:
 
   /// A shortcut for the scheduler
   SmartIF<IScheduler> m_schedulerSvc;
-  /// Clear a slot in the WB 
+  /// Clear a slot in the WB
   StatusCode clearWBSlot(int evtSlot);
   /// Declare the root address of the event
   int declareEventRootAddress(EventContext&);
@@ -182,6 +182,8 @@ protected:
   ///@{
   /// Allocate/select a slot, with an index supplied by the driving loop.
   EventContext allocateEventContext(size_t eventNumber);
+  /// Load an event into the context's slot.
+  virtual StatusCode loadEvent(EventContext& ctx, bool& stop);
   /// Submit a recorded context; the scheduler receives its own copy.
   /// On success ctx is invalidated, as the scheduler now owns the slot.
   /// On failure ctx stays valid and the caller still owns the slot; no
@@ -199,7 +201,7 @@ protected:
   /// Drain the scheduler from all actions that may be queued
   int drainScheduler(int& finishedEvents);
   ///@}
-  /// Instance of the incident listener waiting for AbortEvent. 
+  /// Instance of the incident listener waiting for AbortEvent.
   SmartIF< IIncidentListener >  m_abortEventListener;
   /// Name of the scheduler to be used
   std::string m_schedulerName;
@@ -212,7 +214,7 @@ protected:
 
 public:
   /// Create event address using event selector
-  StatusCode getEventRoot(IOpaqueAddress*& refpAddr);    
+  StatusCode getEventRoot(IOpaqueAddress*& refpAddr);
 
 
 
@@ -237,7 +239,7 @@ public:
   virtual StatusCode stopRun() override;
   /// implementation of IService::stop
   virtual StatusCode stop() override;
- 
+
 
   /// Seek to a given event.
   virtual StatusCode seek(int evt) override;
@@ -252,8 +254,8 @@ public:
   using AthMessaging::msgLvl;
 
   //FIXME hack to workaround pylcgdict problem...
-  virtual const std::string& name() const  override { return Service::name(); } //FIXME 
-  
+  virtual const std::string& name() const  override { return Service::name(); } //FIXME
+
   virtual void modifyEventContext(EventContext& ctx, const EventID& eID, bool consume_modifier_stream);
 
 private:

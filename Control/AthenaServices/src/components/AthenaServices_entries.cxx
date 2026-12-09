@@ -23,6 +23,7 @@
 #include "../MetaDataSvc.h"
 #include "../OutputStreamSequencerSvc.h"
 #include "AthenaServices/AthenaHiveEventLoopMgr.h"
+#include "../AthenaHiveReplayEventLoopMgr.h"
 #include "../AthenaMtesEventLoopMgr.h"
 #include "../AthIncFirerAlg.h"
 #include "../ConditionsCleanerSvc.h"
@@ -39,6 +40,7 @@ DECLARE_COMPONENT( TestRandomSeqAlg )
 DECLARE_COMPONENT( MultipleEventLoopMgr )
 DECLARE_COMPONENT( AthenaEventLoopMgr )
 DECLARE_COMPONENT( AthenaHiveEventLoopMgr )
+DECLARE_COMPONENT( AthenaHiveReplayEventLoopMgr )
 DECLARE_COMPONENT( AthenaMtesEventLoopMgr )
 DECLARE_COMPONENT( PyAthenaEventLoopMgr )
 DECLARE_COMPONENT( MPIHiveEventLoopMgr )

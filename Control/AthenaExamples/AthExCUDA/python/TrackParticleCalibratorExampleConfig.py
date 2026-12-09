@@ -59,6 +59,10 @@ if __name__ == '__main__':
    flags = initConfigFlags()
    flags.Exec.MaxEvents = 100
    flags.Input.Files = defaultTestFiles.AOD_RUN3_DATA
+   flags.Input.PreloadItems = [
+      'xAOD::TrackParticleContainer#InDetTrackParticles',
+      'xAOD::TrackParticleAuxContainer#InDetTrackParticlesAux.',
+   ]
    flags.fillFromArgs()
    flags.lock()
 
