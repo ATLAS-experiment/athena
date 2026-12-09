@@ -9,7 +9,7 @@
  *  \author Daniel Rauch (daniel.rauch@desy.de)
  */
 
-#include "Herwig7_i/Herwig7.h"
+#include "Herwig7.h"
 
 #include "ThePEG/Repository/EventGenerator.h"
 #include "ThePEG/Repository/Repository.h"
@@ -37,32 +37,6 @@
 void   convert_to_HepMC(const ThePEG::Event & m_event, HepMC::GenEvent & evt, bool nocopies,ThePEG::Energy eunit, ThePEG::Length lunit);
 
 
-// Constructor
-Herwig7::Herwig7(const std::string& name, ISvcLocator* pSvcLocator) :
-  GenModule(name, pSvcLocator),
-  m_use_seed_from_generatetf(false),
-  m_seed_from_generatetf(0),
-  m_pdfname_me("UNKNOWN"), m_pdfname_mpi("UNKNOWN") // m_pdfname_ps("UNKONWN"),
-{
-  declareProperty("RunFile", m_runfile="Herwig7");
-  declareProperty("RunSettings", m_runSettings="");
-  declareProperty("Repository", m_repository="");
-  declareProperty("SetupFile", m_setupfile="");
-
-  declareProperty("UseRandomSeedFromGeneratetf", m_use_seed_from_generatetf);
-  declareProperty("RandomSeedFromGeneratetf", m_seed_from_generatetf);
-
-  declareProperty("PDFNameME", m_pdfname_me);
-  // declareProperty("PDFNamePS", m_pdfname_ps);
-  declareProperty("PDFNameMPI", m_pdfname_mpi);
-
-  declareProperty("CrossSectionScaleFactor", m_xsscale=1.0);
-
-  declareProperty("CleanupHerwigScratch", m_cleanup_herwig_scratch);
-
-  declareProperty("Dsid", m_dsid);
-}
-
 /*!
  *  \todo Higher-level API to be provided by the Herwig authors to allow for
  *        slimmer interface and for usage of more advanced features such as
@@ -87,7 +61,7 @@ StatusCode Herwig7::genInitialize() {
   ss_seed << combined_seed;
   // Configure the API and print the seed to the log
   if (m_use_seed_from_generatetf){
-    ATH_MSG_INFO("Using the random number seed " + std::to_string(m_seed_from_generatetf) + " provided via Generate_tf.py");
+    ATH_MSG_INFO("Using the random number seed " + std::to_string(m_seed_from_generatetf.value()) + " provided via Generate_tf.py");
     m_api.seed(m_seed_from_generatetf);
   } else {
     ATH_MSG_INFO("Using the random number seed " + ss_seed.str() + " provided by athena");
@@ -124,8 +98,8 @@ StatusCode Herwig7::genInitialize() {
 
   ATH_MSG_DEBUG("Num of library search paths = " << ThePEG::DynamicLoader::allPaths().size());
 
-  if (!m_runSettings.empty()) {
-    const std::filesystem::path repository_path(m_repository);
+  if (!m_runSettings.value().empty()) {
+    const std::filesystem::path repository_path(m_repository.value());
     std::error_code repository_error;
     if (repository_path.empty() ||
         !std::filesystem::is_regular_file(repository_path, repository_error)) {
@@ -139,10 +113,10 @@ StatusCode Herwig7::genInitialize() {
     ATH_CHECK(writeRunFileFromText(repository_path.parent_path().string()));
   }
 
-  ATH_MSG_INFO("Setting runfile name '"+m_runfile+"'");
+  ATH_MSG_INFO("Setting runfile name '"+m_runfile.value()+"'");
   m_api.inputfile(m_runfile);
 
-  ATH_MSG_INFO("starting to prepare the run from runfile '"+m_runfile+"'...");
+  ATH_MSG_INFO("starting to prepare the run from runfile '"+m_runfile.value()+"'...");
 
   m_runinfo = std::make_shared<HepMC3::GenRunInfo>();
   /// Here one can fill extra information, e.g. the used tools in a format generator name, version string, comment.
@@ -157,7 +131,7 @@ StatusCode Herwig7::genInitialize() {
 
 
 StatusCode Herwig7::writeRunFileFromText(const std::string& share_path) {
-  if (m_runSettings.empty()) {
+  if (m_runSettings.value().empty()) {
     return StatusCode::SUCCESS;
   }
 
@@ -167,14 +141,14 @@ StatusCode Herwig7::writeRunFileFromText(const std::string& share_path) {
   if (suffix_pos != std::string::npos) {
     inputfile_name.replace(suffix_pos, runfile_suffix.size(), ".in");
   } else {
-    std::filesystem::path inputfile_path(m_runfile);
+    std::filesystem::path inputfile_path(m_runfile.value());
     inputfile_path.replace_extension(".in");
     inputfile_name = inputfile_path.string();
   }
 
   ATH_MSG_INFO("Writing CA infile text to '"+inputfile_name+"'");
   std::ofstream infile_stream(inputfile_name);
-  infile_stream << m_runSettings;
+  infile_stream << m_runSettings.value();
   infile_stream.close();
   if (!infile_stream) {
     ATH_MSG_ERROR("Failed to write CA infile text to '"+inputfile_name+"'");
@@ -190,7 +164,7 @@ StatusCode Herwig7::writeRunFileFromText(const std::string& share_path) {
   m_api.prependReadDirectory(share_path);
   m_api.inputfile(inputfile_name);
   Herwig::API::read(m_api);
-  ATH_MSG_INFO("Finished materialising runfile '"+m_runfile+"'");
+  ATH_MSG_INFO("Finished materialising runfile '"+m_runfile.value()+"'");
   return StatusCode::SUCCESS;
 }
 
@@ -281,9 +255,9 @@ StatusCode Herwig7::genFinalize() {
   ATH_MSG_INFO("Herwig7 finalizing.");
   assert(m_gen);
   ATH_MSG_INFO( "MetaData: generator = Herwig7 " << HWVERSION ); 
-  ATH_MSG_INFO( std::scientific << std::setprecision(5) << "MetaData: cross-section (nb) = " << m_gen->eventHandler()->integratedXSec()*m_xsscale/ThePEG::nanobarn); 
+  ATH_MSG_INFO( std::scientific << std::setprecision(5) << "MetaData: cross-section (nb) = " << m_gen->eventHandler()->integratedXSec()*m_xsscale.value()/ThePEG::nanobarn); 
   // ATH_MSG_INFO( "MetaData: PDF = " << m_pdfname_me << " (ME); " << m_pdfname_ps << " (shower); " << m_pdfname_mpi << " (MPI)" ); 
-  ATH_MSG_INFO("MetaData: PDF = " << m_pdfname_me << " (ME); " << m_pdfname_mpi << " (shower/MPI)");
+  ATH_MSG_INFO("MetaData: PDF = " << m_pdfname_me.value() << " (ME); " << m_pdfname_mpi.value() << " (shower/MPI)");
   m_gen->finalize();
   ThePEG::Repository::cleanup();
 

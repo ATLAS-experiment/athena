@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 // -*- C++ -*-
 
@@ -133,7 +133,7 @@ class Herwig7 : public GenModule {
 public:
 
   /// Constructor.
-  Herwig7(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenModule::GenModule;
 
   /// Initialize the generator.
   StatusCode genInitialize();
@@ -170,42 +170,42 @@ private:
   std::string m_runname;
 
   /// Name of run file
-  std::string m_runfile;
+  Gaudi::Property<std::string> m_runfile{this, "RunFile", "Herwig7"};
 
   /// In-memory run settings provided by CA fragments.
   /// These are written to m_runfile. 
-  std::string m_runSettings;
+  Gaudi::Property<std::string> m_runSettings{this, "RunSettings", ""};
 
   /// Herwig/ThePEG repository used to materialise CA run settings.
-  std::string m_repository;
+  Gaudi::Property<std::string> m_repository{this, "Repository", ""};
 
   /// Name of setup file
-  std::string m_setupfile;
+  Gaudi::Property<std::string> m_setupfile{this, "SetupFile", ""};
 
 
   /// Ignore random number seed provided by athena and use the one from Generate_tf.py instead
-  bool m_use_seed_from_generatetf;
+  Gaudi::Property<bool> m_use_seed_from_generatetf{this, "UseRandomSeedFromGeneratetf", false};
 
   /// Random number seed from Generate_tf.py
-  int m_seed_from_generatetf;
+  Gaudi::Property<int> m_seed_from_generatetf{this, "RandomSeedFromGeneratetf", 0};
 
   /// ME PDF name, stored for AMI capture at finalize.
-  std::string m_pdfname_me;
+  Gaudi::Property<std::string> m_pdfname_me{this, "PDFNameME", "UNKNOWN"};
 
   /// PS PDF name, stored for AMI capture at finalize.
   // std::string m_pdfname_ps;
 
   /// MPI PDF name, stored for AMI capture at finalize.
-  std::string m_pdfname_mpi;
+  Gaudi::Property<std::string> m_pdfname_mpi{this, "PDFNameMPI", "UNKNOWN"};
 
   /// Possibly remove Herwig-scratch folder after finishing the event generation
-  bool m_cleanup_herwig_scratch;
+  Gaudi::Property<bool> m_cleanup_herwig_scratch{this, "CleanupHerwigScratch", false};
 
   /// Scale integrated cross section by a factor for MetaData output
-  double m_xsscale;
+  Gaudi::Property<double> m_xsscale{this, "CrossSectionScaleFactor", 1.0};
 
   /// Gen_tf.py run args needed in interface 
-  int m_dsid;
+  Gaudi::Property<int> m_dsid{this, "Dsid", 999999};
 
   SG::ReadHandleKey<xAOD::EventInfo>  m_evtInfoKey{this
       , "EventInfo"
