@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "TruthIO/HepMCReadFromFile.h"
+#include "HepMCReadFromFile.h"
 #include "GeneratorObjects/McEventCollection.h"
 #include "AtlasHepMC/GenEvent.h"
 #include "AtlasHepMC/HEPEVT_Wrapper.h"
@@ -13,20 +13,11 @@
 #include "StoreGate/StoreGateSvc.h"
 
 
-HepMCReadFromFile::HepMCReadFromFile(const std::string& name, ISvcLocator* pSvcLocator) :
-  GenBase(name, pSvcLocator)
-{
-  declareProperty("InputFile", m_input_file="events.hepmc");
-  m_event_number = 0;
-  m_sum_xs = 0;
-}
-
-
 StatusCode HepMCReadFromFile::initialize() {
   CHECK(GenBase::initialize());
   
   // Initialize input file and event number
-  m_hepmcio = HepMC3::deduce_reader(m_input_file);
+  m_hepmcio = HepMC3::deduce_reader(m_input_file.value());
   m_event_number = 0;
   return StatusCode::SUCCESS;
 }

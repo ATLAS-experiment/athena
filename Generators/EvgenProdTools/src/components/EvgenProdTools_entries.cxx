@@ -1,10 +1,14 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+
 #include "EvgenProdTools/CopyEventWeight.h"
-#include "EvgenProdTools/CountHepMC.h"
+#include "../CountHepMC.h"
 #include "EvgenProdTools/FillFilterValues.h" 
-#include "EvgenProdTools/FixHepMC.h"
+#include "../FixHepMC.h"
 #include "EvgenProdTools/GenWeightDeclaration.h"
-#include "EvgenProdTools/TestHepMC.h"
-#include "EvgenProdTools/EvgenOTFTopUpSvc.h"
+#include "../TestHepMC.h"
+#include "../EvgenOTFTopUpSvc.h"
 #include "EvgenProdTools/SimTimeEstimate.h"
 
 DECLARE_COMPONENT( CopyEventWeight )

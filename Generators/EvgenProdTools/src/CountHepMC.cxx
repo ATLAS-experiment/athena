@@ -4,7 +4,7 @@
 
 #ifndef XAOD_ANALYSIS
 
-#include "EvgenProdTools/CountHepMC.h"
+#include "CountHepMC.h"
 #include "GaudiKernel/IEventProcessor.h"
 #include "GaudiKernel/IAlgManager.h"
 #include "GaudiKernel/IOpaqueAddress.h"
@@ -26,19 +26,6 @@
 #include <cmath>
 #include <cassert>
 #include <string>
-
-CountHepMC::CountHepMC(const std::string& name, ISvcLocator* pSvcLocator) :
-  GenBase(name, pSvcLocator)
-{
-  declareProperty("RequestedOutput", m_nCount=5000);
-  declareProperty("FirstEvent",      m_firstEv=1);
-  declareProperty("CorrectHepMC",    m_corHepMC=false);
-  declareProperty("CorrectEventID",  m_corEvtID=false);
-  declareProperty("CorrectRunNumber", m_corRunNumber=false);
-  declareProperty("NewRunNumber",    m_newRunNumber=999999);
-  declareProperty("CopyRunNumber",   m_copyRunNumber=true);
-  declareProperty("inputKeyName", m_inputKeyName = "GEN_EVENT");
-}
 
 StatusCode CountHepMC::initialize()
 {
@@ -66,7 +53,7 @@ StatusCode CountHepMC::execute(const EventContext& ctx) {
   /// @todo Replace the old event ?
   m_nPass++;
   ATH_MSG_DEBUG("Current count = " << m_nPass);
-  ATH_MSG_DEBUG("Options for HepMC event number, EvtID event number, EvtID run number = " << m_corHepMC << ", " << m_corEvtID << ", " << m_corRunNumber );
+  ATH_MSG_DEBUG("Options for HepMC event number, EvtID event number, EvtID run number = " << m_corHepMC.value() << ", " << m_corEvtID.value() << ", " << m_corRunNumber.value() );
   // Fix the event number
   long long int newnum = m_nPass + m_firstEv - 1;
   if (newnum<=0){
@@ -171,7 +158,7 @@ StatusCode CountHepMC::execute(const EventContext& ctx) {
       EventID* eventID = const_cast<EventID*>(pInputEvt->event_ID());
       oldRunNumber = eventID->run_number();
       eventID->set_run_number(m_newRunNumber);
-      ATH_MSG_DEBUG("Set new run number in event_ID " << m_newRunNumber);
+      ATH_MSG_DEBUG("Set new run number in event_ID " << m_newRunNumber.value());
 
       // also set the MC channel number
       EventType* event_type = const_cast<EventType*>(pInputEvt->event_type());
@@ -239,15 +226,15 @@ StatusCode CountHepMC::execute(const EventContext& ctx) {
                     pair.second["mc_channel_number"].setValue(
                       std::to_string(m_newRunNumber));
                     ATH_MSG_INFO("Updated \"" << key << "\" mc_channel_number"
-                                 << " to " << m_newRunNumber);
+                                 << " to " << m_newRunNumber.value());
                   } catch (std::exception&) {
                     try {
                       pair.second["mc_channel_number"].setValue(m_newRunNumber);
                       ATH_MSG_INFO("Updated \"" << key << "\" mc_channel_number"
-                                   << " to " << m_newRunNumber);
+                                   << " to " << m_newRunNumber.value());
                     } catch (std::exception&) {
                       ATH_MSG_ERROR("mc_channel_number update from to "
-                                    << m_newRunNumber << " on \"" << key
+                                    << m_newRunNumber.value() << " on \"" << key
                                     << "\" FAILED");
                     }
                   }
@@ -264,7 +251,7 @@ StatusCode CountHepMC::execute(const EventContext& ctx) {
 
 
   if (m_nPass == m_nCount) {
-    ATH_MSG_INFO("Stopping the event processing...." << m_nPass << "/" << m_nCount);
+    ATH_MSG_INFO("Stopping the event processing...." << m_nPass << "/" << m_nCount.value());
     // Try the MP ELM first
     SmartIF<IEventProcessor> apm(serviceLocator()->service("AthMpEvtLoopMgr", /*createIf*/false));
     if(apm) {

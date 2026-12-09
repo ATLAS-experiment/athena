@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /////////////////////////////////////////////////////////////////// 
@@ -28,28 +28,9 @@
 HepMcTupleWriterTool::HepMcTupleWriterTool( const std::string& type, 
 					    const std::string& name, 
 					    const IInterface* parent ) : 
-  base_class( type, name, parent ),
-  m_tupleSvc ( "THistSvc",     name ),
-  m_tuple    ( nullptr )
+  base_class( type, name, parent )
 {
-  //
-  // Property declaration
-  // 
-
-  declareProperty( "Output", 
-		   m_outputFileName = "hepmc.root", 
-		   "Name of the output file which will contain the HepMC tuple"
-		   "\nEx: hepmc.root" );
   m_outputFileName.declareUpdateHandler( &HepMcTupleWriterTool::setupBackend, this );
-
-  declareProperty( "OutputStream", 
-		   m_outputStreamName = "hepmc", 
-		   "Name of the stream which will contain the HepMC tuple"
-		   "\nEx: hepmc" );
-
-  declareProperty( "McEvents",
-		   m_mcEventsName = "GEN_EVENT",
-		   "Input location of the McEventCollection to write out" );
 }
 
 /// Destructor

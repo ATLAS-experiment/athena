@@ -1,22 +1,13 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "Pythia8B_i/CheckCloningFactor.h"
+#include "CheckCloningFactor.h"
 #include "GeneratorObjects/McEventCollection.h"
 #include "GaudiKernel/MsgStream.h"
 #include "GaudiKernel/DataSvc.h"
 
 #include <set>
-
-CheckCloningFactor::CheckCloningFactor(const std::string& name, ISvcLocator* pSvcLocator)
-: AthAlgorithm(name, pSvcLocator)
-{
-    // Set users' request
-    declareProperty("McEventKey", m_key="GEN_EVENT");
-    declareProperty("Tolerance", m_tolerance=0.000001);
-    m_eventCount = 0;
-}
 
 StatusCode CheckCloningFactor::initialize(){
     

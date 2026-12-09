@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAOD_ANALYSIS
@@ -26,7 +26,7 @@ class CountHepMC : public GenBase,
                    public virtual IIncidentListener {
 public:
 
-  CountHepMC(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
 
   virtual StatusCode initialize() override;
   virtual StatusCode execute(const EventContext& ctx) override;
@@ -39,16 +39,16 @@ private:
   ServiceHandle< StoreGateSvc > m_metaDataStore{
     "StoreGateSvc/MetaDataStore", name()};
   uint64_t m_nPass{0};
-  uint64_t m_nCount;
+  Gaudi::Property<uint64_t> m_nCount{this, "RequestedOutput", 5000};
 
-  uint64_t m_firstEv;
-  uint32_t m_newRunNumber;
+  Gaudi::Property<uint64_t> m_firstEv{this, "FirstEvent", 1};
+  Gaudi::Property<uint32_t> m_newRunNumber{this, "NewRunNumber", 999999};
 
-  bool m_corHepMC;
-  bool m_corEvtID;
-  bool m_corRunNumber;
-  bool m_copyRunNumber;
-  std::string m_inputKeyName;
+  Gaudi::Property<bool> m_corHepMC{this, "CorrectHepMC", false};
+  Gaudi::Property<bool> m_corEvtID{this, "CorrectEventID", false};
+  Gaudi::Property<bool> m_corRunNumber{this, "CorrectRunNumber", false};
+  Gaudi::Property<bool> m_copyRunNumber{this, "CopyRunNumber", true};
+  Gaudi::Property<std::string> m_inputKeyName{this, "inputKeyName", "GEN_EVENT"};
 
   SG::ReadHandleKey<xAOD::EventInfo>  m_inputEvtInfoKey { this, "InputEventInfo",  "TMPEvtInfo", "ReadHandleKey for Input xAOD::EventInfo" };
   SG::WriteHandleKey<xAOD::EventInfo> m_outputEvtInfoKey{ this, "OutputEventInfo", "EventInfo", "WriteHandleKey for Output xAOD::EventInfo" };

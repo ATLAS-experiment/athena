@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // HepMcWriterTool.h 
@@ -60,13 +60,14 @@ class HepMcWriterTool : public extends<AthAlgTool, IIOHepMcTool>
    *  Ex: \"ascii:/home/foo/hepmc.txt\"
    *  If no protocol separator ':' is found, fallback is "ASCII"
    */
-  StringProperty m_ioBackendURL;
+  StringProperty m_ioBackendURL{this, "Output", "ascii:hepmc.genevent.txt",
+                                 "Name of the back-end we'll use to write out the HepMC::GenEvent.\nEx: ascii:hepmc.genevent.txt"};
 
   /** Location of the @c McEventCollection to be written out
    *  If there is more than 1 @c HepMC::GenEvent in the @c McEventCollection
    *  we will send warning messages, and just write the first one.
    */
-  StringProperty m_mcEventsName;
+  StringProperty m_mcEventsName{this, "McEvents", "GEN_EVENT", "Input location of the McEventCollection to write out"};
 
   /** Abstract base class for the back-end
    */

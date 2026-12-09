@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TRUTHIO_HEPMCREADFROMFILE_H
@@ -14,16 +14,16 @@ class StoreGateSvc;
 class HepMCReadFromFile : public GenBase {
 public:
 
-  HepMCReadFromFile(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
   virtual StatusCode initialize() override;
   virtual StatusCode execute(const EventContext& ctx) override;
   virtual StatusCode finalize() override;
 
 private:
 
-  std::string m_input_file;
-  int m_event_number;
-  double m_sum_xs;
+  Gaudi::Property<std::string> m_input_file{this, "InputFile", "events.hepmc"};
+  int m_event_number{0};
+  double m_sum_xs{0};
   
   std::shared_ptr<HepMC3::Reader> m_hepmcio;
 };

@@ -1,20 +1,10 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "TruthIO/PrintHijingPars.h"
+#include "PrintHijingPars.h"
 
 #include "GeneratorObjects/HijingEventParams.h"
-
-PrintHijingPars::PrintHijingPars(const std::string& name, ISvcLocator* pSvcLocator) :
-  GenBase(name, pSvcLocator)
-{
-  // Set users' request
-  declareProperty("HijingParamsKey",     m_key="Hijing_event_params");
-  declareProperty("VerboseOutput",  m_VerboseOutput=true);
-  declareProperty("FirstEvent",   m_firstEvt=1);
-  declareProperty("LastEvent",   m_lastEvt=100000000);
-}
 
 StatusCode PrintHijingPars::initialize(){
 
@@ -23,7 +13,7 @@ StatusCode PrintHijingPars::initialize(){
   ATH_MSG_INFO(">>> PrintHijingPars from Initialize");
   std::cout << "----- PrintHijingPars From initialize" << std::endl;
 
-  if (m_lastEvt<m_firstEvt)  { m_lastEvt = m_firstEvt; }
+  if (m_lastEvt<m_firstEvt)  { m_lastEvt = m_firstEvt.value(); }
 
   // Initialization terminated
   return StatusCode::SUCCESS;

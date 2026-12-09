@@ -29,13 +29,7 @@ static const char * const s_protocolSep = ":";
 HepMcReaderTool::HepMcReaderTool( const std::string& type, const std::string& name, const IInterface* parent ) : 
   base_class( type, name, parent )
 {
-  //
-  // Property declaration
-  // 
-
-  declareProperty( "Input", m_ioFrontendURL = "auto:hepmc.genevent.txt", "Name of the front-end we'll use to read in the HepMC::GenEvent.\nEx: ascii:hepmc.genevent.txt" );
   m_ioFrontendURL.declareUpdateHandler( &HepMcReaderTool::setupFrontend, this );
-  declareProperty( "McEventsOutput", m_mcEventsOutputName = "GEN_EVENT", "Output location of the McEventCollection to read out" );
 }
 
 /// Destructor

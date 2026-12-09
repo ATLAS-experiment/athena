@@ -1,11 +1,11 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // PrintMC - dump details of MC events
 // Updated 29/10/2009 by Andy Buckley <andy.buckley@cern.ch>
 // Updated 18.06.2020 by <andrii.verbytskyi@mpp.mpg.de>
-#include "TruthIO/PrintMC.h"
+#include "PrintMC.h"
 #include "GeneratorObjects/McEventCollection.h"
 #include "GeneratorModules/GenData.h"
 
@@ -18,19 +18,6 @@ inline void drawLine(std::ostream& os) {
 }
 
 
-PrintMC::PrintMC(const std::string& name, ISvcLocator* pSvcLocator)
-  : GenBase(name, pSvcLocator)
-{
-  // Declare JO interface
-  declareProperty("VerboseOutput", m_VerboseOutput=true, "Print out detailed information or not");
-  declareProperty("PrintStyle", m_printsty="Barcode", "Type of info to print out: 'Barcode' or 'Vertex'");
-  declareProperty("VertexInfo", m_vertexinfo=false, "Print out vertex information");
-  declareProperty("TrustHepMC",  m_trustHepMC=false, "Use the event numbers in the HepMC record to choose the events to print");
-  declareProperty("FirstEvent", m_firstEvt=1, "Lowest event number to print");
-  declareProperty("LastEvent", m_lastEvt=100000000, "Highest event number to print");
-}
-
-
 StatusCode PrintMC::initialize() {
   CHECK(GenBase::initialize());
   m_gendata = std::make_shared<GenData>();
@@ -38,12 +25,12 @@ StatusCode PrintMC::initialize() {
 
   // Check settings
   if (m_printsty != "Barcode" && m_printsty != "Vertex") {
-    ATH_MSG_ERROR("Unknown PrintStyle: " << m_printsty << "! Choose Barcode/Vertex");
+    ATH_MSG_ERROR("Unknown PrintStyle: " << m_printsty.value() << "! Choose Barcode/Vertex");
     return StatusCode::FAILURE;
   }
 
   // Check that last > first
-  if (m_lastEvt < m_firstEvt) m_lastEvt = m_firstEvt;
+  if (m_lastEvt < m_firstEvt) m_lastEvt = m_firstEvt.value();
 
   m_gendata = std::make_shared<GenData>();
   return StatusCode::SUCCESS;

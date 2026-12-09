@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAOD_ANALYSIS
@@ -19,7 +19,7 @@ class EvgenOTFTopUpSvc : public extends<AthService, IEvgenOTFTopUpSvc> {
 public:
 
   // Constructor and destructor
-  EvgenOTFTopUpSvc(const std::string& name, ISvcLocator* pSvcLocator);
+  using base_class::base_class;
 
   ~EvgenOTFTopUpSvc() {;} //!< Nothing to delete...
 
@@ -48,15 +48,15 @@ public:
 
 private:
 
-  bool        m_execDuringInit; //!< Execute OTF during initialization?  (Set in JO)
-  long        m_nPerFile;       //!< Number of events per LHE file  (Set in JO)
-  long        m_nUsedSoFar;     //!< Number of events used so far by Pythia/Herwig  (counter)
-  double      m_efficiency;     //!< Rough efficiency in Pythia/Herwig  (Set in JO)
-  bool        m_newFileFlag;    //!< Just produced a new file with the OTF generator  
-  std::string m_newFileName;    //!< Name of the new OTF generated file
+  Gaudi::Property<bool> m_execDuringInit{this, "ExecDuringInit", false, "Execute OTF algorithm during intialize"};
+  Gaudi::Property<long> m_nPerFile{this, "NPerFile", long(5000./0.9), "Number of events to make per file with OTF algorithm"};
+  long        m_nUsedSoFar{0};  //!< Number of events used so far by Pythia/Herwig  (counter)
+  Gaudi::Property<double> m_efficiency{this, "Efficiency", 0.9, "Estimate of Pythia/Herwig matching efficiency and filter efficiency"};
+  bool        m_newFileFlag{false};  //!< Just produced a new file with the OTF generator
+  Gaudi::Property<std::string> m_newFileName{this, "NewFileName", "events.lhe", "Please that the new OTF events went"};
 
-  long        m_nTotal;         //!< Book-keeping: total number of generated events 
-  long        m_nIterations;    //!< Book-keeping: total number of OTF iterations
+  long        m_nTotal{0};       //!< Book-keeping: total number of generated events
+  long        m_nIterations{0};  //!< Book-keeping: total number of OTF iterations
 };
 
 #endif

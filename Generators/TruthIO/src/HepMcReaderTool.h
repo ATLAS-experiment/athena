@@ -62,11 +62,12 @@ class HepMcReaderTool : public extends<AthAlgTool, IIOHepMcTool>
    *  Ex: \"ascii:/home/foo/hepmc.txt\"
    *  If no protocol separator ':' is found, fallback is "ASCII"
    */
-  StringProperty m_ioFrontendURL;
+  StringProperty m_ioFrontendURL{this, "Input", "auto:hepmc.genevent.txt",
+                                  "Name of the front-end we'll use to read in the HepMC::GenEvent.\nEx: ascii:hepmc.genevent.txt"};
 
   /** Location of the @c McEventCollection to be read out
    */
-  StringProperty m_mcEventsOutputName;
+  StringProperty m_mcEventsOutputName{this, "McEventsOutput", "GEN_EVENT", "Output location of the McEventCollection to read out"};
 
   /** Abstract base class for the back-end
    */
