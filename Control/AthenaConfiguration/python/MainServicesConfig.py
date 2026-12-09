@@ -233,6 +233,31 @@ def AthenaMtesEventLoopMgrCfg(flags, mtEs=False, channel=''):
     return cfg
 
 
+def AthenaHiveReplayEventLoopMgrCfg(flags):
+    cfg = ComponentAccumulator()
+    hivesvc = CompFactory.SG.HiveMgrSvc("EventDataSvc",
+                                        NSlots = flags.Concurrency.NumConcurrentEvents)
+    cfg.addService( hivesvc )
+
+    arp = CompFactory.AlgResourcePool(TopAlg = ["AthMasterSeq"]) #this should enable control flow
+    cfg.addService( arp )
+
+    scheduler = cfg.getPrimaryAndMerge(AvalancheSchedulerSvcCfg(flags))
+
+    elmgr = CompFactory.AthenaHiveReplayEventLoopMgr(
+        WhiteboardSvc = "EventDataSvc",
+        SchedulerSvc = scheduler.getName(),
+        EventPrintoutInterval = flags.Exec.EventPrintoutInterval,
+        PreloadEvents = flags.Input.PreloadEvents,
+        PreloadItems = flags.Input.PreloadItems)
+
+    cfg.setAppProperty('EventLoop', elmgr.name)
+
+    cfg.addService( elmgr )
+
+    return cfg
+
+
 def PyAthenaEventLoopMgrCfg(flags):
     cfg = ComponentAccumulator()
     cfg.setAppProperty('EventLoop', "PyAthenaEventLoopMgr")
@@ -428,6 +453,8 @@ def MainServicesCfg(flags, createEventLoopMgr=True):
             cfg.merge(AthenaMtesEventLoopMgrCfg(flags,True,flags.Exec.MTEventServiceChannel))
         elif flags.Exec.MPI:
             cfg.merge(MPIHiveEventLoopMgrCfg(flags))
+        elif (flags.Input.PreloadEvents > 0):
+            cfg.merge(AthenaHiveReplayEventLoopMgrCfg(flags))
         else:
             cfg.merge(AthenaHiveEventLoopMgrCfg(flags))
 

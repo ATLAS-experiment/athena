@@ -16,6 +16,7 @@
 #include <print>
 
 // Athena includes
+#include "AthenaBaseComps/AthCheckMacros.h"
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include "PersistentDataModel/AthenaAttributeList.h"
 #include "AthenaKernel/errorcheck.h"
@@ -61,21 +62,21 @@
 //=========================================================================
 // Standard Constructor
 //=========================================================================
-AthenaHiveEventLoopMgr::AthenaHiveEventLoopMgr(const std::string& nam, 
+AthenaHiveEventLoopMgr::AthenaHiveEventLoopMgr(const std::string& nam,
 				       ISvcLocator* svcLoc)
   : base_class(nam, svcLoc),
     AthMessaging (nam),
-    m_incidentSvc ( "IncidentSvc",  nam ), 
-    m_eventStore( "StoreGateSvc", nam ), 
+    m_incidentSvc ( "IncidentSvc",  nam ),
+    m_eventStore( "StoreGateSvc", nam ),
     m_evtSelector(0), m_evtContext(0),
-    m_histoDataMgrSvc( "HistogramDataSvc",         nam ), 
-    m_histoPersSvc   ( "HistogramPersistencySvc",  nam ), 
+    m_histoDataMgrSvc( "HistogramDataSvc",         nam ),
+    m_histoPersSvc   ( "HistogramPersistencySvc",  nam ),
     m_evtIdModSvc    ( "",         nam ),
     m_currentRun(0), m_firstRun(true), m_tools(this), m_nevt(0), m_writeHists(false),
     m_nev(0), m_proc(0), m_useTools(false),m_doEvtHeartbeat(false),
     m_conditionsCleaner( "Athena::ConditionsCleanerSvc", nam )
 {
-  declareProperty("EvtSel", m_evtsel, 
+  declareProperty("EvtSel", m_evtsel,
 		  "Name of Event Selector to use. If empty string (default) "
 		  "take value from ApplicationMgr");
   declareProperty("HistogramPersistency", m_histPersName="",
@@ -84,7 +85,7 @@ AthenaHiveEventLoopMgr::AthenaHiveEventLoopMgr(const std::string& nam,
 		  "ApplicationMgr");
   declareProperty("HistWriteInterval",    m_writeInterval=0 ,
 		  "histogram write/update interval");
-  declareProperty("FailureMode",          m_failureMode=1 , 
+  declareProperty("FailureMode",          m_failureMode=1 ,
 		  "Controls behaviour of event loop depending on return code of"
 		  " Algorithms. 0: all non-SUCCESSes terminate job. "
 		  "1: RECOVERABLE skips to next event, FAILURE terminates job "
@@ -93,10 +94,10 @@ AthenaHiveEventLoopMgr::AthenaHiveEventLoopMgr(const std::string& nam,
                   "Print event heartbeat printouts every m_eventPrintoutInterval events");
   declareProperty("PreSelectTools",m_tools,"AlgTools for event pre-selection")->
     declareUpdateHandler( &AthenaHiveEventLoopMgr::setupPreSelectTools, this ); ;
-  
+
   declareProperty("SchedulerSvc", m_schedulerName="ForwardSchedulerSvc",
                   "Name of the scheduler to be used");
-  
+
   declareProperty("WhiteboardSvc", m_whiteboardName="EventDataSvc",
 		  "Name of the Whiteboard to be used");
 
@@ -108,7 +109,7 @@ AthenaHiveEventLoopMgr::AthenaHiveEventLoopMgr(const std::string& nam,
 
   declareProperty("FakeLumiBlockInterval", m_flmbi = 0,
                   "Event interval at which to increment lumiBlock# when "
-                  "creating events without an EventSelector. Zero means " 
+                  "creating events without an EventSelector. Zero means "
                   "don't increment it");
   declareProperty("FakeTimestampInterval", m_timeStampInt = 1,
                   "timestamp interval between events when creating Events "
@@ -128,25 +129,25 @@ AthenaHiveEventLoopMgr::AthenaHiveEventLoopMgr(const std::string& nam,
 //=========================================================================
 // Standard Destructor
 //=========================================================================
-AthenaHiveEventLoopMgr::~AthenaHiveEventLoopMgr()   
+AthenaHiveEventLoopMgr::~AthenaHiveEventLoopMgr()
 {
 }
 
 //=========================================================================
 // implementation of IAppMgrUI::initalize
 //=========================================================================
-StatusCode AthenaHiveEventLoopMgr::initialize()    
+StatusCode AthenaHiveEventLoopMgr::initialize()
 {
 
   ATH_MSG_INFO ( "Initializing {}", name() );
- 
+
 
   StatusCode sc = MinimalEventLoopMgr::initialize();
-  if ( !sc.isSuccess() ) 
+  if ( !sc.isSuccess() )
   {
     ATH_MSG_ERROR ( "Failed to initialize base class MinimalEventLoopMgr" );
     return sc;
-  } 
+  }
 
 //-------------------------------------------------------------------------
 // Setup stuff for hive
@@ -157,11 +158,11 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
     ATH_MSG_FATAL ( "Error retrieving {} interface IHiveWhiteBoard.", m_whiteboardName );
     return StatusCode::FAILURE;
   }
-  
+
   m_schedulerSvc = serviceLocator()->service(m_schedulerName);
   if ( !m_schedulerSvc.isValid()){
     ATH_MSG_FATAL ( "Error retrieving SchedulerSvc interface ISchedulerSvc." );
-    return StatusCode::FAILURE;    
+    return StatusCode::FAILURE;
   }
   // Setup algorithm resource pool
   m_algResourcePool = serviceLocator()->service("AlgResourcePool");
@@ -177,18 +178,18 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
   }
 
   sc = m_eventStore.retrieve();
-  if( !sc.isSuccess() )  
+  if( !sc.isSuccess() )
   {
     ATH_MSG_FATAL ( "Error retrieving pointer to StoreGateSvc" );
     return sc;
   }
 
 //--------------------------------------------------------------------------
-// Get the references to the services that are needed by the ApplicationMgr 
+// Get the references to the services that are needed by the ApplicationMgr
 // itself
 //--------------------------------------------------------------------------
   sc = m_incidentSvc.retrieve();
-  if( !sc.isSuccess() )  
+  if( !sc.isSuccess() )
   {
     ATH_MSG_FATAL ( "Error retrieving IncidentSvc." );
     return sc;
@@ -198,7 +199,7 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
 // Access Property Manager interface:
 //--------------------------------------------------------------------------
   SmartIF<IProperty> prpMgr(serviceLocator());
-  if ( !prpMgr.isValid() ) 
+  if ( !prpMgr.isValid() )
   {
     ATH_MSG_FATAL ( "IProperty interface not found in ApplicationMgr." );
     return StatusCode::FAILURE;
@@ -209,21 +210,21 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
 // Set up the Histogram Service
 //--------------------------------------------------------------------------
   sc = m_histoDataMgrSvc.retrieve();
-  if( !sc.isSuccess() )  
+  if( !sc.isSuccess() )
   {
     ATH_MSG_FATAL ( "Error retrieving HistogramDataSvc" );
     return sc;
   }
-    
+
   const std::string& histPersName(m_histPersName.value());
-  if ( histPersName.length() == 0 )    
+  if ( histPersName.length() == 0 )
   {
     CHECK(setProperty(prpMgr->getProperty("HistogramPersistency")));
   }
 
   if ( histPersName != "NONE" )   {
 
-    m_histoPersSvc = IConversionSvc_t( "HistogramPersistencySvc", 
+    m_histoPersSvc = IConversionSvc_t( "HistogramPersistencySvc",
 				       this->name() );
 
     SmartIF<IProperty> histSvc;
@@ -273,7 +274,7 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
 //-------------------------------------------------------------------------
   const std::string& selName(m_evtsel.value());
   // the evt sel is usually specified as a property of ApplicationMgr
-  if (selName.empty()) 
+  if (selName.empty())
     sc = setProperty(prpMgr->getProperty("EvtSel"));
   if (sc.isFailure()) ATH_MSG_WARNING ( "Unable to set EvtSel property" );
 
@@ -283,7 +284,7 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
     if( theEvtSel && ( theEvtSel != m_evtSelector ) ) {
       // Event Selector changed (or setup for the first time)
       m_evtSelector = theEvtSel;
-      
+
       // reset iterator
       if (m_evtSelector->createContext(m_evtContext).isFailure()) {
         ATH_MSG_FATAL ( "Can not create the event selector Context." );
@@ -299,7 +300,7 @@ StatusCode AthenaHiveEventLoopMgr::initialize()
       ATH_MSG_FATAL ( "No valid event selector called {}", selName );
       return StatusCode::FAILURE;
     }
-  }  
+  }
 
   // Listen to the BeforeFork and EndAlgorithms incidents
   m_incidentSvc->addListener(this,"BeforeFork",0);
@@ -353,17 +354,17 @@ AthenaHiveEventLoopMgr::setupPreSelectTools(Gaudi::Details::PropertyBase&) {
 //=========================================================================
 // implementation of IAppMgrUI::finalize
 //=========================================================================
-StatusCode AthenaHiveEventLoopMgr::finalize()    
+StatusCode AthenaHiveEventLoopMgr::finalize()
 {
 
   StatusCode sc = MinimalEventLoopMgr::finalize();
-  if (sc.isFailure()) 
+  if (sc.isFailure())
   {
     ATH_MSG_ERROR ( "Error in Service base class Finalize" );
   }
 
   StatusCode sc2 = writeHistograms(true);
-  if (sc2.isFailure()) 
+  if (sc2.isFailure())
   {
     ATH_MSG_ERROR ( "Error in writing Histograms" );
   }
@@ -415,7 +416,7 @@ StatusCode AthenaHiveEventLoopMgr::finalize()
 StatusCode AthenaHiveEventLoopMgr::writeHistograms(bool force) {
 
   StatusCode sc (StatusCode::SUCCESS);
-  
+
   if ( 0 != m_histoPersSvc && m_writeHists ) {
     std::vector<DataObject*> objects;
     sc = m_histoDataMgrSvc->traverseTree( [&objects]( IRegistry* reg, int ) {
@@ -433,7 +434,7 @@ StatusCode AthenaHiveEventLoopMgr::writeHistograms(bool force) {
     if ( objects.size() > 0) {
       int writeInterval(m_writeInterval.value());
 
-      if ( m_nevt == 1 || force || 
+      if ( m_nevt == 1 || force ||
            (writeInterval != 0 && m_nevt%writeInterval == 0) ) {
 
         // skip /stat entry!
@@ -459,9 +460,9 @@ StatusCode AthenaHiveEventLoopMgr::writeHistograms(bool force) {
         m_histoPersSvc->conversionSvc()->commitOutput("",true).ignore();
       }
     }
-          
+
   }
-  
+
   return sc;
 }
 
@@ -501,36 +502,11 @@ StatusCode AthenaHiveEventLoopMgr::executeEvent( EventContext &&ctx )
   // Make sure context with slot is set before calling es->next().
   Gaudi::Hive::setCurrentContext ( ctx );
 
-  int declEvtRootSc = declareEventRootAddress( ctx );
-  if (declEvtRootSc == 0 ) { // We ran out of events!
-    m_terminateLoop = true;  // we have finished!
+  // Load the event into the whiteboard
+  bool stop = false;
+  ATH_CHECK(loadEvent(ctx, stop));
+  if (stop) {
     return StatusCode::SUCCESS;
-  } else if ( declEvtRootSc == -1) {
-    // No std::format for EventContext
-    ATH_MSG_ERROR ( "declareEventRootAddress for context " << ctx << " failed" );
-    return StatusCode::FAILURE;
-  }
-
-  EventID::event_number_t evtNumber = ctx.eventID().event_number();
-  unsigned int conditionsRun = ctx.eventID().run_number();
-  if (!m_evtIdModSvc.isSet()) {
-    const AthenaAttributeList* attr = nullptr;
-    if (m_eventStore->contains<AthenaAttributeList> ("Input") &&
-        m_eventStore->retrieve(attr, "Input").isSuccess()) {
-      if (attr->exists ("ConditionsRun")) {
-        conditionsRun = (*attr)["ConditionsRun"].data<unsigned int>();
-      }
-    }
-  }
-  Atlas::getExtendedEventContext(ctx).setConditionsRun (conditionsRun);
-  Gaudi::Hive::setCurrentContext ( ctx );
-
-  // Record EventContext in current whiteboard
-  if (m_eventStore->record(std::make_unique<EventContext> (ctx),
-                           "EventContext").isFailure())
-  {
-    ATH_MSG_ERROR ( "Error recording event context object" );
-    return (StatusCode::FAILURE);
   }
 
   /// Fire begin-Run incident if new run:
@@ -559,7 +535,7 @@ StatusCode AthenaHiveEventLoopMgr::executeEvent( EventContext &&ctx )
   if(m_useTools) {
     tool_store::iterator theTool = m_tools.begin();
     tool_store::iterator lastTool  = m_tools.end();
-    while(toolsPassed && theTool!=lastTool ) 
+    while(toolsPassed && theTool!=lastTool )
       {
         toolsPassed = (*theTool)->passEvent(ctx.eventID());
 	m_toolInvoke[toolCtr]++;
@@ -569,7 +545,8 @@ StatusCode AthenaHiveEventLoopMgr::executeEvent( EventContext &&ctx )
       }
   }
 
-  m_doEvtHeartbeat = (m_eventPrintoutInterval.value() > 0 && 
+  EventID::event_number_t evtNumber = ctx.eventID().event_number();
+  m_doEvtHeartbeat = (m_eventPrintoutInterval.value() > 0 &&
 		 0 == (m_nev % m_eventPrintoutInterval.value()));
   if (m_doEvtHeartbeat)  {
     if(!m_useTools) {
@@ -584,12 +561,7 @@ StatusCode AthenaHiveEventLoopMgr::executeEvent( EventContext &&ctx )
 
   if(toolsPassed) {
 
-    if (submitEvent(ctx).isFailure()) {
-      m_whiteboard->clearStore(ctx.slot()).ignore();
-      clearWBSlot(ctx.slot()).ignore();
-      Gaudi::Hive::setCurrentContext(EventContext());
-      return StatusCode::FAILURE;
-    }
+    ATH_CHECK(submitEvent(ctx));
 
   } else {
     ++m_nev;
@@ -608,17 +580,8 @@ StatusCode AthenaHiveEventLoopMgr::executeEvent( EventContext &&ctx )
 //=========================================================================
 StatusCode AthenaHiveEventLoopMgr::executeRun(int maxevt)
 {
-
-  StatusCode  sc;
-  bool eventfailed = false;
-  
   // Call now the nextEvent(...)
-  sc = nextEvent(maxevt);
-  if (!sc.isSuccess())
-    eventfailed = true;
-
-  if (eventfailed)
-    return StatusCode::FAILURE;
+  ATH_CHECK(nextEvent(maxevt));
 
   m_incidentSvc->fireIncident(Incident(name(),"EndEvtLoop"));
   return StatusCode::SUCCESS;
@@ -667,13 +630,13 @@ StatusCode AthenaHiveEventLoopMgr::stop()
 //=========================================================================
 // implementation of IAppMgrUI::nextEvent
 //=========================================================================
-StatusCode AthenaHiveEventLoopMgr::nextEvent(int maxevt)   
+StatusCode AthenaHiveEventLoopMgr::nextEvent(int maxevt)
 {
   // make nextEvent(0) a dummy call
   if (0 == maxevt) return StatusCode::SUCCESS;
 
   // Reset the application return code.
-  Gaudi::setAppReturnCode(m_appMgrProperty, Gaudi::ReturnCode::Success, true).ignore();  
+  Gaudi::setAppReturnCode(m_appMgrProperty, Gaudi::ReturnCode::Success, true).ignore();
 
   int finishedEvts =0;
   int createdEvts =0;
@@ -688,7 +651,7 @@ StatusCode AthenaHiveEventLoopMgr::nextEvent(int maxevt)
   StatusCode sc(StatusCode::SUCCESS);
 
   bool newEvtAllowed = ! m_firstEventAlone;
-  
+
   // Calculate runtime
   auto start_time = tbb::tick_count::now();
   auto secsFromStart = [&start_time]()->double{
@@ -698,17 +661,17 @@ StatusCode AthenaHiveEventLoopMgr::nextEvent(int maxevt)
   while ( !loop_ended and ( (maxevt < 0) or (finishedEvts < maxevt) ) ){
 
     ATH_MSG_DEBUG ( " -> createdEvts: {}", createdEvts );
-    
+
     if ( ( !m_terminateLoop ) && // The events are not finished with an unlimited number of events
          (newEvtAllowed || createdEvts == 0) &&       // Launch first event alone
 	 ( (createdEvts < maxevt) or (maxevt<0) ) &&  // The events are not finished with a limited number of events
 	 (m_schedulerSvc->freeSlots()>0) ){ // There are still free slots in the scheduler
-      
+
       ATH_MSG_DEBUG ( "createdEvts: {}, freeslots: {}",
                       createdEvts, m_schedulerSvc->freeSlots());
-      
+
       auto ctx = createEventContext();
-      
+
       if ( !ctx.valid() ) {
         sc = StatusCode::FAILURE;
       } else {
@@ -724,8 +687,8 @@ StatusCode AthenaHiveEventLoopMgr::nextEvent(int maxevt)
 
     } // end if condition createdEvts < maxevt
 
-    else { 
-      // all the events were created but not all finished or the slots were 
+    else {
+      // all the events were created but not all finished or the slots were
       // all busy: the scheduler should finish its job
 
       ATH_MSG_DEBUG ( "Draining the scheduler" );
@@ -744,9 +707,9 @@ StatusCode AthenaHiveEventLoopMgr::nextEvent(int maxevt)
 	// keep going!
       }
       newEvtAllowed = true;
-      
+
     }
-  } // end main loop on finished events  
+  } // end main loop on finished events
 
   ATH_MSG_INFO ( "---> Loop Finished (seconds): {}", secsFromStart() );
 
@@ -849,7 +812,7 @@ void AthenaHiveEventLoopMgr::handle(const Incident& inc)
   StatusCode sc = initializeAlgorithms();
   if(sc.isFailure()) {
     ATH_MSG_ERROR ( "Failed to initialize Algorithms" );
-    return; 
+    return;
   }
 
   // Construct EventInfo
@@ -927,11 +890,11 @@ int AthenaHiveEventLoopMgr::declareEventRootAddress(EventContext& ctx){
   //   -1 : error
   //    0 : no more events in selection
   //    1 : ok
-  
+
   StatusCode sc(StatusCode::SUCCESS);
 
   //-----------------------------------------------------------------------
-  // we need an EventInfo Object to fire the incidents. 
+  // we need an EventInfo Object to fire the incidents.
   //-----------------------------------------------------------------------
   std::unique_ptr<const EventInfo> pEvent{};
   if ( m_evtContext ) {
@@ -943,19 +906,19 @@ int AthenaHiveEventLoopMgr::declareEventRootAddress(EventContext& ctx){
     IOpaqueAddress* addr{};
 
     sc = m_evtSelector->next(*m_evtContext);
-    
+
     if ( !sc.isSuccess() ) {
       // This is the end of the loop. No more events in the selection
       ATH_MSG_INFO ( "No more events in event selection " );
       return 0;
     }
-    
+
     if (m_evtSelector->createAddress(*m_evtContext, addr).isFailure()) {
       ATH_MSG_ERROR ( "Could not create an IOpaqueAddress" );
       return -1;
     }
-    
-      
+
+
     // Most iterators provide the IOA of an event header (EventInfo, DataHeader)
     if (0 != addr) {
       //create its proxy
@@ -1008,7 +971,7 @@ int AthenaHiveEventLoopMgr::declareEventRootAddress(EventContext& ctx){
                 }
             }
             if (eventNumberSecondary != 0) {
-                m_doEvtHeartbeat = (m_eventPrintoutInterval.value() > 0 && 
+                m_doEvtHeartbeat = (m_eventPrintoutInterval.value() > 0 &&
                   0 == (m_nev % m_eventPrintoutInterval.value()));
                 if (m_doEvtHeartbeat) {
                     ATH_MSG_INFO ( "  ===>>>  using secondary event #{} instead of #{}  <<<===",
@@ -1104,9 +1067,9 @@ int AthenaHiveEventLoopMgr::declareEventRootAddress(EventContext& ctx){
     if( !sc.isSuccess() )  {
       ATH_MSG_ERROR ( "Error declaring event data object" );
       return -1;
-    } 
+    }
   }
-  
+
   return 1;
 }
 
@@ -1161,6 +1124,39 @@ EventContext AthenaHiveEventLoopMgr::allocateEventContext(size_t eventNumber) {
   Atlas::setExtendedEventContext(
       ctx, Atlas::ExtendedEventContext(m_eventStore->hiveProxyDict()));
   return ctx;
+}
+
+StatusCode AthenaHiveEventLoopMgr::loadEvent(EventContext& ctx, bool& stop) {
+
+  int declEvtRootSc = declareEventRootAddress( ctx );
+  if (declEvtRootSc == 0 ) { // We ran out of events!
+    m_terminateLoop = true;  // we have finished!
+    stop = true;
+    return StatusCode::SUCCESS;
+  } else if ( declEvtRootSc == -1) {
+    // No std::format for EventContext
+    ATH_MSG_ERROR ( "declareEventRootAddress for context " << ctx << " failed" );
+    return StatusCode::FAILURE;
+  }
+
+  unsigned int conditionsRun = ctx.eventID().run_number();
+  if (!m_evtIdModSvc.isSet()) {
+    const AthenaAttributeList* attr = nullptr;
+    if (m_eventStore->contains<AthenaAttributeList> ("Input") &&
+        m_eventStore->retrieve(attr, "Input").isSuccess()) {
+      if (attr->exists ("ConditionsRun")) {
+        conditionsRun = (*attr)["ConditionsRun"].data<unsigned int>();
+      }
+    }
+  }
+  Atlas::getExtendedEventContext(ctx).setConditionsRun (conditionsRun);
+  Gaudi::Hive::setCurrentContext ( ctx );
+
+  // Record EventContext in current whiteboard
+  ATH_CHECK(m_eventStore->record(std::make_unique<EventContext> (ctx), "EventContext"));
+
+  // Return gracefully.
+  return StatusCode::SUCCESS;
 }
 
 StatusCode AthenaHiveEventLoopMgr::submitEvent(EventContext& ctx) {
@@ -1241,11 +1237,11 @@ StatusCode AthenaHiveEventLoopMgr::finishEvent(const EventContext& ctx) {
 
 //---------------------------------------------------------------------------
 
-int 
+int
 AthenaHiveEventLoopMgr::drainScheduler(int& finishedEvts){
 
   StatusCode sc(StatusCode::SUCCESS);
-    
+
   // maybe we can do better
   std::vector<std::unique_ptr<EventContext>> finishedEvtContexts;
 
@@ -1258,7 +1254,7 @@ AthenaHiveEventLoopMgr::drainScheduler(int& finishedEvts){
   // We got past it: cache the pointer
   if (sc.isSuccess()){
     // EventContext not working with std::format
-    ATH_MSG_DEBUG ( "drainScheduler: scheduler not empty: Context " 
+    ATH_MSG_DEBUG ( "drainScheduler: scheduler not empty: Context "
             << finishedEvtContext );
     finishedEvtContexts.emplace_back(finishedEvtContext);
   } else{
@@ -1296,6 +1292,6 @@ AthenaHiveEventLoopMgr::drainScheduler(int& finishedEvts){
 //---------------------------------------------------------------------------
 
 StatusCode AthenaHiveEventLoopMgr::clearWBSlot(int evtSlot)  {
-  return m_whiteboard->freeStore(evtSlot);  
+  return m_whiteboard->freeStore(evtSlot);
 }
 //---------------------------------------------------------------------------
