@@ -57,8 +57,8 @@ class PileupCalibStep   : public asg::AsgTool,
     "EventInfo.averageInteractionsPerCrossing","Decoration for Average Interaction Per Crossing"};
 
   /// Histograms with PU residual correction factors
-  ToolHandle<JetHelper::IVarTool> m_histTool_mu = {this , "histTool_mu", "HistoInput1D", "mu histo reader" };
-  ToolHandle<JetHelper::IVarTool> m_histTool_NPV = {this , "histTool_NPV", "HistoInput1D", "npv histo reader" };
+  ToolHandle<JetHelper::IVarTool> m_histTool_mu = {this , "histTool_mu", "", "mu histo reader" };
+  ToolHandle<JetHelper::IVarTool> m_histTool_NPV = {this , "histTool_NPV", "", "npv histo reader" };
 
   /// Properties
   Gaudi::Property<float> m_NPV_ref{this , "DefaultNPVRef", -99., ""};
