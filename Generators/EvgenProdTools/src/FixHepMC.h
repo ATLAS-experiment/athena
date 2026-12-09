@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAOD_ANALYSIS
@@ -31,7 +31,7 @@
 class FixHepMC : public GenBase {
 public:
 
-  FixHepMC(const std::string& name, ISvcLocator* pSvcLocator);
+  using GenBase::GenBase;
   StatusCode execute(const EventContext& ctx);
   StatusCode finalize();
 
@@ -48,28 +48,28 @@ private:
 
   /// @name Config properties
   //@{
-  bool m_killLoops;   // Kill loops?
-  bool m_killPDG0;    // Kill PDG0 particles?
-  bool m_cleanDecays; // Clean decays?
-  bool m_purgeUnstableWithoutEndVtx; // Remove unstable particles without decay vertex?
-  bool m_ignoreSemiDisconnected; // Ignore semi-disconnected particles (normal in Sherpa)
-  std::string m_forced_momentum{""}; // Force momentum unit for the event
-  std::string m_forced_length{""}; // Force length unit for the event
-  bool m_unitsFix;    // Attempt to identify and fix momentum units problems
-  bool m_setHasCycles; //! Mark that there are cycles (loops) in these events
+  Gaudi::Property<bool> m_killLoops{this, "KillLoops", true, "Remove particles in loops?"};
+  Gaudi::Property<bool> m_killPDG0{this, "KillPDG0", true, "Remove particles with PDG ID 0?"};
+  Gaudi::Property<bool> m_cleanDecays{this, "CleanDecays", true, "Clean decay chains from non-propagating particles?"};
+  Gaudi::Property<bool> m_purgeUnstableWithoutEndVtx{this, "PurgeUnstableWithoutEndVtx", false, "Remove unstable particles without decay vertex?"};
+  Gaudi::Property<bool> m_ignoreSemiDisconnected{this, "IgnoreSemiDisconnected", false, "Ignore semi-disconnected particles (normal in Sherpa)"};
+  Gaudi::Property<std::string> m_forced_momentum{this, "forced_momentum", "MEV", "Forced momentum unit"};
+  Gaudi::Property<std::string> m_forced_length{this, "forced_length", "MM", "Forced length unit"};
+  Gaudi::Property<bool> m_unitsFix{this, "ApplyUnitsFix", true, "Attempt to identify momentum units problems and fix them"};
+  Gaudi::Property<bool> m_setHasCycles{this, "SetHasCycles", false, "Note hat this event has cycles (loops)"};
   //@}
 
   /// @name Cleaned-particle counters
   //@{
-  long m_loopKilled;
-  long m_pdg0Killed;
-  long m_decayCleaned;
-  long m_unstablePurged;
-  long m_totalSeen;
-  long m_replacedPIDs;
+  long m_loopKilled{0};
+  long m_pdg0Killed{0};
+  long m_decayCleaned{0};
+  long m_unstablePurged{0};
+  long m_totalSeen{0};
+  long m_replacedPIDs{0};
   //@}
    
-  std::map<int,int> m_pidmap; //!< map of pids to change.
+  Gaudi::Property<std::map<int,int>> m_pidmap{this, "PIDmap", {}, "Map of PDG IDs to replace"}; //!< map of pids to change.
   std::map<int,int> m_replacedpid_counts; //!< map of counters of replacements.
 
 

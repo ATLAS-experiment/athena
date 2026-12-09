@@ -1,37 +1,16 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAOD_ANALYSIS
 
-#include "EvgenProdTools/FixHepMC.h"
+#include "FixHepMC.h"
 #include "TruthUtils/HepMCHelpers.h"
 #include "AtlasHepMC/GenVertex.h"
 #include "AtlasHepMC/GenEvent.h"
 #include "AtlasHepMC/AttributeNames.h"
 #include <vector>
 
-
-FixHepMC::FixHepMC(const std::string& name, ISvcLocator* pSvcLocator)
-  : GenBase(name, pSvcLocator)
-  , m_loopKilled(0)
-  , m_pdg0Killed(0)
-  , m_decayCleaned(0)
-  , m_unstablePurged(0)
-  , m_totalSeen(0)
-  , m_replacedPIDs(0)
-{
-  declareProperty("KillLoops", m_killLoops = true, "Remove particles in loops?");
-  declareProperty("KillPDG0", m_killPDG0 = true, "Remove particles with PDG ID 0?");
-  declareProperty("CleanDecays", m_cleanDecays = true, "Clean decay chains from non-propagating particles?");
-  declareProperty("PurgeUnstableWithoutEndVtx", m_purgeUnstableWithoutEndVtx = false, "Remove unstable particles without decay vertex?");
-  declareProperty("IgnoreSemiDisconnected", m_ignoreSemiDisconnected = false, "Ignore semi-disconnected particles (normal in Sherpa)");
-  declareProperty("PIDmap", m_pidmap = std::map<int,int>(), "Map of PDG IDs to replace");
-  declareProperty("forced_momentum", m_forced_momentum = "MEV", "Forced momentum unit");
-  declareProperty("forced_length", m_forced_length = "MM", "Forced length unit");
-  declareProperty("ApplyUnitsFix", m_unitsFix = true, "Attempt to identify momentum units problems and fix them");
-  declareProperty("SetHasCycles", m_setHasCycles = false, "Note hat this event has cycles (loops)");
-}
 
 StatusCode FixHepMC::execute(const EventContext& /*ctx*/) {
   for (McEventCollection::const_iterator ievt = events()->begin(); ievt != events()->end(); ++ievt) {
@@ -49,8 +28,8 @@ StatusCode FixHepMC::execute(const EventContext& /*ctx*/) {
     evt->set_units(
         m_forced_momentum != "" ? HepMC3::Units::momentum_unit(m_forced_momentum): old_momentum,
         m_forced_length != "" ? HepMC3::Units::length_unit(m_forced_length): old_length);
-    if ( m_forced_momentum != "" && m_forced_momentum != HepMC3::Units::name(old_momentum) ) ATH_MSG_WARNING("Updated momentum units " <<  HepMC3::Units::name(old_momentum) << "->" << m_forced_momentum);
-    if ( m_forced_length != "" && m_forced_length != HepMC3::Units::name(old_length) ) ATH_MSG_WARNING("Updated length units " <<  HepMC3::Units::name(old_length) << "->" << m_forced_length);
+    if ( m_forced_momentum != "" && m_forced_momentum != HepMC3::Units::name(old_momentum) ) ATH_MSG_WARNING("Updated momentum units " <<  HepMC3::Units::name(old_momentum) << "->" << m_forced_momentum.value());
+    if ( m_forced_length != "" && m_forced_length != HepMC3::Units::name(old_length) ) ATH_MSG_WARNING("Updated length units " <<  HepMC3::Units::name(old_length) << "->" << m_forced_length.value());
 
     if (!m_pidmap.empty()) {
       for (auto ip: *evt) {

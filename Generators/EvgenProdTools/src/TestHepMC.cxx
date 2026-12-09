@@ -3,7 +3,7 @@
 */
 #ifndef XAOD_ANALYSIS
 
-#include "EvgenProdTools/TestHepMC.h"
+#include "TestHepMC.h"
 #include "GaudiKernel/DataSvc.h"
 #include "GaudiKernel/SystemOfUnits.h"
 #include "TruthUtils/HepMCHelpers.h"
@@ -15,57 +15,8 @@
 
 
 TestHepMC::TestHepMC(const std::string& name, ISvcLocator* pSvcLocator)
-  : GenBase(name, pSvcLocator),
-    m_thistSvc("THistSvc", name)
+  : GenBase(name, pSvcLocator)
 {
-  declareProperty("MaxLoops",      m_maxloops = -1); //< Maximal number of particles allowed in the loops. -1 == any number
-  declareProperty("PdgToSearch",      m_pdg = 15); //< @todo This test is a bit weirdly specific to taus
-  declareProperty("CmEnergy",         m_cm_energy = -1); // in MeV, -1 = get from event
-  declareProperty("MinTransVtxDisp",  m_min_dist_trans = 0.); // mm
-  declareProperty("MaxTransVtxDisp",  m_max_dist_trans = 100.); // mm
-  declareProperty("MaxVtxDisp",       m_max_dist = 1000.); // mm;
-  declareProperty("EnergyDifference", m_energy_diff = 1000.); // MeV
-  declareProperty("EnergyDifferenceError", m_max_energy_diff = 100000.); // MeV
-  declareProperty("CmeDifference", m_cme_diff = 1.); // MeV
-  declareProperty("DumpEvent",        m_dumpEvent = false);
-  declareProperty("MinTau",           m_min_tau = 1/300.); // ns; corresponds to 1mm
-  declareProperty("MaxNonG4Energy",   m_nonG4_energy_threshold = 100.); //MeV
-  declareProperty("TauEffThreshold",  m_tau_eff_threshold = 0.1); // fraction 
-  declareProperty("EffWarnThreshold", m_eff_warn_threshold=0.99); // fraction
-  declareProperty("EffFailThreshold", m_eff_fail_threshold=0.98); // fraction
-  declareProperty("AccuracyMargin",   m_accur_margin=0.); //MeV
-
-  declareProperty("G4ExtraWhiteFile", m_paramFile       = "g4_extrawhite.param" );
-  // a list of allowed pdgid which however might not follow the official rules
-  declareProperty("UnknownPDGIDFile", m_unknownPDGIDFile = "pdgid_extras.txt" );
-
-  declareProperty("NoDecayVertexStatuses", m_vertexStatuses );
-
-  declareProperty("BeamEnergyTest",           m_beamEnergyTest = true); //switching off inactive
-  declareProperty("VtxNaNTest",               m_vtxNaNTest = true);
-  declareProperty("VtxDisplacedTest",         m_vtxDisplacedTest = true);
-  declareProperty("MomNaNTest",               m_momNaNTest = true);
-  declareProperty("LifeTimeTest",             m_lifeTimeTest = true);
-  declareProperty("EnergyG4Test",             m_energyG4Test = true);
-  declareProperty("EnergyImbalanceTest",      m_energyImbalanceTest = true);
-  declareProperty("MomImbalanceTest",         m_momImbalanceTest = true);
-  declareProperty("NegativeEnergyTest",       m_negativeEnergyTest = true);
-  declareProperty("TachyonsTest",             m_tachyonsTest = true);
-  declareProperty("UnstableNoVtxTest",        m_unstableNoVtxTest = true);
-  declareProperty("Pi0NoVtxTest",             m_pi0NoVtxTest = true);
-  declareProperty("UndisplacedDaughtersTest", m_undisplacedDaughtersTest = true);
-  declareProperty("UknownPDGIDTest",          m_unknownPDGIDTest = true);
-  declareProperty("AllowMissingCrossSection", m_allowMissingXSec = false);
-
-  m_vertexStatuses.push_back( 1 );
-  m_vertexStatuses.push_back( 3 );
-  m_vertexStatuses.push_back( 4 );
-
-
-  declareProperty("THistSvc", m_thistSvc);
-
-  declareProperty("DoHist", m_doHist=false); //histograming yes/no true/false
-
   m_nPass = 0;
   m_nFail = 0;
 
@@ -188,7 +139,7 @@ StatusCode TestHepMC::initialize() {
     CHECK(m_thistSvc->regHist("/TestHepMCname/h_cmEnergyDiff", m_h_cmEnergyDiff));
 
     ATH_MSG_INFO("No decay vertex - is ignored for particles with status (list):" );
-    for ( unsigned int i = 0; i < m_vertexStatuses.size(); i++ ) ATH_MSG_INFO("            : " << m_vertexStatuses.at(i) );
+    for ( unsigned int i = 0; i < m_vertexStatuses.size(); i++ ) ATH_MSG_INFO("            : " << m_vertexStatuses.value().at(i) );
     ATH_MSG_INFO("Vertex statuses finished");
 
   } // End of histogramming setup
@@ -213,9 +164,9 @@ StatusCode TestHepMC::initialize() {
   }
 
   // Open the param file (G4 accept list)
-  G4file.open(m_paramFile.c_str());
+  G4file.open(m_paramFile.value().c_str());
   if (!G4file.fail()){
-    ATH_MSG_INFO("extra accept list for G4 found " << m_paramFile.c_str());
+    ATH_MSG_INFO("extra accept list for G4 found " << m_paramFile.value().c_str());
     while(std::getline(G4file,line)){
       std::stringstream ss(line);
       ss >> G4pdgID;
@@ -245,10 +196,10 @@ StatusCode TestHepMC::initialize() {
 
   // Open the file of extra PDG IDs that don't need to obey the rules
   std::ifstream pdgFile;
-  pdgFile.open(m_unknownPDGIDFile.c_str());
+  pdgFile.open(m_unknownPDGIDFile.value().c_str());
   int pdgID;
   if (!pdgFile.fail()){
-    ATH_MSG_INFO("extra accept list for PDG IDs found " << m_unknownPDGIDFile.c_str());
+    ATH_MSG_INFO("extra accept list for PDG IDs found " << m_unknownPDGIDFile.value().c_str());
     while(std::getline(pdgFile,line)){
       std::stringstream ss(line);
       ss >> pdgID;
@@ -366,7 +317,7 @@ StatusCode TestHepMC::execute(const EventContext& ctx) {
       }
 
       if (m_cm_energy > 0 && std::abs(cmenergy - m_cm_energy) > m_cme_diff) {
-        ATH_MSG_FATAL("Beam particles have incorrect energy: " << m_cm_energy/Gaudi::Units::GeV << " GeV expected, vs. " << cmenergy/Gaudi::Units::GeV << " GeV found");
+        ATH_MSG_FATAL("Beam particles have incorrect energy: " << m_cm_energy.value()/Gaudi::Units::GeV << " GeV expected, vs. " << cmenergy/Gaudi::Units::GeV << " GeV found");
         setFilterPassed(false, ctx);
         if (m_doHist){
           m_h_beamparticle1_Energy->Fill(beams.first->momentum().e()/Gaudi::Units::GeV);
@@ -406,7 +357,7 @@ StatusCode TestHepMC::execute(const EventContext& ctx) {
       const double dist_trans = std::sqrt(dist_trans2); // in mm
       const double dist = std::sqrt(dist2); // in mm
       if (dist2 > m_max_dist*m_max_dist) {
-        ATH_MSG_WARNING("Found vertex position displaced by more than " << m_max_dist << "mm: " << dist << "mm");
+        ATH_MSG_WARNING("Found vertex position displaced by more than " << m_max_dist.value() << "mm: " << dist << "mm");
         ++vtxDisplacedMoreThan_1m_CheckRateCnt;
         
         if (m_vtxDisplacedTest) {
@@ -414,7 +365,7 @@ StatusCode TestHepMC::execute(const EventContext& ctx) {
         }
       }
       if (dist_trans2 < m_min_dist_trans*m_min_dist_trans) {
-        ATH_MSG_WARNING("Found vertex position displaced by less than " << m_min_dist_trans
+        ATH_MSG_WARNING("Found vertex position displaced by less than " << m_min_dist_trans.value()
                         << "mm in transverse distance: " << dist_trans << "mm");
 
         for (const auto& part: vtx->particles_in()) {
@@ -430,7 +381,7 @@ StatusCode TestHepMC::execute(const EventContext& ctx) {
       }
 
       if (dist_trans2 > m_max_dist_trans*m_max_dist_trans) {
-        ATH_MSG_WARNING("Found vertex position displaced by more than " << m_max_dist_trans << "mm in transverse distance: " << dist_trans << "mm");
+        ATH_MSG_WARNING("Found vertex position displaced by more than " << m_max_dist_trans.value() << "mm in transverse distance: " << dist_trans << "mm");
 
         for (const auto& part: vtx->particles_in()) {
           if (m_dumpEvent){
@@ -618,7 +569,7 @@ StatusCode TestHepMC::execute(const EventContext& ctx) {
           }
           if (std::abs( p_energy - pmom.e()) > m_energy_diff && !tau_child) {
             ATH_MSG_WARNING("Energy sum (decay products): "
-                            << "Energy (original particle) > " << m_energy_diff << " MeV, "
+                            << "Energy (original particle) > " << m_energy_diff.value() << " MeV, "
                             << "Event #" << evt->event_number() << ", "
                             << "The original particle = " << pitr);
             ++m_decayCheckRate;
@@ -630,7 +581,7 @@ StatusCode TestHepMC::execute(const EventContext& ctx) {
           //tau_child != 1 exclude cases in which a tau is copied to another vertex or emits a photon
           if ((tau_displacement < 1.e-6) && (tau_child!=1)) ++m_FastDecayedTau;
         } else {
-          ATH_MSG_WARNING("UNDECAYED PARTICLE WITH PDG_ID = " << m_pdg);
+          ATH_MSG_WARNING("UNDECAYED PARTICLE WITH PDG_ID = " << m_pdg.value());
           ++m_decayCheckRate;
           if (m_dumpEvent) HepMC::Print::content(std::cout,*evt);
         }
@@ -818,11 +769,11 @@ StatusCode TestHepMC::finalize() {
   ATH_MSG_INFO(" Event rate with invalid Beam Particles = " << m_invalidBeamParticlesCheckRate*100.0/denom << "% (not included in test efficiency)");
   ATH_MSG_INFO(" Event rate with beam particles and status not equal to 4 = " << m_beamParticleswithStatusNotFourCheckRate*100.0/double(m_nPass + m_nFail) << "% (not included in test efficiency)");
   ATH_MSG_INFO(" Event rate with incorrect beam particle energies = " << m_beamEnergyCheckRate*100.0/denom << "% (not included in test efficiency)");
-  ATH_MSG_INFO(" Configured minimum transverse vertex displacement = " << m_min_dist_trans << "~mm");
+  ATH_MSG_INFO(" Configured minimum transverse vertex displacement = " << m_min_dist_trans.value() << "~mm");
   ATH_MSG_INFO(" Event rate with NaN (Not A Number) or inf found in the event record vertex positions = " << m_vtxNANandINFCheckRate*100.0/denom << "%");
   if (!m_vtxNaNTest) ATH_MSG_INFO(" The check for NaN or inf in vtx. record is switched off, so is not included in the final TestHepMC efficiency ");
-  ATH_MSG_INFO(" Event rate with vertices displaced more than " << m_max_dist_trans << "~mm in transverse direction for particles with status code other than 1 and 2 = " << m_vtxDisplacedstatuscodenot12CheckRate*100.0/denom << "% (not included in test efficiency)");
-  ATH_MSG_INFO(" Event rate with vertices displaced more than " << m_max_dist << "~mm = " << m_vtxDisplacedMoreThan_1m_CheckRate*100.0/denom << "%");
+  ATH_MSG_INFO(" Event rate with vertices displaced more than " << m_max_dist_trans.value() << "~mm in transverse direction for particles with status code other than 1 and 2 = " << m_vtxDisplacedstatuscodenot12CheckRate*100.0/denom << "% (not included in test efficiency)");
+  ATH_MSG_INFO(" Event rate with vertices displaced more than " << m_max_dist.value() << "~mm = " << m_vtxDisplacedMoreThan_1m_CheckRate*100.0/denom << "%");
   if (!m_vtxDisplacedTest) ATH_MSG_INFO(" The check for displaced vertices is switched off, so is not included in the final TestHepMC efficiency ");
   ATH_MSG_INFO(" Event rate with NAN (Not A Number) or inf found in particle momentum values = " << m_partMomentumNANandINFCheckRate*100.0/denom << "%");
   if (!m_momNaNTest) ATH_MSG_INFO(" The check for NaN/inf in momentum record is switched off, so is not included in the final TestHepMC efficiency ");
@@ -847,9 +798,9 @@ StatusCode TestHepMC::finalize() {
   if (!m_pi0NoVtxTest) ATH_MSG_INFO(" The check for undecayed pi0's is switched off, so is not included in the final TestHepMC efficiency ");
   ATH_MSG_INFO(" Event rate with undisplaced decay daughters of displaced vertices = " << m_undisplacedDecayDaughtersOfDisplacedVtxCheckRate*100.0/denom << "%");
   if (!m_undisplacedDaughtersTest) ATH_MSG_INFO(" The check for  undisplaced daughters is switched off, so is not included in the final TestHepMC efficiency ");
-  ATH_MSG_INFO(" Event rate with particles with status 1 but lifetime < " << m_min_tau << "~ns = " << m_Status1ShortLifetime*100.0/denom << "%");
+  ATH_MSG_INFO(" Event rate with particles with status 1 but lifetime < " << m_min_tau.value() << "~ns = " << m_Status1ShortLifetime*100.0/denom << "%");
   if (!m_lifeTimeTest) ATH_MSG_INFO(" The check for status 1 particles with too short lifetime is switched off, so is not included in the final TestHepMC efficiency ");
-  ATH_MSG_INFO(" Event rate with energy sum of interacting particles non known by Geant4 above " << m_nonG4_energy_threshold << " MeV = " << m_nonG4_energyCheckRate*100.0/denom << "%");
+  ATH_MSG_INFO(" Event rate with energy sum of interacting particles non known by Geant4 above " << m_nonG4_energy_threshold.value() << " MeV = " << m_nonG4_energyCheckRate*100.0/denom << "%");
   if (!m_energyG4Test) ATH_MSG_INFO(" The check for energy not known by G4 is switched off, so is not included in the final TestHepMC efficiency "); 
   ATH_MSG_INFO(" Event rate with unknown PDG IDs = " << m_unknownPDGIDCheckRate*100.0/denom << "%");
   if (!m_unknownPDGIDTest) ATH_MSG_INFO(" The check for unknown PDG IDs is sitched off, so it is not included in the final TestHepMC efficiency ");
