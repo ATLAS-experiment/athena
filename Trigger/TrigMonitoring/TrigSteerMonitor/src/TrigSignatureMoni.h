@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef TRIGSTEERMONITOR_TRIGSIGNATUREMONI_H
 #define TRIGSTEERMONITOR_TRIGSIGNATUREMONI_H 1
@@ -122,6 +122,9 @@ class TrigSignatureMoni : public extends<AthReentrantAlgorithm, IIncidentListene
   std::map<std::string, TrigCompositeUtils::DecisionIDContainer> m_groupToChainMap; //!< Group name to chain objects map
   std::map<std::string, TrigCompositeUtils::DecisionIDContainer> m_streamToChainMap; //!< Stream name to chain objects map, excluding express
   std::map<std::string, TrigCompositeUtils::DecisionIDContainer> m_expressChainMap; //!< Stream name to chain objects map, including only express
+
+  // Start the timers
+  void startTimers();
 
   // Returns number of chains + groups + sequencers based on the menu handle
   int nBinsX(SG::ReadHandle<TrigConf::HLTMenu>& ) const;

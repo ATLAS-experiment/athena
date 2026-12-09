@@ -5,6 +5,7 @@
 #include "TrigSignatureMoni.h"
 
 #include "AthenaInterprocess/Incidents.h"
+#include "GaudiKernel/ConcurrencyFlags.h"
 #include "TrigCompositeUtils/HLTIdentifier.h"
 
 #include <algorithm>
@@ -31,8 +32,11 @@ StatusCode TrigSignatureMoni::initialize() {
   ATH_CHECK(m_featureCollectorTools.retrieve());
   ATH_CHECK(m_histSvc.retrieve());
 
-  ATH_CHECK(m_incidentSvc.retrieve());
-  m_incidentSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
+  // In MP-mode use incident to start timing threads, otherwise start()
+  if (Gaudi::Concurrency::ConcurrencyFlags::numProcs() > 0) {
+    ATH_CHECK(m_incidentSvc.retrieve());
+    m_incidentSvc->addListener(this, AthenaInterprocess::UpdateAfterFork::type());
+  }
 
   return StatusCode::SUCCESS;
 }
@@ -124,6 +128,11 @@ StatusCode TrigSignatureMoni::start() {
 
     ATH_CHECK(initSeqHist(m_sequenceHistogram.getHistogram(), sequencesSet));
     ATH_CHECK(initSeqHist(m_sequenceHistogram.getBuffer(), sequencesSet));
+  }
+
+  // In non-MP mode start timing threads here (otherwise after fork)
+  if (Gaudi::Concurrency::ConcurrencyFlags::numProcs() == 0) {
+    startTimers();
   }
 
   return StatusCode::SUCCESS;
@@ -300,24 +309,24 @@ StatusCode TrigSignatureMoni::fillStreamsAndGroups(const std::map<std::string, T
   return StatusCode::SUCCESS;
 }
 
+void TrigSignatureMoni::startTimers() {
+
+  // Prevent from publishing empty histograms
+  if (!m_rateHistogram.getTimer() && nBinsX() > 0) {
+    m_rateHistogram.startTimer(m_duration, m_intervals);
+    ATH_MSG_DEBUG("Started rate timer for rate histograms");
+  }
+
+  if (!m_sequenceHistogram.getTimer() && !m_sequenceToBinMap.empty()) {
+    m_sequenceHistogram.startTimer(m_duration, m_intervals);
+    ATH_MSG_DEBUG("Started rate timer for sequence histograms");
+  }
+}
+
 void TrigSignatureMoni::handle( const Incident& incident ) {
   // Create and start timer after fork
   if (incident.type() == AthenaInterprocess::UpdateAfterFork::type()) {
-    if (m_rateHistogram.getTimer() || m_sequenceHistogram.getTimer()) {
-      ATH_MSG_WARNING("Timer is already running. UpdateAfterFork incident called more than once?");
-      return;
-    }
-
-    // Prevent from publishing empty histograms
-    if (nBinsX() > 0) {
-      m_rateHistogram.startTimer(m_duration, m_intervals);
-    }
-    
-    if (!m_sequenceToBinMap.empty()) {
-      m_sequenceHistogram.startTimer(m_duration, m_intervals);
-    }    
-    
-    ATH_MSG_DEBUG("Started rate timer");
+    startTimers();
   }
 }
 

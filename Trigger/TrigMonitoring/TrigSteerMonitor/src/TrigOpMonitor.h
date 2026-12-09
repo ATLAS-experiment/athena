@@ -31,17 +31,14 @@
 #include <string>
 #include <vector>
 
-// Forward declarations
-class IIncidentSvc;
 
-class TrigOpMonitor : public extends<AthAlgorithm, IIncidentListener> {
+class TrigOpMonitor : public AthAlgorithm {
 public:
   TrigOpMonitor(const std::string& name, ISvcLocator* pSvcLocator);
 
   virtual StatusCode initialize() override;
   virtual StatusCode start() override;
   virtual StatusCode execute(const EventContext& ctx) override;
-  virtual void handle( const Incident& incident ) override;
 
   /* Ensure this algorithm is a singleton.
      This should not cause any bottle-necks as the algorithm does very
@@ -51,7 +48,7 @@ public:
 private:
   void fillMagFieldHist();
   void fillReleaseDataHist();
-  void fillProcThreadHist(int workerID);
+  void fillProcThreadHist();
   void fillSubDetHist();
   void fillIOVDbHist();
   void fillIOVDbChangeHist(const EventContext& ctx);
@@ -67,7 +64,6 @@ private:
     float total_bytes{0};
   };
 
-  ServiceHandle<IIncidentSvc> m_incidentSvc{ this, "IncidentSvc", "IncidentSvc", "Incident service"};
   ServiceHandle<ITHistSvc> m_histSvc{this, "THistSvc", "THistSvc"};
 
   SmartIF<IIOVDbSvc> m_IOVDbSvc;
@@ -75,7 +71,7 @@ private:
   TH2I* m_magFieldHist{nullptr};
   TH2I* m_iovChangeHist{nullptr};
   TH1I* m_releaseHist{nullptr};
-  TH2I* m_mtConfigHist{nullptr};
+  TH2I* m_concurrencyHist{nullptr};
   TH1I* m_workersHist{nullptr};
   TH2I* m_subdetHist{nullptr};
   TProfile* m_lumiHist{nullptr};
