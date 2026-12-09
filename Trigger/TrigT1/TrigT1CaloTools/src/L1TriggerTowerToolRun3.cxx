@@ -706,7 +706,12 @@ void L1TriggerTowerToolRun3::cpLut(const EventContext& ctx, const std::vector<in
       hwCoeffs =  getFirCoefficients<L1CaloPprConditionsContainerRun2>(channelId.id(), pprConditionsRun2);
     
       auto l1Menu = getL1Menu(ctx);
-      scale_menu = l1Menu->thrExtraInfo().EM().emScale(); // Retrieve scale param from menu
+      try {
+        scale_menu = l1Menu->thrExtraInfo().EM().emScale(); // Retrieve scale param from menu
+      } catch(const std::out_of_range&) {
+        // legacy EM not present in menu removed, so use default
+      }
+      
     
       for( auto &coeffs :  *hwCoeffs) { 
 	hwCoeffSum += coeffs;
@@ -777,7 +782,12 @@ void L1TriggerTowerToolRun3::jepLut(const EventContext& ctx, const std::vector<i
       scale_db   = settings->lutJepScale();
 
       auto l1Menu = getL1Menu(ctx);
-      scale_menu = l1Menu->thrExtraInfo().JET().jetScale(); // Retrieve scale param from menu
+      try {
+        scale_menu = l1Menu->thrExtraInfo().JET().jetScale(); // Retrieve scale param from menu
+      } catch(const std::out_of_range&) {
+        // legacy JET not present in menu removed, so use default
+      }
+      
       
       if (strategy == 3) {
 	par1  = settings->lutJepPar1();
