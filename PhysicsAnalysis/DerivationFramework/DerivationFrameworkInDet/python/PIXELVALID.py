@@ -46,6 +46,26 @@ def PIXELVALIDKernelCommonCfg(flags, name='PIXELVALIDKernelCommon'):
         )
 
     # ====================================================================
+    # SKIMMING TOOLS
+    # ====================================================================
+
+    skimmingTools = []
+
+    if flags.InDet.DRAWZSelection:
+        draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 ) '
+        from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
+            xAODStringSkimmingToolCfg)
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(flags, name="PIXELVALID_SkimmingTool",
+                                      expression=draw_zmumu)
+        ))
+
+    if flags.InDet.PixelDumpMode == 3:
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            PIXELVALID_ZTAUTAUCfg(flags)
+        ))
+
+    # ====================================================================
     # AUGMENTATION TOOLS
     # ====================================================================
     augmentationTools = []
@@ -75,26 +95,6 @@ def PIXELVALIDKernelCommonCfg(flags, name='PIXELVALIDKernelCommon'):
     augmentationTools.append(acc.getPrimaryAndMerge(
         EventInfoPixelModuleStatusMonitoringCfg(flags)
     ))
-
-    # ====================================================================
-    # SKIMMING TOOLS
-    # ====================================================================
-
-    skimmingTools = []
-
-    if flags.InDet.DRAWZSelection:
-        draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 ) '
-        from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
-        xAODStringSkimmingToolCfg)
-        skimmingTools.append(acc.getPrimaryAndMerge(
-            xAODStringSkimmingToolCfg(flags, name="PIXELVALID_SkimmingTool",
-                                  expression=draw_zmumu)
-        ))
-
-    if flags.InDet.PixelDumpMode == 3:
-        skimmingTools.append(acc.getPrimaryAndMerge(
-            PIXELVALID_ZTAUTAUCfg(flags)
-        ))
 
     # ====================================================================
     # CREATE THE DERIVATION KERNEL ALGORITHM AND PASS THE ABOVE TOOLS
