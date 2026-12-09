@@ -27,7 +27,7 @@ class LArShapeBlob {
   unsigned nChannels() const { return m_nChannels; }
 
 
-  void readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
+  bool readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
 
   ILArShape::ShapeRef_t ShapeByHash(const IdentifierHash& hs,int gain) const {
     const float* pStart=m_pShape[gain]+(hs*m_nSamples);

@@ -15,12 +15,12 @@ LArAutoCorrBlob::~LArAutoCorrBlob()
 {}
 
 
-void LArAutoCorrBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
+bool LArAutoCorrBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
   m_nChannels=0;
   m_nPoints=0;
   m_pAutoCorr.clear();
 
-  if (!attrList) return;
+  if (!attrList) return false;
 
   CondAttrListCollection::const_iterator gainIt=attrList->begin();
   CondAttrListCollection::const_iterator gainIt_e=attrList->end();
@@ -34,7 +34,7 @@ void LArAutoCorrBlob::readBlob(const CondAttrListCollection* attrList, MsgStream
     const unsigned gain=gainIt->first;
     if (gain>=attrList->size() || gain>2) {
       msg << MSG::ERROR << "Found unexpected COOL-channel (=gain) number:" << gain << endmsg;
-      return; //ERROR
+      return false; //ERROR
     }
     const coral::AttributeList& attr=gainIt->second;
     const coral::Blob& acBlob = attr["AutoCorrVec"].data<coral::Blob>();
@@ -45,12 +45,12 @@ void LArAutoCorrBlob::readBlob(const CondAttrListCollection* attrList, MsgStream
     if (blobSize!=acBlob.size()) {
       msg << MSG::ERROR << "Unequal blob size (" << blobSize << "/" 
 	       << acBlob.size() << ")" <<endmsg;
-      return;
+      return false;
     }
     if (m_nPoints!=attr["nPoints"].data<unsigned>()) {
       msg << MSG::ERROR << "Unequal number of samples (" << m_nPoints << "/" 
 	  << attr["nPoints"].data<unsigned>() << ")" << endmsg;
-      return;
+      return false;
     }
     
     m_pAutoCorr[gain]=static_cast<const float*>(acBlob.startingAddress());
@@ -59,10 +59,10 @@ void LArAutoCorrBlob::readBlob(const CondAttrListCollection* attrList, MsgStream
   
   if (m_nPoints==0) {
     msg << MSG::ERROR << "Number of points is zero!" << endmsg;
-    return;
+    return false;
   }
   m_nChannels=blobSize/(sizeof(float)*m_nPoints);
   msg << MSG::DEBUG << "Found data for " << m_nChannels << endmsg;
-  return;
+  return true;
 }
 

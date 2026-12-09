@@ -23,7 +23,7 @@ public:
   //enum {ERRORCODE = LArElecCalib::ERRORCODE};
 
 protected:
-  void readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
+  bool readBlob(const CondAttrListCollection* attrList, MsgStream& msg);
 
   float pedestalByHash(const IdentifierHash& hs, const unsigned gain) const {
     if (m_nChannels==1) //MC case, same pedestal for all channels

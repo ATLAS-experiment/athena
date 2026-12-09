@@ -10,7 +10,7 @@ LArDAC2uAFlat::~LArDAC2uAFlat() {}
 
 LArDAC2uAFlat::LArDAC2uAFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArDAC2uAFlat",onlineId) {
-  readBlob(attrList,"DAC2uA",msg());
+  m_isInitialized=readBlob(attrList,"DAC2uA",msg());
 
   if (m_pValues.size()!=1) {
     ATH_MSG_ERROR( "Found unexpected number of gains (" << m_pValues.size() <<"). Expected exactly one gain." );

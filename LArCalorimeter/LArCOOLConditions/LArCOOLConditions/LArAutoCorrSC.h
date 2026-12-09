@@ -23,7 +23,7 @@ public:
   LArAutoCorrSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArAutoCorrSC()=default;
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
 
   virtual  AutoCorrRef_t autoCorr(const HWIdentifier&  CellID, int gain) const ;  
   

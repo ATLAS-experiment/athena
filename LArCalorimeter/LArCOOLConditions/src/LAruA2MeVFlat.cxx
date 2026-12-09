@@ -12,7 +12,7 @@ LAruA2MeVFlat::~LAruA2MeVFlat() {}
 LAruA2MeVFlat::LAruA2MeVFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LAruA2MeVFlat",onlineId)
 {
-  readBlob(attrList,"uA2MeV",msg());
+  m_isInitialized=readBlob(attrList,"uA2MeV",msg());
 
   if (m_pValues.size()!=1) {
     ATH_MSG_ERROR( "Found unexpected number of gains (" << m_pValues.size() <<"). Expected exactly one gain." );

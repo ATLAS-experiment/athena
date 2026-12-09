@@ -15,12 +15,12 @@ LArPedestalBlob::LArPedestalBlob():
 
 LArPedestalBlob::~LArPedestalBlob() {}
 
-void LArPedestalBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
+bool LArPedestalBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
   m_nChannels=0;
   m_pPedestal.clear();
   m_pPedestalRMS.clear();
     
-  if (!attrList) return;
+  if (!attrList) return false;
 
   CondAttrListCollection::const_iterator gainIt=attrList->begin();
   CondAttrListCollection::const_iterator gainIt_e=attrList->end();
@@ -35,7 +35,7 @@ void LArPedestalBlob::readBlob(const CondAttrListCollection* attrList, MsgStream
     const unsigned gain=gainIt->first;
     if (gain>=attrList->size()) {
       msg << MSG::ERROR << "Found unexpected COOL-channel (=gain) number:" << gain << endmsg;
-      return; //ERROR
+      return false; //ERROR
     }
     const coral::AttributeList& attr=gainIt->second;
     const coral::Blob& pedBlob = attr["Pedestal"].data<coral::Blob>();
@@ -46,7 +46,7 @@ void LArPedestalBlob::readBlob(const CondAttrListCollection* attrList, MsgStream
     if (blobSize!=pedBlob.size() || blobSize!=rmsBlob.size()) {
       msg << MSG::ERROR << "Unequal blob size (" << blobSize << "/" 
 	  << pedBlob.size() << "/" << rmsBlob.size() << ")" <<endmsg;
-      return;
+      return false;
     }
     m_pPedestal[gain]=static_cast<const float*>(pedBlob.startingAddress());
     m_pPedestalRMS[gain]=static_cast<const float*>(rmsBlob.startingAddress());
@@ -55,5 +55,5 @@ void LArPedestalBlob::readBlob(const CondAttrListCollection* attrList, MsgStream
   
   m_nChannels=blobSize/sizeof(float);
   msg << MSG::DEBUG << "Found data for " << m_nChannels << endmsg;
-  return;
+  return true;
 }

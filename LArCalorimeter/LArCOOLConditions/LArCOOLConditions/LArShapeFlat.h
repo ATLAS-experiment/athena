@@ -24,7 +24,7 @@ class LArShapeFlat: public ILArShape,
   LArShapeFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArShapeFlat( );
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
 
  
   // retrieving coefficients using online ID

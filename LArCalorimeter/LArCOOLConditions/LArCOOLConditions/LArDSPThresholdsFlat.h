@@ -21,7 +21,7 @@ class LArDSPThresholdsFlat: public LArCondFlatBase {
 public:
   LArDSPThresholdsFlat() = delete;
   LArDSPThresholdsFlat(const AthenaAttributeList* attrList, const LArOnlineID_Base* onlineId);
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   unsigned nChannels() const { return m_nChannels; }
 
   

@@ -19,7 +19,7 @@ public:
 
   unsigned nChannels() const { return m_nChannels; }
   
-  void readBlob(const CondAttrListCollection* attrList, const char* attrName, MsgStream& msg);
+  bool readBlob(const CondAttrListCollection* attrList, const char* attrName, MsgStream& msg);
 
 
 protected:

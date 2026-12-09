@@ -11,9 +11,7 @@
 LArfSamplSC::LArfSamplSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase ("LArfSamplSC",onlineId) 
 {
-  if (initializeBase().isFailure()) return;
- 
-  readBlob(attrList,"fSampl",msg());
+  m_isInitialized=readBlob(attrList,"fSampl",msg());
 
   if (m_pValues.size()!=1) {
     ATH_MSG_ERROR( "Found unexpected number of gains (" << m_pValues.size() <<"). Expected exactly one gain." );

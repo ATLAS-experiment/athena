@@ -13,7 +13,7 @@ LArRampFlat::~LArRampFlat()  {}
 LArRampFlat::LArRampFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArRampFlat",onlineId)
 {
-  readBlob(attrList,msg());
+  m_isInitialized=readBlob(attrList,msg());
 }
 
 LArRampFlat::RampRef_t LArRampFlat::ADC2DAC(const HWIdentifier& CellID, int gain) const 

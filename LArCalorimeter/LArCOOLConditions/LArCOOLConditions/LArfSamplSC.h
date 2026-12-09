@@ -24,7 +24,7 @@ public:
 
   virtual ~LArfSamplSC()=default;
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   
   // retrieving LArfSampl using online ID  
   virtual const float& FSAMPL(const HWIdentifier& chid) const;

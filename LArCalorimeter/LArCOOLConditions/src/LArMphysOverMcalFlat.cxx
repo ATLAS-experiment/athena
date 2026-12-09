@@ -12,7 +12,7 @@ LArMphysOverMcalFlat::~LArMphysOverMcalFlat() {}
 LArMphysOverMcalFlat::LArMphysOverMcalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArMphysOverMcalFlat",onlineId)
 {
-  this->readBlob(attrList,"MphysOverMcal",msg());
+  m_isInitialized=readBlob(attrList,"MphysOverMcal",msg());
 
   return;
 }

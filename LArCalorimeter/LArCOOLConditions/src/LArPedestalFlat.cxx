@@ -11,7 +11,7 @@
 
 LArPedestalFlat::LArPedestalFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArPedestalFlat",onlineId) {
-  readBlob(attrList,msg());
+  m_isInitialized=readBlob(attrList,msg());
   return;
 }
 

@@ -26,7 +26,7 @@ class LArOFCFlat: public ILArOFC, public LArCondFlatBase {
   LArOFCFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId);
   virtual ~LArOFCFlat( );
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   unsigned nChannels() const { return m_nChannels; }
 
   

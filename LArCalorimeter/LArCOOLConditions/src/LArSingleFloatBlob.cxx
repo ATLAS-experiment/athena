@@ -12,10 +12,10 @@ LArSingleFloatBlob::LArSingleFloatBlob():
   m_nChannels(0)
   {}
 
-void LArSingleFloatBlob::readBlob(const CondAttrListCollection* attrList, const char* attrName, MsgStream& msg) {
+bool LArSingleFloatBlob::readBlob(const CondAttrListCollection* attrList, const char* attrName, MsgStream& msg) {
   m_nChannels=0;
 
-  if (!attrList) return;
+  if (!attrList) return false;
   
   CondAttrListCollection::const_iterator gainIt=attrList->begin();
   CondAttrListCollection::const_iterator gainIt_e=attrList->end();
@@ -32,7 +32,7 @@ void LArSingleFloatBlob::readBlob(const CondAttrListCollection* attrList, const 
 
     if (gain>=attrList->size() || gain>2) { 
       msg << MSG::ERROR << "Found unexpected COOL-channel (=gain) number:" << gain << endmsg;
-      return; //ERROR
+      return false; //ERROR
     }
 
     const coral::AttributeList& attr=gainIt->second;
@@ -49,6 +49,6 @@ void LArSingleFloatBlob::readBlob(const CondAttrListCollection* attrList, const 
 
   m_nChannels=blobSize/sizeof(float);
   msg << MSG::DEBUG << "Found data for " << m_nChannels << " Channels" << endmsg;
-  return;
+  return true;
 }
  

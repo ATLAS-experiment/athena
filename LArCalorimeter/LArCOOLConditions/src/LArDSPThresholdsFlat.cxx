@@ -94,7 +94,6 @@ void LArDSPThresholdsFlat::readBlob(const AthenaAttributeList* attrList) {
   m_ptQThr=static_cast<const float*>(tQThrBlob.startingAddress());
   m_psamplesThr=static_cast<const float*>(samplesThrBlob.startingAddress());
   m_ptrigSumThr=static_cast<const float*>(trigSumThrBlob.startingAddress());
-
-
+  m_isInitialized=true;
   return;
 }

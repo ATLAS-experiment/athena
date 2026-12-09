@@ -22,7 +22,7 @@ public:
 
   virtual ~LArMinBiasAverageSC()=default;
 
-  bool good() const { return m_isInitialized && m_nChannels>0; }
+  bool good() const { return m_isInitialized && m_onlineHelper && m_nChannels>0; }
   
   // retrieving LArMinBiasAverage using online ID  
   virtual const float& minBiasAverage(const HWIdentifier& chid) const;

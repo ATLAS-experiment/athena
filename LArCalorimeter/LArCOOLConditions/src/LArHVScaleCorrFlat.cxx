@@ -14,7 +14,7 @@ LArHVScaleCorrFlat::~LArHVScaleCorrFlat()
 LArHVScaleCorrFlat::LArHVScaleCorrFlat(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase("LArHVScaleCorrFlat",onlineId)
 {
-  this->readBlob(attrList,"HVScaleCorr",msg());
+  m_isInitialized=readBlob(attrList,"HVScaleCorr",msg());
 
   if (m_pValues.size()!=1) {
     ATH_MSG_ERROR( "Found unexpected number of gains (" << m_pValues.size() <<"). Expected exactly one gain." );

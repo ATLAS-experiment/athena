@@ -12,9 +12,7 @@ LArOFCweightSC::LArOFCweightSC()
 LArOFCweightSC::LArOFCweightSC(const CondAttrListCollection* attrList, const LArOnlineID_Base* onlineId)
   : LArCondFlatBase ("LArOFCweightSC",onlineId)
 {
-  if (initializeBase().isFailure()) return;
- 
-  readBlob(attrList,"OFCbWeights",msg());
+  m_isInitialized=readBlob(attrList,"OFCbWeights",msg());
 
   if (m_pValues.size()!=1) {
     ATH_MSG_ERROR( "Found unexpected number of gains (" << m_pValues.size() <<"). Expected exactly one gain." );

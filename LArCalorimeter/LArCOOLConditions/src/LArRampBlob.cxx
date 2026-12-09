@@ -15,12 +15,12 @@ LArRampBlob::~LArRampBlob()
 {}
 
 
-void LArRampBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
+bool LArRampBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& msg) {
   m_nChannels=0;
   m_nPoints=0;
   m_pRamp.clear();
 
-  if (!attrList) return;
+  if (!attrList) return false;
 
   CondAttrListCollection::const_iterator gainIt=attrList->begin();
   CondAttrListCollection::const_iterator gainIt_e=attrList->end();
@@ -34,7 +34,7 @@ void LArRampBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& ms
     const unsigned gain=gainIt->first;
     if (gain>=attrList->size() || gain>2) {
       msg << MSG::ERROR << "Found unexpected COOL-channel (=gain) number:" << gain << endmsg;
-      return; //ERROR
+      return false; //ERROR
     }
     const coral::AttributeList& attr=gainIt->second;
     const coral::Blob& rampBlob = attr["RampVec"].data<coral::Blob>();
@@ -45,12 +45,12 @@ void LArRampBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& ms
     if (blobSize!=rampBlob.size()) {
       msg << MSG::ERROR << "Unequal blob size (" << blobSize << "/" 
 	       << rampBlob.size() << ")" <<endmsg;
-      return;
+      return false;
     }
     if (m_nPoints!=attr["nPoints"].data<unsigned>()) {
       msg << MSG::ERROR << "Unequal polynom degree (" << m_nPoints << "/" 
 	  << attr["nPoints"].data<unsigned>() << ")" << endmsg;
-      return;
+      return false;
     }
     
     m_pRamp[gain]=static_cast<const float*>(rampBlob.startingAddress());
@@ -59,10 +59,10 @@ void LArRampBlob::readBlob(const CondAttrListCollection* attrList, MsgStream& ms
   
   if (m_nPoints==0) {
     msg << MSG::ERROR << "Number of points is zero!" << endmsg;
-    return;
+    return false;
   }
   m_nChannels=blobSize/(sizeof(float)*m_nPoints);
   msg << MSG::DEBUG << "Found data for " << m_nChannels << endmsg;
-  return;
+  return true;
 }
 
