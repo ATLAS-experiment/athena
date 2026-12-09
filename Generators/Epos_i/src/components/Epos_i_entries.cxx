@@ -1,4 +1,8 @@
-#include "Epos_i/Epos.h"
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+
+#include "../Epos.h"
 
 DECLARE_COMPONENT( Epos )
 

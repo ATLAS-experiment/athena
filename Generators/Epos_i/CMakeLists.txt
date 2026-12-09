@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # Declare the package name:
 atlas_subdir( Epos_i )
@@ -13,7 +13,7 @@ atlas_disable_as_needed()
 # Component(s) in the package:
 atlas_add_library( Epos_iLib
                    src/Epos.cxx
-                   PUBLIC_HEADERS Epos_i
+                   NO_PUBLIC_HEADERS
                    INCLUDE_DIRS ${CRMC_INCLUDE_DIRS}
                    PRIVATE_INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS} ${CRMC_INCLUDE_DIRS}
                    PRIVATE_DEFINITIONS ${CLHEP_DEFINITIONS}
@@ -22,6 +22,7 @@ atlas_add_library( Epos_iLib
 
 atlas_add_component( Epos_i
                      src/components/*.cxx
+                     INCLUDE_DIRS ${CRMC_INCLUDE_DIRS}
                      LINK_LIBRARIES Epos_iLib )
 
 # Install files from the package:

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef GENERATORMODULESEPOS_H
@@ -37,24 +37,24 @@ public:
 
 protected:
     // The interface
-    CRMCinterface* m_interface;
+    CRMCinterface* m_interface{nullptr};
     // event counter
-    int m_events;
-    int m_ievent; //event counter in Epos
-    int m_iout; //output type
+    int m_events{0}; // current event number (counted by interface)
+    int m_ievent{0}; //event counter in Epos
+    int m_iout{0}; //output type
 
     // setable properties
-    double      m_beamMomentum;
-    double      m_targetMomentum;
-    int         m_model;
-    int         m_primaryParticle;
-    int         m_targetParticle;
-    std::string m_paramFile;
-    std::string m_lheout;
-    int         m_itab;
-    int         m_ilheout;
-    int         m_nEvents;
-    double      m_degymx;
+    Gaudi::Property<double> m_beamMomentum{this, "BeamMomentum", -6500.0}; // GeV
+    Gaudi::Property<double> m_targetMomentum{this, "TargetMomentum", 6500.0};
+    Gaudi::Property<int> m_model{this, "Model", 7}; // 0=EPOS 1.99 LHC, 1=EPOS 1.99
+    Gaudi::Property<int> m_primaryParticle{this, "PrimaryParticle", 1}; // 1=p, 12=C, 120=pi+, 207=Pb
+    Gaudi::Property<int> m_targetParticle{this, "TargetParticle", 1};
+    Gaudi::Property<std::string> m_paramFile{this, "ParamFile", "crmc.param"};
+    Gaudi::Property<std::string> m_lheout{this, "LheFile", "epos.lhe"};
+    Gaudi::Property<int> m_itab{this, "TabCreate", 0};
+    Gaudi::Property<int> m_ilheout{this, "LheOutput", 0};
+    Gaudi::Property<int> m_nEvents{this, "nEvents", 5500};
+    Gaudi::Property<double> m_degymx{this, "maxCMEnergy", 13000.0}; // maximum center-of-mass energy which will be call in the run [GeV]
 
     //Gen_tf run args.
     IntegerProperty m_dsid{this, "Dsid", 999999};
