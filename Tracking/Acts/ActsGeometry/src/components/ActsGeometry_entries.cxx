@@ -6,9 +6,6 @@
 // needed here to get the ATLAS eigen plugins in before the ACTS eigen plugins
 #include "ActsGeometry/ActsCaloTrackingVolumeBuilder.h"
 
-
-
-
 #include "../ActsVolumeIdToDetectorElementCollectionMappingAlg.h"
 #include "../ActsWriteTrackingGeometryTransforms.h"
 #include "../BeamPipeBlueprintNodeBuilder.h"
@@ -19,7 +16,7 @@
 #include "../WriteTrackingGeometry.h"
 #include "../TrackingGeometrySvc.h"
 #include "../ExtrapolationTool.h"
-
+#include "../SimpleCaloMaterialDecorator.h"
 
 DECLARE_COMPONENT(ActsWriteTrackingGeometryTransforms)
 
@@ -34,3 +31,4 @@ DECLARE_COMPONENT(ActsTrk::CaloBlueprintNodeBuilder)
 DECLARE_COMPONENT(ActsTrk::ITkMaterialDecoratorTool)
 DECLARE_COMPONENT(ActsTrk::WriteTrackingGeometry)
 DECLARE_COMPONENT(ActsTrk::TrackingGeometrySvc)
+DECLARE_COMPONENT(ActsTrk::SimpleCaloMaterialDecorator)
