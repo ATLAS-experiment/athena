@@ -38,35 +38,6 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
     acc = ComponentAccumulator()
 
     # ====================================================================
-    # AUGMENTATION TOOLS
-    # ====================================================================
-    augmentationTools = []
-
-    # Add unbiased track parameters to track particles
-    from DerivationFrameworkInDet.InDetToolsConfig import (
-        TrackToVertexWrapperCfg)
-    augmentationTools.append(acc.getPrimaryAndMerge(
-        TrackToVertexWrapperCfg(
-            flags, name="IDTIDETrackToVertexWrapper",
-            DecorationPrefix="IDTIDE")
-    ))
-
-    from DerivationFrameworkInDet.InDetToolsConfig import (
-        UsedInVertexFitTrackDecoratorCfg)
-    augmentationTools.append(acc.getPrimaryAndMerge(
-        UsedInVertexFitTrackDecoratorCfg(flags)
-    ))
-
-    # @TODO eventually computed for other extra outputs. Possible to come  up with a solution to use a common Z0AtPV if there is more than one client ?
-    from DerivationFrameworkInDet.InDetToolsConfig import (
-        TrackParametersAtPVCfg)
-    augmentationTools.append(acc.getPrimaryAndMerge(
-        TrackParametersAtPVCfg(
-            flags, name="IDTIDE_DFCommonZ0AtPV",
-            Z0SGEntryName="IDTIDEInDetTrackZ0AtPV")
-    ))
-
-    # ====================================================================
     # SKIMMING TOOLS
     #
     # the list of active triggers for a particular release & menu can be found in the
@@ -180,11 +151,40 @@ def IDTIDEKernelCommonCfg(flags, name='IDTIDEKernel'):
         skimmingTools.append(IDTIDE_ORTool)
     # End of: if not flags.Input.isMC
 
-    acc.addEventAlgo(
+    acc.addEventAlgo( # FIXME This DerivationKernel seems redundant
         CompFactory.DerivationFramework.DerivationKernel(
             "IDTIDEKernelPresel",
             SkimmingTools=skimmingTools,
             doChronoStat=(flags.Concurrency.NumThreads <= 1)))
+
+    # ====================================================================
+    # AUGMENTATION TOOLS
+    # ====================================================================
+    augmentationTools = []
+
+    # Add unbiased track parameters to track particles
+    from DerivationFrameworkInDet.InDetToolsConfig import (
+        TrackToVertexWrapperCfg)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        TrackToVertexWrapperCfg(
+            flags, name="IDTIDETrackToVertexWrapper",
+            DecorationPrefix="IDTIDE")
+    ))
+
+    from DerivationFrameworkInDet.InDetToolsConfig import (
+        UsedInVertexFitTrackDecoratorCfg)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        UsedInVertexFitTrackDecoratorCfg(flags)
+    ))
+
+    # @TODO eventually computed for other extra outputs. Possible to come  up with a solution to use a common Z0AtPV if there is more than one client ?
+    from DerivationFrameworkInDet.InDetToolsConfig import (
+        TrackParametersAtPVCfg)
+    augmentationTools.append(acc.getPrimaryAndMerge(
+        TrackParametersAtPVCfg(
+            flags, name="IDTIDE_DFCommonZ0AtPV",
+            Z0SGEntryName="IDTIDEInDetTrackZ0AtPV")
+    ))
 
     # ====================================================================
     # CREATE THE DERIVATION KERNEL ALGORITHM AND PASS THE ABOVE TOOLS

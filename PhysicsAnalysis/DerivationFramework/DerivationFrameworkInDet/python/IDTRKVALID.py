@@ -45,6 +45,20 @@ def IDTRKVALIDKernelCommonCfg(flags, name='IDTRKVALIDKernel'):
         )
 
     # ====================================================================
+    # SKIMMING TOOLS
+    # ====================================================================
+
+    skimmingTools = []
+
+    if flags.InDet.DRAWZSelection:
+        draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 )'
+        from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
+        skimmingTools.append(acc.getPrimaryAndMerge(
+            xAODStringSkimmingToolCfg(flags, name="IDTRKVALID_SkimmingTool",
+                                      expression=draw_zmumu)
+        ))
+
+    # ====================================================================
     # AUGMENTATION TOOLS
     # ====================================================================
 
@@ -72,20 +86,6 @@ def IDTRKVALIDKernelCommonCfg(flags, name='IDTRKVALIDKernel'):
             TrackParametersAtPVCfg(
                 flags, name="IDTRKVALID_DFCommonZ0AtPV",
                 Z0SGEntryName="IDTRKVALIDInDetTrackZ0AtPV")
-        ))
-
-    # ====================================================================
-    # SKIMMING TOOLS
-    # ====================================================================
-
-    skimmingTools = []
-
-    if flags.InDet.DRAWZSelection:
-        draw_zmumu = '( count (  DRZmumuMass > 70*GeV   &&  DRZmumuMass < 110*GeV ) >= 1 )'
-        from DerivationFrameworkTools.DerivationFrameworkToolsConfig import xAODStringSkimmingToolCfg
-        skimmingTools.append(acc.getPrimaryAndMerge(
-            xAODStringSkimmingToolCfg(flags, name="IDTRKVALID_SkimmingTool",
-                                  expression=draw_zmumu)
         ))
 
     # ====================================================================
