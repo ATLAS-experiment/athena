@@ -1,5 +1,9 @@
-#include "Pythia8B_i/Pythia8B_i.h"
-#include "Pythia8B_i/CheckCloningFactor.h"
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+
+#include "../Pythia8B_i.h"
+#include "../CheckCloningFactor.h"
 
 /**
  * author: James Catmore (James.Catmore@cern.ch)

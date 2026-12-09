@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #pragma once
@@ -10,14 +10,14 @@
 class CheckCloningFactor : public AthAlgorithm {
 public:
 
-  CheckCloningFactor(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
   StatusCode initialize();
   StatusCode execute(const EventContext& ctx);
   StatusCode finalize();
 
-  std::string m_key;
-  double m_tolerance;
-  int m_eventCount;
+  Gaudi::Property<std::string> m_key{this, "McEventKey", "GEN_EVENT"};
+  Gaudi::Property<double> m_tolerance{this, "Tolerance", 0.000001};
+  int m_eventCount{0};
   std::vector<double> bqKinematics[3]; 
 };
 

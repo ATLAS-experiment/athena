@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // ======================================================================
@@ -11,7 +11,7 @@
 // T. Sjostrand et al,
 // http://home.thep.lu.se/~torbjorn/pythiaaux/present.html
 // ======================================================================
-#include "Pythia8B_i/Pythia8B_i.h"
+#include "Pythia8B_i.h"
 #include "Pythia8B_i/UserSelections.h"
 #include "GeneratorObjects/McEventCollection.h"
 #include "AtlasHepMC/GenEvent.h"
@@ -26,32 +26,6 @@ CLHEP::HepRandomEngine*  Pythia8B_i::p_rndmEngine = nullptr;
 // User properties not defined by Pythia8_i
 Pythia8B_i::Pythia8B_i
 (const std::string &name, ISvcLocator *pSvcLocator): Pythia8_i(name,pSvcLocator) {
-    declareProperty("NHadronizationLoops", m_had=1);
-    declareProperty("NDecayLoops", m_dec=1);
-    declareProperty("SelectBQuarks",m_selectBQuarks=true);
-    declareProperty("SelectCQuarks",m_selectCQuarks=false);
-    declareProperty("QuarkPtCut", m_qPtCut= 0.0);
-    declareProperty("AntiQuarkPtCut", m_aqPtCut= 0.0);
-    declareProperty("QuarkEtaCut", m_qEtaCut=102.5);
-    declareProperty("AntiQuarkEtaCut", m_aqEtaCut=102.5);
-    declareProperty("RequireBothQuarksPassCuts", m_and=false);
-    declareProperty("VetoDoubleBEvents", m_vetoDoubleB=true);
-    declareProperty("VetoDoubleCEvents", m_vetoDoubleC=true);
-    declareProperty("BPDGCodes", m_bcodes);
-    declareProperty("TriggerPDGCode", m_trigCode=0); // 0 = no selection applied
-    declareProperty("TriggerStatePtCut", m_trigPtCut);
-    declareProperty("TriggerStateEtaCut", m_trigEtaCut=2.5);
-    declareProperty("MinimumCountPerCut", m_cutCount);
-    declareProperty("TriggerInvariantMassCut",m_invMass=0.0);
-    declareProperty("TriggerOppositeCharges",m_oppCharges=false);
-    declareProperty("SignalPDGCodes", m_sigCodes);
-    declareProperty("SignalPtCuts", m_sigPtCuts);
-    declareProperty("SignalEtaCuts", m_sigEtaCuts);
-    declareProperty("NumberOfSignalsRequiredPerEvent", m_nSignalRequired=1);
-    declareProperty("UserSelection", m_userString="NONE");
-    declareProperty("UserSelectionVariables", m_userVar);
-    declareProperty("SuppressSmallPT", m_doSuppressSmallPT=false);
-
     m_totalBQuark = 0;
     m_totalBBarQuark = 0;
     m_totalCQuark = 0;
@@ -66,7 +40,7 @@ Pythia8B_i::Pythia8B_i
     m_SuppressSmallPT = 0;
     m_failureCount = 0;
 
-    for (std::vector<int>::iterator iit=m_bcodes.begin(); iit!=m_bcodes.end(); ++iit) {
+    for (std::vector<int>::const_iterator iit=m_bcodes.begin(); iit!=m_bcodes.end(); ++iit) {
         m_speciesCount[*iit] = 0;
     }
     m_runinfo = std::make_shared<HepMC3::GenRunInfo>();
@@ -103,7 +77,7 @@ StatusCode Pythia8B_i::genInitialize() {
        return StatusCode::FAILURE;
     }
 
-    if(m_userString == "NONE") m_userString.clear();
+    if(m_userString == "NONE") m_userString = "";
     // Call the base class genInitialize()
     CHECK(Pythia8_i::genInitialize());
 
@@ -137,7 +111,7 @@ StatusCode Pythia8B_i::genuserInitialize(){
     m_passingTriggerCuts = 0;
     m_internal_event_number = 0;
     m_speciesCount.clear();
-    for (std::vector<int>::iterator iit=m_bcodes.begin(); iit!=m_bcodes.end(); ++iit) {
+    for (std::vector<int>::const_iterator iit=m_bcodes.begin(); iit!=m_bcodes.end(); ++iit) {
         m_speciesCount[*iit] = 0;
     }
     
@@ -417,7 +391,7 @@ StatusCode Pythia8B_i::genFinalize(){
     std::cout <<   "Number of accepted c quarks = " << m_totalCQuark<< std::endl;
     std::cout <<   "Number of accepted cbar quarks = " << m_totalCBarQuark<< std::endl;
     std::cout <<   "Number of accepted b/c events before hadronization = " << m_totalHard<< std::endl;
-    std::cout <<   "Number of hadronization loops per b/c-event = " << m_had<< std::endl;
+    std::cout <<   "Number of hadronization loops per b/c-event = " << m_had.value()<< std::endl;
     std::cout <<   "Total number of hadronization loops = " << m_totalClone<< std::endl;
     std::cout <<   "Number of accepted b/c events yielding at least one finally accepted event = " << m_atLeastOneAcc<< std::endl;
     std::cout <<   "Average number of accepted events per hard event = " << static_cast<float>(m_internal_event_number)/static_cast<float>(m_atLeastOneAcc)<< std::endl;
@@ -427,24 +401,24 @@ StatusCode Pythia8B_i::genFinalize(){
     if (m_selectBQuarks || m_selectCQuarks) {
         if (m_selectBQuarks) std::cout << "Quarks cuts apply to b-quarks" << std::endl;
         if (m_selectCQuarks) std::cout << "Quarks cuts apply to c-quarks" << std::endl;
-        std::cout <<   "Quark pt > " << m_qPtCut << std::endl;
-        std::cout <<   "Antiquark pt > " << m_aqPtCut << std::endl;
-        std::cout <<   "Quark eta < " << m_qEtaCut << std::endl;
-        std::cout <<   "Antiquark eta < " << m_aqEtaCut << std::endl;
+        std::cout <<   "Quark pt > " << m_qPtCut.value() << std::endl;
+        std::cout <<   "Antiquark pt > " << m_aqPtCut.value() << std::endl;
+        std::cout <<   "Quark eta < " << m_qEtaCut.value() << std::endl;
+        std::cout <<   "Antiquark eta < " << m_aqEtaCut.value() << std::endl;
         if (m_and) std::cout << "Require quark and anti-quark pass cuts" << std::endl;
     }
-    std::cout <<   "Trigger lepton type = " << m_trigCode << std::endl;
+    std::cout <<   "Trigger lepton type = " << m_trigCode.value() << std::endl;
     std::cout <<   "Trigger lepton pt cuts: ";
-    for (unsigned int prCntr=0; prCntr<m_trigPtCut.size(); ++prCntr) {std::cout << m_trigPtCut[prCntr] << " ";}
+    for (unsigned int prCntr=0; prCntr<m_trigPtCut.size(); ++prCntr) {std::cout << m_trigPtCut.value()[prCntr] << " ";}
     std::cout << std::endl;
-    std::cout <<   "Trigger lepton eta cut: " << m_trigEtaCut << std::endl;
+    std::cout <<   "Trigger lepton eta cut: " << m_trigEtaCut.value() << std::endl;
     std::cout <<   "Required number of leptons passing each trigger cut = ";
-    for (unsigned int prCntr=0; prCntr<m_cutCount.size(); ++prCntr) {std::cout << m_cutCount[prCntr] << " ";}
+    for (unsigned int prCntr=0; prCntr<m_cutCount.size(); ++prCntr) {std::cout << m_cutCount.value()[prCntr] << " ";}
     std::cout << std::endl;
-    std::cout <<   "Invariant mass of trigger leptons > " << m_invMass << std::endl;
+    std::cout <<   "Invariant mass of trigger leptons > " << m_invMass.value() << std::endl;
     if (m_oppCharges) std::cout << "Trigger leptons required to have opposite charges" << std::endl;
     if (m_sigCodes.size() > 0) printSignalSelections(m_sigCodes,m_sigPtCuts,m_sigEtaCuts,m_nSignalRequired);
-    if (!m_userString.empty()) std::cout << "User selection: " << m_userString << std::endl;
+    if (!m_userString.empty()) std::cout << "User selection: " << m_userString.value() << std::endl;
     
     if (m_speciesCount.size()>0) {
         std::cout <<"\nSpecies\tCount\n"<< std::endl;
@@ -452,7 +426,7 @@ StatusCode Pythia8B_i::genFinalize(){
              iter != m_speciesCount.end(); ++iter )
             std::cout << iter->first << '\t' << iter->second << '\n'<< std::endl;
     }
-    if (m_dec>1) std::cout << "Number of times each of these states were copied and decayed: " << m_dec << std::endl;
+    if (m_dec>1) std::cout << "Number of times each of these states were copied and decayed: " << m_dec.value() << std::endl;
     
     float cloningFactor = (float)(m_internal_event_number)/(float)(m_atLeastOneAcc);
     float finalXS = ((float)xs*((float)m_internal_event_number/(float)m_totalPythiaCalls))/(float)m_had;
@@ -470,7 +444,7 @@ StatusCode Pythia8B_i::genFinalize(){
     std::cout << " I   PYTHIA CROSS SECTION IS  	 	 	    PX=           I    " << xs <<" nb" << std::endl;
     std::cout << " I   NUMBER OF   ACCEPTED  HARD EVENTS     AC=           I    " << m_totalPythiaCalls << std::endl;
     std::cout << " I   NUMBER OF   ACCEPTED    B-EVENTS   IS NB=           I    " << m_internal_event_number<< std::endl;
-    std::cout << " I   REPEATED HADRONIZATIONS IN EACH EVENT MHAD=         I    " << m_had << std::endl;
+    std::cout << " I   REPEATED HADRONIZATIONS IN EACH EVENT MHAD=         I    " << m_had.value() << std::endl;
     std::cout << " I   AVERAGE NUM OF ACCEPTED EVTS IN HADRONIZATION LOOP  I    " << cloningFactor << std::endl;
     std::cout << " I   IN CASE YOU FORCED ANY DECAY YOU SHOULD             I    " << std::endl;
     std::cout << " I   CORRECT CROSS SECTION BX FURTHER, MULTIPLYING       I    " << std::endl;
