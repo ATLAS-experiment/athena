@@ -16,9 +16,9 @@
 #include "AthenaKernel/AthStatusCode.h"
 #include "ByteStreamData/ByteStreamMetadata.h"
 #include "ByteStreamData/ByteStreamMetadataContainer.h"
+#include "CxxUtils/StringUtils.h"
 #include "EventInfoUtils/EventInfoFromxAOD.h"
 #include "StoreGate/StoreGateSvc.h"
-#include "StoreGate/SGHiveMgrSvc.h"
 
 // Gaudi includes
 #include "GaudiKernel/ConcurrencyFlags.h"
@@ -124,26 +124,25 @@ StatusCode HltEventLoopMgr::initialize()
 
   ATH_CHECK( m_jobOptionsSvc.retrieve() );
   const std::string& slots = m_jobOptionsSvc->get("EventDataSvc.NSlots");
-  if (!slots.empty())
+  if (!slots.empty()) {
     ATH_MSG_INFO(" ---> NumConcurrentEvents       = " << slots);
+    Gaudi::Concurrency::ConcurrencyManager::setNumConcEvents(CxxUtils::atoi(slots));
+  }
   else
     ATH_MSG_WARNING("Failed to retrieve the job property EventDataSvc.NSlots");
+
   const std::string& threads = m_jobOptionsSvc->get("AvalancheSchedulerSvc.ThreadPoolSize");
-  if (!threads.empty())
+  if (!threads.empty()) {
     ATH_MSG_INFO(" ---> NumThreads                = " << threads);
+    Gaudi::Concurrency::ConcurrencyManager::setNumThreads(CxxUtils::atoi(threads));
+  }
   else
     ATH_MSG_WARNING("Failed to retrieve the job property AvalancheSchedulerSvc.ThreadPoolSize");
 
   const std::string& procs = m_jobOptionsSvc->get("DataFlowConfig.DF_NumberOfWorkers");
   if (!procs.empty()) {
     ATH_MSG_INFO(" ---> NumProcs                  = " << procs);
-    try {
-      SG::HiveMgrSvc::setNumProcs(std::stoi(procs));
-    }
-    catch (const std::logic_error& ex) {
-      ATH_MSG_ERROR("Cannot convert " << procs << "to integer: " << ex.what());
-      return StatusCode::FAILURE;
-    }
+    Gaudi::Concurrency::ConcurrencyManager::setNumProcs(CxxUtils::atoi(procs));
   }
   else
     ATH_MSG_WARNING("Failed to retrieve the job property DataFlowconfig.DF_NumberOfWorkers");
