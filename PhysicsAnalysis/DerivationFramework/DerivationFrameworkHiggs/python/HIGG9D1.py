@@ -1,8 +1,8 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
-#========================================================================
+# ========================================================================
 # HIGG9D1.py for J/psi+bbbar, J/psi+tautau and J/psi+diphoton
-# This requires the flag "HIGG9D1" in Derivation_tf.py   
-#========================================================================
+# This requires the flag "HIGG9D1" in Derivation_tf.py
+# ========================================================================
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -11,6 +11,7 @@ from AthenaCommon.Logging import logging
 log_HIGG9D1 = logging.getLogger('HIGG9D1')
 
 streamName = "StreamDAOD_HIGG9D1"
+
 
 def HIGG9D1KernelCfg(flags, name='HIGG9D1Kernel', **kwargs):
     """Configure the derivation framework driving algorithm (kernel) for HIGG9D1"""
@@ -23,182 +24,204 @@ def HIGG9D1KernelCfg(flags, name='HIGG9D1Kernel', **kwargs):
         log_HIGG9D1.info("flags.Tracking.doLargeD0 is False")
 
     mainMuonInput = "StdWithLRTMuons" if doLRT else "Muons"
-    mainIDInput   = "InDetWithLRTTrackParticles" if doLRT else "InDetTrackParticles"
+    mainIDInput = "InDetWithLRTTrackParticles" if doLRT else "InDetTrackParticles"
     if doLRT:
         from DerivationFrameworkLLP.LLPToolsConfig import LRTMuonMergerAlg
-        acc.merge(LRTMuonMergerAlg( flags,
-                                    PromptMuonLocation    = "Muons",
-                                    LRTMuonLocation       = "MuonsLRT",
-                                    OutputMuonLocation    = mainMuonInput,
-                                    CreateViewCollection  = True,
-                                    UseRun3WP = flags.GeoModel.Run is LHCPeriod.Run3 ))
+        acc.merge(LRTMuonMergerAlg(flags,
+                                   PromptMuonLocation="Muons",
+                                   LRTMuonLocation="MuonsLRT",
+                                   OutputMuonLocation=mainMuonInput,
+                                   CreateViewCollection=True,
+                                   UseRun3WP=flags.GeoModel.Run is LHCPeriod.Run3))
         from DerivationFrameworkInDet.InDetToolsConfig import InDetLRTMergeCfg
-        acc.merge(InDetLRTMergeCfg( flags, OutputTrackParticleLocation = mainIDInput ))
+        acc.merge(InDetLRTMergeCfg(flags, OutputTrackParticleLocation=mainIDInput))
 
-    MuonToRelink = [ "Muons", "MuonsLRT" ] if doLRT else []
+    # New subsequence
+    from AthenaCommon.CFElements import seqAND
+    acc.addSequence(seqAND("HIGG9D1Sequence"))
+
+    # Common augmentations
+    from DerivationFrameworkPhys.PhysCommonConfig import PhysCommonAugmentationsCfg
+    acc.merge(PhysCommonAugmentationsCfg(flags, TriggerListsHelper=kwargs['TriggerListsHelper']), sequenceName="HIGG9D1Sequence")
+
+    # =================
+    # onia Augmentations
+    # =================
+    oniaAugmentationTools = []
+    MuonToRelink = ["Muons", "MuonsLRT"] if doLRT else []
     TrkToRelink = ["InDetTrackParticles", "InDetLargeD0TrackParticles"] if doLRT else []
 
     from DerivationFrameworkBPhys.CommonBPhysMethodsConfig import (
-        BPHY_V0ToolCfg,  BPHY_InDetDetailedTrackSelectorToolCfg,
+        BPHY_V0ToolCfg, BPHY_InDetDetailedTrackSelectorToolCfg,
         BPHY_VertexPointEstimatorCfg, BPHY_TrkVKalVrtFitterCfg,
         AugOriginalCountsCfg, Reco_VertexCfg, VertexTrackIsolationCfg)
 
     # Adds primary vertex counts and track counts to EventInfo before they are thinned
-    HIGG9D1_AugOriginalCounts = acc.popToolsAndMerge(
-        AugOriginalCountsCfg(flags, name = "HIGG9D1_AugOriginalCounts"))
-    acc.addPublicTool(HIGG9D1_AugOriginalCounts)
+    oniaAugmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+        AugOriginalCountsCfg(flags, name="HIGG9D1_AugOriginalCounts")
+    )))
 
-    V0Tools = acc.popToolsAndMerge(BPHY_V0ToolCfg(flags, "HIGG9D1"))
-    vkalvrt = acc.popToolsAndMerge(BPHY_TrkVKalVrtFitterCfg(flags, "HIGG9D1"))
-    acc.addPublicTool(vkalvrt)
-    acc.addPublicTool(V0Tools)
-    TrackSelector = acc.popToolsAndMerge(BPHY_InDetDetailedTrackSelectorToolCfg(flags, "HIGG9D1"))
-    acc.addPublicTool(TrackSelector)
-    vpest = acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, "HIGG9D1"))
-    acc.addPublicTool(vpest)
-
+    V0Tools = acc.addPublicTool(acc.popToolsAndMerge(BPHY_V0ToolCfg(flags, "HIGG9D1")))
+    vkalvrt = acc.addPublicTool(acc.popToolsAndMerge(BPHY_TrkVKalVrtFitterCfg(flags, "HIGG9D1")))
+    TrackSelector = acc.addPublicTool(acc.popToolsAndMerge(BPHY_InDetDetailedTrackSelectorToolCfg(flags, "HIGG9D1")))
+    vpest = acc.addPublicTool(acc.popToolsAndMerge(BPHY_VertexPointEstimatorCfg(flags, "HIGG9D1")))
     from JpsiUpsilonTools.JpsiUpsilonToolsConfig import PrimaryVertexRefittingToolCfg
-    pvRefitter = acc.popToolsAndMerge(PrimaryVertexRefittingToolCfg(flags))
-    acc.addPublicTool(pvRefitter)
+    pvRefitter = acc.addPublicTool(acc.popToolsAndMerge(PrimaryVertexRefittingToolCfg(flags)))
 
-    HIGG9D1JpsiFinder = CompFactory.Analysis.JpsiFinder(
-        name                        = "HIGG9D1JpsiFinder",
-        muAndMu                     = True,
-        muAndTrack                  = False,
-        TrackAndTrack               = False,
-        assumeDiMuons               = True,  # If true, will assume dimu hypothesis and use PDG value for mu mass
-        trackThresholdPt            = 2400.,
-        invMassLower                = 2600.0,
-        invMassUpper                = 3500.0,
-        Chi2Cut                     = 20.,
-        oppChargesOnly              = True,
-        atLeastOneComb              = True,
-        useCombinedMeasurement      = False, # Only takes effect if combOnly=True    
-        muonCollectionKey           = mainMuonInput,
-        TrackParticleCollection     = mainIDInput,
-        TrkVertexFitterTool         = vkalvrt, # VKalVrt vertex fitter
-        TrackSelectorTool           = TrackSelector,
-        VertexPointEstimator        = vpest,
-        useMCPCuts                  = False )
-    acc.addPublicTool(HIGG9D1JpsiFinder)
+    from JpsiUpsilonTools.JpsiUpsilonToolsConfig import JpsiFinderCfg
 
-    HIGG9D1UpsiFinder = CompFactory.Analysis.JpsiFinder(
-        name                        = "HIGG9D1UpsiFinder",
-        muAndMu                     = True,
-        muAndTrack                  = False,
-        TrackAndTrack               = False,
-        assumeDiMuons               = True, # If true, will assume dimu hypothesis and use PDG value for mu mass
-        trackThresholdPt            = 2400.,
-        invMassLower                = 8900.0,
-        invMassUpper                = 9900.0,
-        Chi2Cut                     = 20.,
-        oppChargesOnly              = True,
-        atLeastOneComb              = True,
-        useCombinedMeasurement      = False, # Only takes effect if combOnly=True    
-        muonCollectionKey           = mainMuonInput,
-        TrackParticleCollection     = mainIDInput,
-        TrkVertexFitterTool         = vkalvrt, # VKalVrt vertex fitter
-        TrackSelectorTool           = TrackSelector,
-        VertexPointEstimator        = vpest,
-        useMCPCuts                  = False )
-    acc.addPublicTool(HIGG9D1UpsiFinder)
+    oniaAugmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+        Reco_VertexCfg(flags,
+                       name="HIGG9D1_Jpsi",
+                       VertexSearchTool=acc.popToolsAndMerge(
+                           JpsiFinderCfg(flags,
+                                         name="HIGG9D1JpsiFinder",
+                                         muAndMu=True,
+                                         muAndTrack=False,
+                                         TrackAndTrack=False,
+                                         assumeDiMuons=True,  # If true, will assume dimu hypothesis and use PDG value for mu mass
+                                         trackThresholdPt=2400.,
+                                         invMassLower=2600.0,
+                                         invMassUpper=3500.0,
+                                         Chi2Cut=20.,
+                                         oppChargesOnly=True,
+                                         atLeastOneComb=True,
+                                         useCombinedMeasurement=False,  # Only takes effect if combOnly=True
+                                         muonCollectionKey=mainMuonInput,
+                                         TrackParticleCollection=mainIDInput,
+                                         TrkVertexFitterTool=vkalvrt,  # VKalVrt vertex fitter
+                                         TrackSelectorTool=TrackSelector,
+                                         VertexPointEstimator=vpest,
+                                         useMCPCuts=False)),
+                       OutputVtxContainerName="HIGG9D1_JpsiCandidates",
+                       PVContainerName="PrimaryVertices",
+                       RefPVContainerName="HIGG9D1_JpsiRefittedPrimaryVertices",
+                       RefitPV=True,
+                       MaxPVrefit=100,
+                       V0Tools=V0Tools,
+                       RelinkTracks=TrkToRelink,
+                       RelinkMuons=MuonToRelink,
+                       PVRefitter=pvRefitter,
+                       DoVertexType=7)
+    )))
 
-    HIGG9D1_Jpsi = acc.popToolsAndMerge(Reco_VertexCfg(flags,
-        name                   = "HIGG9D1_Jpsi",
-        VertexSearchTool       = HIGG9D1JpsiFinder,
-        OutputVtxContainerName = "HIGG9D1_JpsiCandidates",
-        PVContainerName        = "PrimaryVertices",
-        RefPVContainerName     = "HIGG9D1_JpsiRefittedPrimaryVertices",
-        RefitPV                = True,
-        MaxPVrefit             = 100,
-        V0Tools                = V0Tools,
-        RelinkTracks           = TrkToRelink,
-        RelinkMuons            = MuonToRelink,
-        PVRefitter             = pvRefitter,
-        DoVertexType           = 7))
-    acc.addPublicTool(HIGG9D1_Jpsi)
-
-    HIGG9D1_Upsi = acc.popToolsAndMerge(Reco_VertexCfg(flags,
-        name                   = "HIGG9D1_Upsi",
-        VertexSearchTool       = HIGG9D1UpsiFinder,
-        OutputVtxContainerName = "HIGG9D1_UpsiCandidates",
-        PVContainerName        = "PrimaryVertices",
-        RefPVContainerName     = "HIGG9D1_UpsiRefittedPrimaryVertices",
-        RefitPV                = True,
-        MaxPVrefit             = 100,
-        V0Tools                = V0Tools,
-        RelinkTracks           = TrkToRelink,
-        RelinkMuons            = MuonToRelink,
-        PVRefitter             = pvRefitter,
-        DoVertexType           = 7))
-    acc.addPublicTool(HIGG9D1_Upsi)
+    oniaAugmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+        Reco_VertexCfg(flags,
+                       name="HIGG9D1_Upsi",
+                       VertexSearchTool=acc.popToolsAndMerge(
+                           JpsiFinderCfg(flags,
+                                         name="HIGG9D1UpsiFinder",
+                                         muAndMu=True,
+                                         muAndTrack=False,
+                                         TrackAndTrack=False,
+                                         assumeDiMuons=True,  # If true, will assume dimu hypothesis and use PDG value for mu mass
+                                         trackThresholdPt=2400.,
+                                         invMassLower=8900.0,
+                                         invMassUpper=9900.0,
+                                         Chi2Cut=20.,
+                                         oppChargesOnly=True,
+                                         atLeastOneComb=True,
+                                         useCombinedMeasurement=False,  # Only takes effect if combOnly=True
+                                         muonCollectionKey=mainMuonInput,
+                                         TrackParticleCollection=mainIDInput,
+                                         TrkVertexFitterTool=vkalvrt,  # VKalVrt vertex fitter
+                                         TrackSelectorTool=TrackSelector,
+                                         VertexPointEstimator=vpest,
+                                         useMCPCuts=False)),
+                       OutputVtxContainerName="HIGG9D1_UpsiCandidates",
+                       PVContainerName="PrimaryVertices",
+                       RefPVContainerName="HIGG9D1_UpsiRefittedPrimaryVertices",
+                       RefitPV=True,
+                       MaxPVrefit=100,
+                       V0Tools=V0Tools,
+                       RelinkTracks=TrkToRelink,
+                       RelinkMuons=MuonToRelink,
+                       PVRefitter=pvRefitter,
+                       DoVertexType=7)
+    )))
 
     from InDetTrackSelectionTool.InDetTrackSelectionToolConfig import (
         InDetTrackSelectionTool_Loose_Cfg)
-    HIGG9D1_isoTrackSelTool = acc.popToolsAndMerge(InDetTrackSelectionTool_Loose_Cfg(
-        flags,
-        name          = "HIGG9D1_isoTrackSelTool",
-        maxZ0SinTheta = 3.0,
-        minPt         = 500.))
 
     from IsolationAlgs.IsoToolsConfig import TrackIsolationToolCfg
-    HIGG9D1_TrackIsoTool = acc.popToolsAndMerge(TrackIsolationToolCfg(
-        flags,
-        name               = "HIGG9D1_TrackIsoTool",
-        TrackSelectionTool = HIGG9D1_isoTrackSelTool))
-    acc.addPublicTool(HIGG9D1_TrackIsoTool)
+    HIGG9D1_TrackIsoTool = acc.addPublicTool(acc.popToolsAndMerge(
+        TrackIsolationToolCfg(flags,
+                              name="HIGG9D1_TrackIsoTool",
+                              TrackSelectionTool=acc.popToolsAndMerge(
+                                  InDetTrackSelectionTool_Loose_Cfg(flags,
+                                                                    name="HIGG9D1_isoTrackSelTool",
+                                                                    maxZ0SinTheta=3.0,
+                                                                    minPt=500.)))
+                              ))
 
-    HIGG9D1_JpsiVtxTrkIsoDecor = acc.popToolsAndMerge(VertexTrackIsolationCfg(flags,
-        name                            = "HIGG9D1_JpsiVtxTrkIsoDecor",
-        TrackIsoTool                    = HIGG9D1_TrackIsoTool,
-        TrackContainer                  = "InDetTrackParticles",
-        InputVertexContainer            = "HIGG9D1_JpsiCandidates",
-        FixElecExclusion                = False,
-        IncludeV0                       = False))
-    acc.addPublicTool(HIGG9D1_JpsiVtxTrkIsoDecor)
+    oniaAugmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+        VertexTrackIsolationCfg(flags,
+                                name="HIGG9D1_JpsiVtxTrkIsoDecor",
+                                TrackIsoTool=HIGG9D1_TrackIsoTool,
+                                TrackContainer="InDetTrackParticles",
+                                InputVertexContainer="HIGG9D1_JpsiCandidates",
+                                FixElecExclusion=False,
+                                IncludeV0=False)
+    )))
 
-    HIGG9D1_UpsiVtxTrkIsoDecor = acc.popToolsAndMerge(VertexTrackIsolationCfg(flags,
-        name                            = "HIGG9D1_UpsiVtxTrkIsoDecor",
-        TrackIsoTool                    = HIGG9D1_TrackIsoTool,
-        TrackContainer                  = "InDetTrackParticles",
-        InputVertexContainer            = "HIGG9D1_UpsiCandidates",
-        FixElecExclusion                = False,
-        IncludeV0                       = False))
-    acc.addPublicTool(HIGG9D1_UpsiVtxTrkIsoDecor)
+    oniaAugmentationTools.append(acc.addPublicTool(acc.popToolsAndMerge(
+        VertexTrackIsolationCfg(flags,
+                                name="HIGG9D1_UpsiVtxTrkIsoDecor",
+                                TrackIsoTool=HIGG9D1_TrackIsoTool,
+                                TrackContainer="InDetTrackParticles",
+                                InputVertexContainer="HIGG9D1_UpsiCandidates",
+                                FixElecExclusion=False,
+                                IncludeV0=False)
+    )))
 
-    # New subsequence
-    from AthenaCommon.CFElements import seqAND
-    acc.addSequence( seqAND("HIGG9D1Sequence") )
+    # =================
+    # onia skimming
+    # =================
+    oniaSkimmingTools = [acc.addPublicTool(
+        CompFactory.DerivationFramework.AnyVertexSkimmingTool(
+            name="HIGG9D1_onia_skim",
+            VertexContainerNames=["HIGG9D1_JpsiCandidates", "HIGG9D1_UpsiCandidates"])
+        )]
 
-    # Common augmentations
-    from DerivationFrameworkPhys.PhysCommonConfig import PhysCommonAugmentationsCfg
-    acc.merge(PhysCommonAugmentationsCfg(flags, TriggerListsHelper = kwargs['TriggerListsHelper']), sequenceName="HIGG9D1Sequence")
-
-    ##=================
-    ##  onia skimming
-    ##=================
-    HIGG9D1_onia_skim = CompFactory.DerivationFramework.AnyVertexSkimmingTool(name = "HIGG9D1_onia_skim", VertexContainerNames = ["HIGG9D1_JpsiCandidates", "HIGG9D1_UpsiCandidates"])
-    acc.addPublicTool(HIGG9D1_onia_skim)
-
-    HIGG9D1_onia_skimKernel = CompFactory.DerivationFramework.DerivationKernel(
-        "HIGG9D1_onia_skimKernel",
-        AugmentationTools = [ HIGG9D1_AugOriginalCounts, HIGG9D1_Jpsi, HIGG9D1_Upsi, HIGG9D1_JpsiVtxTrkIsoDecor, HIGG9D1_UpsiVtxTrkIsoDecor ],
-        SkimmingTools     = [ HIGG9D1_onia_skim ])
     # Add skimming tool to subsequence
-    acc.addEventAlgo(HIGG9D1_onia_skimKernel, sequenceName="HIGG9D1Sequence")
+    acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
+        "HIGG9D1_onia_skimKernel",
+        AugmentationTools=oniaAugmentationTools,
+        SkimmingTools=oniaSkimmingTools),
+                     sequenceName="HIGG9D1Sequence")
 
-    ## FTAG augmentations - run b-tagging on PFlow jets
+    # FTAG augmentations - run b-tagging on PFlow jets
     from BTagging.FlavorTaggingConfig import FlavorTaggingCfg
     acc.merge(FlavorTaggingCfg(flags, "AntiKt4EMPFlowJets"), sequenceName="HIGG9D1Sequence")
 
-    ##===========================
-    ## bb / tautau / yy skimming
-    ##===========================
+    # Common calo decoration tools
+    from DerivationFrameworkCalo.DerivationFrameworkCaloConfig import (CaloDecoratorKernelCfg, ClusterEnergyPerLayerDecoratorCfg)
+    acc.merge(CaloDecoratorKernelCfg(flags), sequenceName="HIGG9D1Sequence")
 
+    # ===========================
+    # bb / tautau / yy skimming
+    # ===========================
+
+    # ==============================================
+    # Augmentations for HIGG9D1_bb_tautau_yy_skimKernel
+    # ==============================================
+    # Adding missing cluster energy decorators
+    augmentationTools = []
+    cluster_sizes = (3, 5), (5, 7), (7, 7)
+    for neta, nphi in cluster_sizes:
+        cename = "ClusterEnergyPerLayerDecorator_%sx%s" % (neta, nphi)
+        ClusterEnergyPerLayerDecorator = acc.popToolsAndMerge(ClusterEnergyPerLayerDecoratorCfg(flags, neta=neta, nphi=nphi, name=cename))
+        acc.addPublicTool(ClusterEnergyPerLayerDecorator)
+        augmentationTools.append(ClusterEnergyPerLayerDecorator)
+
+    # ==============================================
+    # Skimming Tools for HIGG9D1_bb_tautau_yy_skimKernel
+    # ==============================================
+    filterList = []
     from DerivationFrameworkTools.DerivationFrameworkToolsConfig import (
         xAODStringSkimmingToolCfg)
 
-    ## b-jets
+    # b-jets
     # https://indico.cern.ch/event/273466/contributions/616597/attachments/492353/680556/summary.pdf
     HIGG9D1_smallR_EMPFlow_2j_sel = "count(AntiKt4EMPFlowJets.pt > 18*GeV && abs(AntiKt4EMPFlowJets.eta) < 2.8) >= 2"
     HIGG9D1_smallR_EMPFlow_1j_sel = "count(AntiKt4EMPFlowJets.pt > 33*GeV && abs(AntiKt4EMPFlowJets.eta) < 2.8) >= 1"
@@ -212,76 +235,70 @@ def HIGG9D1KernelCfg(flags, name='HIGG9D1Kernel', **kwargs):
     if flags.GeoModel.Run >= LHCPeriod.Run4:
         HIGG9D1_smallR_EMPFlow_1b_sel = "count(AntiKt4EMPFlowJets.pt > 18*GeV && abs(AntiKt4EMPFlowJets.eta) < 2.8) >= 1"
 
-
     HIGG9D1_bjet_sel = "%s && %s && %s" % (HIGG9D1_smallR_EMPFlow_2j_sel, HIGG9D1_smallR_EMPFlow_1j_sel, HIGG9D1_smallR_EMPFlow_1b_sel)
-    HIGG9D1_bb_skim = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name = "HIGG9D1_bb_skim", expression = HIGG9D1_bjet_sel))
+    filterList.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(flags,
+                                  name="HIGG9D1_bb_skim",
+                                  expression=HIGG9D1_bjet_sel)
+    ))
 
-    ## taus
+    # taus
     HIGG9D1_tauTrks = '(TauJets.nTracks + TauJets.nTracksIsolation >= 1 && TauJets.nTracks + TauJets.nTracksIsolation <= 8)'
     HIGG9D1_tauLead = '(TauJets.pt > 23.0*GeV || TauJets.ptFinalCalib > 23.0*GeV)'
     HIGG9D1_tauSubl = '(TauJets.pt > 18.0*GeV || TauJets.ptFinalCalib > 18.0*GeV)'
-    HIGG9D1_tauId   = 'TauJets.DFTauGNTauLoose'
-    HIGG9D1_tauReq0 = 'count( '+HIGG9D1_tauSubl+' && '+HIGG9D1_tauTrks+' ) >= 2'
-    HIGG9D1_tauReq1 = 'count( '+HIGG9D1_tauSubl+' && '+HIGG9D1_tauTrks+' && '+HIGG9D1_tauId+' ) >= 1'
-    HIGG9D1_tauReq2 = 'count( '+HIGG9D1_tauLead+' && '+HIGG9D1_tauTrks+' ) >= 1'
+    HIGG9D1_tauId = 'TauJets.DFTauGNTauLoose'
+    HIGG9D1_tauReq0 = 'count( ' + HIGG9D1_tauSubl + ' && ' + HIGG9D1_tauTrks + ' ) >= 2'
+    HIGG9D1_tauReq1 = 'count( ' + HIGG9D1_tauSubl + ' && ' + HIGG9D1_tauTrks + ' && ' + HIGG9D1_tauId + ' ) >= 1'
+    HIGG9D1_tauReq2 = 'count( ' + HIGG9D1_tauLead + ' && ' + HIGG9D1_tauTrks + ' ) >= 1'
     HIGG9D1_tau_sel = "%s && %s && %s" % (HIGG9D1_tauReq0, HIGG9D1_tauReq1, HIGG9D1_tauReq2)
 
-    HIGG9D1_tautau_skim = acc.getPrimaryAndMerge(xAODStringSkimmingToolCfg(
-        flags, name = "HIGG9D1_tautau_skim", expression = HIGG9D1_tau_sel))
+    filterList.append(acc.getPrimaryAndMerge(
+        xAODStringSkimmingToolCfg(flags,
+                                  name="HIGG9D1_tautau_skim",
+                                  expression=HIGG9D1_tau_sel)
+    ))
 
-    ## diphoton
-    from  DerivationFrameworkHiggs.SkimmingToolHIGG1Config import SkimmingToolHIGG1Cfg
-    HIGG9D1_yy_skim = acc.popToolsAndMerge(SkimmingToolHIGG1Cfg(
-        flags,
-        name                                    = "HIGG9D1_yy_skim",
-        RequireGRL                              = False,
-        ReqireLArError                          = True,
-        RequireTrigger                          = False,
-        RequirePreselection                     = True,
-        RequireKinematic                        = False,
-        RequireQuality                          = False, # True: "Tight" ID; False: DFCommonPhotonsIsEMLoose
-        RequireIsolation                        = False, # dummy
-        RequireInvariantMass                    = False,
-        IncludeSingleMergedElectronPreselection = False,
-        IncludeSingleElectronPreselection       = False,
-        IncludeDoubleElectronPreselection       = False,
-        IncludeSingleMuonPreselection           = False,
-        IncludeDoubleMuonPreselection           = False,
-        IncludePhotonDoubleElectronPreselection = False,
-        IncludePhotonMergedElectronPreselection = False,
-        IncludeHighPtPhotonElectronPreselection = False,
-        IncludeDoublePhotonPreselection         = True, # di-photon requirement
-        MinimumPhotonPt                         = 4800.0,
-        RemoveCrack                             = True,
-        MaxEta                                  = 2.47))
-    acc.addPublicTool(HIGG9D1_yy_skim)
+    # diphoton
+    from DerivationFrameworkHiggs.SkimmingToolHIGG1Config import SkimmingToolHIGG1Cfg
+    filterList.append(acc.addPublicTool(acc.popToolsAndMerge(
+        SkimmingToolHIGG1Cfg(flags,
+                             name="HIGG9D1_yy_skim",
+                             RequireGRL=False,
+                             ReqireLArError=True,
+                             RequireTrigger=False,
+                             RequirePreselection=True,
+                             RequireKinematic=False,
+                             RequireQuality=False,  # True: "Tight" ID; False: DFCommonPhotonsIsEMLoose
+                             RequireIsolation=False,  # dummy
+                             RequireInvariantMass=False,
+                             IncludeSingleMergedElectronPreselection=False,
+                             IncludeSingleElectronPreselection=False,
+                             IncludeDoubleElectronPreselection=False,
+                             IncludeSingleMuonPreselection=False,
+                             IncludeDoubleMuonPreselection=False,
+                             IncludePhotonDoubleElectronPreselection=False,
+                             IncludePhotonMergedElectronPreselection=False,
+                             IncludeHighPtPhotonElectronPreselection=False,
+                             IncludeDoublePhotonPreselection=True,  # di-photon requirement
+                             MinimumPhotonPt=4800.0,
+                             RemoveCrack=True,
+                             MaxEta=2.47)
+    )))
 
+    skimmingTools = []
     # Combine skims with OR
-    HIGG9D1_bb_tautau_yy_skim = CompFactory.DerivationFramework.FilterCombinationOR(
-        name = "HIGG9D1_bb_tautau_yy_skim",
-        FilterList = [HIGG9D1_bb_skim, HIGG9D1_tautau_skim, HIGG9D1_yy_skim])
-    acc.addPublicTool(HIGG9D1_bb_tautau_yy_skim)
+    skimmingTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.FilterCombinationOR(
+            name="HIGG9D1_bb_tautau_yy_skim",
+            FilterList=filterList
+        )))
 
-    # Common calo decoration tools
-    from DerivationFrameworkCalo.DerivationFrameworkCaloConfig import (CaloDecoratorKernelCfg, ClusterEnergyPerLayerDecoratorCfg)
-    acc.merge(CaloDecoratorKernelCfg(flags), sequenceName="HIGG9D1Sequence")
-
-    # Adding missing cluster energy decorators
-    augmentationTools = []
-    cluster_sizes = (3,5), (5,7), (7,7)
-    for neta, nphi in cluster_sizes:
-        cename = "ClusterEnergyPerLayerDecorator_%sx%s" % (neta, nphi)
-        ClusterEnergyPerLayerDecorator = acc.popToolsAndMerge( ClusterEnergyPerLayerDecoratorCfg(flags, neta = neta, nphi=nphi, name=cename ))
-        acc.addPublicTool(ClusterEnergyPerLayerDecorator)
-        augmentationTools.append(ClusterEnergyPerLayerDecorator)
-
-    HIGG9D1_bb_tautau_yy_skimKernel = CompFactory.DerivationFramework.DerivationKernel(
-        "HIGG9D1_bb_tautau_yy_skimKernel",
-        AugmentationTools = augmentationTools,
-        SkimmingTools     = [ HIGG9D1_bb_tautau_yy_skim ])
     # Add skimming tool to subsequence
-    acc.addEventAlgo(HIGG9D1_bb_tautau_yy_skimKernel, sequenceName="HIGG9D1Sequence")
+    acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(
+        "HIGG9D1_bb_tautau_yy_skimKernel",
+        AugmentationTools=augmentationTools,
+        SkimmingTools=skimmingTools),
+                     sequenceName="HIGG9D1Sequence")
 
     from IsolationAlgs.DerivationTrackIsoConfig import DerivationTrackIsoCfg
     acc.merge(DerivationTrackIsoCfg(flags, object_types=("Electrons", "Photons", "Muons"), sequenceName="HIGG9D1Sequence"))
@@ -289,116 +306,121 @@ def HIGG9D1KernelCfg(flags, name='HIGG9D1Kernel', **kwargs):
     # IFF augmentation - Adding Lepton Taggers
     from LeptonTaggers.LeptonTaggersConfig import DecoratePLITAlgsCfg
     acc.merge(DecoratePLITAlgsCfg(flags), sequenceName="HIGG9D1Sequence")
-    
-    from IsolationSelection.IsolationSelectionConfig import IsoCloseByAlgsCfg
-    contNames = [ "Muons", "Electrons", "Photons" ]
-    acc.merge(IsoCloseByAlgsCfg(flags, isPhysLite = False, containerNames = contNames, useSelTools = True, stream_name = kwargs['StreamName']), sequenceName="HIGG9D1Sequence")
 
+    from IsolationSelection.IsolationSelectionConfig import IsoCloseByAlgsCfg
+    contNames = ["Muons", "Electrons", "Photons"]
+    acc.merge(IsoCloseByAlgsCfg(flags, isPhysLite=False, containerNames=contNames, useSelTools=True, stream_name=kwargs['StreamName']), sequenceName="HIGG9D1Sequence")
+
+    # ===================================================
     # diphoton vertex augmentation
+    # ===================================================
     from DerivationFrameworkEGamma.EGammaToolsConfig import PhotonVertexSelectionWrapperKernelCfg
     acc.merge(PhotonVertexSelectionWrapperKernelCfg(flags), sequenceName="HIGG9D1Sequence")
+
     from DerivationFrameworkHiggs.HIGG1D1CustomVertexConfig import DiphotonVertexDecoratorCfg
-    DiphotonVertexDecorator = acc.popToolsAndMerge(DiphotonVertexDecoratorCfg(
-        flags,
-        MinimumPhotonPt    = 4800.0,
-        DiphotonVertexContainer = "HIGG9D1_DiphotonPrimaryVertices"))
-    acc.addPublicTool(DiphotonVertexDecorator)
-    acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name = "DiphotonVertexAugmentation", AugmentationTools = [DiphotonVertexDecorator]), sequenceName="HIGG9D1Sequence")
+    DiphotonVertexDecorator = acc.addPublicTool(acc.popToolsAndMerge(
+        DiphotonVertexDecoratorCfg(flags,
+                                   MinimumPhotonPt=4800.0,
+                                   DiphotonVertexContainer="HIGG9D1_DiphotonPrimaryVertices")
+    ))
+    acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name="DiphotonVertexAugmentation", AugmentationTools=[DiphotonVertexDecorator]), sequenceName="HIGG9D1Sequence")
 
-    #================
-    # Thinning tools
-    #================
-    # Include inner detector tracks associated with muons
-    HIGG9D1MuonTPThinningTool = CompFactory.DerivationFramework.MuonTrackParticleThinning(
-        name                    = "HIGG9D1MuonTPThinningTool",
-        StreamName              = kwargs['StreamName'],
-        MuonKey                 = "Muons",
-        InDetTrackParticlesKey  = "InDetTrackParticles")
-    acc.addPublicTool(HIGG9D1MuonTPThinningTool)
-
-    # Include inner detector tracks associated with electonrs
-    HIGG9D1ElectronTPThinningTool = CompFactory.DerivationFramework.EgammaTrackParticleThinning(
-        name                   = "HIGG9D1ElectronTPThinningTool",
-        SGKey                  = "Electrons",
-        StreamName             = kwargs['StreamName'],
-        GSFTrackParticlesKey   = "GSFTrackParticles",
-        InDetTrackParticlesKey = "InDetTrackParticles")
-    acc.addPublicTool(HIGG9D1ElectronTPThinningTool)
-
-    # Include inner detector tracks associated with photons
-    HIGG9D1PhotonTPThinningTool = CompFactory.DerivationFramework.EgammaTrackParticleThinning(
-        name                     = "HIGG9D1PhotonTPThinningTool",
-        SGKey                    = "Photons",
-        StreamName               = kwargs['StreamName'],
-        GSFTrackParticlesKey     = "GSFTrackParticles",
-        GSFConversionVerticesKey = "GSFConversionVertices",
-        InDetTrackParticlesKey   = "InDetTrackParticles")
-    acc.addPublicTool(HIGG9D1PhotonTPThinningTool)
-
-    # Include inner detector tracks associated with taus
-    HIGG9D1TauTPThinningTool = CompFactory.DerivationFramework.TauTrackParticleThinning(
-        name                   = "HIGG9D1TauTPThinningTool",
-        StreamName             = kwargs['StreamName'],
-        TauKey                 = "TauJets",
-        InDetTrackParticlesKey = "InDetTrackParticles",
-        DoTauTracksThinning    = True,
-        TauTracksKey           = "TauTracks")
-    acc.addPublicTool(HIGG9D1TauTPThinningTool)
-
-    # ID tracks associated to vertices
-    HIGG9D1_ThinVtxTracks = CompFactory.DerivationFramework.Thin_vtxTrk(
-        name                       = "HIGG9D1_ThinVtxTracks",
-        StreamName                 = kwargs['StreamName'],
-        TrackParticleContainerName = "InDetTrackParticles",
-        VertexContainerNames       = [ HIGG9D1_Jpsi.OutputVtxContainerName, HIGG9D1_Upsi.OutputVtxContainerName ],
-        IgnoreFlags                = True )
-    acc.addPublicTool(HIGG9D1_ThinVtxTracks)
-
-    thinningTools = [HIGG9D1MuonTPThinningTool,
-                     HIGG9D1ElectronTPThinningTool,
-                     HIGG9D1PhotonTPThinningTool,
-                     HIGG9D1TauTPThinningTool,
-                     HIGG9D1_ThinVtxTracks]
-
-    ### Truth thinning
     if flags.Input.isMC:
-        from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import MenuTruthThinningCfg
-        HIGG9D1TruthTool = acc.getPrimaryAndMerge(MenuTruthThinningCfg(
-            flags                        = flags,
-            name                         = "HIGG9D1TruthTool",
-            StreamName                   = kwargs['StreamName'],
-            ParticlesKey                 = "TruthParticles",
-            VerticesKey                  = "TruthVertices",
-            WritePartons                 = False,
-            WriteHadrons                 = True,
-            WriteBHadrons                = True,
-            WriteCHadrons                = True,
-            WriteGeant                   = False,
-            WriteTauHad                  = True,
-            WriteBSM                     = True,
-            WriteBosons                  = True,
-            WriteBSMProducts             = True,
-            WriteBosonProducts           = False,
-            WriteTopAndDecays            = True,
-            WriteEverything              = False,
-            WriteAllLeptons              = True,
-            WriteNotPhysical             = False,
-            PreserveDescendants          = False,
-            PreserveGeneratorDescendants = True,
-            PreserveAncestors            = True))
-        acc.addPublicTool(HIGG9D1TruthTool)
-        thinningTools.append(HIGG9D1TruthTool)
-
-        #===================================================
+        # ===================================================
         # HEAVY FLAVOR CLASSIFICATION FOR ttbar+jets EVENTS
-        #===================================================
+        # ===================================================
         from DerivationFrameworkMCTruth.HFClassificationCommonConfig import HFClassificationCommonCfg
         acc.merge(HFClassificationCommonCfg(flags), sequenceName="HIGG9D1Sequence")
 
+    # =======================
+    # Thinning tools for HIGG9D1Kernel
+    # =======================
+    thinningTools = []
+
+    # Include inner detector tracks associated with muons
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.MuonTrackParticleThinning(
+            name="HIGG9D1MuonTPThinningTool",
+            StreamName=kwargs['StreamName'],
+            MuonKey="Muons",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
+    # Include inner detector tracks associated with electonrs
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.EgammaTrackParticleThinning(
+            name="HIGG9D1ElectronTPThinningTool",
+            SGKey="Electrons",
+            StreamName=kwargs['StreamName'],
+            GSFTrackParticlesKey="GSFTrackParticles",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
+    # Include inner detector tracks associated with photons
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.EgammaTrackParticleThinning(
+            name="HIGG9D1PhotonTPThinningTool",
+            SGKey="Photons",
+            StreamName=kwargs['StreamName'],
+            GSFTrackParticlesKey="GSFTrackParticles",
+            GSFConversionVerticesKey="GSFConversionVertices",
+            InDetTrackParticlesKey="InDetTrackParticles")
+    ))
+
+    # Include inner detector tracks associated with taus
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.TauTrackParticleThinning(
+            name="HIGG9D1TauTPThinningTool",
+            StreamName=kwargs['StreamName'],
+            TauKey="TauJets",
+            InDetTrackParticlesKey="InDetTrackParticles",
+            DoTauTracksThinning=True,
+            TauTracksKey="TauTracks")
+    ))
+
+    # ID tracks associated to vertices
+    thinningTools.append(acc.addPublicTool(
+        CompFactory.DerivationFramework.Thin_vtxTrk(
+            name="HIGG9D1_ThinVtxTracks",
+            StreamName=kwargs['StreamName'],
+            TrackParticleContainerName="InDetTrackParticles",
+            VertexContainerNames=[acc.getPublicTool("HIGG9D1_Jpsi").OutputVtxContainerName, acc.getPublicTool("HIGG9D1_Upsi").OutputVtxContainerName],
+            IgnoreFlags=True)
+    ))
+
+    # Truth thinning
+    if flags.Input.isMC:
+        from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import MenuTruthThinningCfg
+        thinningTools.append(acc.getPrimaryAndMerge(
+            MenuTruthThinningCfg(flags,
+                                 name="HIGG9D1TruthTool",
+                                 StreamName=kwargs['StreamName'],
+                                 ParticlesKey="TruthParticles",
+                                 VerticesKey="TruthVertices",
+                                 WritePartons=False,
+                                 WriteHadrons=True,
+                                 WriteBHadrons=True,
+                                 WriteCHadrons=True,
+                                 WriteGeant=False,
+                                 WriteTauHad=True,
+                                 WriteBSM=True,
+                                 WriteBosons=True,
+                                 WriteBSMProducts=True,
+                                 WriteBosonProducts=False,
+                                 WriteTopAndDecays=True,
+                                 WriteEverything=False,
+                                 WriteAllLeptons=True,
+                                 WriteNotPhysical=False,
+                                 PreserveDescendants=False,
+                                 PreserveGeneratorDescendants=True,
+                                 PreserveAncestors=True)
+        ))
+
     # Apply thinning
-    acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(name, ThinningTools = thinningTools), sequenceName="HIGG9D1Sequence")
+    acc.addEventAlgo(CompFactory.DerivationFramework.DerivationKernel(name, ThinningTools=thinningTools), sequenceName="HIGG9D1Sequence")
 
     return acc
+
 
 def HIGG9D1Cfg(flags):
     log_HIGG9D1.info('****************** STARTING HIGG9D1 ******************')
@@ -413,7 +435,7 @@ def HIGG9D1Cfg(flags):
     HIGG9D1TriggerListsHelper = TriggerListsHelper(flags)
 
     # dedicated augmentations
-    acc.merge(HIGG9D1KernelCfg(flags, name="HIGG9D1Kernel", StreamName = streamName, TriggerListsHelper = HIGG9D1TriggerListsHelper))
+    acc.merge(HIGG9D1KernelCfg(flags, name="HIGG9D1Kernel", StreamName=streamName, TriggerListsHelper=HIGG9D1TriggerListsHelper))
 
     # =============================
     # Define contents of the format
@@ -422,7 +444,7 @@ def HIGG9D1Cfg(flags):
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
     from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
 
-    HIGG9D1SlimmingHelper = SlimmingHelper("HIGG9D1SlimmingHelper", NamesAndTypes = flags.Input.TypedCollections, flags = flags)
+    HIGG9D1SlimmingHelper = SlimmingHelper("HIGG9D1SlimmingHelper", NamesAndTypes=flags.Input.TypedCollections, flags=flags)
     HIGG9D1SlimmingHelper.SmartCollections = [
         "EventInfo",
         "Electrons",
@@ -456,25 +478,25 @@ def HIGG9D1Cfg(flags):
 
     # Additional content (shallow copy of PrimaryVertices)
     HIGG9D1SlimmingHelper.AppendToDictionary.update({
-        "HIGG9D1_DiphotonPrimaryVertices" : "xAOD::VertexContainer",
-        "HIGG9D1_DiphotonPrimaryVerticesAux" : "xAOD::ShallowAuxContainer"
+        "HIGG9D1_DiphotonPrimaryVertices": "xAOD::VertexContainer",
+        "HIGG9D1_DiphotonPrimaryVerticesAux": "xAOD::ShallowAuxContainer"
     })
     AllVariables += ["HIGG9D1_DiphotonPrimaryVertices"]
 
-    HIGG9D1_Jpsi = acc.getPublicTool("HIGG9D1_Jpsi") # TODO Update this line once Reco_Vertex becomes an AthReentrantAlgorithm (ATLASG-3211)
-    HIGG9D1_Upsi = acc.getPublicTool("HIGG9D1_Upsi") # TODO Update this line once Reco_Vertex becomes an AthReentrantAlgorithm (ATLASG-3211)
+    HIGG9D1_Jpsi = acc.getPublicTool("HIGG9D1_Jpsi")  # TODO Update this line once Reco_Vertex becomes an AthReentrantAlgorithm (ATLASG-3211)
+    HIGG9D1_Upsi = acc.getPublicTool("HIGG9D1_Upsi")  # TODO Update this line once Reco_Vertex becomes an AthReentrantAlgorithm (ATLASG-3211)
 
     StaticContent = []
     if HIGG9D1_Jpsi.RefitPV:
-        StaticContent += [ "xAOD::VertexContainer#%s"                        % HIGG9D1_Jpsi.RefPVContainerName ]
-        StaticContent += [ "xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Jpsi.RefPVContainerName ]
+        StaticContent += ["xAOD::VertexContainer#%s" % HIGG9D1_Jpsi.RefPVContainerName]
+        StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Jpsi.RefPVContainerName]
     if HIGG9D1_Upsi.RefitPV:
-        StaticContent += [ "xAOD::VertexContainer#%s"                        % HIGG9D1_Upsi.RefPVContainerName ]
-        StaticContent += [ "xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Upsi.RefPVContainerName ]
-    StaticContent += [ "xAOD::VertexContainer#%s"                        % HIGG9D1_Jpsi.OutputVtxContainerName ]
-    StaticContent += [ "xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Jpsi.OutputVtxContainerName ]
-    StaticContent += [ "xAOD::VertexContainer#%s"                        % HIGG9D1_Upsi.OutputVtxContainerName ]
-    StaticContent += [ "xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Upsi.OutputVtxContainerName ]
+        StaticContent += ["xAOD::VertexContainer#%s" % HIGG9D1_Upsi.RefPVContainerName]
+        StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Upsi.RefPVContainerName]
+    StaticContent += ["xAOD::VertexContainer#%s" % HIGG9D1_Jpsi.OutputVtxContainerName]
+    StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Jpsi.OutputVtxContainerName]
+    StaticContent += ["xAOD::VertexContainer#%s" % HIGG9D1_Upsi.OutputVtxContainerName]
+    StaticContent += ["xAOD::VertexAuxContainer#%sAux.-vxTrackAtVertex" % HIGG9D1_Upsi.OutputVtxContainerName]
 
     excludedVertexAuxData = "-vxTrackAtVertex.-MvfFitInfo.-isInitialized.-VTAV"
     StaticContent += ["xAOD::VertexContainer#SoftBVrtClusterTool_Tight_Vertices"]
@@ -533,14 +555,14 @@ def HIGG9D1Cfg(flags):
     if flags.Input.isMC:
         from DerivationFrameworkMCTruth.MCTruthCommonConfig import addTruth3ContentToSlimmerTool
         addTruth3ContentToSlimmerTool(HIGG9D1SlimmingHelper)
-        HIGG9D1SlimmingHelper.ExtraVariables += ["Electrons.TruthLink","Muons.TruthLink","Photons.TruthLink","AntiKt4TruthDressedWZJets.IsoFixedCone5Pt"]
+        HIGG9D1SlimmingHelper.ExtraVariables += ["Electrons.TruthLink", "Muons.TruthLink", "Photons.TruthLink", "AntiKt4TruthDressedWZJets.IsoFixedCone5Pt"]
 
-        AllVariables += ["TruthLHEParticles","TruthHFWithDecayParticles","TruthHFWithDecayVertices","TruthCharm","TruthPileupParticles","InTimeAntiKt4TruthJets","OutOfTimeAntiKt4TruthJets",
-                         "TruthPrimaryVertices","TruthEvents","TruthParticles","TruthVertices","TruthElectrons","TruthMuons","TruthTaus"]
+        AllVariables += ["TruthLHEParticles", "TruthHFWithDecayParticles", "TruthHFWithDecayVertices", "TruthCharm", "TruthPileupParticles", "InTimeAntiKt4TruthJets", "OutOfTimeAntiKt4TruthJets",
+                         "TruthPrimaryVertices", "TruthEvents", "TruthParticles", "TruthVertices", "TruthElectrons", "TruthMuons", "TruthTaus"]
 
         from DerivationFrameworkMCTruth.MCTruthCommonConfig import AddTauAndDownstreamParticlesCfg
         acc.merge(AddTauAndDownstreamParticlesCfg(flags))
-        AllVariables += ["TruthTausWithDecayParticles","TruthTausWithDecayVertices"]
+        AllVariables += ["TruthTausWithDecayParticles", "TruthTausWithDecayVertices"]
 
         HIGG9D1SlimmingHelper.SmartCollections += [
             "AntiKt4TruthDressedWZJets",
@@ -549,23 +571,23 @@ def HIGG9D1Cfg(flags):
         ]
 
     # Extra isolation content
-    EgammaExtraContent= [
-        "ptcone20","ptcone30","ptcone40", "ptvarcone20", "ptvarcone30", "ptvarcone40", "topoetcone20", "topoetcone30",
+    EgammaExtraContent = [
+        "ptcone20", "ptcone30", "ptcone40", "ptvarcone20", "ptvarcone30", "ptvarcone40", "topoetcone20", "topoetcone30",
         "neflowisol20", "neflowisol30", "neflowisol40",
-        "ptvarcone20_Nonprompt_All_MaxWeightTTVA_pt500" ,"ptvarcone20_Nonprompt_All_MaxWeightTTVA_pt1000",
-        "ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt500","ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt1000",
-        "ptvarcone40_Nonprompt_All_MaxWeightTTVA_pt500","ptvarcone40_Nonprompt_All_MaxWeightTTVA_pt1000",
+        "ptvarcone20_Nonprompt_All_MaxWeightTTVA_pt500", "ptvarcone20_Nonprompt_All_MaxWeightTTVA_pt1000",
+        "ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt500", "ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt1000",
+        "ptvarcone40_Nonprompt_All_MaxWeightTTVA_pt500", "ptvarcone40_Nonprompt_All_MaxWeightTTVA_pt1000",
         "ptcone20_Nonprompt_All_MaxWeightTTVA_pt500", "ptcone20_Nonprompt_All_MaxWeightTTVA_pt1000",
         "ptcone30_Nonprompt_All_MaxWeightTTVA_pt500", "ptcone30_Nonprompt_All_MaxWeightTTVA_pt1000",
         "ptcone40_Nonprompt_All_MaxWeightTTVA_pt500", "ptcone40_Nonprompt_All_MaxWeightTTVA_pt1000",
         "topoetconecoreConeEnergyCorrection", "isoSelIsOK", "topoetcone20_CloseByCorr"
     ]
 
-    ElectronsExtraContent = [ ".".join( ["Electrons", "deltaPhiRescaled2", "deltaPhiFromLastMeasurement", "originalTrackParticle", "ptvarcone30_Nonprompt_All_MaxWeightTTVALooseCone_pt1000", "ptcone20_Nonprompt_All_MaxWeightTTVALooseCone_pt1000", "ptvarcone30_Nonprompt_All_MaxWeightTTVALooseCone_pt1000_CloseByCorr", "ptcone20_Nonprompt_All_MaxWeightTTVALooseCone_pt1000_CloseByCorr"] + EgammaExtraContent ) ]
+    ElectronsExtraContent = [".".join(["Electrons", "deltaPhiRescaled2", "deltaPhiFromLastMeasurement", "originalTrackParticle", "ptvarcone30_Nonprompt_All_MaxWeightTTVALooseCone_pt1000", "ptcone20_Nonprompt_All_MaxWeightTTVALooseCone_pt1000", "ptvarcone30_Nonprompt_All_MaxWeightTTVALooseCone_pt1000_CloseByCorr", "ptcone20_Nonprompt_All_MaxWeightTTVALooseCone_pt1000_CloseByCorr"] + EgammaExtraContent)]
 
-    PhotonsExtraContent = [ ".".join(["Photons", "topoetcone40", "topoetcone40_CloseByCorr", "ptcone20_CloseByCorr"] + EgammaExtraContent ) ]
+    PhotonsExtraContent = [".".join(["Photons", "topoetcone40", "topoetcone40_CloseByCorr", "ptcone20_CloseByCorr"] + EgammaExtraContent)]
 
-    MuonsExtraContent = [ ".".join( [
+    MuonsExtraContent = [".".join([
         "Muons",
         "MeasEnergyLoss.MeasEnergyLossSigma.EnergyLossSigma.ParamEnergyLoss",
         "ParamEnergyLossSigmaMinus.ParamEnergyLossSigmaPlus.clusterLink.scatteringCurvatureSignificance",
@@ -580,7 +602,7 @@ def HIGG9D1Cfg(flags):
         "ptcone40_Nonprompt_All_MaxWeightTTVA_pt1000",
         "msInnerMatchChi2", "isoSelIsOK", "ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt500_CloseByCorr",
         "ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt1000_CloseByCorr", "neflowisol20_CloseByCorr", "topoetcone20_CloseByCorr"
-    ] ) ]
+    ])]
 
     HIGG9D1SlimmingHelper.ExtraVariables += ElectronsExtraContent
     HIGG9D1SlimmingHelper.ExtraVariables += PhotonsExtraContent
@@ -611,12 +633,12 @@ def HIGG9D1Cfg(flags):
     # Run 2
     if flags.Trigger.EDMVersion == 2:
         from DerivationFrameworkPhys.TriggerMatchingCommonConfig import AddRun2TriggerMatchingToSlimmingHelper
-        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper = HIGG9D1SlimmingHelper, 
-                                               OutputContainerPrefix = "TrigMatch_", 
-                                               TriggerList = HIGG9D1TriggerListsHelper.Run2TriggerNamesTau)
-        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper = HIGG9D1SlimmingHelper, 
-                                               OutputContainerPrefix = "TrigMatch_",
-                                               TriggerList = HIGG9D1TriggerListsHelper.Run2TriggerNamesNoTau)
+        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper=HIGG9D1SlimmingHelper,
+                                               OutputContainerPrefix="TrigMatch_",
+                                               TriggerList=HIGG9D1TriggerListsHelper.Run2TriggerNamesTau)
+        AddRun2TriggerMatchingToSlimmingHelper(SlimmingHelper=HIGG9D1SlimmingHelper,
+                                               OutputContainerPrefix="TrigMatch_",
+                                               TriggerList=HIGG9D1TriggerListsHelper.Run2TriggerNamesNoTau)
     # Run 3, or Run 2 with navigation conversion
     if flags.Trigger.EDMVersion == 3 or (flags.Trigger.EDMVersion == 2 and flags.Trigger.doEDMVersionConversion):
         from TrigNavSlimmingMT.TrigNavSlimmingMTConfig import AddRun3TrigNavSlimmingCollectionsToSlimmingHelper
@@ -627,15 +649,15 @@ def HIGG9D1Cfg(flags):
     if getDataYear(flags) >= 2024:
         # Run 3 with Phase I jet RoIs.
         from DerivationFrameworkPhys.TriggerMatchingCommonConfig import AddjFexRoIsToSlimmingHelper
-        AddjFexRoIsToSlimmingHelper(SlimmingHelper = HIGG9D1SlimmingHelper)
+        AddjFexRoIsToSlimmingHelper(SlimmingHelper=HIGG9D1SlimmingHelper)
     elif getDataYear(flags) >= 2015:
         # Run 2 and early Run 3, legacy L1 RoIs
         from DerivationFrameworkPhys.TriggerMatchingCommonConfig import AddLegacyL1JetRoIsToSlimmingHelper
-        AddLegacyL1JetRoIsToSlimmingHelper(SlimmingHelper = HIGG9D1SlimmingHelper)
+        AddLegacyL1JetRoIsToSlimmingHelper(SlimmingHelper=HIGG9D1SlimmingHelper)
 
-    # Output stream    
+    # Output stream
     HIGG9D1ItemList = HIGG9D1SlimmingHelper.GetItemList()
     acc.merge(OutputStreamCfg(flags, "DAOD_HIGG9D1", ItemList=HIGG9D1ItemList, AcceptAlgs=["HIGG9D1Kernel"]))
     acc.merge(SetupMetaDataForStreamCfg(flags, "DAOD_HIGG9D1", AcceptAlgs=["HIGG9D1Kernel"], createMetadata=[MetadataCategory.CutFlowMetaData, MetadataCategory.TruthMetaData]))
-    acc.printConfig(withDetails=True, summariseProps=True, onlyComponents = [], printDefaults=True)
+    acc.printConfig(withDetails=True, summariseProps=True, onlyComponents=[], printDefaults=True)
     return acc

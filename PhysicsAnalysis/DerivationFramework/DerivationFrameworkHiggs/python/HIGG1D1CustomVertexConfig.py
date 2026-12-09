@@ -3,6 +3,7 @@
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
 
+
 def ZeeVertexRefittingToolCfg(
         flags, name="HIGG1D1_ZeeVertexRefitterTool", **kwargs):
     """ PV refitting after removing Z->ee tracks, for vertex studies """
@@ -18,13 +19,14 @@ def ZeeVertexRefittingToolCfg(
 
     kwargs.setdefault("ObjectRequirements", (
         "(Electrons.DFCommonElectronsLHMedium) && (Electrons.pt > 19.*GeV)"))
-    kwargs.setdefault("LowMassCut", 50*Units.GeV)
+    kwargs.setdefault("LowMassCut", 50 * Units.GeV)
     kwargs.setdefault("RefittedPVContainerName", "ZeeRefittedPrimaryVertices")
     kwargs.setdefault("MCSamples", [361106, 601189])
 
     acc.setPrivateTools(
         CompFactory.DerivationFramework.ZeeVertexRefittingTool(name, **kwargs))
     return acc
+
 
 def ZeeVertexRefitterCfg(flags, name="ZeeVertexRefitKernel"):
     """ PV refitting after removing Z->ee tracks, for vertex studies """
@@ -41,6 +43,7 @@ def ZeeVertexRefitterCfg(flags, name="ZeeVertexRefitKernel"):
         name, AugmentationTools=[ZeeVertexRefittingTool]))
     return acc
 
+
 def DiphotonVertexDecoratorCfg(flags, **kwargs):
     acc = ComponentAccumulator()
 
@@ -56,6 +59,7 @@ def DiphotonVertexDecoratorCfg(flags, **kwargs):
         CompFactory.DerivationFramework.DiphotonVertexDecorator(**kwargs))
     return acc
 
+
 def DiPhotonVertexDecoratorKernelCfg(flags, VertexContainer="PrimaryVertices", name="DiphotonVertexKernel"):
     """ Diphoton vertex decoration tool """
 
@@ -67,8 +71,9 @@ def DiPhotonVertexDecoratorKernelCfg(flags, VertexContainer="PrimaryVertices", n
         DiphotonVertexDecoratorCfg(flags, VertexContainer=VertexContainer))
     acc.addPublicTool(DiphotonVertexDecorator)
     acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
-        name,AugmentationTools=[DiphotonVertexDecorator]))
+        name, AugmentationTools=[DiphotonVertexDecorator]))
     return acc
+
 
 def DiPhotonVertexCfg(flags, VertexContainer="PrimaryVertices"):
     from DerivationFrameworkEGamma.EGammaToolsConfig import (

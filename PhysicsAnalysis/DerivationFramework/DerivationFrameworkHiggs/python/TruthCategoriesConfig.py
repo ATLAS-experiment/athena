@@ -1,6 +1,7 @@
-# Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
+
 
 def TruthCategoriesDecoratorCfg(ConfigFlags, name="TruthCategoriesDecorator", **kwargs):
     acc = ComponentAccumulator()
@@ -8,19 +9,19 @@ def TruthCategoriesDecoratorCfg(ConfigFlags, name="TruthCategoriesDecorator", **
     from TruthRivetTools.TruthRivetToolsCfg import HiggsTruthCategoryToolCfg
     kwargs.setdefault("HepMCTool", acc.popToolsAndMerge(xAODtoHEPToolCfg(ConfigFlags)))
     kwargs.setdefault("CategoryTool", acc.popToolsAndMerge(HiggsTruthCategoryToolCfg(ConfigFlags)))
-    the_alg = CompFactory.DerivationFramework.TruthCategoriesDecorator(name, **kwargs)
-    acc.addEventAlgo(the_alg, primary = True)
+    acc.addEventAlgo(CompFactory.DerivationFramework.TruthCategoriesDecorator(name, **kwargs))
     return acc
+
 
 if __name__ == "__main__":
     from AthenaConfiguration.AllConfigFlags import initConfigFlags
     flags = initConfigFlags()
     args = flags.fillFromArgs()
-    flags.Input.Files = args.input    
-    flags.Concurrency.NumThreads=args.threads
-    flags.Concurrency.NumConcurrentEvents=args.threads
+    flags.Input.Files = args.input
+    flags.Concurrency.NumThreads = args.threads
+    flags.Concurrency.NumConcurrentEvents = args.threads
     from AthenaCommon.Constants import DEBUG
-    
+
     flags.lock()
     flags.dump()
 
@@ -31,7 +32,7 @@ if __name__ == "__main__":
 
     from AthenaPoolCnvSvc.PoolReadConfig import PoolReadCfg
     cfg.merge(PoolReadCfg(flags))
-    cfg.merge(TruthCategoriesDecoratorCfg(flags, OutputLevel = DEBUG))
+    cfg.merge(TruthCategoriesDecoratorCfg(flags, OutputLevel=DEBUG))
 
     sc = cfg.run(flags.Exec.MaxEvents)
     if not sc.isSuccess():
