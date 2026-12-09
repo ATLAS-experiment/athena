@@ -50,7 +50,7 @@ run "AODtoDAOD_PHYSVAL" Derivation_tf.py \
   --formats "PHYSVAL" \
   --multiprocess "True" \
   --sharedWriter "True" \
-  --inputAODFile ${ArtInFile} \
+  --inputAODFile "AOD.pool.root" \
   --outputDAODFile "OUT.root" \
   --maxEvents ${number_of_events}
 
