@@ -179,6 +179,8 @@ class DbDatabase : public DbHandleBase<DbDatabaseObj> {
     void setAge(int value);
     /// Access age value
     int age()  const;
+    /// Access msg level
+    MSG::Level msgLevel() const;
 };
 
 #endif

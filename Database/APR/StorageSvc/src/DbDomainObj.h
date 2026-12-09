@@ -5,7 +5,7 @@
 #define STORAGESVC_DBDOMAINOBJ_H 1
 
 #include "PersistentDataModel/Token.h"
-#include "StorageSvc/DbPrint.h"
+#include "AthenaBaseComps/AthMessaging.h"
 #include "DbAccessObj.h"
 
 class ITechFactory;
@@ -22,7 +22,7 @@ class ITechDomain;
 
       @author  M.Frank
   */
-class DbDomainObj : public  DbAccessObj<std::string, DbDatabaseObj >, public APRMessaging  {
+class DbDomainObj : public  DbAccessObj<std::string, DbDatabaseObj >, public AthMessaging  {
   private:
     /// Maximal age of files allowed.
     int             m_maxAge;
@@ -30,7 +30,7 @@ class DbDomainObj : public  DbAccessObj<std::string, DbDatabaseObj >, public APR
     ITechDomain*    m_info;
   public:
     /// Constructor
-    DbDomainObj(ITechFactory* imp, const DbType& typ, Io::IoFlag mode = Io::READ);
+    DbDomainObj(ITechFactory* imp, const DbType& typ, Io::IoFlag mode = Io::READ, MSG::Level lvl = MSG::INFO);
     /// Standard destructor
     virtual ~DbDomainObj();
     /// Access to technology dependent implementation
@@ -62,6 +62,8 @@ class DbDomainObj : public  DbAccessObj<std::string, DbDatabaseObj >, public APR
       * @return StatusCode indicating success or failure.
       */
     StatusCode getOption(DbOption& refOpt) const;
+    /// Access current msg level
+    MSG::Level msgLevel() const  { return msg().level(); }
 };
 
 #endif

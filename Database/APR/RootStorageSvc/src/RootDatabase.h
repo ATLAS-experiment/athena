@@ -5,11 +5,11 @@
 #define ROOTSTORAGESVC_ROOTDBASE_H 1
 
 // Framework include files
+#include "AthenaBaseComps/AthMessaging.h"
 #include "AthenaKernel/SlotSpecificObj.h"
 #include "GaudiKernel/SmartIF.h"
 #include "StorageSvc/ITechDatabase.h"
 #include "StorageSvc/DbDatabase.h"
-#include "StorageSvc/DbPrint.h"
 
 // ROOT include files
 #include "ROOT/RNTupleReader.hxx"
@@ -42,7 +42,7 @@ class RootTreeContainer;
     *
     * @author  M.Frank
     */
-class RootDatabase : virtual public ITechDatabase, public APRMessaging
+class RootDatabase : virtual public ITechDatabase, public AthMessaging
    {
   public:
     enum { READ_COUNTER = 0, WRITE_COUNTER = 1, OTHER_COUNTER = 2 };

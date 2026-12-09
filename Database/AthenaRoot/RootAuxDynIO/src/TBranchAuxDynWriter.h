@@ -51,7 +51,7 @@ namespace RootAuxDynIO
    class TBranchAuxDynWriter : public AthMessaging, public IRootAuxDynWriter, public AuxDynAttrAccess
    {
    public:
-      TBranchAuxDynWriter( TTree& tree, TClass& cls, int bufferSize, int splitLevel, int offsettab_len, bool branch_fill );
+      TBranchAuxDynWriter( TTree& tree, TClass& cls, int bufferSize, int splitLevel, int offsettab_len, bool branch_fill, MSG::Level lvl );
       virtual ~TBranchAuxDynWriter() { }
       
       /// set Filling mode (true/false) for branch containers

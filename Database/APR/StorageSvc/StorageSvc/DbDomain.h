@@ -7,6 +7,7 @@
 // Framework include files
 #include "StorageSvc/pool.h"
 #include "StorageSvc/DbHandleBase.h"
+#include <GaudiKernel/IMessageSvc.h>
 
 // STL include files
 #include <vector>
@@ -41,7 +42,7 @@ class DbDomain : public DbHandleBase<DbDomainObj>  {
     /// Friend's constructor
     DbDomain(DbDomainObj* dom);
     /// Constructor using Db type
-    explicit DbDomain(const DbType& type)   {   m_type = type.majorType();       }
+    explicit DbDomain(const DbType& type)      {   m_type = type.majorType(); }
     /// Copy constructor
     DbDomain(const DbDomain& copy)      
     : DbHandleBase<DbDomainObj>()              {   *this = copy;        }
@@ -70,10 +71,11 @@ class DbDomain : public DbHandleBase<DbDomainObj>  {
       * @param  imp           [IN]  Implementation object.
       * @param  technology    [IN]  Technology identifier of this domain.
       * @param  mod           [IN]  Access mode: READ, UPDATE, CREATE etc.
+      * @param  lvl           [IN]  Message level for logging.
       *
       * @return StatusCode code indicating success or failure.
       */
-    StatusCode open(ITechFactory* imp, const DbType& technology, Io::IoFlag mod = Io::READ);
+    StatusCode open(ITechFactory* imp, const DbType& technology, Io::IoFlag mod = Io::READ, MSG::Level lvl = MSG::INFO);
     /// Close domain
     StatusCode close();
     /// Access to access mode
@@ -93,6 +95,8 @@ class DbDomain : public DbHandleBase<DbDomainObj>  {
     void setAgeLimit(int value);
     /// Access the maximal age limit
     int ageLimit()  const;
+    /// Access msg level
+    MSG::Level msgLevel() const;
     /// Let the implementation access the internals
     ITechDomain* info();
     const ITechDomain* info() const;

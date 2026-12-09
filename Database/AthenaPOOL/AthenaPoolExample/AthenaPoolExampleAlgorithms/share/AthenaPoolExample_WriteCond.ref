@@ -258,6 +258,7 @@ POOLContainerForm(DataHeaderForm)                   DEBUG Branch container 'Data
 POOLContainerForm(DataHeaderForm)                   DEBUG Opened container POOLContainerForm(DataHeaderForm) of type ROOT_Tree
 SimplePoolFile4.root                                DEBUG ---->Class:DataHeaderForm_p6
 SimplePoolFile4.root                                DEBUG ---->[0]:DataHeaderForm_p6 Typ:DataHeaderForm_p6 [21] Size:0 Offset:0 #Elements:1
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 MetaDataSvc                                         DEBUG MetaDataSvc will handle EventStreamInfo ClassID: 167728019
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967297, run #1 1 events processed so far  <<<===
@@ -302,6 +303,7 @@ WriteCond                                            INFO Hit x = 223.705 y = 57
 WriteCond                                            INFO Hit x = 226.915 y = 52.2228 z = -155.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 230.125 y = 46.5439 z = -156.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967298, run #1 2 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -345,6 +347,7 @@ WriteCond                                            INFO Hit x = 323.705 y = 57
 WriteCond                                            INFO Hit x = 326.915 y = 52.2228 z = -255.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 330.125 y = 46.5439 z = -256.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967299, run #1 3 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -388,6 +391,7 @@ WriteCond                                            INFO Hit x = 423.705 y = 57
 WriteCond                                            INFO Hit x = 426.915 y = 52.2228 z = -355.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 430.125 y = 46.5439 z = -356.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967300, run #1 4 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -431,6 +435,7 @@ WriteCond                                            INFO Hit x = 523.705 y = 57
 WriteCond                                            INFO Hit x = 526.915 y = 52.2228 z = -455.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 530.125 y = 46.5439 z = -456.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967301, run #1 5 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -474,6 +479,7 @@ WriteCond                                            INFO Hit x = 623.705 y = 57
 WriteCond                                            INFO Hit x = 626.915 y = 52.2228 z = -555.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 630.125 y = 46.5439 z = -556.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967302, run #1 6 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -517,6 +523,7 @@ WriteCond                                            INFO Hit x = 723.705 y = 57
 WriteCond                                            INFO Hit x = 726.915 y = 52.2228 z = -655.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 730.125 y = 46.5439 z = -656.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967303, run #1 7 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -560,6 +567,7 @@ WriteCond                                            INFO Hit x = 823.705 y = 57
 WriteCond                                            INFO Hit x = 826.915 y = 52.2228 z = -755.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 830.125 y = 46.5439 z = -756.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967304, run #1 8 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -603,6 +611,7 @@ WriteCond                                            INFO Hit x = 923.705 y = 57
 WriteCond                                            INFO Hit x = 926.915 y = 52.2228 z = -855.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 930.125 y = 46.5439 z = -856.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967305, run #1 9 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -646,6 +655,7 @@ WriteCond                                            INFO Hit x = 1023.7 y = 57.
 WriteCond                                            INFO Hit x = 1026.91 y = 52.2228 z = -955.073 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1030.12 y = 46.5439 z = -956.169 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967306, run #1 10 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -689,6 +699,7 @@ WriteCond                                            INFO Hit x = 1123.7 y = 57.
 WriteCond                                            INFO Hit x = 1126.91 y = 52.2228 z = -1055.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1130.12 y = 46.5439 z = -1056.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967307, run #1 11 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -732,6 +743,7 @@ WriteCond                                            INFO Hit x = 1223.7 y = 57.
 WriteCond                                            INFO Hit x = 1226.91 y = 52.2228 z = -1155.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1230.12 y = 46.5439 z = -1156.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967308, run #1 12 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -775,6 +787,7 @@ WriteCond                                            INFO Hit x = 1323.7 y = 57.
 WriteCond                                            INFO Hit x = 1326.91 y = 52.2228 z = -1255.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1330.12 y = 46.5439 z = -1256.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967309, run #1 13 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -818,6 +831,7 @@ WriteCond                                            INFO Hit x = 1423.7 y = 57.
 WriteCond                                            INFO Hit x = 1426.91 y = 52.2228 z = -1355.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1430.12 y = 46.5439 z = -1356.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967310, run #1 14 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -861,6 +875,7 @@ WriteCond                                            INFO Hit x = 1523.7 y = 57.
 WriteCond                                            INFO Hit x = 1526.91 y = 52.2228 z = -1455.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1530.12 y = 46.5439 z = -1456.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967311, run #1 15 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -904,6 +919,7 @@ WriteCond                                            INFO Hit x = 1623.7 y = 57.
 WriteCond                                            INFO Hit x = 1626.91 y = 52.2228 z = -1555.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1630.12 y = 46.5439 z = -1556.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967312, run #1 16 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -947,6 +963,7 @@ WriteCond                                            INFO Hit x = 1723.7 y = 57.
 WriteCond                                            INFO Hit x = 1726.91 y = 52.2228 z = -1655.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1730.12 y = 46.5439 z = -1656.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967313, run #1 17 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -990,6 +1007,7 @@ WriteCond                                            INFO Hit x = 1823.7 y = 57.
 WriteCond                                            INFO Hit x = 1826.91 y = 52.2228 z = -1755.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1830.12 y = 46.5439 z = -1756.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967314, run #1 18 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -1033,6 +1051,7 @@ WriteCond                                            INFO Hit x = 1923.7 y = 57.
 WriteCond                                            INFO Hit x = 1926.91 y = 52.2228 z = -1855.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 1930.12 y = 46.5439 z = -1856.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967315, run #1 19 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 5 objects
@@ -1076,6 +1095,7 @@ WriteCond                                            INFO Hit x = 2023.7 y = 57.
 WriteCond                                            INFO Hit x = 2026.91 y = 52.2228 z = -1955.07 detector = DummyHitDetector
 WriteCond                                            INFO Hit x = 2030.12 y = 46.5439 z = -1956.17 detector = DummyHitDetector
 WriteCond                                            INFO registered all data
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::EventAuxInfo_v3_EventInfoAux. with 7 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967316, run #1 20 events processed so far  <<<===
 RootDatabase                                        DEBUG Closing DB SimplePoolFile1.root
@@ -1127,6 +1147,7 @@ MetaDataHdrForm(DataHeaderForm)                     DEBUG Opening
 MetaDataHdrForm(DataHeaderForm)                     DEBUG    attributes# = 1
 MetaDataHdrForm(DataHeaderForm)                     DEBUG Branch container 'DataHeaderForm'
 MetaDataHdrForm(DataHeaderForm)                     DEBUG Opened container MetaDataHdrForm(DataHeaderForm) of type ROOT_Tree
+TBranchAuxDynWriter                                 DEBUG Writing xAOD::FileMetaDataAuxInfo_v1_FileMetaDataAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile4.root
 MetaDataSvc                                         DEBUG Unlocking metadata tools
 PoolSvc                                             DEBUG Disconnect request for contextId=0

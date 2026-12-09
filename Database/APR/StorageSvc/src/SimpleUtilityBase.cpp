@@ -12,7 +12,6 @@
 #include "StorageSvc/DbOption.h"
 #include "StorageSvc/FileDescriptor.h"
 #include "StorageSvc/DbConnection.h"
-#include "StorageSvc/DbPrint.h"
 
 #include "AthenaKernel/getMessageSvc.h"
 #include "GaudiKernel/IAppMgrUI.h"
@@ -122,8 +121,7 @@ bool SimpleUtilityBase::initGaudi()   {
    // Create an instance of an application manager
    IInterface* iface = Gaudi::createApplicationMgr();
    if( !iface ) {
-      DbPrint log("APR.initGaudi");
-      log << MSG::WARNING << "Gaudi framework failed to initialize" << endmsg;
+      std::cerr << "SimpleUtility::initGaudi(): Gaudi framework failed to initialize" << std::endl;
       return false;
    }
    SmartIF<IAppMgrUI> appMgr(iface);
@@ -142,7 +140,7 @@ bool SimpleUtilityBase::initGaudi()   {
    orThrow("Cannot set AppName property", "initGaudi");
    
    if( !appMgr->configure().isSuccess() || !appMgr->initialize().isSuccess() ) {
-      std::cerr << "Gaudi ApplicationMgr failed to initialize" << std::endl;
+      std::cerr << "SimpleUtility::initGaudi(): Gaudi ApplicationMgr failed to initialize" << std::endl;
       return false;
    }
    return true;

@@ -299,6 +299,8 @@ POOLContainerForm(DataHeaderForm)                   DEBUG Branch container 'Data
 POOLContainerForm(DataHeaderForm)                   DEBUG Opened container POOLContainerForm(DataHeaderForm) of type ROOT_Tree
 SimplePoolFile_xAOD.root                            DEBUG ---->Class:DataHeaderForm_p6
 SimplePoolFile_xAOD.root                            DEBUG ---->[0]:DataHeaderForm_p6 Typ:DataHeaderForm_p6 [21] Size:0 Offset:0 #Elements:1
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 MetaDataSvc                                         DEBUG MetaDataSvc will handle EventStreamInfo ClassID: 167728019
 Str...StreamWritexAODElectrons_MakeEventStreamInfo  DEBUG Resetting the EventStreamInfo payload at the first event
@@ -354,6 +356,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967298, run #1 2 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -407,6 +411,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967299, run #1 3 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -460,6 +466,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967300, run #1 4 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -513,6 +521,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967301, run #1 5 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -566,6 +576,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967302, run #1 6 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -619,6 +631,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967303, run #1 7 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -672,6 +686,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967304, run #1 8 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -725,6 +741,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967305, run #1 9 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -778,6 +796,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 RootDatabase                                        DEBUG SimplePoolFile_xAOD.root/EventInfo Initial basket size = 512 increased to 1024
 RootDatabase                                        DEBUG SimplePoolFile_xAOD.root/TestContainerAux. Initial basket size = 1536 increased to 3072
@@ -842,6 +862,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967307, run #1 11 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -895,6 +917,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967308, run #1 12 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -948,6 +972,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967309, run #1 13 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1001,6 +1027,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967310, run #1 14 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1054,6 +1082,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967311, run #1 15 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1107,6 +1137,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967312, run #1 16 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1160,6 +1192,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967313, run #1 17 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1213,6 +1247,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967314, run #1 18 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1266,6 +1302,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967315, run #1 19 events processed so far  <<<===
 AthenaPoolAddressProviderSvc                        DEBUG The current Event contains: 4 objects
@@ -1319,6 +1357,8 @@ StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 
 StreamWritexAODElectrons                            DEBUG      Comp Attr 0 with 15 mantissa bits.
 StreamWritexAODElectrons                            DEBUG  Added object 1340937587,"TestContainer"
 StreamWritexAODElectrons                            DEBUG connectOutput done for SimplePoolFile_xAOD.root
+TBranchAuxDynWriter                                 DEBUG Writing EventInfoAux. with 7 Dynamic attributes
+TBranchAuxDynWriter                                 DEBUG Writing TestContainerAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4294967316, run #1 20 events processed so far  <<<===
 RootDatabase                                        DEBUG Closing DB SimplePoolFile3.root
@@ -1390,6 +1430,7 @@ MetaDataHdrForm(DataHeaderForm)                     DEBUG Opening
 MetaDataHdrForm(DataHeaderForm)                     DEBUG    attributes# = 1
 MetaDataHdrForm(DataHeaderForm)                     DEBUG Branch container 'DataHeaderForm'
 MetaDataHdrForm(DataHeaderForm)                     DEBUG Opened container MetaDataHdrForm(DataHeaderForm) of type ROOT_Tree
+TBranchAuxDynWriter                                 DEBUG Writing FileMetaDataAux. with 1 Dynamic attributes
 RootDatabase                                        DEBUG DB Action Commit in SimplePoolFile_xAOD.root
 StreamWritexAODElectrons                            DEBUG Metadata items written: 4
 MetaDataSvc                                         DEBUG Unlocking metadata tools

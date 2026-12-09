@@ -14,15 +14,14 @@
 #include <vector>
 #include <ranges>
 
-using namespace std;
-
 /// Constructor
-DbDomainObj::DbDomainObj(ITechFactory* imp, const DbType& typ, Io::IoFlag mode)
+DbDomainObj::DbDomainObj(ITechFactory* imp, const DbType& typ, Io::IoFlag mode, MSG::Level lvl)
 : Base("Domain["+typ.storageName()+"]", mode, typ, imp),
-  APRMessaging(name()),
+  AthMessaging(name()),
   m_maxAge(2),
   m_info(0)
 {
+  setLevel(lvl);
   if( !techFactory() ) {
     ATH_MSG_ERROR( ">   Access   DbDomain     " << accessMode(mode)
         << " " << name() << " (UNKNOWN) impossible." << " [" << typ.storageName() << "]" );
@@ -56,7 +55,7 @@ StatusCode DbDomainObj::open()
 StatusCode DbDomainObj::close()
 {
   // temporary vector to avoid iterator invalidation by remove()
-  vector<DbDatabaseObj*> dbs { views::values(*this).begin(), views::values(*this).end() };
+  std::vector<DbDatabaseObj*> dbs { std::views::values(*this).begin(), std::views::values(*this).end() };
   for( DbDatabaseObj* db : dbs )  {
     CHECK( db->close() );
     CHECK( remove(db) );
@@ -79,7 +78,7 @@ StatusCode DbDomainObj::ageOpenDbs() {
 
 /// Check if databases are present, which aged a lot and need to be closed
 StatusCode DbDomainObj::closeAgedDbs()  {
-  vector<DbDatabaseObj*> aged_dbs;
+  std::vector<DbDatabaseObj*> aged_dbs;
   for (const_iterator i = begin(); i != end(); ++i ) {
     DbDatabaseObj* pDB = (*i).second;
     if ( pDB->age() > m_maxAge && m_maxAge > 0 )   {
@@ -89,7 +88,7 @@ StatusCode DbDomainObj::closeAgedDbs()  {
       }
     }
   }
-  vector<DbDatabaseObj*>::const_iterator j;
+  std::vector<DbDatabaseObj*>::const_iterator j;
   for (j=aged_dbs.begin(); j != aged_dbs.end(); ++j) CHECK( (*j)->retire() );
   return StatusCode::SUCCESS;
 }

@@ -5,17 +5,21 @@ FileOpenWithout...    INFO  - loading library test_PoolSvcTestDictionaryDict
 FileOpenWithout...    INFO Writing objects in the database.
 FileOpenWithout...    INFO Creating the persistency service
 FileOpenWithout...    INFO Writing 100 objects.
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 FileOpenWithout...    INFO Committing the transaction.
 FileOpenWithout...    INFO ...done
 FileOpenWithout...    INFO Reading the objects back from the database.
 FileOpenWithout...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 FileOpenWithout...    INFO Container : SimpleTestClass_Container
 FileOpenWithout...    INFO Committing the transaction.
 FileOpenWithout...    INFO ...done
 FileOpenWithout...    INFO Trying to read the same file using a different path - should generate a warning.
 FileOpenWithout...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 FileOpenWithout...    INFO Container : SimpleTestClass_Container
 FileOpenWithout...    INFO Committing the transaction.
 FileOpenWithout...    INFO ...done

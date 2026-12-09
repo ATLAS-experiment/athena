@@ -6,14 +6,16 @@ BasicFunctionalityTest                     INFO  Testing the writing operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_Tree WRITE     Session
 BasicFunctionalityTest                     INFO Session connect
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 BasicFunctionalityTest                     INFO Disconnecting StorageTool
 BasicFunctionalityTest                     INFO Ending Session
 BasicFunctionalityTest                     INFO  ...done
 BasicFunctionalityTest                     INFO  Testing the reading operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_Tree READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #0
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #1
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #2
@@ -33,14 +35,16 @@ BasicFunctionalityTest                     INFO  Testing the writing operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_Key WRITE     Session
 BasicFunctionalityTest                     INFO Session connect
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 BasicFunctionalityTest                     INFO Disconnecting StorageTool
 BasicFunctionalityTest                     INFO Ending Session
 BasicFunctionalityTest                     INFO  ...done
 BasicFunctionalityTest                     INFO  Testing the reading operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_Key READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #0
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #1
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #2
@@ -60,14 +64,16 @@ BasicFunctionalityTest                     INFO  Testing the writing operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_TreeIndex WRITE     Session
 BasicFunctionalityTest                     INFO Session connect
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 BasicFunctionalityTest                     INFO Disconnecting StorageTool
 BasicFunctionalityTest                     INFO Ending Session
 BasicFunctionalityTest                     INFO  ...done
 BasicFunctionalityTest                     INFO  Testing the reading operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_TreeIndex READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #0
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #1
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #2
@@ -87,14 +93,16 @@ BasicFunctionalityTest                     INFO  Testing the writing operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_RNTuple WRITE     Session
 BasicFunctionalityTest                     INFO Session connect
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 BasicFunctionalityTest                     INFO Disconnecting StorageTool
 BasicFunctionalityTest                     INFO Ending Session
 BasicFunctionalityTest                     INFO  ...done
 BasicFunctionalityTest                     INFO  Testing the reading operations
 BasicFunctionalityTest                     INFO Creating StorageTool
 BasicFunctionalityTest                     INFO Starting ROOT_RNTuple READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #0
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #1
 BasicFunctionalityTest                     INFO Read back string: This is my test DbString #2

@@ -5,11 +5,12 @@ AuxStoreTest                               INFO Testing writing, using ROOT_Tree
 AuxStoreTest                               INFO Creating StorageTool
 AuxStoreTest                               INFO Starting ROOT_Tree WRITE     Session
 AuxStoreTest                               INFO Session connect
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 AuxStoreTest                               INFO Creating objects
 AuxStoreTest                               INFO Creating Shape
 AuxStoreTest                               INFO Writing objects
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO APRTest::AuxStore [A2222222-B111-C111-D111-E22134511111]
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO APRTest::AuxStore [A2222222-B111-C111-D111-E22134511111]
 AuxStoreTest                               INFO Committing transaction
 AuxStoreTest                               INFO Committing transaction
 AuxStoreTest                               INFO Committing transaction
@@ -28,6 +29,7 @@ AuxStoreTest                               INFO  ...done
 AuxStoreTest                               INFO  Testing the reading operations
 AuxStoreTest                               INFO Creating StorageTool
 AuxStoreTest                               INFO Starting ROOT_All READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 AuxStoreTest                               INFO 0: 0   : 0  : withdict[0]:  val=0
 AuxStoreTest                               INFO  
 AuxStoreTest                               INFO 1: 1   : 2  : withdict[1]:  val=0
@@ -237,11 +239,12 @@ AuxStoreTest                               INFO Testing writing, using ROOT_RNTu
 AuxStoreTest                               INFO Creating StorageTool
 AuxStoreTest                               INFO Starting ROOT_RNTuple WRITE     Session
 AuxStoreTest                               INFO Session connect
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 AuxStoreTest                               INFO Creating objects
 AuxStoreTest                               INFO Creating Shape
 AuxStoreTest                               INFO Writing objects
-ToolSvc.Storage...    INFO Building shape according to reflection information using shape ID for: 
-ToolSvc.Storage...    INFO APRTest::AuxStore [A2222222-B111-C111-D111-E22134511111]
+ToolSvc.StorageTool                        INFO Building shape according to reflection information using shape ID for: 
+ToolSvc.StorageTool                        INFO APRTest::AuxStore [A2222222-B111-C111-D111-E22134511111]
 AuxStoreTest                               INFO Committing transaction
 AuxStoreTest                               INFO Committing transaction
 AuxStoreTest                               INFO Committing transaction
@@ -260,6 +263,7 @@ AuxStoreTest                               INFO  ...done
 AuxStoreTest                               INFO  Testing the reading operations
 AuxStoreTest                               INFO Creating StorageTool
 AuxStoreTest                               INFO Starting ROOT_All READ      Session
+RootDatabase                               INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 AuxStoreTest                               INFO 0: 0   : 0  : withdict[0]:  val=0
 AuxStoreTest                               INFO  
 AuxStoreTest                               INFO 1: 1   : 2  : withdict[1]:  val=0

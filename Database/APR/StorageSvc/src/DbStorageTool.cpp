@@ -180,7 +180,7 @@ StatusCode DbStorageTool::read( FileDescriptor& fDesc,
 /// Start a new Database Session.
 StatusCode DbStorageTool::startSession(Io::IoFlag accessmode, int technology, int ageLimit) {
   m_type   = DbType(technology).majorType();
-  if( m_domH.open(getTechFactory(), m_type, accessmode).isSuccess() )  {
+  if( m_domH.open( getTechFactory(), m_type, accessmode, msg().level() ).isSuccess() )  {
       m_domH.setAgeLimit(ageLimit==-1 ? m_ageLimit : ageLimit);
       return StatusCode::SUCCESS;
   }

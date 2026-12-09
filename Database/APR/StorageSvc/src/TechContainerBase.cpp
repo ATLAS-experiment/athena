@@ -13,10 +13,10 @@ using namespace std;
 
 /// Standard Constructor
 TechContainerBase::TechContainerBase(const std::string& name) :
-  APRMessaging(name),
-  m_size(0), m_name("UNKNOWN")
-{
-}
+  AthMessaging(name),
+  m_size(0),
+  m_name(name)
+{ }
 
 /// Size of the container
 uint64_t TechContainerBase::size()  {

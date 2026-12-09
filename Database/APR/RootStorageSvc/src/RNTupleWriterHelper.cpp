@@ -17,12 +17,15 @@ namespace RootStorageSvc {
 RNTupleWriterHelper::RNTupleWriterHelper(TFile* file,
                                          const std::string& ntupleName,
                                          bool enableBufferedWrite,
-                                         bool enableMetrics)
-    : APRMessaging(std::string("RNTupleWriterHelper[") + ntupleName + "]"),
+                                         bool enableMetrics,
+                                         MSG::Level lvl)
+    : AthMessaging(std::string("RNTupleWriterHelper[") + ntupleName + "]"),
       m_model(ROOT::RNTupleModel::Create()),
       m_ntupleName(ntupleName),
       m_tfile(file),
-      m_collectMetrics(enableMetrics) {
+      m_collectMetrics(enableMetrics) 
+{
+  setLevel(lvl);
   m_opts.SetCompression(m_tfile->GetCompressionSettings());
   m_opts.SetUseBufferedWrite(enableBufferedWrite);
   m_model->SetDescription(ntupleName);

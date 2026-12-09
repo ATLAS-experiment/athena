@@ -4,12 +4,12 @@
 #ifndef STORAGESVC_DBDATABASEOBJ_H
 #define STORAGESVC_DBDATABASEOBJ_H 1
 
+#include "AthenaBaseComps/AthMessaging.h"
 // We need the definition of the domain for defining the Database
 #include "PersistentDataModel/Guid.h"
 #include "StorageSvc/DbDomain.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbContainer.h"
-#include "StorageSvc/DbPrint.h"
 #include "DbAccessObj.h"
 
 // STL include files
@@ -24,7 +24,7 @@
     *
     * @author  M.Frank
     */
-class DbDatabaseObj : public  DbAccessObj<std::string, DbContainerObj >, public APRMessaging {
+class DbDatabaseObj : public  DbAccessObj<std::string, DbContainerObj >, public AthMessaging {
   private:
     /// Database parameter definition
     typedef std::pair<std::string, std::string>      Parameter;
@@ -87,7 +87,7 @@ class DbDatabaseObj : public  DbAccessObj<std::string, DbContainerObj >, public 
     DbDatabaseObj( DbDomain&          dom,
                    const std::string& pfn,
                    const std::string& fid,
-                   Io::IoFlag mode = Io::READ);
+                   Io::IoFlag         mode = Io::READ);
     /// Standard Destructor
     virtual ~DbDatabaseObj();
     /// Access to the logon string
@@ -144,6 +144,8 @@ class DbDatabaseObj : public  DbAccessObj<std::string, DbContainerObj >, public 
 
     /// Update database age
     void setAge(int value);
+    /// Access msg level
+    MSG::Level msgLevel() const  { return msg().level(); }
 };
 
 #endif

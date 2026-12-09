@@ -151,11 +151,13 @@ namespace RootAuxDynIO
    // stored in the Field 'field_name'
    RNTupleAuxDynReader::RNTupleAuxDynReader(const std::string& field_name,
                                             const std::string& field_type,
-                                            ROOT::RNTupleReader* reader)
+                                            ROOT::RNTupleReader* reader,
+                                            MSG::Level lvl)
       : AthMessaging( std::string("RNTupleAuxDynReader[")+field_name+"]" ),
         m_storeFieldName( field_name ),
         m_ntupleReader( reader )
    {
+      setLevel(lvl);
       const std::string field_prefix = field_type + "_";
       if( m_storeFieldName.rfind( field_type, 0 ) != std::string::npos ) {
          m_key = m_storeFieldName.substr( field_type.size()+1 );

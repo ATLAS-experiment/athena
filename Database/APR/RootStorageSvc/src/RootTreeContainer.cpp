@@ -339,6 +339,7 @@ StatusCode RootTreeContainer::open( DbDatabase& dbH,
                                   const DbTypeInfo* info, 
                                   Io::IoFlag mode)  
 {
+   setLevel(dbH.msgLevel());
    std::string err_msg;
    m_branches.clear();
    m_name = nam;
@@ -639,7 +640,7 @@ StatusCode  RootTreeContainer::addObject(DbDatabase& dbH,
                   bool do_branch_fill = isBranchContainer() && !m_treeFillMode;
                   dsc.auxdyn_writer = m_auxDynTool->getBranchAuxDynWriter(*m_tree, *dsc.clazz,
                                                                           dynBufferSize, dynSplitLevel,
-                                                                          branchOffsetTabLen, do_branch_fill);
+                                                                          branchOffsetTabLen, do_branch_fill, msg().level());
                }
                return SUCCESS;
             }

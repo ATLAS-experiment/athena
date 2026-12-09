@@ -13,8 +13,6 @@
 #include <stdexcept>
 #include <atomic>
 
-using namespace std;
-
 // Enable this to force regular retirement
 void retireDatabase(DbContainerObj* c)  {
   static std::atomic<int> i=0;
@@ -25,16 +23,16 @@ void retireDatabase(DbContainerObj* c)  {
 }
 
 /// Constructor
-DbContainerObj::DbContainerObj( DbDatabase&       dbH,
-                                const string&     nam, 
-                                const DbType&     dbtyp,
-                                Io::IoFlag      mod)   
-: DbAccessObjBase(nam, mod, dbtyp, dbH.techFactory()),
-  APRMessaging( dbH.logon() ),
+DbContainerObj::DbContainerObj( DbDatabase&        dbH,
+                                const std::string& nam, 
+                                const DbType&      dbtyp,
+                                Io::IoFlag         mod)   
+:  AthMessaging( dbH.logon() ),
+   DbAccessObjBase(nam, mod, dbtyp, dbH.techFactory()),
   m_info(0), m_tokH(0)
 {
   m_isOpen    = false;
-
+  setLevel( dbH.msgLevel() );
   if ( techFactory() && dbtyp == dbH.type() )   {
     if ( dbH.isValid() )  {
       if ( dbH.add( name(), this).isSuccess() )    {
@@ -58,7 +56,7 @@ DbContainerObj::DbContainerObj( DbDatabase&       dbH,
 
 // Destructor
 DbContainerObj::~DbContainerObj()     {
-   string id = m_dbH.isValid() ? m_dbH.logon() : name();
+   std::string id = m_dbH.isValid() ? m_dbH.logon() : name();
    releasePtr(m_info);
    m_dbH.remove(this).ignore();
    ATH_MSG_DEBUG("--> Deaccess DbContainer  " 
@@ -86,7 +84,7 @@ bool DbContainerObj::hasAccess()    {
 // Retrieve container size
 uint64_t DbContainerObj::size()   {
   if ( !hasAccess() )    {
-    string id = database().isValid() ? database().logon() : name();
+    std::string id = database().isValid() ? database().logon() : name();
     ATH_MSG_ERROR("--> Access   DbContainer::size()" 
         << "  " << name()
         << " impossible - invalid object!");

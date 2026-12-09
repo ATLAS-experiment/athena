@@ -5,10 +5,12 @@ Persistency_Fun...    INFO  - loading library test_PoolSvcTestDictionaryDict
 Persistency_Fun...    INFO Writing objects in the database using ROOT_Key storage type.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Writing 100 objects of each type
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassPrimitives [4E1F4DBB-1973-1974-1999-204F37331A00]
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassSTLContainers [4E1F4DBB-1973-1974-1999-204F37331A02]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
@@ -18,12 +20,15 @@ Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Reading back the objects.
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Committing the transaction.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Clearing the tokens.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database as implicit collections.
 Persistency_Fun...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Container : SimpleTestClass_Container
 Persistency_Fun...    INFO 100 objects found in the container.
 Persistency_Fun...    INFO Container : TestClassPrimitives_Container
@@ -34,10 +39,12 @@ Persistency_Fun...    INFO --------------------------------
 Persistency_Fun...    INFO Writing objects in the database using ROOT_Tree storage type.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Writing 100 objects of each type
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassPrimitives [4E1F4DBB-1973-1974-1999-204F37331A00]
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassSTLContainers [4E1F4DBB-1973-1974-1999-204F37331A02]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
@@ -47,12 +54,15 @@ Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Reading back the objects.
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Committing the transaction.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Clearing the tokens.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database as implicit collections.
 Persistency_Fun...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Container : SimpleTestClass_Container
 Persistency_Fun...    INFO 100 objects found in the container.
 Persistency_Fun...    INFO Container : TestClassPrimitives_Container
@@ -63,10 +73,12 @@ Persistency_Fun...    INFO --------------------------------
 Persistency_Fun...    INFO Writing objects in the database using ROOT_TreeIndex storage type.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Writing 100 objects of each type
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassPrimitives [4E1F4DBB-1973-1974-1999-204F37331A00]
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassSTLContainers [4E1F4DBB-1973-1974-1999-204F37331A02]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
@@ -76,12 +88,15 @@ Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Reading back the objects.
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Committing the transaction.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Clearing the tokens.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database as implicit collections.
 Persistency_Fun...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Container : SimpleTestClass_Container
 Persistency_Fun...    INFO 100 objects found in the container.
 Persistency_Fun...    INFO Container : TestClassPrimitives_Container
@@ -92,10 +107,12 @@ Persistency_Fun...    INFO --------------------------------
 Persistency_Fun...    INFO Writing objects in the database using ROOT_RNTuple storage type.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Writing 100 objects of each type
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO SimpleTestClass [4E1F4DBB-1973-1974-1999-204F37331A01]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassPrimitives [4E1F4DBB-1973-1974-1999-204F37331A00]
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
 ToolSvc.TestSes...    INFO TestClassSTLContainers [4E1F4DBB-1973-1974-1999-204F37331A02]
 ToolSvc.TestSes...    INFO Building shape according to reflection information using shape ID for: 
@@ -105,12 +122,15 @@ Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database.
 Persistency_Fun...    INFO Creating the persistency service
 Persistency_Fun...    INFO Reading back the objects.
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Committing the transaction.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Clearing the tokens.
 Persistency_Fun...    INFO ...done
 Persistency_Fun...    INFO Reading the objects back from the database as implicit collections.
 Persistency_Fun...    INFO Creating the persistency service
+RootDatabase          INFO Unable to locate ROOT file handler via FileMgr. Will use default TFile::Open
 Persistency_Fun...    INFO Container : SimpleTestClass_Container
 Persistency_Fun...    INFO 100 objects found in the container.
 Persistency_Fun...    INFO Container : TestClassPrimitives_Container
