@@ -1,13 +1,9 @@
 #
-#  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #
-
-from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 
 
 def TauDQAPrimitiveTauSelectionToolCfg(flags, **kwargs):
-    acc = ComponentAccumulator()
-
     kwargs.setdefault("ConfigPath", "")
     from ROOT import TauAnalysisTools
     selectioncuts = TauAnalysisTools.SelectionCuts 
@@ -18,13 +14,9 @@ def TauDQAPrimitiveTauSelectionToolCfg(flags, **kwargs):
     kwargs.setdefault("AbsCharges", (0, 1, 2, 3))
     kwargs.setdefault("AbsEtaRegion", (0.0, 10.0))
     from TauAnalysisTools.TauAnalysisToolsConfig import TauSelectionToolCfg
-    primaryseltool = acc.popToolsAndMerge(TauSelectionToolCfg(flags, "PrimativeTauSelectionTool", **kwargs))
-
-    return primaryseltool
+    return TauSelectionToolCfg(flags, "PrimativeTauSelectionTool", **kwargs)
 
 def TauDQANominalTauSelectionToolCfg(flags, **kwargs):
-    acc = ComponentAccumulator()
-
     kwargs.setdefault("ConfigPath", "")
     from ROOT import TauAnalysisTools
     selectioncuts = TauAnalysisTools.SelectionCuts 
@@ -35,18 +27,12 @@ def TauDQANominalTauSelectionToolCfg(flags, **kwargs):
     kwargs.setdefault("AbsCharges", (0, 1, 2, 3))
     kwargs.setdefault("AbsEtaRegion", (0.0, 1.37, 1.52, flags.Tau.SeedMaxEta))
     from TauAnalysisTools.TauAnalysisToolsConfig import TauSelectionToolCfg
-    nominalseltool = acc.popToolsAndMerge(TauSelectionToolCfg(flags, "NominalTauSelectionTool", **kwargs))
-
-    return nominalseltool
+    return TauSelectionToolCfg(flags, "NominalTauSelectionTool", **kwargs)
 
 def TauDQATauTruthMatchingToolCfg(flags, **kwargs):
-    acc = ComponentAccumulator()
-    
     kwargs.setdefault("TruthElectronContainerName", "TruthElectrons")
     kwargs.setdefault("TruthMuonContainerName", "MuonTruthParticles")
     from TauAnalysisTools.TauAnalysisToolsConfig import TauTruthMatchingToolCfg
-    matchingtool = acc.popToolsAndMerge(TauTruthMatchingToolCfg(flags, "TauTruthMatchingTool", **kwargs))
-
-    return matchingtool
+    return TauTruthMatchingToolCfg(flags, "TauTruthMatchingTool", **kwargs)
 
 
