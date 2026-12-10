@@ -113,7 +113,6 @@ StatusCode HltEventLoopMgr::initialize()
   ATH_MSG_INFO(" ---> AlgErrorDebugStreamName   = " << m_algErrorDebugStreamName.value());
   ATH_MSG_INFO(" ---> TimeoutDebugStreamName    = " << m_timeoutDebugStreamName.value());
   ATH_MSG_INFO(" ---> TruncationDebugStreamName = " << m_truncationDebugStreamName.value());
-  ATH_MSG_INFO(" ---> setMagFieldFromPtree      = " << m_setMagFieldFromPtree.value());
   ATH_MSG_INFO(" ---> forceRunNumber            = " << m_forceRunNumber.value());
   ATH_MSG_INFO(" ---> forceLumiblock            = " << m_forceLumiblock.value());
   ATH_MSG_INFO(" ---> forceStartOfRunTime       = " << m_forceSOR_ns.value());
@@ -352,7 +351,6 @@ StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
   }
 
   ATH_CHECK( updateMetadataStore(rparams) );  // update metadata store
-  ATH_CHECK( updateMagField(pt) );            // update magnetic field
 
   return StatusCode::SUCCESS;
 }
@@ -665,39 +663,6 @@ StatusCode HltEventLoopMgr::updateMetadataStore(const ptree& rparams) const
   metadatacont->push_back( std::move(metadata) );
 
   ATH_CHECK( m_inputMetaDataStore->record(std::move(metadatacont),"ByteStreamMetadata") );
-  return StatusCode::SUCCESS;
-}
-
-//=========================================================================
-StatusCode HltEventLoopMgr::updateMagField(const ptree& pt) const
-{
-  if (m_setMagFieldFromPtree) {
-    try {
-      auto tor_cur = pt.get<float>("Magnets.ToroidsCurrent.value");
-      auto sol_cur = pt.get<float>("Magnets.SolenoidCurrent.value");
-
-      // Set current on conditions alg
-      IAlgManager* algMgr = Gaudi::svcLocator()->as<IAlgManager>();
-
-      SmartIF<IAlgorithm>& fieldAlg = algMgr->algorithm("AtlasFieldMapCondAlg", /*createIf*/false);
-      if ( fieldAlg ) {
-        ATH_MSG_INFO("Setting field currents on AtlasFieldMapCondAlg");
-        ATH_CHECK( Gaudi::Utils::setProperty(fieldAlg, "MapSoleCurrent", sol_cur) );
-        ATH_CHECK( Gaudi::Utils::setProperty(fieldAlg, "MapToroCurrent", tor_cur) );
-      }
-      else ATH_MSG_WARNING("Cannot retrieve AtlasFieldMapCondAlg");
-
-      ATH_MSG_INFO("*****************************************");
-      ATH_MSG_INFO("  Auto-configuration of magnetic field:  ");
-      ATH_MSG_INFO("    solenoid current from IS = " << sol_cur);
-      ATH_MSG_INFO("     torroid current from IS = " << tor_cur);
-      ATH_MSG_INFO("*****************************************");
-    }
-    catch(ptree_bad_path& e) {
-      ATH_MSG_ERROR( "Cannot read magnet currents from ptree: " << e.what() );
-      return StatusCode::FAILURE;
-    }
-  }
   return StatusCode::SUCCESS;
 }
 

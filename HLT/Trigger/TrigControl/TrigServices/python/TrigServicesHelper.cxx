@@ -38,8 +38,6 @@ boost::property_tree::ptree buildPrepareForStartPtree(
     uint32_t lb_number,
     uint32_t beam_type,
     uint32_t beam_energy,
-    float toroids_current,
-    float solenoid_current,
     const std::string& run_type,
     uint32_t trigger_type,
     bool recording_enabled)
@@ -63,17 +61,6 @@ boost::property_tree::ptree buildPrepareForStartPtree(
   runParams.put("timeSOR", sor_time);
   runParams.put("timeEOR", "1/1/70 01:00:00");
   runParams.put("totalTime", 0);
-  
-  // Magnets section
-  boost::property_tree::ptree& magnets = pt.add_child("Magnets", boost::property_tree::ptree());
-  
-  boost::property_tree::ptree& toroidsCurrent = magnets.add_child("ToroidsCurrent", boost::property_tree::ptree());
-  toroidsCurrent.put("value", toroids_current);
-  toroidsCurrent.put("ts", sor_time);
-  
-  boost::property_tree::ptree& solenoidCurrent = magnets.add_child("SolenoidCurrent", boost::property_tree::ptree());
-  solenoidCurrent.put("value", solenoid_current);
-  solenoidCurrent.put("ts", sor_time);
   
   return pt;
 }
@@ -99,8 +86,6 @@ public:
    * @param lb_number Lumi block number
    * @param beam_type Beam type
    * @param beam_energy Beam energy
-   * @param toroids_current Toroids current (default 20400)
-   * @param solenoid_current Solenoid current (default 7730)
    * @param event_loop_name Name of the EventLoopMgr service
    * @return true on success, false on failure
    */
@@ -111,8 +96,6 @@ public:
       uint32_t lb_number = 0,
       uint32_t beam_type = 0,
       uint32_t beam_energy = 0,
-      float toroids_current = 20400.0f,
-      float solenoid_current = 7730.0f,
       const std::string& run_type = "Physics",
       uint32_t trigger_type = 0,
       bool recording_enabled = false,
@@ -121,7 +104,7 @@ public:
     // Build the ptree directly
     boost::property_tree::ptree pt = buildPrepareForStartPtree(
         run_number, det_mask, sor_time, lb_number,
-        beam_type, beam_energy, toroids_current, solenoid_current,
+        beam_type, beam_energy,
         run_type, trigger_type, recording_enabled);
     
     // Get the service locator
@@ -276,8 +259,6 @@ BOOST_PYTHON_MODULE(libTrigServicesHelper)
           arg("lb_number") = 0,
           arg("beam_type") = 0,
           arg("beam_energy") = 0,
-          arg("toroids_current") = 20400.0f,
-          arg("solenoid_current") = 7730.0f,
           arg("run_type") = "Physics",
           arg("trigger_type") = 0,
           arg("recording_enabled") = false,

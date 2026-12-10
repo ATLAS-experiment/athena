@@ -159,9 +159,6 @@ private:
   /// Update ByteStreamMetaData
   StatusCode updateMetadataStore(const boost::property_tree::ptree& rparams) const;
 
-  /// Set magnetic field currents from ptree
-  StatusCode updateMagField(const boost::property_tree::ptree& pt) const;
-
   /** @brief Handle a failure to process an event
    *  @return FAILURE means the event loop was flagged to stop (no new events will be requested)
    **/
@@ -265,9 +262,6 @@ private:
   Gaudi::Property<std::string> m_truncationDebugStreamName{
     this, "TruncationDebugStreamName", "TruncatedHLTResult",
     "Debug stream name for events with HLT result truncation"};
-
-  Gaudi::Property<bool> m_setMagFieldFromPtree{
-    this, "setMagFieldFromPtree", true, "Read magnet currents from ptree"};
 
   Gaudi::Property<unsigned int> m_forceRunNumber{
     this, "forceRunNumber", 0, "Override run number"};

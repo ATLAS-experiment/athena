@@ -106,4 +106,3 @@ def dbmod_BFieldAutoConfig():  # DB modifier for debug recovery when using an on
    iProperty('AtlasFieldCacheCondAlg').UseDCS = True
    iProperty('AtlasFieldMapCondAlg').LoadMapOnStart = False
    iProperty('AtlasFieldMapCondAlg').UseMapsFromCOOL = True
-   iProperty('HltEventLoopMgr').setMagFieldFromPtree = False
