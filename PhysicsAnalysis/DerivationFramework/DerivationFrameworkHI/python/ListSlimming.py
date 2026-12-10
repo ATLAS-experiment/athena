@@ -1017,23 +1017,6 @@ def HIONHPODAllVariables():
 def HIONHPODAllTruthVariables():
     variables = [
         "MET_Truth",
-        "TruthVertices",
-        "TruthParticles",
-        "TruthElectrons",
-        "TruthMuons",
-        "TruthPhotons",
-        "TruthTaus",
-        "TruthNeutrinos",
-        "TruthBSM",
-        "TruthBottom",
-        "TruthTop",
-        "TruthBoson",
-        "TruthForwardProtons",
-        "BornLeptons",
-        "TruthBosonsWithDecayParticles",
-        "TruthBosonsWithDecayVertices",
-        "TruthBSMWithDecayParticles",
-        "TruthBSMWithDecayVertices",
     ]
 
     return variables
@@ -1048,7 +1031,7 @@ def HIONHPODExtraVariablesAll():
     variables += [".".join(["EventInfo",field]) for field in [
         "eventNumber.mcEventNumber",
         "runNumber.lumiBlock.timeStamp.timeStampNSOffset.bcid",
-        "steamTagNames.streamTagTypes.streamTagObeysLumiblock.streamTagRobs.streamTagDets",
+        "streamTagNames.streamTagTypes.streamTagObeysLumiblock.streamTagRobs.streamTagDets",
         "actualInteractionsPerCrossing.averageInteractionsPerCrossing",
         "mcChannelNumber.mcEventWeights",
         "detectorMask0.detectorMask1.detectorMask2.detectorMask3",
@@ -1071,9 +1054,8 @@ def HIONHPODExtraVariablesAll():
     ]]
     variables += [".".join(["InDetTrackParticles",field]) for field in [
         "definingParametersCovMatrixDiag.definingParametersCovMatrixOffDiag",
-        "phi.d0.z0.theta.qOverP.vz.chiSquared",
-        "vertexLink.truthParticleLink",
-        "numberOfPixelHits.numberOfPixelHoles.numberOfPixelDealSensors.numberOfTRTHits.numberOfTRTOutliers",
+        "phi.d0.z0.theta.qOverP.vz.chiSquared.vertexLink",
+        "numberOfPixelHits.numberOfPixelHoles.numberOfPixelDeadSensors.numberOfTRTHits.numberOfTRTOutliers",
         "HITight"
     ]]
 
@@ -1082,14 +1064,14 @@ def HIONHPODExtraVariablesAll():
             "pt.eta.phi.charge",
             "ptcone20.ptvarcone20.ptcone30.ptvarcone30.topoetcone20.topoetcone40.ptcone40.ptvarcone40.topoetcone30.Tight.TightIso",
             "numberOfPrecisionLayers.numberOfPrecisionHoleLayers",
-            "truthOrigin.truthParticleLink.truthType",
+            "truthOrigin.TruthLink.truthType",
             "inDetTrackParticleLink.muonSpectrometerTrackParticleLink.extrapolatedMuonSpectrometerTrackParticleLink",
-            "msOnlyExtapolatedMuonSpectrometerTrackParticleLink.combinedTrackParticleLink",
+            "msOnlyExtrapolatedMuonSpectrometerTrackParticleLink.combinedTrackParticleLink",
             "allAuthors.author.muonType.quality.energyLossType",
             "innerSmallHits.innerLargeHits.middleSmallHits.middleLargeHits.outerSmallHits.outerLargeHits.extendedSmallHits.extendedLargeHits",
             "extendedSmallHoles",
             "cscUnspoiledEtaHits",
-            "scatteringCurvatureSignificance.scatteringNeighbourSignificance.momenutmBalanceSignificance",
+            "scatteringCurvatureSignificance.scatteringNeighbourSignificance.momentumBalanceSignificance",
             "InnerDetectorPt.MuonSpectrometerPt.combinedTrackOutBoundsPrecisionHits",
             "isSmallGoodSectors.numberOfGoodPrecisionLayers",
             "momentumBalanceSignificance.EnergyLoss"
@@ -1107,15 +1089,14 @@ def HIONHPODExtraVariablesAll():
     ]]
     variables += [".".join(["MuonSpectrometerTrackParticles",field]) for field in[
         "definingParametersCovMatrixDiag.definingParametersCovMatrixOffDiag",
-        "phi.d0.z0.theta.qOverP.vz",
-        "truthParticleLink.vertexLink"
+        "phi.d0.z0.theta.qOverP.vz.vertexLink"
     ]]
 
     # Electrons/photons
     variables += [".".join(["Electrons",field]) for field in [
         "pt.eta.phi.m.charge",
         "trackParticleLinks.ambiguityLink",
-        "ptvarcone20.topoetcone20.ptvarcone40.topoetcone40.truthOrigin.truthParticleLink.truthType.Tight.TightIso",
+        "ptvarcone20.topoetcone20.ptvarcone40.topoetcone40.truthOrigin.TruthLink.truthType.Tight.TightIso",
         "author",
         "caloClusterLinks.OQ.ambiguityType",
         # Extra electron shower shapes
@@ -1134,7 +1115,7 @@ def HIONHPODExtraVariablesAll():
         "pt.eta.phi.m",
         "ptcone20.topoetcone20.topoetcone40.topoetcone30.Tight.TightIso",
         "topoetcone20ptCorrection.topoetcone30ptCorrection.topoetcone40ptCorrection",
-        "ambiguityLink.truthOrigin.truthParticleLink.truthType",
+        "ambiguityLink.truthOrigin.TruthLink.truthType",
         "author",
         "caloClusterLinks.vertexLinks",
         # Extra photon shower shapes
@@ -1163,7 +1144,7 @@ def HIONHPODExtraVariablesJets():
             "JVFCorr.Timing",
             "NumTrkPt1000.NumTrkPt500.SumPtTrkPt1000.SumPtTrkPt500.TrackWidthPt1000.GhostTrack",
             "EnergyPerSampling",
-            "ConeTruthLabelID.HadronConeExclEntendedTruthLabelID.HadronConeExclTruthLabelID",
+            "ConeTruthLabelID.HadronConeExclExtendedTruthLabelID.HadronConeExclTruthLabelID",
             "GhostMuonSegmentCount" if c == "AntiKt2HIJets" else "GhostMuonSegmentCount.btaggingLink",
         ]]
 
@@ -1173,6 +1154,15 @@ def HIONHPODExtraTruthVariables():
     variables = [
         "TruthEvents.Q.XF1.XF2.PDGID1.PDGID2.PDFID1.PDFID2.X1.X2.crossSection",
     ]
+    # Truth particle containers
+    for c in [
+        "TruthBoson", "TruthBottom", "TruthElectrons", "TruthMuons",
+        "TruthPhotons", "TruthNeutrinos", "TruthTop"
+    ]:
+        variables += [".".join([c, field]) for field in [
+            "barcode.m.pdgId",
+            "px.py.pz.status.uid"
+        ]]
 
     return variables
 
@@ -1184,7 +1174,7 @@ def HIONHPODExtraTruthVariablesJets():
         variables += [".".join([c,field]) for field in [
             "pt.eta.phi.m",
             *(f"JetConstitScaleMomentum_{x}" for x in ["pt","eta","phi","m"]),
-            "ConeTruthLabelID.HadronConExclTruthLabelID.PartonTruthLabelID",
+            "ConeTruthLabelID.HadronConeExclTruthLabelID.PartonTruthLabelID",
             *(f"Ghost{x}HadronsFinalCount" for x in ["B","C"]),
             "JetGhostArea",
             "Width"

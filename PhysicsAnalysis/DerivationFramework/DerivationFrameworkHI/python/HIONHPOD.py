@@ -36,6 +36,47 @@ def HIONHPODCentralityAugmentationToolCfg(flags):
 
     return acc
 
+def HIONHPODTruthCfg(flags):
+    """Configure the truth collections for HIONHPOD. Standard truth collections throw errors when attempting to
+    build pre-existing truth jet containers."""
+    acc = ComponentAccumulator()
+
+    from DerivationFrameworkMCTruth.MCTruthCommonConfig import (
+        TruthClassificationAugmentationsCfg,
+        AddMiniTruthCollectionLinksCfg,
+        AddTruthMETCfg
+    )
+
+    acc.merge(TruthClassificationAugmentationsCfg(flags))
+    acc.merge(AddTruthMETCfg(flags))
+
+    from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import (
+        DFCommonTruthElectronToolCfg,
+        DFCommonTruthMuonToolCfg,
+        DFCommonTruthPhotonToolCfg,
+        DFCommonTruthNeutrinoToolCfg,
+        DFCommonTruthTopToolCfg,
+        DFCommonTruthBottomToolCfg,
+        DFCommonTruthBosonToolCfg
+    )
+    tools = [
+        acc.getPrimaryAndMerge(tool(flags)) for tool in (
+            DFCommonTruthElectronToolCfg, DFCommonTruthMuonToolCfg,
+            DFCommonTruthPhotonToolCfg, DFCommonTruthNeutrinoToolCfg,
+            DFCommonTruthTopToolCfg, DFCommonTruthBottomToolCfg,
+            DFCommonTruthBosonToolCfg
+        )
+    ]
+
+    # Create truth collections
+    acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(
+        name="HIONHPODTruthCollectionsKernel",
+        AugmentationTools=tools
+    ))
+    # Populate truth links
+    acc.merge(AddMiniTruthCollectionLinksCfg(flags))
+
+    return acc
 
 def HIONHPODKernelCfg(flags, name='HIONHPODKernel', **kwargs):
     """Configure the derivation framework driving algorithm (kernel)"""
@@ -56,6 +97,9 @@ def HIONHPODKernelCfg(flags, name='HIONHPODKernel', **kwargs):
     augmentationTools.append(acc.getPrimaryAndMerge(
         HIONHPODCentralityAugmentationToolCfg(flags)
     ))
+
+    if flags.Input.isMC:
+        acc.merge(HIONHPODTruthCfg(flags))
 
     # ====================================================================
     # Thinning
@@ -126,6 +170,19 @@ def HIONHPODKernelCfg(flags, name='HIONHPODKernel', **kwargs):
                 StreamName=kwargs["StreamName"],
                 SGKey=egammaKey,
                 **egamma_thinning_config[egammaKey]
+            )
+        ))
+
+    # TruthPhotons thinning
+    if flags.Input.isMC:
+        from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import GenericTruthThinningCfg
+        thinningTools.append(acc.getPrimaryAndMerge(
+            GenericTruthThinningCfg(
+                flags,
+                name="HIONHPODTruthPhotonsThinningTool",
+                StreamName=kwargs["StreamName"],
+                ParticlesKey="TruthPhotons",
+                ParticleSelectionString="TruthPhotons.pt > 5*GeV"
             )
         ))
 
