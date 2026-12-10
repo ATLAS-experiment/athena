@@ -72,7 +72,6 @@ private:
   TH2I* m_iovChangeHist{nullptr};
   TH1I* m_releaseHist{nullptr};
   TH2I* m_concurrencyHist{nullptr};
-  TH1I* m_workersHist{nullptr};
   TH2I* m_subdetHist{nullptr};
   TProfile* m_lumiHist{nullptr};
   TProfile* m_muHist{nullptr};
