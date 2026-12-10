@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -37,19 +37,9 @@ LArCellEmMiscalib::LArCellEmMiscalib(
 			     const std::string& type, 
 			     const std::string& name, 
 			     const IInterface* parent)
-  : CaloCellCorrection(type, name, parent),
-    m_larem_id(nullptr),
-    m_seed(1234),
-    m_sigmaPerRegion(0.005),
-    m_sigmaPerCell(0.007),
-    m_undo(false),
-    m_ncellem(0)
+  : CaloCellCorrection(type, name, parent)
 {
   declareInterface<CaloCellCorrection>(this); 
-  declareProperty("Seed",   m_seed, "seed : should always be the same");
-  declareProperty("SigmaPerRegion", m_sigmaPerRegion,"smearing per region");
-  declareProperty("SigmaPerCell", m_sigmaPerCell, "smearing per cell ");
-  declareProperty("UndoMisCalib",m_undo,"Apply opposite sign to undo miscalibration");
 }
 
 

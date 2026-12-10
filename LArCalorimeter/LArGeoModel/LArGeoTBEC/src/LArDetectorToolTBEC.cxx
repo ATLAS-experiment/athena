@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArDetectorToolTBEC.h"
@@ -11,15 +11,6 @@
 #include "StoreGate/StoreGateSvc.h"
 #include "GeoModelInterfaces/IGeoDbTagSvc.h"
 #include "RDBAccessSvc/IRDBAccessSvc.h"
-
-LArDetectorToolTBEC::LArDetectorToolTBEC(const std::string& type, 
-					 const std::string& name, 
-					 const IInterface* parent)
-  : GeoModelTool(type,name,parent), 
-    m_ecVisLimit(-1)
-{
-  declareProperty("ECVisLimit",          m_ecVisLimit);
-}
 
 LArDetectorToolTBEC::~LArDetectorToolTBEC()
 = default;

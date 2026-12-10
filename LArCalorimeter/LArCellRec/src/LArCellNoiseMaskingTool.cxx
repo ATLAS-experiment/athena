@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -19,30 +19,6 @@ PURPOSE:
 #include "CaloEvent/CaloCellContainer.h"
 #include "CaloIdentifier/CaloCell_ID.h"
 #include "Identifier/Identifier.h"
-
-/////////////////////////////////////////////////////////////////////
-// CONSTRUCTOR:
-/////////////////////////////////////////////////////////////////////
-
-LArCellNoiseMaskingTool::LArCellNoiseMaskingTool(
-			     const std::string& type, 
-			     const std::string& name, 
-			     const IInterface* parent)
-  :base_class (type, name, parent),
-   m_qualityCut(65536),
-   m_maskNoise(true),
-   m_maskSporadic(true)
-{ 
-  declareProperty("qualityCut",m_qualityCut,"Quality cut for sporadic noise channel");
-  m_caloNums.clear();
-  m_caloNums.push_back( static_cast<int>(CaloCell_ID::LAREM) );
-  m_caloNums.push_back( static_cast<int>(CaloCell_ID::LARHEC) );
-  m_caloNums.push_back( static_cast<int>(CaloCell_ID::LARFCAL) );
-
-}
-
-
-
 
 /////////////////////////////////////////////////////////////////////
 // INITIALIZE:

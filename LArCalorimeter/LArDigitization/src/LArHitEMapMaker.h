@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARDIGITIZATION_LARDIGITMAKER_H
@@ -15,7 +15,7 @@ class LArHitEMapMaker : public AthAlgorithm
 {
  public:
 
-  LArHitEMapMaker(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
 
   virtual StatusCode initialize() override;
   virtual StatusCode execute(const EventContext& ctx) override;
@@ -23,7 +23,7 @@ class LArHitEMapMaker : public AthAlgorithm
 
  private:
 
-  ToolHandle<IPileUpTool> m_LArPileUpTool;
+  ToolHandle<IPileUpTool> m_LArPileUpTool{this, "LArPileUpTool", "LArPileUpTool", "Tool to perform the real work"};
 
 };
 

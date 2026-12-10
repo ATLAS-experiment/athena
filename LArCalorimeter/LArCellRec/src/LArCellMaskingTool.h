@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCELLREC_LARCELLMASKINGTOOL_H
@@ -24,9 +24,7 @@ class LArCellMaskingTool
  
 public:    
   
-  LArCellMaskingTool(const std::string& type, 
-		     const std::string& name, 
-		     const IInterface* parent) ;
+  using base_class::base_class;
 
 
   virtual StatusCode initialize() override;
@@ -39,15 +37,19 @@ public:
 
  private:
   StatusCode fillIncludedCellsMap(const LArOnOffIdMapping* cabling) const;
-  const LArOnlineID* m_onlineID;
-  const CaloCell_ID* m_offlineID;
+  const LArOnlineID* m_onlineID{nullptr};
+  const CaloCell_ID* m_offlineID{nullptr};
  SG::ReadCondHandleKey<LArOnOffIdMapping> m_cablingKey{this,"CablingKey","LArOnOffIdMap","SG Key of LArOnOffIdMapping object"};
 
   
-  std::vector<std::string> m_rejLArChannels;  
+  //List of strings to determine detector parts to be masked.
+  //Syntax: barrel_endcap pos_neg Feedthrough slot channel (integers separated by white space)
+  //Feedthrough, slot, and channel can be left out. In this case all channels belonging to this 
+  //Subdetector, Feedthrough or FEB will be masked.
+  Gaudi::Property<std::vector<std::string>> m_rejLArChannels{this, "RejectLArChannels", {}};
   mutable std::bitset<200000> m_includedCellsMap ATLAS_THREAD_SAFE; //Slightly too big but who cares....
 
-  mutable std::atomic<bool> m_mapInitialized;
+  mutable std::atomic<bool> m_mapInitialized{false};
   IdentifierHash m_offlinehashMax;
   IdentifierHash m_onlinehashMax;
   mutable std::mutex m_mutex;

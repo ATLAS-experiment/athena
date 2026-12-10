@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // TheLArHV2Ntuple.h
@@ -39,7 +39,7 @@ class LArHV2Ntuple : public AthAlgorithm {
   public:
     //Gaudi style constructor and execution methods
     /** Standard Athena-Algorithm Constructor */
-    LArHV2Ntuple(const std::string& name, ISvcLocator* pSvcLocator);
+    using AthAlgorithm::AthAlgorithm;
     /** Default Destructor */
     virtual ~LArHV2Ntuple();
     
@@ -65,30 +65,30 @@ class LArHV2Ntuple : public AthAlgorithm {
   // Member variables
   //---------------------------------------------------
   ServiceHandle<ITHistSvc> m_thistSvc{this,"THistSvc","THistSvc"};
-  TTree* m_tree;
+  TTree* m_tree{nullptr};
 
-  bool m_addcells;
+  Gaudi::Property<bool> m_addcells{this, "AddCellID", false};
 
   // tree variables
-   int m_bec;
-   int m_isPresampler;
-   float m_eta;
-   float m_phi;
-   int m_electrode;
-   int m_gap;
-   int m_hvline;
-   float m_hv;
-   float m_current;
+   int m_bec{0};
+   int m_isPresampler{0};
+   float m_eta{0};
+   float m_phi{0};
+   int m_electrode{0};
+   int m_gap{0};
+   int m_hvline{0};
+   float m_hv{0};
+   float m_current{0};
 
-   int m_barrelec;
-   int m_posneg;
-   int m_FT;
-   int m_slot;
-   int m_channel;
+   int m_barrelec{0};
+   int m_posneg{0};
+   int m_FT{0};
+   int m_slot{0};
+   int m_channel{0};
 
   // ID helper
-  const CaloCell_ID* m_caloId; 
-  const LArOnlineID* m_onlId;
+  const CaloCell_ID* m_caloId{nullptr};
+  const LArOnlineID* m_onlId{nullptr};
   std::map<int, std::vector<HWIdentifier> >m_hvonlId_map;
 
   std::vector<int> GetHVLines (const EMBHVManager::EMBHVData& hvdata_EMB,

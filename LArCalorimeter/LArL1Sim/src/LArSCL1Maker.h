@@ -63,7 +63,7 @@ class LArSCL1Maker : public AthReentrantAlgorithm {
   //
  public:
   /** constructor */
-  LArSCL1Maker(const std::string& name, ISvcLocator* pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
 
   /** destructor */
   ~LArSCL1Maker();
@@ -147,7 +147,7 @@ class LArSCL1Maker : public AthReentrantAlgorithm {
   // >>>>>>>> private data parts
   //
 
-  IChronoStatSvc* m_chronSvc;
+  IChronoStatSvc* m_chronSvc{nullptr};
   Gaudi::Property<std::string> m_randomStreamName{this, "RandomStreamName",
                                                   "LArSCL1Maker", ""};
   ServiceHandle<IAthRNGSvc> m_atRndmGenSvc{this, "RndmSvc", "AthRNGSvc", ""};
@@ -157,21 +157,21 @@ class LArSCL1Maker : public AthReentrantAlgorithm {
       "Use MC16-style random number seeding"};
 
   /** Alorithm property: use trigger time or not*/
-  bool m_useTriggerTime;
+  Gaudi::Property<bool> m_useTriggerTime{this, "UseTriggerTime", false};
   /** pointer to the TriggerTimeTool */
   // ToolHandle<ITriggerTime> p_triggerTimeTool;
 
-  int m_BeginRunPriority;
+  int m_BeginRunPriority{100};
 
-  ToolHandle<ICaloSuperCellIDTool> m_scidtool;
+  ToolHandle<ICaloSuperCellIDTool> m_scidtool{"CaloSuperCellIDTool"};
   /** pointer to the offline TT helper */
-  const CaloCell_SuperCell_ID* m_scHelper;
+  const CaloCell_SuperCell_ID* m_scHelper{nullptr};
   /** pointer to the offline id helper  */
   const CaloCell_ID* m_OflHelper = nullptr;
   /** pointer to the online LAr helper */
-  const LArOnline_SuperCellID* m_OnlSCHelper;
+  const LArOnline_SuperCellID* m_OnlSCHelper{nullptr};
 
-  ServiceHandle<IIncidentSvc> m_incSvc;
+  ServiceHandle<IIncidentSvc> m_incSvc{"IncidentSvc", name()};
 
   /** number of sampling (in depth) */
   static const short s_NBDEPTHS = 4;
@@ -202,7 +202,7 @@ class LArSCL1Maker : public AthReentrantAlgorithm {
   std::vector<std::string> m_HitContainer;
 
   /** algorithm property: sub-detectors to be simulated */
-  std::string m_SubDetectors;
+  Gaudi::Property<std::string> m_SubDetectors{this, "SubDetectors", "LAr_All"};
 
 #ifdef DONTDO
   /** algorithm property: container name of the EMB hits */
@@ -216,22 +216,22 @@ class LArSCL1Maker : public AthReentrantAlgorithm {
 #endif
 
   /** algorithm property: noise (in all sub-detectors) is on if true         */
-  bool m_NoiseOnOff;
+  Gaudi::Property<bool> m_NoiseOnOff{this, "NoiseOnOff", true};
   /** algorithm property: pile up or not */
-  bool m_PileUp;
+  Gaudi::Property<bool> m_PileUp{this, "PileUp", false};
   /** algorithm property: no calibration mode for EM towers */
-  bool m_noEmCalibMode;
+  bool m_noEmCalibMode{false};
   /** algorithm property: no calibration mode for had towers */
-  bool m_noHadCalibMode;
+  bool m_noHadCalibMode{false};
   /** algorithm property: switch chrono on */
-  bool m_chronoTest;
+  Gaudi::Property<bool> m_chronoTest{this, "ChronoTest", false};
 
   /** output number of samples */
-  unsigned int m_nSamples;
+  Gaudi::Property<unsigned int> m_nSamples{this, "NSamples", 7};
   /** output first samples */
-  unsigned int m_firstSample;
+  Gaudi::Property<unsigned int> m_firstSample{this, "FirstSample", static_cast<unsigned int>(-1)};
 
-  std::string m_saveHitsContainer;
+  Gaudi::Property<std::string> m_saveHitsContainer{this, "TruthHitsContainer", "", "Specify to save hits"};
 };
 
 #endif

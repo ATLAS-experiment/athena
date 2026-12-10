@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCABLING_LARHVCABLINGSIMTOOL_H
@@ -29,9 +29,7 @@ class LArHVCablingSimTool : public AthAlgTool
 {
 public:
   // constructor
-  LArHVCablingSimTool( const std::string& type,
-                       const std::string& name,
-                       const IInterface* parent ) ;
+  using AthAlgTool::AthAlgTool;
   
   // Destructor
   virtual ~LArHVCablingSimTool() = default;
@@ -46,9 +44,9 @@ public:
 
 
 private:
-  std::string m_mappingFolder;
+  Gaudi::Property<std::string> m_mappingFolder{this, "MappingFolder", "/LAR/Identifier/HVLineToElectrodeMap"};
 
-  const LArHVLineID *    m_hvlineHelper ;
+  const LArHVLineID *    m_hvlineHelper{nullptr};
   std::map<HWIdentifier,std::vector<HWIdentifier> > m_hvline_electrode_map;
 };
   	  		  		 

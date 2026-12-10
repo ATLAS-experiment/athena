@@ -27,26 +27,6 @@
 #include "CaloGeoHelpers/CaloPhiRange.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 
-  //Constructor
-  LArHV2Ntuple:: LArHV2Ntuple(const std::string& name, ISvcLocator* pSvcLocator):
-    AthAlgorithm(name,pSvcLocator),
-    m_tree(nullptr),
-    m_addcells(false),
-    m_bec(0),
-    m_isPresampler(0),
-    m_eta(0),
-    m_phi(0),
-    m_electrode(0),
-    m_gap(0),
-    m_hvline(0),
-    m_hv(0),
-    m_current(0),
-    m_barrelec(0), m_posneg(0), m_FT(0),m_slot(0),m_channel(0),
-    m_caloId(nullptr), m_onlId(nullptr)
-  {
-    declareProperty("AddCellID",m_addcells);
-  }
-  
   //__________________________________________________________________________
   //Destructor
   LArHV2Ntuple::~LArHV2Ntuple()

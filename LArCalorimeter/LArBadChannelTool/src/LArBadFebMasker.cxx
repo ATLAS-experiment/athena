@@ -1,24 +1,11 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArBadChannelTool/LArBadFebMasker.h"
 #include "StoreGate/ReadCondHandle.h"
 #include "LArRecConditions/LArBadFebBitPacking.h"
 
-
-LArBadFebMasker::LArBadFebMasker(const std::string& type, 
-      const std::string& name, const IInterface* parent) :
-  base_class(type, name, parent), 
-  m_bfContKey("LArBadFeb"),
-  m_bitMask(0), 
-  m_problemWords(defaultProblems()),
-  m_doMasking(false)
-{
-  declareProperty("BFKey",m_bfContKey,"Key of the BadFebContainer in the conditions store");
-  declareProperty("ProblemsToMask", m_problemWords, "List of FEB problems to be masked.");
-  declareProperty("DoMasking", m_doMasking, "Flag to turn FEB masking on or off.");
-}
 
 LArBadFebMasker::~LArBadFebMasker()
 = default;

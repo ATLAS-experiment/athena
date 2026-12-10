@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARGEOMODEL_LARDETECTORTOOLTBEC_H
@@ -12,7 +12,7 @@ class LArDetectorToolTBEC final : public GeoModelTool {
 public:
 
     // Standard Constructor
-    LArDetectorToolTBEC( const std::string& type, const std::string& name, const IInterface* parent );
+    using GeoModelTool::GeoModelTool;
 
     // Standard Destructor
     virtual ~LArDetectorToolTBEC() override final;
@@ -22,7 +22,7 @@ public:
 	
  private:
     
-    int  m_ecVisLimit;
+    Gaudi::Property<int> m_ecVisLimit{this, "ECVisLimit", -1};
 
 };
 
