@@ -228,7 +228,7 @@ namespace ActsTrk{
         if (m_trackObserverTool.isEnabled()) {
            for ( size_t stateIndex=0; stateIndex < trackStateBackend.size(); ++stateIndex) {
               auto state = trackStateBackend.getTrackState(stateIndex);
-              m_trackObserverTool->newTrackState(tgContext, tracksContainerTemp, tempTrackProxy, state, 0u, ITrackObserverTool::kUseBestParameters);
+              m_trackObserverTool->newTrackState(tgContext, tracksContainerTemp, tempTrackProxy, state, 0u, ITrackObserverTool::kFinalTrack);
            }
         }
         ATH_MSG_DEBUG("Track has: " << tempTrackProxy.nMeasurements() << " measurements ");

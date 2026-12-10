@@ -64,70 +64,71 @@ class ITrackObserverTool : virtual public IAlgTool
     using TrackContainer_t = Acts::TrackContainer<Acts::VectorTrackContainer,
                                                   Acts::VectorMultiTrajectory>;
 
-    enum ETrackStatus {
+    enum ETrackStatus : unsigned int {
        /// The track is in the progress of being extended by the (C)KF
-       kTrackInProgress=0,
+       kTrackInProgress                   = 0u,
        /// Track finding has finished for this track
-       kTrackIsFinal=1,
+       kTrackIsFinal                      = 1u << 0,
        /// The track failed the pt cut
-       kTrackFailedPtCut=2,
+       kTrackFailedPtCut                  = 1u << 1,
        /// The track failed the eta cut
-       kTrackFailedEtaCut=4,
+       kTrackFailedEtaCut                 = 1u << 2,
        /// The track failed the hole cut
-       kTrackFailedHoleCut=8,
+       kTrackFailedHoleCut                = 1u << 3,
        /// The track failed the minimum number of hits cut
-       kTrackFailedHitCut=16,
+       kTrackFailedHitCut                 = 1u << 4,
        /// The track failed the outlier cut
-       kTrackFailedOutlierCut=32,
+       kTrackFailedOutlierCut             = 1u << 5,
        /// The track has been rejected
-       kTrackFailedMarkedRejected=64,
+       kTrackFailedMarkedRejected         = 1u << 6,
        /// The track failed the track selection
-       kTrackFailedInvalidTrack=128,
+       kTrackFailedInvalidTrack           = 1u << 7,
        /// The track failed the shared hit cut (ambiguity solver during track finding only)
-       kTrackFailedSharedHitCut=256,
+       kTrackFailedSharedHitCut           = 1u << 8,
        /// The extrapolation to the perigee failed for this track
-       kTrackFailedExtrapolationToPerigee=512
+       kTrackFailedExtrapolationToPerigee = 1u << 9,
+
+       kDroppedMask = kTrackFailedPtCut        | kTrackFailedEtaCut       | kTrackFailedHoleCut
+                    | kTrackFailedHitCut       | kTrackFailedOutlierCut   | kTrackFailedMarkedRejected
+                    | kTrackFailedInvalidTrack | kTrackFailedSharedHitCut | kTrackFailedExtrapolationToPerigee,
     };
-    static constexpr unsigned int gDroppedMask = ( kTrackFailedPtCut|kTrackFailedEtaCut|kTrackFailedHoleCut
-                                                  |kTrackFailedHitCut|kTrackFailedOutlierCut|kTrackFailedMarkedRejected
-                                                  |kTrackFailedInvalidTrack|kTrackFailedSharedHitCut|kTrackFailedExtrapolationToPerigee);
 
     /// Test whether the track status is "rejected".
-    /// @param status the status of the track
+    /// @param status the status of the track (ETrackStatus)
     /// @return true if the track is rejected.
     static constexpr bool isRejected(unsigned int status) {
-       return (status & gDroppedMask) != 0u;
+       return (status & kDroppedMask) != 0u;
     }
 
     /// Will be called for every new track being added after a successful execution of the CKF.
     /// @param tgContext the Acts::GeometryContext
     /// @param tracks the container which contains the track
     /// @param track the track proxy
-    /// @param status a bit mask which tells the status of this track
+    /// @param status a bit mask which tells the status of this track (ETrackStatus)
     virtual void
     newTrack(const Acts::GeometryContext &tgContext,
              const TrackContainer_t &tracks,
              const TrackContainer_t::TrackProxy &track,
-             unsigned int status = 0) const = 0;
+             unsigned int status = kTrackInProgress) const = 0;
 
-   enum EParameterSuggestion {
-      kUseFilteredParameters,
-      kUseBestParameters
-   };
+    enum TrackingPhase {
+       kFiltering,
+       kFinalTrack,
+    };
 
     /// Will be called for every new track stack after a successful filtering step
     /// @param tgContext the Acts::GeometryContext
     /// @param tracks the container which contains the track
     /// @param track the track proxy
-    /// @param status a bit mask which tells the status of this track
+    /// @param status a bit mask which tells the status of this track (ETrackStatus)
     /// @param useFiltered true if the "filtered" parameters should be used rather than the "best" parameters.
-    virtual bool
+    virtual void
     newTrackState(const Acts::GeometryContext &tgContext,
                   const TrackContainer_t &track_container,
                   const TrackContainer_t::TrackProxy &track,
                   const TrackContainer_t::TrackStateProxy &state,
                   unsigned int status,
-                  EParameterSuggestion parametersToUse = kUseBestParameters) const = 0;
+                  TrackingPhase phase = kFinalTrack) const = 0;
 
    /// @param will be called once per event after track finding including ambiguity resolution.
    /// @param ctx the current event context.

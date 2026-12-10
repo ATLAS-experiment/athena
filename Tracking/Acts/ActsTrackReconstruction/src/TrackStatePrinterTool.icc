@@ -86,16 +86,15 @@ namespace ActsTrk
   }
 
   template <typename track_state_proxy_t>
-  bool
+  void
   TrackStatePrinterTool::printTrackState(const Acts::GeometryContext &tgContext,
                                          const track_state_proxy_t &state,
-                                         bool useFiltered,
-                                         bool newLine) const
+                                         TrackingPhase phase) const
   {
-    Acts::detail::OstreamStateGuard s(std::cout);
-    if (!m_printFilteredStates && useFiltered)
-      return false;
+    if (!m_printFilteredStates && phase == kFiltering)
+      return;
 
+    Acts::detail::OstreamStateGuard s(std::cout);
     xAOD::UncalibMeasType meas_type = xAOD::UncalibMeasType::nTypes;
     ptrdiff_t index = -1;
 
@@ -110,7 +109,7 @@ namespace ActsTrk
 
     std::cout << std::setw(5) << state.index() << ' ';
     char ptype = !m_printFilteredStates ? ' '
-                 : useFiltered          ? 'F'
+               : phase == kFiltering    ? 'F'
                                         : 'S';
     if (state.hasCalibrated())
     {
@@ -136,19 +135,16 @@ namespace ActsTrk
       std::cout << std::setw(22) << to_string(state.referenceSurface().geometryId()) << ' ';
     }
     std::cout << std::right;
-    const auto &parameters = !useFiltered          ? state.parameters()
-                             : state.hasFiltered() ? state.filtered()
-                                                   : state.predicted();
+    const auto &parameters = phase != kFiltering ? state.parameters()
+                           : state.hasFiltered() ? state.filtered()
+                                                : state.predicted();
     printParameters(state.referenceSurface(), tgContext, parameters);
     std::cout << ' '
               << std::fixed
               << std::setw(6) << std::setprecision(1) << state.pathLength() << ' '
               << std::setw(7) << std::setprecision(1) << state.chi2() << ' '
               << std::defaultfloat << std::setprecision(-1)
-              << std::setw(Acts::toUnderlying(Acts::TrackStateFlag::NumFlags)) << trackStateName(state.typeFlags());
-    if (newLine)
-      std::cout << '\n';
-    return true;
+              << std::setw(Acts::toUnderlying(Acts::TrackStateFlag::NumFlags)) << trackStateName(state.typeFlags()) << '\n';
   }
 
 }  // namespace ActsTrk
