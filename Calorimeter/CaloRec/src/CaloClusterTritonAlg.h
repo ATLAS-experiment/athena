@@ -20,8 +20,8 @@
  * @brief Applies GNN-based (Triton-served) energy calibration to calorimeter
  *        clusters and stores the result as a decoration [MeV].
  *
- * Clusters outside the rapidity range or below the minimum raw energy are
- * decorated with their raw (EM-scale) energy.
+ * Clusters below the minimum raw energy are decorated with their raw
+ * (EM-scale) energy.
  */
 class CaloClusterTritonAlg : public AthReentrantAlgorithm {
 public:
@@ -47,9 +47,6 @@ private:
   SG::WriteDecorHandleKey<xAOD::CaloClusterContainer> m_clusterGNNCalibEnergyDecorKey{
       this, "ClusterGNNCalibratedEnergyKeyName", "CaloCalTopoClusters.GNNCalibratedEnergy",
       "GNN calibrated cluster energy decoration"};
-
-  Gaudi::Property<std::vector<float>> m_rapidityRange{
-      this, "RapidityRange", {-2.5, 2.5}, "Rapidity range of validity of the GNN calibration"};
 
   // Minimum cluster energy in MeV above which GNN calibration will be applied.
   Gaudi::Property<double> m_minClusterEnergy{

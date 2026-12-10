@@ -32,7 +32,6 @@ def CaloClusterTritonAlgCfg(flags,
                       acc.popToolsAndMerge(CaloClusterTritonToolCfg(flags)))
     kwargs.setdefault("ClusterContainer", clusterContainer)
     kwargs.setdefault("ClusterGNNCalibratedEnergyKeyName", f"{clusterContainer}.{decorName}")
-    kwargs.setdefault("RapidityRange", [-2.5, 2.5])
     kwargs.setdefault("MinClusterEnergy", 300.0)  # MeV
 
     acc.addEventAlgo(CompFactory.CaloClusterTritonAlg(name, **kwargs))

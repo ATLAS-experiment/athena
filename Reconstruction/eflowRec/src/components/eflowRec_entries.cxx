@@ -13,6 +13,7 @@
 #include "../PFChargedFlowElementCreatorAlgorithm.h"
 #include "../PFNeutralFlowElementCreatorAlgorithm.h"
 #include "../PFLCNeutralFlowElementCreatorAlgorithm.h"
+#include "../PFGNNNeutralFlowElementCreatorAlgorithm.h"
 #include "../PFOClusterMLCorrectionAlgorithm.h"
 #include "../NeutralPFOClusterMLCorrectionTool.h"
 #include "../PFClusterCollectionTool.h"
@@ -42,6 +43,7 @@ DECLARE_COMPONENT( PFAlgorithm )
 DECLARE_COMPONENT( PFChargedFlowElementCreatorAlgorithm)
 DECLARE_COMPONENT( PFNeutralFlowElementCreatorAlgorithm)
 DECLARE_COMPONENT( PFLCNeutralFlowElementCreatorAlgorithm)
+DECLARE_COMPONENT( PFGNNNeutralFlowElementCreatorAlgorithm)
 DECLARE_COMPONENT( PFOClusterMLCorrectionAlgorithm)
 DECLARE_COMPONENT( NeutralPFOClusterMLCorrectionTool )
 DECLARE_COMPONENT( PFClusterCollectionTool )

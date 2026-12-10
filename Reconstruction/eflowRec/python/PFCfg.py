@@ -267,6 +267,20 @@ def getLCNeutralFlowElementCreatorAlgorithm(inputFlags,neutralFlowElementOutputN
 
     return LCFlowElementNeutralCreatorAlgorithm
 
+def getGNNNeutralFlowElementCreatorAlgorithmCfg(inputFlags, name="PFGNNNeutralFlowElementCreatorAlgorithm", **kwargs):
+    """Schedule PFGNNNeutralFlowElementCreatorAlgorithm, which sets the neutral FE four-momentum to the GNN calibrated cluster energy."""
+    result = ComponentAccumulator()
+
+    from CaloRec.CaloClusterTritonConfig import CaloClusterTritonToolCfg
+    kwargs.setdefault("CaloClusterTritonTool", result.popToolsAndMerge(CaloClusterTritonToolCfg(inputFlags)))
+    if inputFlags.PF.EOverPMode:
+        kwargs.setdefault("FEInputContainerName", "EOverPNeutralParticleFlowObjects")
+        kwargs.setdefault("FEGNNOutputName", "EOverPGNNNeutralParticleFlowObjects")
+    kwargs.setdefault("MinClusterEnergy", 300.0)  # MeV
+
+    result.addEventAlgo(CompFactory.PFGNNNeutralFlowElementCreatorAlgorithm(name, **kwargs))
+    return result
+
 # Factory function to create the ML-based neutral flow element creator algorithm
 def getPFOClusterMLCorrectionAlgorithmCfg(inputFlags, inputNameBase = "JetETMiss", outputNameBase = "JetETMissClusterMLCorrected"):
     alg = CompFactory.PFOClusterMLCorrectionAlgorithm("PFOClusterMLCorrectionAlgorithm")
