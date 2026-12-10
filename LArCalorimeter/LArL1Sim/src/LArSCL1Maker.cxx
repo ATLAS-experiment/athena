@@ -56,56 +56,6 @@
 
 using CLHEP::RandGaussZiggurat;
 
-LArSCL1Maker::LArSCL1Maker(const std::string& name, ISvcLocator* pSvcLocator)
-    : AthReentrantAlgorithm(name, pSvcLocator)
-      //, p_triggerTimeTool()
-      ,
-      m_scidtool("CaloSuperCellIDTool"),
-      m_scHelper(nullptr),
-      m_OnlSCHelper(nullptr),
-      m_incSvc("IncidentSvc", name) {
-  //
-  // ........ default values of private data
-  //
-
-  m_chronSvc = nullptr;
-  m_useTriggerTime = false;
-  // m_triggerTimeToolName   = "CosmicTriggerTimeTool";
-
-  m_BeginRunPriority = 100;
-
-  // m_ttSvc                 = 0;
-  m_scHelper = nullptr;
-
-  m_NoiseOnOff = true;
-  m_PileUp = false;
-  m_noEmCalibMode = false;
-  m_noHadCalibMode = false;
-  m_chronoTest = false;
-
-  //
-  // ........ declare the private data as properties
-  //
-
-  declareProperty("SubDetectors", m_SubDetectors = "LAr_All");
-
-  declareProperty("NoiseOnOff", m_NoiseOnOff);
-
-  declareProperty("PileUp", m_PileUp);
-  declareProperty("UseTriggerTime", m_useTriggerTime);
-  // declareProperty("TriggerTimeTool",p_triggerTimeTool);
-
-  declareProperty("FirstSample", m_firstSample = -1);
-  declareProperty("NSamples", m_nSamples = 7);
-
-  declareProperty("ChronoTest", m_chronoTest);
-
-  declareProperty("TruthHitsContainer", m_saveHitsContainer = "",
-                  "Specify to save hits");
-  //
-  return;
-}
-
 LArSCL1Maker::~LArSCL1Maker() {
   /**  SCL1 Maker destructor                                      */
 

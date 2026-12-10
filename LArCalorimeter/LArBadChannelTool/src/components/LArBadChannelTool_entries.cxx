@@ -1,4 +1,8 @@
-#include "LArBadChannelTool/LArBadChannelDBAlg.h"
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+
+#include "../LArBadChannelDBAlg.h"
 #include "LArBadChannelTool/LArBadChannel2Ascii.h"
 #include "LArBadChannelTool/LArBadFeb2Ascii.h"
 #include "LArBadChannelTool/LArBadChannelCondAlg.h"

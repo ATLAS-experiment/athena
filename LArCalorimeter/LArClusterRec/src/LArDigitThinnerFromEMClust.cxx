@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArClusterRec/LArDigitThinnerFromEMClust.h"
+#include "LArDigitThinnerFromEMClust.h"
 
 #include <iostream>
 
@@ -15,20 +15,6 @@
 #include "AthContainers/ConstDataVector.h"
 #include "LArCabling/LArOnOffIdMapping.h"
 
-
-LArDigitThinnerFromEMClust::LArDigitThinnerFromEMClust(const std::string& name,
-				 ISvcLocator* pSvcLocator) :
-    AthReentrantAlgorithm(name, pSvcLocator)
-    , m_onlineID(nullptr)
-    , m_inputContainerKey("FREE")
-    , m_outputContainerKey("LArDigitContainer_EMClust")
-    , m_larCablingKey("LArOnOffIdMap") 
-{
-  declareProperty("InputContainerName", m_inputContainerKey);
-  declareProperty("OutputContainerName",m_outputContainerKey);
-  declareProperty("ClusterContainer",m_clusterContainerKey);
-  declareProperty("LArOnOffMap",m_larCablingKey);
-}
 
 LArDigitThinnerFromEMClust::~LArDigitThinnerFromEMClust() { }
 

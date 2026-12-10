@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include "LArBadChannelTool/LArBadChannelDBAlg.h"
+#include "LArBadChannelDBAlg.h"
 
 // AttributeList
 #include "CoralBase/Attribute.h"
@@ -14,17 +14,6 @@
 #include "LArBadChannelTool/LArBadChannelDBTools.h"
 
 #include "LArIdentifier/LArOnlineID.h"
-
-LArBadChannelDBAlg::LArBadChannelDBAlg(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm( name, pSvcLocator), m_BCKey("LArBadChannel"), m_BFKey("LArBadFeb"), m_isSC(false)
-{
-  declareProperty("BadChanKey",m_BCKey);
-  declareProperty("MissingFEBKey",m_BFKey);
-  declareProperty("DBFolder",m_dbFolder="/LAR/BadChannels/BadChannels");
-  declareProperty("FEBFolder",m_dbFebFolder="/LAR/BadChannels/MissingFEBs");
-  declareProperty("WritingMode",m_mode=0,"selects information written to DB: 0 for bad channels, 1 for missing febs");
-  declareProperty("SuperCell",m_isSC);
-}
 
 LArBadChannelDBAlg::~LArBadChannelDBAlg() = default;
 
@@ -58,7 +47,7 @@ StatusCode LArBadChannelDBAlg::finalize() {
        ATH_MSG_ERROR("Failed to retrieve BadChanCont with key "<<m_BCKey.key() );
        return StatusCode::FAILURE;
     }
-    ATH_MSG_INFO ( "Creating AttrListCollection in folder " << m_dbFolder );
+    ATH_MSG_INFO ( "Creating AttrListCollection in folder " << m_dbFolder.value() );
     LArBadChannelState bcState;
     LArBadChannelState::CoolChannelEnum coolchan;
     for (const auto& entry : bcCont->fullCont()) {
@@ -100,7 +89,7 @@ StatusCode LArBadChannelDBAlg::finalize() {
   }
 
   if (m_mode == 1) {
-    ATH_MSG_INFO ( "Creating AthenaAttributeList in folder " << m_dbFebFolder );
+    ATH_MSG_INFO ( "Creating AthenaAttributeList in folder " << m_dbFebFolder.value() );
 
     SG::ReadCondHandle<LArBadFebCont> readHandle{m_BFKey};
     const LArBadFebCont *bfCont {*readHandle};
@@ -118,7 +107,7 @@ StatusCode LArBadChannelDBAlg::finalize() {
 
       ATH_CHECK( detStore()->record( attrList, m_dbFebFolder) );
     }
-    ATH_MSG_INFO ( "exiting finalize successfully " << m_dbFebFolder );
+    ATH_MSG_INFO ( "exiting finalize successfully " << m_dbFebFolder.value() );
   }
 
   return StatusCode::SUCCESS;

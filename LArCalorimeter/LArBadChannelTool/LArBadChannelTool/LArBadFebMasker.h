@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARBADFEBMASKER_H
@@ -17,7 +17,7 @@ class LArBadFebMasker : public extends<AthAlgTool, ILArBadFebMasker>
 {
 public:
 
-   LArBadFebMasker(const std::string& type, const std::string& name, const IInterface* parent);
+   using base_class::base_class;
    virtual ~LArBadFebMasker();
 
    virtual StatusCode initialize() override;
@@ -33,15 +33,13 @@ private:
 
    typedef LArBadFebEnum::BitWord BitWord;
 
-   LArBadFebMasker();   
-
    void buildBitMask();
    static const std::vector<std::string>& defaultProblems();
 
-   SG::ReadCondHandleKey<LArBadFebCont> m_bfContKey;
-   BitWord                      m_bitMask;           // The list of problems from m_problemWords, in bit form.
-   std::vector<std::string>     m_problemWords;      // The list of FEB problems to be masked.
-   bool                         m_doMasking;         // Determines whether to do masking.
+   SG::ReadCondHandleKey<LArBadFebCont> m_bfContKey{this, "BFKey", "LArBadFeb", "Key of the BadFebContainer in the conditions store"};
+   BitWord                      m_bitMask{0};        // The list of problems from m_problemWords, in bit form.
+   Gaudi::Property<std::vector<std::string>> m_problemWords{this, "ProblemsToMask", defaultProblems(), "List of FEB problems to be masked."};
+   Gaudi::Property<bool> m_doMasking{this, "DoMasking", false, "Flag to turn FEB masking on or off."};
 
 };
 

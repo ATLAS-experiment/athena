@@ -21,7 +21,7 @@ class LArOFCtoOFC
  public: 
 
   /// Constructor with parameters: 
-  LArOFCtoOFC( const std::string& name, ISvcLocator* pSvcLocator );
+  using AthAlgorithm::AthAlgorithm;
 
   /// Destructor: 
   virtual ~LArOFCtoOFC(){}; 
@@ -32,16 +32,13 @@ class LArOFCtoOFC
 
  private: 
 
-  /// Default constructor: 
-  LArOFCtoOFC();
-
-  std::string m_inKey;
-  std::string m_inShapeKey;
-  std::string m_outKey;
-  std::string m_outShapeKey;
-  bool m_HECshift; // add 0 in front for HEC ?
-  bool m_doShape; // fill also the shape ?
-  unsigned m_numAdd; // How many 0 to add
+  Gaudi::Property<std::string> m_inKey{this, "inKey", "LArOFC_4_3_picked"};
+  Gaudi::Property<std::string> m_inShapeKey{this, "inShapeKey", "LArShape_4_3_picked"};
+  Gaudi::Property<std::string> m_outKey{this, "outKey", "LArOFC"};
+  Gaudi::Property<std::string> m_outShapeKey{this, "outShapeKey", "LArShape"};
+  Gaudi::Property<bool> m_HECshift{this, "ShiftHEC", true}; // add 0 in front for HEC ?
+  Gaudi::Property<bool> m_doShape{this, "doShape", false}; // fill also the shape ?
+  Gaudi::Property<unsigned> m_numAdd{this, "NullsAdded", 1}; // How many 0 to add
 
 }; 
 

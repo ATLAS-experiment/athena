@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArCabling/LArHVCablingSimTool.h"
@@ -7,18 +7,6 @@
 #include "LArIdentifier/LArElectrodeID.h"
 #include "LArIdentifier/LArHVLineID.h"
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
-
-
-//==================================================================================
-LArHVCablingSimTool::LArHVCablingSimTool( const std::string& type, 
-                                          const std::string& name, 
-                                          const IInterface* parent )
-  : AthAlgTool(type,name,parent),
-    m_hvlineHelper(nullptr)
-{
-  declareProperty("MappingFolder",m_mappingFolder="/LAR/Identifier/HVLineToElectrodeMap");
-}
-
 
 
 //===========================================
@@ -33,7 +21,7 @@ StatusCode LArHVCablingSimTool::initialize ()
   ATH_CHECK( detStore()->retrieve(electrodeHelper, "LArElectrodeID") );
 
   const AthenaAttributeList* attrList = nullptr;
-  ATH_CHECK ( detStore()->retrieve(attrList, m_mappingFolder) );
+  ATH_CHECK ( detStore()->retrieve(attrList, m_mappingFolder.value()) );
 
   LArHVIdMappingReader reader;
   std::map<HWIdentifier,HWIdentifier> electrode_hvline_map;

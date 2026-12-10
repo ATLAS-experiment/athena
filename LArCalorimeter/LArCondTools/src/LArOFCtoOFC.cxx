@@ -15,26 +15,6 @@
 
 
 
-LArOFCtoOFC::LArOFCtoOFC( const std::string& name, 
-				      ISvcLocator* pSvcLocator ) : 
-  ::AthAlgorithm( name, pSvcLocator )
-{
-  //
-  // Property declaration
-  // 
-  declareProperty("inKey",m_inKey="LArOFC_4_3_picked");
-  declareProperty("inShapeKey",m_inShapeKey="LArShape_4_3_picked");
-  declareProperty("outKey",m_outKey="LArOFC");
-  declareProperty("outShapeKey",m_outShapeKey="LArShape");
-  declareProperty("ShiftHEC",m_HECshift=true);
-  declareProperty("doShape",m_doShape=false);
-  declareProperty("NullsAdded",m_numAdd=1);
-
-
-
-}
-
-
 StatusCode LArOFCtoOFC::stop()
 {  
   ATH_MSG_DEBUG ("in stop " << name() << "...");
@@ -42,7 +22,7 @@ StatusCode LArOFCtoOFC::stop()
  
   //Retrieve OFC computed
   const LArOFCComplete* cellOFC = nullptr;
-  CHECK(detStore()->retrieve(cellOFC,m_inKey));
+  CHECK(detStore()->retrieve(cellOFC,m_inKey.value()));
 
   //Retrieve online id
   const LArOnlineID* onlID = nullptr;
@@ -51,7 +31,7 @@ StatusCode LArOFCtoOFC::stop()
   //Retrieve shape
   const LArShapeComplete* cellShape = nullptr;
   if(m_doShape) {
-     CHECK(detStore()->retrieve(cellShape,m_inShapeKey));
+     CHECK(detStore()->retrieve(cellShape,m_inShapeKey.value()));
   }
 
   std::unique_ptr<LArOFCComplete> ofc_cont(new LArOFCComplete());
@@ -180,9 +160,9 @@ StatusCode LArOFCtoOFC::stop()
   } // over gains
   
   ATH_MSG_INFO( "Total number of Cell x gains:" << count );
-  CHECK(detStore()->record(std::move(ofc_cont),m_outKey));
+  CHECK(detStore()->record(std::move(ofc_cont),m_outKey.value()));
   if(m_doShape){
-    CHECK(detStore()->record(std::move(shape_cont),m_outShapeKey));
+    CHECK(detStore()->record(std::move(shape_cont),m_outShapeKey.value()));
   }
 
   return StatusCode::SUCCESS;

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /** 
@@ -27,18 +27,14 @@
 
 #include "xAODCaloEvent/CaloClusterContainer.h"
 #include "AthContainers/ConstDataVector.h"
-class HWIdentifier;
-class Identifier;
-
-class LArDigitContainer;
-class LArOnOffIdMapping;
+#include "LArRawEvent/LArDigitContainer.h"
+#include "LArCabling/LArOnOffIdMapping.h"
 
 class LArDigitThinnerFromEMClust : public AthReentrantAlgorithm
 {
  public:
   
-  LArDigitThinnerFromEMClust(const std::string& name,
-			     ISvcLocator* pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
 
   ~LArDigitThinnerFromEMClust();
   
@@ -48,13 +44,13 @@ class LArDigitThinnerFromEMClust : public AthReentrantAlgorithm
  
   private:
     
-    const LArOnlineID* m_onlineID;
+    const LArOnlineID* m_onlineID{nullptr};
 
-    SG::ReadHandleKey<LArDigitContainer> m_inputContainerKey;
-    SG::WriteHandleKey<ConstDataVector<LArDigitContainer> > m_outputContainerKey;
-    SG::ReadHandleKey<xAOD::CaloClusterContainer> m_clusterContainerKey;
+    SG::ReadHandleKey<LArDigitContainer> m_inputContainerKey{this, "InputContainerName", "FREE"};
+    SG::WriteHandleKey<ConstDataVector<LArDigitContainer> > m_outputContainerKey{this, "OutputContainerName", "LArDigitContainer_EMClust"};
+    SG::ReadHandleKey<xAOD::CaloClusterContainer> m_clusterContainerKey{this, "ClusterContainer", ""};
 
-    SG::ReadCondHandleKey<LArOnOffIdMapping> m_larCablingKey;
+    SG::ReadCondHandleKey<LArOnOffIdMapping> m_larCablingKey{this, "LArOnOffMap", "LArOnOffIdMap"};
 
     //size_t m_nchannels;
 

@@ -1,6 +1,6 @@
 //Dear emacs, this is -*-c++-*-
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCELLREC_LARCELLNOISEMASKINGTOOL_H
@@ -10,14 +10,13 @@
 #include "CaloInterface/ICaloCellMakerTool.h"
 #include "LArRecConditions/LArBadChannelMask.h"
 #include "LArRecConditions/LArBadChannelCont.h"
+#include "CaloIdentifier/CaloCell_ID.h"
 
 class LArCellNoiseMaskingTool
   : public extends<AthAlgTool, ICaloCellMakerTool>
 {
 public:    
-  LArCellNoiseMaskingTool(const std::string& type, 
-                          const std::string& name, 
-                          const IInterface* parent) ;
+  using base_class::base_class;
 
 
   virtual StatusCode initialize() override;
@@ -39,10 +38,12 @@ public:
   LArBadChannelMask m_noiseMask;
   LArBadChannelMask m_sporadicNoiseMask;
   
-  int m_qualityCut;
-  std::vector<int> m_caloNums ;
-  bool m_maskNoise;
-  bool m_maskSporadic;
+  Gaudi::Property<int> m_qualityCut{this, "qualityCut", 65536, "Quality cut for sporadic noise channel"};
+  std::vector<int> m_caloNums{static_cast<int>(CaloCell_ID::LAREM),
+                              static_cast<int>(CaloCell_ID::LARHEC),
+                              static_cast<int>(CaloCell_ID::LARFCAL)};
+  bool m_maskNoise{true};
+  bool m_maskSporadic{true};
 };
 
 #endif

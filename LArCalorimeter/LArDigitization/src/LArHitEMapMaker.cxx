@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // +==========================================================================+
@@ -12,15 +12,6 @@
 #include "LArHitEMapMaker.h"
 
 //----------------------------------------------------------------------------------
-
-LArHitEMapMaker::LArHitEMapMaker(const std::string& name, ISvcLocator* pSvcLocator)
-  : AthAlgorithm(name, pSvcLocator),
-    m_LArPileUpTool("LArPileUpTool",this)
-{
-  declareProperty("LArPileUpTool",m_LArPileUpTool,"Tool to perform the real work");
-}
-
-// ----------------------------------------------------------------------------------
 
 StatusCode LArHitEMapMaker::initialize()
 {

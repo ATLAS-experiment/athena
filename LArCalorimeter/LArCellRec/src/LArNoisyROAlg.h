@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCELLREC_LARNOISYROALG_H
@@ -39,7 +39,7 @@ class LArNoisyROAlg : public AthReentrantAlgorithm
 {
  public:
 
-  LArNoisyROAlg(const std::string &name,ISvcLocator *pSvcLocator);
+  using AthReentrantAlgorithm::AthReentrantAlgorithm;
   virtual StatusCode initialize() override;
   virtual StatusCode execute (const EventContext& ctx) const override;   
   virtual StatusCode finalize() override;
@@ -47,7 +47,7 @@ class LArNoisyROAlg : public AthReentrantAlgorithm
   typedef std::map<int, int> hvmap_type;
  
  private: 
-  ToolHandle<ILArNoisyROTool> m_noisyROTool;
+  ToolHandle<ILArNoisyROTool> m_noisyROTool{this, "Tool", "LArNoisyROTool"};
 
   Gaudi::Property<bool>  m_isMC     { this, "isMC", false, "Are we working with simu?" };
   SG::ReadHandleKey<xAOD::EventInfo> m_eventInfoKey{this,"EventInfoKey","EventInfo"};
