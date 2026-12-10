@@ -1,6 +1,6 @@
 
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include <algorithm>
 #include <cmath>
@@ -1168,6 +1168,10 @@ StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
       const auto* monitoredSecond = dynamic_cast<const xAOD::StripCluster*>(monitoredMeasurements[1]);
       const auto* referenceFirst = dynamic_cast<const xAOD::StripCluster*>(referenceMeasurements[0]);
       const auto* referenceSecond = dynamic_cast<const xAOD::StripCluster*>(referenceMeasurements[1]);
+      if (!monitoredFirst || !monitoredSecond ||!referenceFirst || !referenceSecond) {
+        ATH_MSG_WARNING("A nullptr was detected for monitored or reference measurements.");
+        continue;
+      }
       ATH_MSG_DEBUG(label << " matched SP position difference > 1 mm: distance=" << distance << ", delta=(" << dx
                           << ", " << dy << ", " << dz << "), monitored position=(" << monitoredSp->x() << ", "
                           << monitoredSp->y() << ", " << monitoredSp->z() << "), reference position=("
