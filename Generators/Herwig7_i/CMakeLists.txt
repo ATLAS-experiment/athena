@@ -29,7 +29,7 @@ atlas_add_library ( powhegHerwig
 # Component(s) in the package:
 find_package( hepmc3 )
 atlas_add_component( Herwig7_i
-   Herwig7_i/Herwig7.h src/Herwig7.cxx src/Herwig7HepMC.cxx src/components/*.cxx
+   src/Herwig7.cxx src/Herwig7HepMC.cxx src/components/*.cxx
    INCLUDE_DIRS  ${HERWIG3_INCLUDE_DIRS}
    ${THEPEG_INCLUDE_DIRS} ${GSL_INCLUDE_DIRS} ${OPENLOOPS_INCLUDE_DIRS} ${HEPMC3_INCLUDE_DIRS}
    DEFINITIONS -DHWVERSION=\"${HERWIG3_LCGVERSION}\"

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef RIVET_I_H
@@ -32,7 +32,7 @@ class Rivet_i : public AthAlgorithm {
 public:
 
   /// Standard algorithm constructor
-  Rivet_i(const std::string &name, ISvcLocator *pSvcLocator);
+  using AthAlgorithm::AthAlgorithm;
 
   /// @brief Initialise the Rivet interface and Athena services.
   ///
@@ -60,32 +60,32 @@ private:
   //ServiceHandle<ITHistSvc> m_histSvc;
 
   /// The stream name for storing the output plots under (default "/Rivet")
-  std::string m_stream;
+  Gaudi::Property<std::string> m_stream{this, "Stream", "/Rivet"};
 
   /// The base file name to write results to.
-  std::string m_file;
+  Gaudi::Property<std::string> m_file{this, "HistoFile", "Rivet.yoda.gz"};
 
   //specify a pre-existing yoda file to initialize from
-  std::string m_preload;
+  Gaudi::Property<std::string> m_preload{this, "HistoPreload", ""};
 
   /// @brief The analysis plugin search path
   ///
   /// This will be used to internally set RIVET_ANALYSIS_PATH, if not already set in the environment.
-  std::string m_anapath;
+  Gaudi::Property<std::string> m_anapath{this, "AnalysisPath", ""};
 
   /// @brief Whether to avoid the beam consistency checks
   ///
   /// Default is false: checks will be made to ensure that the supplied
   /// events have beams of the sort that the analysis was written to expect.
-  bool m_ignorebeams;
+  Gaudi::Property<bool> m_ignorebeams{this, "IgnoreBeamCheck", false};
 
   /// @brief Do we need to convert xAOD::Truth back to HepMC::GenEvemt?
   ///
   /// Default is false: assume user runs on EVNT files
-  bool m_needsConversion;
+  bool m_needsConversion{false};
 
   /// Flag to insert beam protons when they are unavailable in the event
-  bool m_patchBeams;
+  Gaudi::Property<bool> m_patchBeams{this, "AddMissingBeamParticles", false};
 
   /// A tool to convert xAOD::Truth to HepMC::GenEvent
   ToolHandle<IxAODtoHepMCTool> m_xAODtoHepMCTool{this, "HepMCTool", "xAODtoHepMCTool"};
@@ -95,43 +95,43 @@ private:
   /// The default is yes
   /// Currently (03.01.12) there is no conversion for 2D distributions, in which case you
   /// want to set this to False
-  bool m_doRootHistos;
+  Gaudi::Property<bool> m_doRootHistos{this, "DoRootHistos", false};
 
   /// The name of the run (prepended to plot paths).
-  std::string m_runname;
+  Gaudi::Property<std::string> m_runname{this, "RunName", ""};
 
   /// The GenEvent StoreGate key (default "GEN_EVENT")
-  std::string m_genEventKey;
+  Gaudi::Property<std::string> m_genEventKey{this, "McEventKey", "GEN_EVENT"};
 
   /// A Rivet analysis handler
-  Rivet::AnalysisHandler* m_analysisHandler;
+  Rivet::AnalysisHandler* m_analysisHandler{nullptr};
 
   /// A list of names of the analyses to run (set from the job properties)
-  std::vector<std::string> m_analysisNames;
+  Gaudi::Property<std::vector<std::string>> m_analysisNames{this, "Analyses", {}};
 
   /// The cross section for this run of events, set from the job properties.
-  double m_crossSection;
+  Gaudi::Property<double> m_crossSection{this, "CrossSection", 0.0};
 
   /// The uncertainity of the cross section for this run of events, set from the job properties.
-  double m_crossSection_uncert;
+  Gaudi::Property<double> m_crossSection_uncert{this, "CrossSectionUncertainty", 0.0};
 
   /// Flag to determine whether Rivet init has already happened (in execute())
-  bool m_init;
+  bool m_init{false};
 
   /// Skip variation weights and only run nominal
-  bool m_skipweights;
+  Gaudi::Property<bool> m_skipweights{this, "SkipWeights", false};
 
   /// String of weight names (or regex) to select multiweights
-  std::string m_matchWeights;
+  Gaudi::Property<std::string> m_matchWeights{this, "MatchWeights", ""};
 
   /// String of weight names (or regex) to veto multiweights
-  std::string m_unmatchWeights;
+  Gaudi::Property<std::string> m_unmatchWeights{this, "UnmatchWeights", ""};
 
   /// String to specify non-standard nominal weight
-  std::string m_nominalWeightName;
+  Gaudi::Property<std::string> m_nominalWeightName{this, "NominalWeightName", ""};
 
   ///Weight cap to set allowed maximum for weights
-  double m_weightcap;
+  Gaudi::Property<double> m_weightcap{this, "WeightCap", -1.0};
 
   SG::ReadHandleKey<xAOD::EventInfo> m_evtInfoKey{this
       , "EventInfo"

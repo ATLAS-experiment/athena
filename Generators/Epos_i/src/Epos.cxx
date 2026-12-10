@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // ----------------------------------------------------------------------
@@ -23,7 +23,7 @@
 #include "AtlasHepMC/SimpleVector.h"
 #include "TruthUtils/HepMCHelpers.h"
 
-#include "Epos_i/Epos.h"
+#include "Epos.h"
 #include "CRMChepevt.h"
 #define CRMC_STATIC
 #include "CRMCinterface.h"
@@ -102,24 +102,7 @@ extern "C"
 Epos::Epos( const std::string &name, ISvcLocator *pSvcLocator ):
     GenModule( name, pSvcLocator )
 {
-    m_interface = nullptr;
     epos_rndm_stream = "EPOS_INIT";
-
-    declareProperty( "BeamMomentum",    m_beamMomentum    = -6500.0 );      // GeV
-    declareProperty( "TargetMomentum",  m_targetMomentum  = 6500.0 );
-    declareProperty( "Model",           m_model           = 7 );            // 0=EPOS 1.99 LHC, 1=EPOS 1.99
-    declareProperty( "PrimaryParticle", m_primaryParticle = 1 );            // 1=p, 12=C, 120=pi+, 207=Pb
-    declareProperty( "TargetParticle",  m_targetParticle  = 1 );
-    declareProperty( "ParamFile",       m_paramFile       = "crmc.param" );
-    declareProperty( "LheOutput",       m_ilheout       = 0 );
-    declareProperty( "LheFile",         m_lheout       = "epos.lhe" );
-    declareProperty( "TabCreate",       m_itab       = 0 );
-    declareProperty( "nEvents",         m_nEvents    = 5500 );
-    declareProperty( "maxCMEnergy",     m_degymx     = 13000.0 ); // maximum center-of-mass energy which will be call in the run [GeV]
-
-    m_events = 0; // current event number (counted by interface)
-    m_ievent = 0;  // current event number counted by Epos
-    m_iout = 0; // output type (output)
 
     // initialize internally used arrays
     ATH_MSG_INFO( "max number of Particles  " << kMaxParticles );
@@ -152,8 +135,18 @@ StatusCode Epos::genInitialize()
     int lout = 50;     //lenght of the output string (useful only for LHE output)
     // initialise Epos and set up initial values
 
-    crmc_init_f_( m_degymx, iSeed, m_model, m_itab, m_ilheout, (m_paramFile + " ").c_str(), m_lheout.c_str(), lout);
-    crmc_set_f_(m_nEvents,m_beamMomentum, m_targetMomentum, m_primaryParticle, m_targetParticle);
+    // The Fortran interface takes non-const references, pass local copies of the properties
+    double degymx = m_degymx;
+    int model = m_model;
+    int itab = m_itab;
+    int ilheout = m_ilheout;
+    crmc_init_f_( degymx, iSeed, model, itab, ilheout, (m_paramFile.value() + " ").c_str(), m_lheout.value().c_str(), lout);
+    int nEvents = m_nEvents;
+    double beamMomentum = m_beamMomentum;
+    double targetMomentum = m_targetMomentum;
+    int primaryParticle = m_primaryParticle;
+    int targetParticle = m_targetParticle;
+    crmc_set_f_(nEvents, beamMomentum, targetMomentum, primaryParticle, targetParticle);
 
     epos_rndm_stream = "EPOS";
 

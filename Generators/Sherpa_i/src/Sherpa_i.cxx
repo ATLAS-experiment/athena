@@ -8,7 +8,7 @@
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include "AthenaKernel/RNGWrapper.h"
 
-#include "Sherpa_i/Sherpa_i.h"
+#include "Sherpa_i.h"
 
 
 #include "ATOOLS/Org/CXXFLAGS_PACKAGES.H"
@@ -34,17 +34,6 @@
 
 CLHEP::HepRandomEngine* p_rndEngine{};
 
-Sherpa_i::Sherpa_i(const std::string& name, ISvcLocator* pSvcLocator)
-  : GenModule(name, pSvcLocator)
-{
-  #ifdef IS_SHERPA_3
-  declareProperty("BaseFragment", m_inputfiles["Base.yaml"] = "");
-  declareProperty("RunCard", m_inputfiles["Sherpa.yaml"] = "");
-  #endif
-}
-
-
-
 StatusCode Sherpa_i::genInitialize(){
   if (m_plugincode != "") {
     compilePlugin(m_plugincode);
@@ -56,6 +45,8 @@ StatusCode Sherpa_i::genInitialize(){
   ATH_MSG_INFO("Sherpa initialising...");
 
   #ifdef IS_SHERPA_3
+  m_inputfiles["Base.yaml"] = m_basefragment.value();
+  m_inputfiles["Sherpa.yaml"] = m_runcard.value();
   for (auto& inputfile : m_inputfiles) {
     // remove first line and last character containing '"'
     // TODO fix Python/C++ string passing, to not contain " in first place

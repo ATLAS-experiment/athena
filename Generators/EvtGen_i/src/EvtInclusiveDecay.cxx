@@ -1,3 +1,7 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+
 //*****************************************************************************
 //
 // Generators/EvtGen_i/EvtInclusiveDecay.h
@@ -14,7 +18,7 @@
 //
 //*****************************************************************************
 
-#include "EvtGen_i/EvtInclusiveDecay.h"
+#include "EvtInclusiveDecay.h"
 #include "EvtGen_i/EvtGenBarcodes.h"
 
 #include "EvtGenBase/EvtAbsRadCorr.hh"
@@ -52,61 +56,6 @@
 #include <map>
 
 
-EvtInclusiveDecay::EvtInclusiveDecay(const std::string& name, ISvcLocator* pSvcLocator):
-  GenBase( name, pSvcLocator ),
-  m_nRepeatedDecays(0) {
-
-  // Basic EvtGen configuration: decay and particle definition files, random number stream
-  declareProperty("pdtFile", m_pdtFile = "inclusive.pdt");
-  declareProperty("decayFile", m_decayFile = "2014inclusive.dec");
-  declareProperty("userDecayFile", m_userDecayFile = "");
-  declareProperty("randomStreamName", m_randomStreamName = "EVTGEN");
-  declareProperty("inputKeyName", m_inputKeyName = "GEN_EVENT");
-  declareProperty("outputKeyName",m_outputKeyName = "GEN_EVENT_EVTGEN");
-  declareProperty("readExisting",m_readExisting=false);
-
-  // Selection of particles to be decayed
-  declareProperty("prohibitFinalStateDecay", m_prohibitFinalStateDecay=false);
-  declareProperty("prohibitReDecay", m_prohibitReDecay=false);
-  declareProperty("prohibitUnDecay", m_prohibitUnDecay=true);
-  declareProperty("prohibitRemoveSelfDecay", m_prohibitRemoveSelfDecay=false);
-  declareProperty("blackList",m_blackList);
-  declareProperty("allowAllKnownDecays", m_allowAllKnownDecays=true);
-  declareProperty("allowDefaultBDecays", m_allowDefaultBDecays=true);
-  declareProperty("whiteList",m_whiteList);
-
-  // Level of output
-  declareProperty("printHepMCBeforeEvtGen", m_printHepMCBeforeEvtGen=false);
-  declareProperty("printHepMCAfterEvtGen", m_printHepMCAfterEvtGen=false);
-  declareProperty("printHepMCHighlighted", m_printHepMCHighlighted=true);
-  declareProperty("printHepMCHighLightTopLevelDecays", m_printHepMCHighLightTopLevelDecays=true);
-
-  // Optional checks
-  declareProperty("checkDecayTree", m_checkDecayTree=false);
-  declareProperty("checkDecayChannels", m_checkDecayChannels=false);
-
-  // Repeated decays
-  declareProperty("maxNRepeatedDecays", m_maxNRepeatedDecays=1);
-
-  // User selection
-  declareProperty("applyUserSelection", m_applyUserSelection=false);
-  declareProperty("userSelRequireOppositeSignedMu", m_userSelRequireOppositeSignedMu=true);
-  declareProperty("userSelMu1MinPt", m_userSelMu1MinPt=0.);
-  declareProperty("userSelMu2MinPt", m_userSelMu2MinPt=0.);
-  declareProperty("userSelMu1MaxEta", m_userSelMu1MaxEta=102.5);
-  declareProperty("userSelMu2MaxEta", m_userSelMu2MaxEta=102.5);
-  declareProperty("userSelMinDimuMass", m_userSelMinDimuMass=0.);
-  declareProperty("userSelMaxDimuMass", m_userSelMaxDimuMass=-1.); // set to negative to not apply cut
-  declareProperty("isfHerwig", m_isfHerwig=false);
-  declareProperty("setVMtransversePol", m_setVMtransversePol=false);
-
-  // We have decided to blacklist Tau decays because we are not sure whether the polarization
-  // would be properly passed to EvtGen
-  m_blackList.push_back(15);
-}
-
-
-
 EvtInclusiveDecay::~EvtInclusiveDecay() {
   delete m_myEvtGen;
   delete m_evtAtRndmGen;
@@ -121,26 +70,26 @@ StatusCode EvtInclusiveDecay::initialize() {
   CHECK(m_rndmSvc.retrieve());
 
   msg(MSG::INFO) << "EvtInclusiveDecay initialize" << endmsg;
-  msg(MSG::INFO) << "Particle properties definition file = " << m_pdtFile << endmsg;
-  msg(MSG::INFO) << "Main decay file                     = " << m_decayFile << endmsg;
-  msg(MSG::INFO) << "User decay file                     = " << m_userDecayFile << endmsg;
-  msg(MSG::INFO) << "Max number of repeated decays       = " << m_maxNRepeatedDecays << endmsg;
+  msg(MSG::INFO) << "Particle properties definition file = " << m_pdtFile.value() << endmsg;
+  msg(MSG::INFO) << "Main decay file                     = " << m_decayFile.value() << endmsg;
+  msg(MSG::INFO) << "User decay file                     = " << m_userDecayFile.value() << endmsg;
+  msg(MSG::INFO) << "Max number of repeated decays       = " << m_maxNRepeatedDecays.value() << endmsg;
   msg(MSG::INFO) << "EvtInclusiveDecay selection parameters:" << endmsg;
-  msg(MSG::INFO) << "* prohibitFinalStateDecay = " << m_prohibitFinalStateDecay << endmsg;
-  msg(MSG::INFO) << "* prohibitReDecay         = " << m_prohibitReDecay << endmsg;
-  msg(MSG::INFO) << "* prohibitUnDecay         = " << m_prohibitUnDecay << endmsg;
-  msg(MSG::INFO) << "* prohibitRemoveSelfDecay = " << m_prohibitRemoveSelfDecay << endmsg;
-  msg(MSG::INFO) << "* allowAllKnownDecays     = " << m_allowAllKnownDecays << endmsg;
-  msg(MSG::INFO) << "* allowDefaultBDecays     = " << m_allowDefaultBDecays << endmsg;
+  msg(MSG::INFO) << "* prohibitFinalStateDecay = " << m_prohibitFinalStateDecay.value() << endmsg;
+  msg(MSG::INFO) << "* prohibitReDecay         = " << m_prohibitReDecay.value() << endmsg;
+  msg(MSG::INFO) << "* prohibitUnDecay         = " << m_prohibitUnDecay.value() << endmsg;
+  msg(MSG::INFO) << "* prohibitRemoveSelfDecay = " << m_prohibitRemoveSelfDecay.value() << endmsg;
+  msg(MSG::INFO) << "* allowAllKnownDecays     = " << m_allowAllKnownDecays.value() << endmsg;
+  msg(MSG::INFO) << "* allowDefaultBDecays     = " << m_allowDefaultBDecays.value() << endmsg;
   msg(MSG::INFO) << "User selection parameters:" << endmsg;
-  msg(MSG::INFO) << "* applyUserSelection             = " << m_applyUserSelection << endmsg;
-  msg(MSG::INFO) << "* userSelRequireOppositeSignedMu = " << m_userSelRequireOppositeSignedMu << endmsg;
-  msg(MSG::INFO) << "* userSelMu1MinPt                = " << m_userSelMu1MinPt << endmsg;
-  msg(MSG::INFO) << "* userSelMu2MinPt                = " << m_userSelMu2MinPt << endmsg;
-  msg(MSG::INFO) << "* userSelMu1MaxEta               = " << m_userSelMu1MaxEta << endmsg;
-  msg(MSG::INFO) << "* userSelMu2MaxEta               = " << m_userSelMu2MaxEta << endmsg;
-  msg(MSG::INFO) << "* userSelMinDimuMass             = " << m_userSelMinDimuMass << endmsg;
-  msg(MSG::INFO) << "* userSelMaxDimuMass             = " << m_userSelMaxDimuMass << endmsg;
+  msg(MSG::INFO) << "* applyUserSelection             = " << m_applyUserSelection.value() << endmsg;
+  msg(MSG::INFO) << "* userSelRequireOppositeSignedMu = " << m_userSelRequireOppositeSignedMu.value() << endmsg;
+  msg(MSG::INFO) << "* userSelMu1MinPt                = " << m_userSelMu1MinPt.value() << endmsg;
+  msg(MSG::INFO) << "* userSelMu2MinPt                = " << m_userSelMu2MinPt.value() << endmsg;
+  msg(MSG::INFO) << "* userSelMu1MaxEta               = " << m_userSelMu1MaxEta.value() << endmsg;
+  msg(MSG::INFO) << "* userSelMu2MaxEta               = " << m_userSelMu2MaxEta.value() << endmsg;
+  msg(MSG::INFO) << "* userSelMinDimuMass             = " << m_userSelMinDimuMass.value() << endmsg;
+  msg(MSG::INFO) << "* userSelMaxDimuMass             = " << m_userSelMaxDimuMass.value() << endmsg;
 
   // Initialize and print blackList
   m_blackListSet.insert(m_blackList.begin(),m_blackList.end());
@@ -170,9 +119,9 @@ StatusCode EvtInclusiveDecay::initialize() {
   //                    radCorrEngine, &extraModels);
 
 
-  m_myEvtGen = new EvtGen( m_decayFile.c_str(), m_pdtFile.c_str(), m_evtAtRndmGen, radCorrEngine, &extraModels);
-  if(!m_userDecayFile.empty())
-    m_myEvtGen->readUDecay(m_userDecayFile.c_str());
+  m_myEvtGen = new EvtGen( m_decayFile.value().c_str(), m_pdtFile.value().c_str(), m_evtAtRndmGen, radCorrEngine, &extraModels);
+  if(!m_userDecayFile.value().empty())
+    m_myEvtGen->readUDecay(m_userDecayFile.value().c_str());
 
   return StatusCode::SUCCESS;
 }
@@ -318,11 +267,11 @@ StatusCode EvtInclusiveDecay::execute(const EventContext& ctx) {
   }
 
   if (mcEvtCollPtr) {
-    if(m_outputKeyName!=key) {
-      ATH_CHECK(evtStore()->record(std::move(mcEvtCollPtr),m_outputKeyName));
+    if(m_outputKeyName.value()!=key) {
+      ATH_CHECK(evtStore()->record(std::move(mcEvtCollPtr),m_outputKeyName.value()));
     }
     else {
-      ATH_CHECK(evtStore()->overwrite(std::move(mcEvtCollPtr), m_outputKeyName, true));
+      ATH_CHECK(evtStore()->overwrite(std::move(mcEvtCollPtr), m_outputKeyName.value(), true));
     }
   }
 

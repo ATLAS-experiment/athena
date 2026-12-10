@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Implementation file for Athena-Rivet interface
@@ -32,32 +32,6 @@
 
 /// Convert to inherit from GenBase, now we're developing Rivet 2 interfacing for R19+ only
 
-Rivet_i::Rivet_i(const std::string& name, ISvcLocator* pSvcLocator) :
-  AthAlgorithm(name, pSvcLocator),
-  m_needsConversion(false),
-  m_analysisHandler(0),
-  m_init(false)
-{
-  // Options
-  declareProperty("McEventKey", m_genEventKey="GEN_EVENT");
-  declareProperty("Analyses", m_analysisNames);
-  declareProperty("CrossSection", m_crossSection=0.0);
-  declareProperty("CrossSectionUncertainty", m_crossSection_uncert=0.0);
-  declareProperty("Stream", m_stream="/Rivet");
-  declareProperty("RunName", m_runname="");
-  declareProperty("HistoFile", m_file="Rivet.yoda.gz");
-  declareProperty("HistoPreload", m_preload="");
-  declareProperty("AnalysisPath", m_anapath="");
-  declareProperty("IgnoreBeamCheck", m_ignorebeams=false);
-  declareProperty("DoRootHistos", m_doRootHistos=false);
-  declareProperty("SkipWeights", m_skipweights=false);
-  declareProperty("MatchWeights", m_matchWeights="");
-  declareProperty("UnmatchWeights", m_unmatchWeights="");
-  declareProperty("NominalWeightName", m_nominalWeightName="");
-  declareProperty("WeightCap", m_weightcap=-1.0);
-  declareProperty("AddMissingBeamParticles",m_patchBeams=false);
-}
-
 std::string getenv_str(const std::string& key) {
   char const* val = getenv(key.c_str());
   return val == NULL ? std::string() : std::string(val);
@@ -78,10 +52,10 @@ StatusCode Rivet_i::initialize ATLAS_NOT_THREAD_SAFE () {
 
   // First set (overwrite, if necessary) the RIVET_ANALYSIS_PATH variable
   std::string env_rap(getenv_str("RIVET_ANALYSIS_PATH"));
-  if (!m_anapath.empty()) {
-    ATH_MSG_INFO("Setting Rivet plugin analyses loader env path: " << m_anapath);
+  if (!m_anapath.value().empty()) {
+    ATH_MSG_INFO("Setting Rivet plugin analyses loader env path: " << m_anapath.value());
     if (!env_rap.empty()) ATH_MSG_INFO("Overwriting environment's RIVET_ANALYSIS_PATH = " << env_rap << "!");
-    setenv("RIVET_ANALYSIS_PATH", m_anapath.c_str(), 1);
+    setenv("RIVET_ANALYSIS_PATH", m_anapath.value().c_str(), 1);
   }
 
   // Get the final form of RIVET_ANALYSIS_PATH and talk about it
@@ -130,7 +104,7 @@ StatusCode Rivet_i::initialize ATLAS_NOT_THREAD_SAFE () {
   // m_analysisHandler->init();
 
   //load a pre-existing yoda file to initialize histograms
-  if (m_preload!= "") {
+  if (m_preload.value()!= "") {
     m_analysisHandler->readData(m_preload);
   }
 
@@ -142,7 +116,7 @@ StatusCode Rivet_i::execute(const EventContext& ctx) {
   ATH_MSG_DEBUG("Rivet_i execute");
 
 
-  m_needsConversion = !evtStore()->contains<McEventCollection>(m_genEventKey);
+  m_needsConversion = !evtStore()->contains<McEventCollection>(m_genEventKey.value());
   ATH_MSG_DEBUG("Rivet_i needs xAOD::Truth to HepMC::GenEvent conversion? " << m_needsConversion);
 
   std::unique_ptr<HepMC::GenEvent> checkedEvent;
@@ -167,12 +141,12 @@ StatusCode Rivet_i::execute(const EventContext& ctx) {
     // Get the event collection
     /// @todo Replace with new GenBase functionality
     const McEventCollection* eventCollection = nullptr;
-    StatusCode sc = evtStore()->retrieve(eventCollection, m_genEventKey);
+    StatusCode sc = evtStore()->retrieve(eventCollection, m_genEventKey.value());
     if (sc.isFailure() || eventCollection == 0) {
-      ATH_MSG_ERROR("Unable to retrieve event collection from StoreGate with key " << m_genEventKey);
+      ATH_MSG_ERROR("Unable to retrieve event collection from StoreGate with key " << m_genEventKey.value());
       return StatusCode::FAILURE;
     } else {
-      ATH_MSG_DEBUG("Retrieved event collection from StoreGate with key " << m_genEventKey);
+      ATH_MSG_DEBUG("Retrieved event collection from StoreGate with key " << m_genEventKey.value());
     }
 
     // Get the first event in the event collection
@@ -212,7 +186,7 @@ StatusCode Rivet_i::finalize() {
   // Setting cross-section in Rivet
   // If no user-specified cross-section available,
   // take whatever is in the GenEvent
-  if (m_crossSection != 0)   m_analysisHandler->setCrossSection({m_crossSection, m_crossSection_uncert});
+  if (m_crossSection != 0)   m_analysisHandler->setCrossSection({m_crossSection.value(), m_crossSection_uncert.value()});
 
   // Call Rivet finalize
   m_analysisHandler->finalize();
@@ -220,20 +194,21 @@ StatusCode Rivet_i::finalize() {
 
 
   // Write out YODA file (add .yoda suffix if missing)
-  if (m_file.find(".yoda") == std::string::npos) m_file += ".yoda.gz";
-  auto pos = m_file.find(".gz.");
+  std::string file = m_file;
+  if (file.find(".yoda") == std::string::npos) file += ".yoda.gz";
+  auto pos = file.find(".gz.");
   if (pos == std::string::npos) {
-    m_analysisHandler->writeData(m_file);
+    m_analysisHandler->writeData(file);
   }
   else {//filename is e.g. something.yoda.gz.1
       //write to output file name without the ".1"
-      m_analysisHandler->writeData(m_file.substr(0, pos)+".gz");
+      m_analysisHandler->writeData(file.substr(0, pos)+".gz");
       // then rename it as the requested output filename
-      if (std::rename((m_file.substr(0, pos)+".gz").c_str(), m_file.c_str()) !=0) {
+      if (std::rename((file.substr(0, pos)+".gz").c_str(), file.c_str()) !=0) {
         std::string error_msg = "Impossible to rename ";
-        error_msg += m_file.substr(0, pos)+".gz";
+        error_msg += file.substr(0, pos)+".gz";
         error_msg += " as ";
-        error_msg += m_file;
+        error_msg += file;
         ATH_MSG_ERROR(error_msg.c_str());
     	return StatusCode::FAILURE;
     }
