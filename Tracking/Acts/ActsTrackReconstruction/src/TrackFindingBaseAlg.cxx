@@ -482,7 +482,7 @@ namespace ActsTrk {
       if (m_trackObserverTool.isEnabled()) {
          m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
                                             ITrackObserverTool::kTrackInProgress,
-                                            ITrackObserverTool::kUseFilteredParameters);
+                                            ITrackObserverTool::kFiltering);
       }
       return BranchStopperResult::Continue;
     }
@@ -505,7 +505,7 @@ namespace ActsTrk {
         if (m_trackObserverTool.isEnabled()) {
            m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
                                               ITrackObserverTool::kTrackIsFinal | ITrackObserverTool::kTrackFailedPtCut,
-                                              ITrackObserverTool::kUseFilteredParameters);
+                                              ITrackObserverTool::kFiltering);
         }
         return BranchStopperResult::StopAndDrop;
       }
@@ -522,7 +522,7 @@ namespace ActsTrk {
       if (m_trackObserverTool.isEnabled()) {
          m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
                                             ITrackObserverTool::kTrackIsFinal | ITrackObserverTool::kTrackFailedEtaCut,
-                                            ITrackObserverTool::kUseFilteredParameters);
+                                            ITrackObserverTool::kFiltering);
       }
       return BranchStopperResult::StopAndDrop;
     }
@@ -547,7 +547,7 @@ namespace ActsTrk {
       if (m_trackObserverTool.isEnabled()) {
          m_trackObserverTool->newTrackState(tgContext, track.container(),track,trackState,
                                             ITrackObserverTool::kTrackInProgress,
-                                            ITrackObserverTool::kUseFilteredParameters);
+                                            ITrackObserverTool::kFiltering);
       }
       return BranchStopperResult::Continue;
     }
@@ -583,7 +583,7 @@ namespace ActsTrk {
                                             ( tooManyOutliers ?     ITrackObserverTool::kTrackFailedOutlierCut : ITrackObserverTool::kTrackIsFinal)
                                           | ( tooManyHoles ?        ITrackObserverTool::kTrackFailedHoleCut    : ITrackObserverTool::kTrackIsFinal)
                                           | ( !enoughMeasurements ? ITrackObserverTool::kTrackFailedHitCut     : ITrackObserverTool::kTrackIsFinal),
-                                          ITrackObserverTool::kUseFilteredParameters);
+                                          ITrackObserverTool::kFiltering);
     }
 
     return enoughMeasurements ? BranchStopperResult::StopAndKeep

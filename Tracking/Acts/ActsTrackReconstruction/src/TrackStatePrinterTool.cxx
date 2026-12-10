@@ -38,23 +38,33 @@ using Acts::detail::OstreamStateGuard;
 
 namespace {
    std::string_view measurementTypeLabel(xAOD::UncalibMeasType meas_type) {
-      static constexpr std::array<const char *,std::to_underlying(xAOD::UncalibMeasType::nTypes)+1u> measurementTypeNames=[](){
-         std::array<const char *,std::to_underlying(xAOD::UncalibMeasType::nTypes)+1u> measurementTypeNames{};
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::Other)]="?";
-         // ID
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::PixelClusterType)]="P";
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::StripClusterType)]="S";
-         // Muon
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::MdtDriftCircleType)]="M";
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::RpcStripType)]="R";
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::TgcStripType)]="T";
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::MMClusterType)]="m";
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::sTgcStripType)]="s";
-         //
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::HGTDClusterType)]="H";
-         measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::nTypes)]="?";
-         return measurementTypeNames;
+      static constexpr auto measurementTypeNames = [](){
+        std::array<std::pair<std::string_view, xAOD::UncalibMeasType>, 10> measurementTypes{{
+          {"?", xAOD::UncalibMeasType::Other},
+          // ID
+          {"P", xAOD::UncalibMeasType::PixelClusterType},
+          {"S", xAOD::UncalibMeasType::StripClusterType},
+          // Muon
+          {"M", xAOD::UncalibMeasType::MdtDriftCircleType},
+          {"R", xAOD::UncalibMeasType::RpcStripType},
+          {"T", xAOD::UncalibMeasType::TgcStripType},
+          {"m", xAOD::UncalibMeasType::MMClusterType},
+          {"s", xAOD::UncalibMeasType::sTgcStripType},
+          // HGTD
+          {"H", xAOD::UncalibMeasType::HGTDClusterType},
+          //
+          {"?", xAOD::UncalibMeasType::nTypes},
+        }};
+        std::array<std::string_view, std::to_underlying(xAOD::UncalibMeasType::nTypes)+1u> measurementTypeNameArray{};
+        measurementTypeNameArray.fill("?");  // in case there are any gaps
+        for (auto [s, t] : measurementTypes) {
+          if (!s.empty()) measurementTypeNameArray[std::to_underlying(t)] = s;
+        }
+        return measurementTypeNameArray;
       }();
+      // test our array is initialised correctly at compile-time.
+      static_assert(measurementTypeNames[std::to_underlying(xAOD::UncalibMeasType::HGTDClusterType)] == std::string_view{"H"});
+
       return measurementTypeNames[std::min(std::to_underlying(meas_type),
                                            std::to_underlying(xAOD::UncalibMeasType::nTypes))];
    }
@@ -88,9 +98,11 @@ namespace ActsTrk
   // compact surface/boundary name
   std::string TrackStatePrinterTool::actsSurfaceName(const Acts::Surface &surface)
   {
-    const auto type = std::min(surface.type(), Acts::Surface::SurfaceType::Other);
+    const auto type = (0 <= surface.type() && surface.type() <= Acts::Surface::SurfaceType::Other) ? surface.type() : Acts::Surface::SurfaceType::Other;
     std::string name{Acts::Surface::s_surfaceTypeNames[type]};
-    static const std::map<Acts::SurfaceBounds::BoundsType, const char *> boundsNames{{
+
+    static constexpr auto boundsNames = [](){
+      std::array<std::pair<Acts::SurfaceBounds::BoundsType, std::string_view>, 14> boundsTypeName{{
         {Acts::SurfaceBounds::BoundsType::eCone, "Cone"},
         {Acts::SurfaceBounds::BoundsType::eCylinder, "Cylinder"},
         {Acts::SurfaceBounds::BoundsType::eDiamond, "Diamond"},
@@ -105,12 +117,24 @@ namespace ActsTrk
         {Acts::SurfaceBounds::BoundsType::eAnnulus, "Annulus"},
         {Acts::SurfaceBounds::BoundsType::eBoundless, "Boundless"},
         {Acts::SurfaceBounds::BoundsType::eOther, "Other"},
-    }};
-    if (auto it = boundsNames.find(surface.bounds().type());
-        it != boundsNames.end() && it->second != name)
+      }};
+      std::array<std::string_view, std::to_underlying(Acts::SurfaceBounds::BoundsType::eOther)+1u> boundsTypeNameArray{};
+      for (auto [t, s] : boundsTypeName) {
+        if (!s.empty()) boundsTypeNameArray[std::to_underlying(t)] = s;
+      }
+      return boundsTypeNameArray;
+    }();
+    // test our array is initialised correctly at compile-time.
+    static_assert(boundsNames[std::to_underlying(Acts::SurfaceBounds::BoundsType::eOther)] == std::string_view{"Other"});
+
+    if (const auto btype = std::to_underlying(surface.bounds().type());
+        btype >= 0 &&
+        static_cast<std::size_t>(btype) < boundsNames.size() &&
+        !boundsNames[btype].empty() &&  // in case of a gap
+        boundsNames[btype] != name)
     {
       name += ' ';
-      name += it->second;
+      name += boundsNames[btype];
     }
     return name;
   }

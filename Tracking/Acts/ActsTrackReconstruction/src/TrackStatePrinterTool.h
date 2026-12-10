@@ -75,25 +75,25 @@ namespace ActsTrk
             const Acts::BoundTrackParameters &initialParameters,
             unsigned int iseed,
             bool isKF) const override {
-       printSeed(tgContext, seed, initialParameters, iseed,isKF);
+       printSeed(tgContext, seed, initialParameters, iseed, isKF);
     }
 
     virtual void
     newTrack(const Acts::GeometryContext &tgContext,
              const detail::RecoTrackContainer &tracks,
              const typename detail::RecoTrackContainer::TrackProxy &track,
-             [[maybe_unused]] unsigned int status) const override {
-       printTrack(tgContext, tracks,track,status);
+             unsigned int status) const override {
+       printTrack(tgContext, tracks, track, status);
     }
 
-    virtual bool
+    virtual void
     newTrackState(const Acts::GeometryContext &tgContext,
                   [[maybe_unused]] const detail::RecoTrackContainer &track_container,
                   [[maybe_unused]] const typename detail::RecoTrackContainer::TrackProxy &track,
                   const detail::RecoTrackContainer::TrackStateProxy &state,
                   [[maybe_unused]] unsigned int status,
-                  EParameterSuggestion parametersToUse = ITrackObserverTool::kUseBestParameters) const override {
-       return printTrackState(tgContext, state, (parametersToUse==kUseFilteredParameters), true);
+                  TrackingPhase phase = kFinalTrack) const override {
+       printTrackState(tgContext, state, phase);
     }
 
     virtual void finalizeEvent([[maybe_unused]] const EventContext &ctx) const override {}
@@ -117,11 +117,10 @@ namespace ActsTrk
                unsigned int status) const;
 
     template <typename track_state_proxy_t>
-    bool
+    void
     printTrackState(const Acts::GeometryContext &tgContext,
                     const track_state_proxy_t &state,
-                    bool useFiltered = false,
-                    bool newLine = true) const;
+                    TrackingPhase phase = kFinalTrack) const;
 
     using MeasurementInfo = std::tuple<size_t,
                                        const xAOD::UncalibratedMeasurement* *,
