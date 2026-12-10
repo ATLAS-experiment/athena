@@ -16,8 +16,6 @@
 #include "StoreGate/WriteDecorHandle.h"
 
 #include <vector>
-#include <string>
-#include <fstream>
 #include <cmath>
 
 namespace DerivationFramework {
@@ -111,12 +109,12 @@ namespace DerivationFramework {
         vec_sampleNumber.push_back(sampleNumber);
       }
 
-      dec_sampleE(*trk) = vec_sampleE;
-      dec_sampleNumber(*trk) = vec_sampleNumber;
-      dec_caloclusEta(*trk) = caloClusEta;
-      dec_caloclusPhi(*trk) = caloClusPhi;
-      dec_caloclusE(*trk) = caloClusE;
-      dec_caloclusM(*trk) = caloClusM;
+      dec_sampleE(*trk) = std::move(vec_sampleE);
+      dec_sampleNumber(*trk) = std::move(vec_sampleNumber);
+      dec_caloclusEta(*trk) = std::move(caloClusEta);
+      dec_caloclusPhi(*trk) = std::move(caloClusPhi);
+      dec_caloclusE(*trk) = std::move(caloClusE);
+      dec_caloclusM(*trk) = std::move(caloClusM);
     }
 
     return StatusCode::SUCCESS;

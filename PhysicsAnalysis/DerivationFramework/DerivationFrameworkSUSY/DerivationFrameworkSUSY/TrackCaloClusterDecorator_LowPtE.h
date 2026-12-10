@@ -6,7 +6,6 @@
 #ifndef DERIVATIONFRAMEWORK_TRACKCALOCLUSTERDECORATOR_LOWPTE_H
 #define DERIVATIONFRAMEWORK_TRACKCALOCLUSTERDECORATOR_LOWPTE_H
 
-#include <string>
 
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "DerivationFrameworkInterfaces/IAugmentationTool.h"
@@ -14,6 +13,7 @@
 #include "xAODCaloEvent/CaloClusterContainer.h"
 #include "Gaudi/Property.h"
 #include "StoreGate/WriteDecorHandleKey.h"
+#include <string>
 
 namespace DerivationFramework {
 
