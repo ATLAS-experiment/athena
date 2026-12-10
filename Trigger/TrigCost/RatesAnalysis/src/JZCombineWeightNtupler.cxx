@@ -67,8 +67,9 @@ StatusCode JZCombineWeightNtupler::ratesExecute(const EventContext&) {
     ATH_CHECK(evtStore()->retrieve(pu_jets, m_jetCollectionPU));
     std::unordered_map<int, double> leading_pts;
     if (pu_jets->size()) {
+      const std::string eventNumberStr{"pileupEventNumber"};
       for (const xAOD::Jet* pu_jet : *pu_jets) {
-        SG::ConstAccessor<int> pu_enum_acc("pileupEventNumber");
+        SG::ConstAccessor<int> pu_enum_acc(eventNumberStr);
         const uint32_t pu_enum = static_cast<uint32_t>(pu_enum_acc.withDefault(*pu_jet, 0));
         double pu_jet_pt = pu_jet->pt() / GeV;
         if (!leading_pts.contains(pu_enum) || leading_pts.at(pu_enum) < pu_jet_pt) {

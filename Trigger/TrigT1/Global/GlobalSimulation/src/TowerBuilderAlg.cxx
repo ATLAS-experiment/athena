@@ -92,6 +92,8 @@ namespace GlobalSim {
   }
 
   StatusCode TowerBuilderAlg::execute(const EventContext& ctx) const {
+    //Local variable sums uses 50176 bytes of stack space
+    //coverity[STACK_USE]
     TowerSums sums{};
     unsigned int nOutside = 0;
 

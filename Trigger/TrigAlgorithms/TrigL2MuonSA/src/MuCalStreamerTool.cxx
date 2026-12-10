@@ -275,7 +275,7 @@ StatusCode TrigL2MuonSA::MuCalStreamerTool::createRpcFragment(const xAOD::MuonRo
       uint16_t error  = rpcPad->errorCode();
       
       LVL2_MUON_CALIBRATION::RpcCalibFragment frag(sysId,secId,padId,status,error);
-      rpcFragment = frag;
+      rpcFragment = std::move(frag);
       RpcPad::const_iterator it3 = rpcPad->begin();
       for (; it3!=rpcPad->end() ; ++it3) {
 	const RpcCoinMatrix * cma = (*it3);

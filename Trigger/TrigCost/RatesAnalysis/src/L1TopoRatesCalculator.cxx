@@ -238,90 +238,91 @@ StatusCode L1TopoRatesCalculator::ratesInitialize() {
     return StatusCode::SUCCESS;
 }
 
-uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(const L1TopoRatesCalculator::ResultDefinition& definition, SG::ReadHandle<xAOD::L1TopoSimResultsContainer>& cont) {
-    // Decoding L1TopoSimResults
-
-    uint32_t resultValue = 999;
-
-    if (definition.fromSim) {
-        std::vector<uint32_t>result_vector(2,0);
-        xAOD::L1TopoSimResultsContainer const* resultCont = cont.cptr();
-        for (size_t iresult{0}; const xAOD::L1TopoSimResults* result : *resultCont) {
-            long long topoWordPrint = result->topoWord64();
-            std::bitset<64> wordPrint(topoWordPrint);
-            if (result->connectionId() != definition.conID) continue;
-            
-            std::vector<uint32_t> connectorWords(4); //4 x 32 = 128 bits should be enough
-            unsigned int bitWidth = result->bitWidth();
-            long long topoWord64 = result->topoWord64();
-            std::bitset<64> word(topoWord64);
-            if (bitWidth==32) { 
-                ATH_MSG_DEBUG("Electrical connector ");
-                
-                long long topoWord = result->topoWord();
-                std::bitset<32> word(topoWord);
-                if (definition.overflow == 1){
-                    long long topoWordOverflow = result->topoWordOverflow();
-                    
-                    std::bitset<32> wordRes(topoWord);
-                    std::bitset<32> wordOver(topoWordOverflow);
-                    word = wordRes | wordOver;
-                }
-                connectorWords[result->clock()] = static_cast<uint32_t>(word.to_ullong());
-            } else { 
-                ATH_MSG_DEBUG("Optical connector ");
-                
-                if (definition.overflow == 1){
-                    long long topoWord64Overflow = result->topoWord64Overflow();
-                    
-                    std::bitset<64> wordRes(topoWord64);
-                    std::bitset<64> wordOver(topoWord64Overflow);
-                    word = wordRes | wordOver;
-                }
-
-                ATH_MSG_VERBOSE(
-                    "definition" << std::endl
-                    << "  conID: " << definition.conID << std::endl
-                    << "  flatindex: " << definition.flatindex << std::endl
-                    << "  nBit: " << definition.nBit << std::endl
-                    << "  clock: " << definition.clock );
-
-                ATH_MSG_VERBOSE( "Topoword: " << word );
-
-                // May be used to have enough space for the 96 bits on optical connectors 
-                // Counterintuitively, the first part of the 128-bit word is the last 64 bits
-                connectorWords[2*(1-iresult) + 0] = static_cast<uint32_t>(word.to_ullong()); //first 32 bits 
-                connectorWords[2*(1-iresult) + 1] = static_cast<uint32_t>(word.to_ullong() >> 32); //second 32 bits
-                ++iresult;
-            }
-            
-            //startOffset: for extraction of HW results to account for two fibers worth of data in one readout "TOB" block
-            
-            unsigned int startOffset = 0;
-            
-            if (result->connectionId() == 5 || result->connectionId() == 7){ // if Topo1Opt1 or Topo1Opt3
-                startOffset = 96;
-            } else { // All other connectors
-                startOffset = 0;
-            }
-            resultValue = extractResult(connectorWords, definition, startOffset);
-            ATH_MSG_VERBOSE( "resultValue: " << resultValue );
-            result_vector[result->clock()] = resultValue; //Saving the result from the loop over result->clock
-        }
-        
-        if ((result_vector[0]>1)||(result_vector[1]>1)){
-            if (result_vector[0]>1) resultValue = result_vector[0];
-            if (result_vector[1]>1) resultValue = result_vector[1];
-        } else {
-            resultValue = result_vector[0] | result_vector[1]; //OR between the results from the two result->clock iterations
-        }
-        
-        return resultValue;
-        
-    } else {
+uint32_t L1TopoRatesCalculator::L1TopoSimResultsContainer_decoder(
+    const L1TopoRatesCalculator::ResultDefinition& definition,
+    SG::ReadHandle<xAOD::L1TopoSimResultsContainer>& cont)
+{
+    if (!definition.fromSim) {
         ATH_MSG_ERROR("definition.fromSim set to false");
         return 999;
     }
+
+    const auto* resultCont = cont.cptr();
+    if (!resultCont) {
+        ATH_MSG_ERROR("L1Topo simulation results container is unavailable");
+        return 999;
+    }
+
+    std::vector<uint32_t> resultByClock(2, 0);
+    std::size_t opticalCount = 0;
+
+    for (const xAOD::L1TopoSimResults* result : *resultCont) {
+        const auto connectionId = result->connectionId();
+        if (connectionId != definition.conID) {
+            continue;
+        }
+
+        const auto clock = result->clock();
+        if (clock >= resultByClock.size()) {
+            ATH_MSG_ERROR("Invalid clock " << clock
+                          << " for L1Topo connector " << connectionId);
+            return 999;
+        }
+
+        std::vector<uint32_t> connectorWords(4, 0);
+        if (result->bitWidth() == 32) {
+            ATH_MSG_DEBUG("Electrical connector");
+
+            uint32_t word = result->topoWord();
+            if (definition.overflow == 1) {
+                word |= result->topoWordOverflow();
+            }
+            connectorWords[clock] = word;
+        } else {
+            ATH_MSG_DEBUG("Optical connector");
+
+            if (opticalCount >= 2) {
+                ATH_MSG_ERROR("More than two optical results for L1Topo connector "
+                              << connectionId);
+                return 999;
+            }
+
+            uint64_t word = result->topoWord64();
+            if (definition.overflow == 1) {
+                word |= result->topoWord64Overflow();
+            }
+
+            ATH_MSG_VERBOSE(
+                "definition" 
+                << "\n  conID: " << definition.conID 
+                << "\n  flatindex: " << definition.flatindex
+                << "\n  nBit: " << definition.nBit
+                << "\n  clock: " << definition.clock);
+            ATH_MSG_VERBOSE("Topoword: " << std::bitset<64>(word));
+
+            // The first optical result occupies the upper 64 bits.
+            const std::size_t wordIndex = opticalCount == 0 ? 2 : 0;
+            connectorWords[wordIndex] = static_cast<uint32_t>(word);
+            connectorWords[wordIndex + 1] = static_cast<uint32_t>(word >> 32);
+            ++opticalCount;
+        }
+
+        // Topo1Opt1 and Topo1Opt3 start at bit 96 in the readout block.
+        const unsigned int startOffset =
+            (connectionId == 5 || connectionId == 7) ? 96u : 0u;
+        const uint32_t resultValue =
+            extractResult(connectorWords, definition, startOffset);
+        ATH_MSG_VERBOSE("resultValue: " << resultValue);
+        resultByClock[clock] = resultValue;
+    }
+
+    if (resultByClock[1] > 1) {
+        return resultByClock[1];
+    }
+    if (resultByClock[0] > 1) {
+        return resultByClock[0];
+    }
+    return resultByClock[0] | resultByClock[1];
 }
 
 
@@ -350,8 +351,17 @@ uint32_t L1TopoRatesCalculator::extractResult(const std::vector<uint32_t>& conne
     for (unsigned int wordIndex=firstWord; wordIndex <= lastWord; wordIndex++) {
         unsigned int startPosInWord = (wordIndex == firstWord) ? (startindex % 32) : 0 ;
         unsigned int endPosInWord   = (wordIndex == lastWord)  ? (endindex % 32)   : 31;
+        if (endPosInWord < startPosInWord) {
+            ATH_MSG_ERROR("Invalid L1Topo bit range");
+            return 0;
+        }
+        const unsigned int fragmentWidth = endPosInWord - startPosInWord + 1;
+        if (fragmentWidth > 32 - nBitAdded) {
+            ATH_MSG_ERROR("L1Topo result exceeds 32 bits");
+            return 0;
+        }
         // might be %3 (3words/fiber)
-        uint32_t mask = ((1u << (endPosInWord - startPosInWord + 1 )) - 1) << startPosInWord;
+        uint32_t mask = static_cast<uint32_t>(((uint64_t{1} << fragmentWidth) - 1) << startPosInWord);
         uint32_t word = connectorContents[wordIndex];
         uint32_t masked = word & mask;
         uint32_t fragment = masked >> startPosInWord;
@@ -364,7 +374,7 @@ uint32_t L1TopoRatesCalculator::extractResult(const std::vector<uint32_t>& conne
         );
         
         result |= fragment << nBitAdded; //account for bits already accumulated from previous word(s)
-        nBitAdded += endPosInWord - startPosInWord + 1;
+        nBitAdded += fragmentWidth;
     }
     return result;
     
