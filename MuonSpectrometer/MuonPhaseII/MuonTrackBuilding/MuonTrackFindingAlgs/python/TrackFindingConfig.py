@@ -21,12 +21,9 @@ def MSExtrapolatorCfg(flags, name="MsExtrapolationTool", **kwargs):
 def MSTrackFitterCfg(flags, name="MSTrackFitTool", **kwargs):
     result = ComponentAccumulator()
     from ActsConfig.ActsTrackFittingConfig import ActsFitterCfg
-    from MuonSpacePointCalibrator.CalibrationConfig import MuonSpacePointCalibratorCfg, \
-                                                          TruthSpacePointCalibratorCfg
+    from MuonSpacePointCalibrator.CalibrationConfig import MuonCalibratorCfg
     from ActsConfig.ActsConfigFlags import TrackFitterType
-    if False and flags.Input.isMC:
-        kwargs.setdefault("MuonCalibrationTool", result.popToolsAndMerge(TruthSpacePointCalibratorCfg(flags)))
-    kwargs.setdefault("MuonCalibrationTool", result.popToolsAndMerge(MuonSpacePointCalibratorCfg(flags)))
+    kwargs.setdefault("MuonCalibrationTool", result.popToolsAndMerge(MuonCalibratorCfg(flags, doTrackFitting = True)))
    
     if flags.Muon.TrackFitterType == TrackFitterType.GlobalChiSquareFitter:
         kwargs.setdefault("doScattering", flags.Acts.TrackingGeometry.MuonPassiveMaterial)
@@ -107,8 +104,6 @@ def MSTrackFinderAlgCfg(flags, name="MSTrackFinderAlg", **kwargs):
         raise RuntimeError("Cannot setup the track finding alg with Gen 1 geometry")
     from MagFieldServices.MagFieldServicesConfig import AtlasFieldCacheCondAlgCfg
     result.merge(AtlasFieldCacheCondAlgCfg(flags))
-    if False and flags.Input.isMC:
-        kwargs.setdefault("SeedingTool", result.popToolsAndMerge(TruthTrackSeedingToolCfg(flags)))
     kwargs.setdefault("SeedingTool", result.popToolsAndMerge(MsTrackSeedingToolCfg(flags)))
     kwargs.setdefault("FittingTool", result.popToolsAndMerge(MSTrackFitterCfg(flags)))       
     from MuonSpacePointCalibrator.CalibrationConfig import MuonSpacePointCalibratorCfg
