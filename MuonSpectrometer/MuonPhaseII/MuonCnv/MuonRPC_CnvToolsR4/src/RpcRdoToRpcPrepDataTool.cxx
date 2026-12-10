@@ -57,7 +57,14 @@ namespace MuonR4{
                 return StatusCode::FAILURE;
             }
             Identifier offId{};
-            if (!cablingMap->convert(cabling, offId)){
+            const bool checkIsValid =
+#ifndef NDEBUG
+             true
+#else
+            false
+#endif
+;
+            if (!cablingMap->convert(cabling, offId, checkIsValid)){
                 ATH_MSG_FATAL("Cabling conversion failed "<<cabling);
                 return StatusCode::FAILURE;
             }
