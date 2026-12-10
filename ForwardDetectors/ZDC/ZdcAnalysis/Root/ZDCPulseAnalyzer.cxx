@@ -10,6 +10,7 @@
 #include "TList.h"
 #include "TMinuit.h"
 #include "Math/MinimizerOptions.h"
+
 #include "ZdcAnalysis/ZDCMsg.h"
 #include "CxxUtils/trapping_fp.h"
 
@@ -19,10 +20,25 @@
 #include <numeric>
 #include <iomanip>
 #include <stdexcept>
+#include <cfenv>
 
+#ifdef __APPLE__
+#pragma STDC FENV_ACCESS ON
+#endif
 using JSON = ZDCJSONConfig::JSON;
 
 template<typename T> T Sqr(T in) {return in*in;}  
+
+inline float ComputePolySum(float polyarg, const std::vector<float>& coeff, float defValue)
+{
+  if (coeff.size() == 0) return defValue;
+  float sum = 0;
+  for (size_t i = 0; i < coeff.size(); i++) {
+    sum += coeff[i]*pow(polyarg, float(i));
+  }
+  
+    return sum;
+}
 
 //
 // List of allowed JSON configuration parameters
@@ -80,6 +96,8 @@ const ZDCJSONConfig::JSONParamList ZDCPulseAnalyzer::JSONConfigParams = {
     {"chisqDivAmpOffsetLG", {JSON::value_t::number_float, 1, true, true}},
     {"chisqDivAmpPowerHG", {JSON::value_t::number_float, 1, true, true}},
     {"chisqDivAmpPowerLG", {JSON::value_t::number_float, 1, true, true}},
+    {"chisqRelaxPreexpCoeffHG", {JSON::value_t::array, -1, true, false}},
+    {"chisqRelaxPreexpCoeffLG", {JSON::value_t::array, -1, true, false}},
     {"gainFactorHG", {JSON::value_t::number_float, 1, true, true}},
     {"gainFactorLG", {JSON::value_t::number_float, 1, true, true}},
     {"noiseSigmaHG", {JSON::value_t::number_float, 1, true, true}},
@@ -89,6 +107,7 @@ const ZDCJSONConfig::JSONParamList ZDCPulseAnalyzer::JSONConfigParams = {
     {"enableRepass", {JSON::value_t::boolean, 1, false, false}},
     {"Repass2ndDerivThreshHG", {JSON::value_t::number_integer, 1, true, true}},
     {"Repass2ndDerivThreshLG", {JSON::value_t::number_integer, 1, true, true}},
+    {"LGRefitMinHGAmp", {JSON::value_t::number_float, 1, true, false}},
     {"fitAmpMinMaxHG", {JSON::value_t::array, 2, true, false}},
     {"fitAmpMinMaxLG", {JSON::value_t::array, 2, true, false}},
     {"ampMinSignifHGLG", {JSON::value_t::array, 2, true, false}},
@@ -96,16 +115,17 @@ const ZDCJSONConfig::JSONParamList ZDCPulseAnalyzer::JSONConfigParams = {
     {"enablePostExclusion", {JSON::value_t::array, 3, false, false}},
     {"enableUnderflowExclusionHG", {JSON::value_t::array, 2, true, false}},
     {"enableUnderflowExclusionLG", {JSON::value_t::array, 2, true, false}},
-    {"enablePrePulseDetection", {JSON::value_t::boolean, 1, false, false}},
-    {"enablePostPulseDetection", {JSON::value_t::boolean, 1, false, false}},
+    {"enablePrePulseDetection", {JSON::value_t::boolean, 1, true, false}},
+    {"enablePostPulseDetection", {JSON::value_t::boolean, 1, true, false}},
+    {"postPulseParameters", {JSON::value_t::object, 4, false, false}},
     {"enableTimingCorrection", {JSON::value_t::array, 3, false, false}},
-    {"timeCorrCoeffHG", {JSON::value_t::array, 6, true, false}},
-    {"timeCorrCoeffLG", {JSON::value_t::array, 6, true, false}},
+    {"timeCorrCoeffHG", {JSON::value_t::array, -1, true, false}},
+    {"timeCorrCoeffLG", {JSON::value_t::array, -1, true, false}},
     {"enableADCNLCorrection", {JSON::value_t::array, 3, false, false}},
     {"ADCNLCorrCoeffs", {JSON::value_t::array, 0, true, false}},
     {"enableNLCorrection", {JSON::value_t::array, 2, false, false}},
-    {"HGNLCorrCoeffs", {JSON::value_t::array, 5, true, false}},
-    {"LGNLCorrCoeffs", {JSON::value_t::array, 5, true, false}},
+    {"HGNLCorrCoeffs", {JSON::value_t::array, 0, true, false}},
+    {"LGNLCorrCoeffs", {JSON::value_t::array, 0, true, false}},
     {"useDelayed", {JSON::value_t::boolean, 1, false, false}},
     {"delayDeltaT", {JSON::value_t::number_float, 1, true, false}},
     {"delayDefaultPedestalShift", {JSON::value_t::number_float, 1, true, false}},
@@ -240,6 +260,7 @@ ZDCPulseAnalyzer::ZDCPulseAnalyzer(ZDCMsg::MessageFunctionPtr msgFunc_p, const J
 
   reset();
   ROOT::Math::MinimizerOptions::SetDefaultMaxIterations(2000);
+  ROOT::Math::MinimizerOptions::SetDefaultTolerance(1);
 }
 
 void ZDCPulseAnalyzer::enableDelayed(float deltaT, float pedestalShift, bool fixedBaseline)
@@ -328,6 +349,9 @@ void ZDCPulseAnalyzer::setDefaults()
   m_chisqDivAmpPowerLG = 1.2;
   m_chisqDivAmpPowerHG = 1.2;
 
+  m_relaxChisqPreexp = false;
+  m_relaxChisqPrePulse = false;
+  
   m_LGT0CorrParams.assign(6, 0);
   m_HGT0CorrParams.assign(6, 0);
 
@@ -361,6 +385,8 @@ void ZDCPulseAnalyzer::setDefaults()
   m_initialExpAmp = 0;
   m_fitPostT0lo   = 0;
 
+  m_LGRefitMinHGAmp = 100;
+  
   m_useDelayed = false;
   m_enablePreExcl = false;
   m_enablePostExcl = false;
@@ -488,7 +514,8 @@ void ZDCPulseAnalyzer::reset(bool repass)
   m_fitMinAmp = false;
   m_evtLGRefit = false;
   m_failSigCut = false;
-
+  m_fitFPE = 0;
+  
   // -----------------------
 
   m_delayedBaselineShift = 0;
@@ -511,6 +538,7 @@ void ZDCPulseAnalyzer::reset(bool repass)
   m_prePulseSig = -10;
 
   m_fitChisq = 0;
+  m_relaxedChisq = 0;
   m_chisqRatio = 0;
   
   m_amplitude       = 0;
@@ -898,11 +926,11 @@ void ZDCPulseAnalyzer::SetupFitFunctions()
 	std::unique_ptr<ZDCFitWrapper>(new ZDCFitExpFermiVariableTausInduct(tagLG, m_fitParameterSetLG, m_tmin, m_tmax, m_fixTau1LG, m_fixTau2LG,
 									    m_nominalTau1LG, m_nominalTau2LG, m_inductPeriodLG, m_inductbILG));
       if (m_doPrePulseCheck) {
-	m_preExpFitWrapperHG = std::unique_ptr<ZDCFitExpFermiInductPreExp>(new ZDCFitExpFermiInductPreExp(tagHG, m_fitParameterSetHG, m_tmin, m_tmax, m_nominalTau1HG, m_nominalTau2HG));
-	m_preExpFitWrapperLG = std::unique_ptr<ZDCFitExpFermiInductPreExp>(new ZDCFitExpFermiInductPreExp(tagLG, m_fitParameterSetLG, m_tmin, m_tmax, m_nominalTau1LG, m_nominalTau2HG));
+	m_preExpFitWrapperHG = std::unique_ptr<ZDCFitExpFermiInductPreExp>(new ZDCFitExpFermiInductPreExp(tagHG, m_fitParameterSetHG, m_tmin, m_tmax, m_nominalTau1HG, m_nominalTau2HG, m_inductPeriodHG, m_inductbIHG));
+	m_preExpFitWrapperLG = std::unique_ptr<ZDCFitExpFermiInductPreExp>(new ZDCFitExpFermiInductPreExp(tagLG, m_fitParameterSetLG, m_tmin, m_tmax, m_nominalTau1LG, m_nominalTau2LG, m_inductPeriodLG, m_inductbILG));
 	
-	m_prePulseFitWrapperHG = std::unique_ptr<ZDCPrePulseFitWrapper>(new ZDCFitExpFermiInductPrePulse(tagHG, m_fitParameterSetHG, m_tmin, m_tmax, m_nominalTau1HG, m_nominalTau2HG));
-	m_prePulseFitWrapperLG = std::unique_ptr<ZDCPrePulseFitWrapper>(new ZDCFitExpFermiInductPrePulse(tagLG, m_fitParameterSetLG, m_tmin, m_tmax, m_nominalTau1LG, m_nominalTau2LG));
+	m_prePulseFitWrapperHG = std::unique_ptr<ZDCPrePulseFitWrapper>(new ZDCFitExpFermiInductPrePulse(tagHG, m_fitParameterSetHG, m_tmin, m_tmax, m_nominalTau1HG, m_nominalTau2HG,  m_inductPeriodHG, m_inductbIHG));
+	m_prePulseFitWrapperLG = std::unique_ptr<ZDCPrePulseFitWrapper>(new ZDCFitExpFermiInductPrePulse(tagLG, m_fitParameterSetLG, m_tmin, m_tmax, m_nominalTau1LG, m_nominalTau2LG, m_inductPeriodLG, m_inductbILG));
       }
     }
   }
@@ -1267,11 +1295,22 @@ bool ZDCPulseAnalyzer::DoAnalysis(bool repass)
     deriv2ndThreshHG = m_peak2ndDerivMinRepassHG;
     deriv2ndThreshLG = m_peak2ndDerivMinRepassLG;
   }
-
+  
   m_useLowGain = m_HGUnderflow || m_HGOverflow || (m_LGMode == LGModeForceLG);
   if (m_useLowGain) {
-    //    (*m_msgFunc_p)(ZDCMsg::Verbose, "ZDCPulseAnalyzer:: " + m_tag + " using low gain data ");
 
+    auto chisqScaleLambda =
+      [corrPolCoeffPreExp=m_relaxChisqPreexpPolAmpLG,
+       corrPolCoeffPreAmp=m_relaxChisqPrePulsePolAmpLG](unsigned int mode, float amp)->float
+    {
+      // mode 0 means preexp, 1 means pre-pulse
+      //
+      if (mode == 0) {
+	return ComputePolySum(amp, corrPolCoeffPreExp, 1);
+      }
+      else return ComputePolySum(amp, corrPolCoeffPreAmp, 1);
+    };
+									    
     auto chisqCutLambda = [cut = m_chisqDivAmpCutLG,
 			   scale =  m_chisqDivAmpScaleLG,
 			   offset = m_chisqDivAmpOffsetLG,
@@ -1282,12 +1321,21 @@ bool ZDCPulseAnalyzer::DoAnalysis(bool repass)
       CXXUTILS_TRAPPING_FP;
       if (amp < 1e-6) return true;
       ratio = chisq /(offset + scale* (std::pow(amp/1000, power)));
-      if (chisq/fitNDoF > 2 && ratio > cut) return false;
+      if (ratio > cut) {
+	//
+	// Avoid division by zero for fitNDoF = 0
+	//
+	if (fitNDoF > 0) {
+	  if (chisq/fitNDoF > 2) return false;
+	  else return true;
+	}
+	else return false;
+      }
       else return true;
     };
     
     bool result = AnalyzeData(m_NSamplesAna, m_preSampleIdx, m_ADCSamplesLGSub, m_sampleNoiseLG, m_useSampleLG,
-			      deriv2ndThreshLG, m_LGT0CorrParams, chisqCutLambda, m_T0CutLowLG, m_T0CutHighLG);
+			      deriv2ndThreshLG, m_LGT0CorrParams, chisqCutLambda, chisqScaleLambda, m_T0CutLowLG, m_T0CutHighLG);
     if (result) {
       //
       // +++BAC
@@ -1320,7 +1368,16 @@ bool ZDCPulseAnalyzer::DoAnalysis(bool repass)
     return result;
   }
   else {
-    //    (*m_msgFunc_p)(ZDCMsg::Verbose, "ZDCPulseAnalyzer:: " + m_tag + " using high gain data ");
+    auto chisqScaleLambda =
+      [corrPolCoeffPreExp=m_relaxChisqPreexpPolAmpHG,
+       corrPolCoeffPreAmp=m_relaxChisqPrePulsePolAmpHG](unsigned int mode, float amp)->float
+      {
+	// mode 0 means preexp, 1 means pre-pulse
+	//
+	if (mode == 0) return ComputePolySum(amp, corrPolCoeffPreExp, 1);
+	else return ComputePolySum(amp, corrPolCoeffPreAmp,1);
+      };
+
     auto chisqCutLambda = [cut = m_chisqDivAmpCutHG,
 			   scale =   m_chisqDivAmpScaleHG,
 			   offset = m_chisqDivAmpOffsetHG,
@@ -1331,12 +1388,21 @@ bool ZDCPulseAnalyzer::DoAnalysis(bool repass)
       CXXUTILS_TRAPPING_FP;
       if (amp < 1e-6) return true;
       ratio = chisq /(offset + scale*(std::pow(amp/1000, power)));
-      if (chisq/float(fitNDoF) > 2 && ratio > cut) return false;
+      if (ratio > cut) {
+	//
+	// Avoid division by zero for fitNDoF = 0
+	//
+	if (fitNDoF > 0) {
+	  if (chisq/fitNDoF > 2) return false;
+	  else return true;
+	}
+	else return false;
+      }
       else return true;
     };
     
     bool result = AnalyzeData(m_NSamplesAna, m_preSampleIdx, m_ADCSamplesHGSub, m_sampleNoiseHG, m_useSampleHG,
-			      deriv2ndThreshHG, m_HGT0CorrParams, chisqCutLambda, m_T0CutLowHG, m_T0CutHighHG);
+			      deriv2ndThreshHG, m_HGT0CorrParams, chisqCutLambda, chisqScaleLambda, m_T0CutLowHG, m_T0CutHighHG);
     if (result) {
       // +++BAC
       //
@@ -1371,7 +1437,7 @@ bool ZDCPulseAnalyzer::DoAnalysis(bool repass)
 
     // If LG refit has been requested, do it now
     //
-    if (m_LGMode == LGModeRefitLG && m_havePulse) {
+    if (m_LGMode == LGModeRefitLG && m_havePulse && m_amplitude > m_LGRefitMinHGAmp) {
       prepareLGRefit(m_ADCSamplesLGSub, m_sampleNoiseLG, m_useSampleLG);
       DoFit(true);
 
@@ -1390,6 +1456,7 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
                                    float peak2ndDerivMinThresh,
 				   const std::vector<float>& t0CorrParams,   // The parameters used to correct the t0
                                    ChisqCutLambdatype chisqCutLambda,        // Lambda to perform the selection
+				   RelaxFactLambdatype relaxFactLambda,
                                    float minT0Corr, float maxT0Corr          // The minimum and maximum corrected T0 values
                                   )
 {
@@ -1621,6 +1688,7 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
 	//   prior to the main one -- as opposed to just an expnential tail
 	//
 	double prePulseSig = -m_samplesDeriv2nd[isample]/(1e-6 + m_samplesDeriv2ndErr[isample]);
+
 	//
 	// apply a cut on the significance (as above) but without using division
 	//
@@ -1660,15 +1728,17 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
     // Post pulse detection
     //
     if (m_doPostPulseCheck) {
-      for (int isample = m_minDeriv2ndIndex + m_postPulseDelta; isample < (int) nSamples - 1; isample++) {
-	if (!useSample[isample] || !useSample[isample +1]) continue;
+      for (int isample = m_minDeriv2ndIndex + m_postPulseDelta; isample < (int) nSamples -1; isample++) {
+	//
+	// Complication: if we ignore the post-exclusion samples
+	//	if (!useSample[isample] || !useSample[isample +1]) continue;
       
-	float deriv = m_samplesSub[isample + 1] - m_samplesSub[isample];
-	float derivErr = std::sqrt(Sqr(m_samplesNoise[isample + 1]) + Sqr(m_samplesNoise[isample]));
+	float deriv = m_samplesSub[isample] - m_samplesSub[isample-1];
+	float derivErr = std::sqrt(Sqr(m_samplesNoise[isample]) + Sqr(m_samplesNoise[isample-1]));
 
-	float deriv2nd = m_samplesDeriv2nd[isample];
-	float deriv2ndErr = m_samplesDeriv2ndErr[isample];
-	
+	float deriv2nd = m_samplesDeriv2nd[isample+1];
+	float deriv2ndErr = m_samplesDeriv2ndErr[isample+1];
+
 	if (deriv > m_postPulseDerivMinSig*derivErr && std::abs(deriv2nd) > m_postPulseAbsDer2ndMinSig*deriv2ndErr) {
 	  m_postPulse = true;
 	  
@@ -1676,7 +1746,7 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
 	  //   The -m_2ndDerivStep for the minimum accounts for the shift between 2nd derivative and the samples
 	  //   if we find a maximum we cut one sample lower
 	  //
-	  unsigned int delta = deriv2nd < 0 ? m_2ndDerivStep : m_2ndDerivStep - 1;
+	  unsigned int delta = deriv2nd < 0 ? m_2ndDerivStep + 1 : m_2ndDerivStep;
 	  m_maxSampleEvt = std::min<int>(isample - delta, m_maxSampleEvt);
 
 	  std::ostringstream msg;
@@ -1706,10 +1776,6 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
     m_fail = true;
   }
   else {
-    std::ostringstream ostrm;
-    // ostrm << "Pulse fit successful with chisquare = " << m_fitChisq;
-    // (*m_msgFunc_p)(ZDCMsg::Debug, ostrm.str());
-
     m_fitTimeCorr = m_fitTimeSub;
 
     if (m_timingCorrMode != NoTimingCorr) {
@@ -1723,11 +1789,7 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
       //   For historical reasons we include here a constant term, though it is degenerate with
       //   the nominal t0 and/or timing calibrations.
       //
-      float correction = 0;
-
-      for (unsigned int ipow = 0; ipow < t0CorrParams.size(); ipow++) {
-	correction += t0CorrParams[ipow]*std::pow(t0CorrFact, double(ipow));
-      }
+      float correction = ComputePolySum(t0CorrFact, t0CorrParams, 0);
 
       // The correction represents the offset of the timing value from zero so we subtract the result
       //
@@ -1768,9 +1830,19 @@ bool ZDCPulseAnalyzer::AnalyzeData(size_t nSamples, size_t preSampleIdx,
     }
     
     // Now check for valid chisq using lambda function
+    // Now we include a "relaxation" factor to account for the complications in pre-exp and pre-pulse fits
     //
-    //    if (m_fitChisq/m_fitNDoF > 2 && m_fitChisq / (m_fitAmplitude + 1.0e-6) > maxChisqDivAmp) m_badChisq = true;
-    if (!chisqCutLambda(m_fitChisq, m_fitAmplitude, m_fitNDoF, m_chisqRatio)) m_badChisq = true;  }
+    //
+    float relaxFact = 1;
+    if (prePulse()) {
+      relaxFact = relaxFactLambda(1, GetPrePulseAmp());
+    }
+    else if (preExpTail()) {
+      relaxFact = relaxFactLambda(0, std::max<float>(m_fitExpAmp,0));
+    }
+
+    m_relaxedChisq = m_fitChisq/relaxFact;
+    if (!chisqCutLambda(m_relaxedChisq, m_fitAmplitude, m_fitNDoF, m_chisqRatio)) m_badChisq = true;  }
 
   return !m_fitFailed;
 }
@@ -1865,79 +1937,21 @@ void ZDCPulseAnalyzer::DoFit(bool refitLG)
     options += "Q";
   }
 
-  bool fitFailed = false;
-
   //  dumpTF1(fitWrapper->GetWrapperTF1RawPtr());
   checkTF1Limits(fitWrapper->GetWrapperTF1RawPtr());
-      
-  //
-  //  Fit the data with the function provided by the fit wrapper
-  //
-  TFitResultPtr result_ptr = hist_p->Fit(fitWrapper->GetWrapperTF1RawPtr(), options.c_str(), "", m_fitTMin, m_fitTMax);
-  int fitStatus = result_ptr;
-  
-  //
-  // If the first fit failed, also check the EDM. If sufficiently small, the failure is almost surely due
-  //   to parameter limits and we just accept the result
-  //
-  if (fitStatus != 0 && result_ptr->Edm() > 0.01) 
-    {
-    //
-    // We contstrain the fit and try again
-    //
-    fitWrapper->ConstrainFit();
- 
-    TFitResultPtr constrFitResult_ptr = hist_p->Fit(fitWrapper->GetWrapperTF1RawPtr(), options.c_str(), "", m_fitTMin, m_fitTMax);
-    fitWrapper->UnconstrainFit();
 
-    if ((int) constrFitResult_ptr != 0 && constrFitResult_ptr->Edm() > 0.1) {
-      //
-      // Even the constrained fit failed. Check the edm
-      //
-    }
-    else {
-      // Now we try the fit again with the constraint removed
-      //
-      TFitResultPtr unconstrFitResult_ptr = hist_p->Fit(fitWrapper->GetWrapperTF1RawPtr(), options.c_str(), "", m_fitTMin, m_fitTMax);
-      if ((int) unconstrFitResult_ptr != 0) {
-	//
-	// The unconstrained fit failed again, so we redo the constrained fit
-	//
-	fitWrapper->ConstrainFit();
-      
-	TFitResultPtr constrFit2Result_ptr = hist_p->Fit(fitWrapper->GetWrapperTF1RawPtr(), options.c_str(), "", m_fitTMin, m_fitTMax);
-	if ((int) constrFit2Result_ptr != 0) {
-	  //
-	  // Even the constrained fit failed the second time, so we quit.
-	  //
-	  fitFailed = true;
-	}
+  auto fitResultPair = FPEWrapFit(hist_p, fitWrapper, options, m_fitTMin, m_fitTMax);
 
-	result_ptr = constrFit2Result_ptr;
-	fitWrapper->UnconstrainFit();
-      }
-      else {
-	result_ptr = unconstrFitResult_ptr;
-      }
-    }
-  }
-
+  TFitResultPtr result_ptr = std::get<0>(fitResultPair);
+     
   // At this point we're don varying function parameters
   //
-  fitWrapper->Finalize();
+  fitWrapper->Finalize(result_ptr);
   
-  if (!m_fitFailed && m_saveFitFunc) {
-    hist_p->GetListOfFunctions()->Clear();
-
-    TF1* func = fitWrapper->GetWrapperTF1RawPtr();
-    std::string name = func->GetName();
-
-    TF1* copyFunc = static_cast<TF1*>(func->Clone((name + "_copy").c_str()));
-    hist_p->GetListOfFunctions()->Add(copyFunc);
-  }
-
   if (!refitLG) {
-    m_fitFailed = fitFailed;
+    m_fitFailed = std::get<1>(fitResultPair);
+    m_fitFPE = std::get<2>(fitResultPair);
+      
     m_bkgdMaxFraction = fitWrapper->GetBkgdMaxFraction();
     m_fitAmplitude = fitWrapper->GetAmplitude();
     m_fitAmpError = fitWrapper->GetAmpError();
@@ -1949,12 +1963,16 @@ void ZDCPulseAnalyzer::DoFit(bool refitLG)
     else {
       m_fitExpAmp = 0;
     }
-    
+
     m_fitTime    = fitWrapper->GetTime();
     m_fitTimeSub = m_fitTime - t0Initial;
 
     m_fitChisq = result_ptr->Chi2();
     m_fitNDoF = result_ptr->Ndf();
+    if (m_fitNDoF == 0) {
+      (*m_msgFunc_p)(ZDCMsg::Error, ("ZDCPulseAnalyzer:: " + m_tag + ", NDoF = 0 in fit"));
+      m_fitFailed = true;
+    }
     
     m_fitTau1 = fitWrapper->GetTau1();
     m_fitTau2 = fitWrapper->GetTau2();
@@ -1967,10 +1985,7 @@ void ZDCPulseAnalyzer::DoFit(bool refitLG)
 
     if (m_haveSignifCuts) {
       float sigMinCut = fitLG ? m_sigMinLG : m_sigMinHG;
-
-      if (m_fitAmpError > 1e-6) {
-	if (m_fitAmplitude/m_fitAmpError < sigMinCut) m_failSigCut = true;
-      }
+      if (m_fitAmplitude < m_fitAmpError*sigMinCut) m_failSigCut = true;
     }
 
     if (!m_fitFailed) {
@@ -1981,9 +1996,20 @@ void ZDCPulseAnalyzer::DoFit(bool refitLG)
 	m_shapeParameters[ipar] = fitWrapper->GetShapeParameter(ipar);
       }
     }
+
+    if (!m_fitFailed && m_saveFitFunc) {
+      hist_p->GetListOfFunctions()->Clear();
+      
+      TF1* func = fitWrapper->GetWrapperTF1RawPtr();
+      std::string name = func->GetName();
+      
+      TF1* copyFunc = static_cast<TF1*>(func->Clone((name + "_copy").c_str()));
+      hist_p->GetListOfFunctions()->Add(copyFunc);
+    }
   }
   else {
     m_evtLGRefit = true;
+    m_refitLGFPE = std::get<1>(fitResultPair);
     m_refitLGFitAmpl = fitWrapper->GetAmplitude();
     m_refitLGAmpl = fitWrapper->GetAmplitude() * m_gainFactorLG;
     m_refitLGAmpError = fitWrapper->GetAmpError() * m_gainFactorLG;
@@ -2282,27 +2308,141 @@ void ZDCPulseAnalyzer::checkTF1Limits(TF1* func)
   for (int ipar = 0; ipar < func->GetNpar(); ipar++) {
     double parLimitLow, parLimitHigh;
     
+    double value = func->GetParameter(ipar);
+    double error = func->GetParError(ipar);
     func->GetParLimits(ipar, parLimitLow, parLimitHigh);
-    
-    (*m_msgFunc_p)(ZDCMsg::Debug, (
-				  "ZDCPulseAnalyzer name=" + std::string(func->GetName())
-				  + " ipar=" + std::to_string(ipar)
-				  + " parLimitLow=" + std::to_string(parLimitLow)
-				  + " parLimitHigh="+ std::to_string(parLimitHigh)
-				  )
-    		   );
-    
+
+    double deltaLimit = parLimitHigh - parLimitLow;
+    error = std::min(error, deltaLimit/4.);
+      
     if (std::abs(parLimitHigh - parLimitLow) > (1e-6)*std::abs(parLimitLow)) {
-      double value = func->GetParameter(ipar);
-      if (value >= parLimitHigh) {
-	value = parLimitHigh * 0.9;
+      if (value >= parLimitHigh*0.99) {
+	double deltaAdjust = std::max(0.1*deltaLimit, std::abs(error));
+	double newValue = parLimitHigh - deltaAdjust;
+
+	std::ostringstream msgSstr;
+	msgSstr << "ZDCPulseAnalyzer name= " << func->GetName() << " param > upper limit, ipar=" << ipar
+		<< ", value = " << std::fixed << std::setprecision(4) << value
+		<< ", limits low, high = "
+		<< std::fixed << std::setprecision(4) << parLimitLow << ", "
+		<< std::fixed << std::setprecision(4) << parLimitHigh << ", step = "
+		<< std::fixed << std::setprecision(4) << error << ", new value = "
+		<< std::fixed << std::setprecision(4) << newValue;
+	(*m_msgFunc_p)(ZDCMsg::Debug, msgSstr.str().c_str());
+	func->SetParameter(ipar, newValue);
       }
-      else if (value <= parLimitLow) {
-	value = parLimitLow + 0.1*std::abs(parLimitLow);
+      else if (value <= parLimitLow*1.01) {
+	double deltaAdjust = std::max(0.1*deltaLimit, std::abs(error));
+	double newValue = parLimitLow + deltaAdjust;
+
+	std::ostringstream msgSstr;
+	msgSstr << "ZDCPulseAnalyzer name= " << func->GetName() << " param < lower limit, ipar=" << ipar
+		<< ", value = " << std::fixed << std::setprecision(4) << value
+		<< ", limits low, high = "
+		<< std::fixed << std::setprecision(4) << parLimitLow << ", "
+		<< std::fixed << std::setprecision(4) << parLimitHigh << ", step = "
+		<< std::fixed << std::setprecision(4) << error << ", new value = "
+		<< std::fixed << std::setprecision(4) << newValue;
+	(*m_msgFunc_p)(ZDCMsg::Debug, msgSstr.str().c_str());
+	func->SetParameter(ipar, newValue);
       }
-      func->SetParameter(ipar, value);
+
+      if (value + error > parLimitHigh*0.99) {
+	double limitDiff = parLimitHigh - value;
+	double newError = limitDiff/10.;
+	func->SetParError(ipar, newError);
+      }
+      else if (value - error < parLimitLow*1.01) {
+	double limitDiff = value - parLimitLow;
+	double newError = limitDiff/10.;
+	func->SetParError(ipar, newError);
+      }
     }
   }
+}
+
+std::tuple<TFitResultPtr, bool, unsigned int>
+ZDCPulseAnalyzer::FPEWrapFit(TH1* hist_p, ZDCFitWrapper* fitWrapper, std::string options, float tlow, float thigh)
+{
+  CxxUtils::FPControl fpControl;
+  fpControl.disable(CxxUtils::FPControl::Exc::invalid | CxxUtils::FPControl::Exc::divbyzero);
+
+  bool fitFailed = false;
+
+  TF1* tf1_p = fitWrapper->GetWrapperTF1RawPtr();
+  //
+  //  Fit the data with the function provided by the fit wrapper
+  //
+  TFitResultPtr result_ptr = hist_p->Fit(tf1_p, options.c_str(), "", tlow, thigh);
+  int fitStatus = result_ptr;
+  
+  //
+  // If the first fit failed, also check the EDM. If sufficiently small, the failure is almost surely due
+  //   to parameter limits and we just accept the result
+  //
+  if (fitStatus != 0 && result_ptr->Edm() > 0.01) {
+    //
+    // We contstrain the fit and try again
+    //
+    fitWrapper->ConstrainFit();
+    fitWrapper->Reinitialize();
+    checkTF1Limits(tf1_p);
+ 
+    TFitResultPtr constrFitResult_ptr = hist_p->Fit(tf1_p, options.c_str(), "", tlow, thigh);
+    fitWrapper->UnconstrainFit();
+    fitWrapper->Reinitialize();
+
+    if ((int) constrFitResult_ptr != 0 && constrFitResult_ptr->Edm() > 0.1) {
+      //
+      // Even the constrained fit failed. 
+      //
+      fitFailed = true;
+    }
+    else {
+      // Now we try the fit again with the constraint removed
+      //
+      checkTF1Limits(tf1_p);
+      TFitResultPtr unconstrFitResult_ptr = hist_p->Fit(tf1_p, options.c_str(), "", tlow, thigh);
+      if ((int) unconstrFitResult_ptr != 0) {
+	//
+	// The unconstrained fit failed again, so we redo the constrained fit
+	//
+	fitWrapper->ConstrainFit();
+	checkTF1Limits(tf1_p);
+	TFitResultPtr constrFit2Result_ptr = hist_p->Fit(tf1_p, options.c_str(), "", tlow, thigh);
+	if ((int) constrFit2Result_ptr != 0) {
+	  //
+	  // Even the constrained fit failed the second time, so we quit.
+	  //
+	  fitFailed = true;
+	}
+
+	result_ptr = constrFit2Result_ptr;
+	fitWrapper->UnconstrainFit();
+      }
+      else {
+	result_ptr = unconstrFitResult_ptr;
+      }
+    }
+  }
+
+  unsigned int fitFPE = 0;
+
+  // Check for NaNs in any of the parameter errors -- indication of a FPE invalid
+  //   To which we have made the usual procedure blind
+  //
+  for (unsigned int ipar = 0; ipar < result_ptr->NPar(); ipar++) {
+    if (result_ptr->IsParameterFixed(ipar)) continue;
+    if (std::isnan(result_ptr->ParError(ipar))) {
+      fitFPE |= FE_INVALID;
+    }
+  }
+
+  // Now do the more usual check for non-masked FPE
+  //
+  fitFPE |= std::fetestexcept(FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW | FE_UNDERFLOW);
+  
+  return std::make_tuple(result_ptr, fitFailed, fitFPE);
 }
 
 std::unique_ptr<TFitter> ZDCPulseAnalyzer::MakeCombinedFitter(TF1* func)
@@ -2384,6 +2524,13 @@ void ZDCPulseAnalyzer::dump() const
     message3 << ", [" << sample << "] = " << m_samplesDeriv2nd[sample];
   }
   (*m_msgFunc_p)(ZDCMsg::Info, message3.str());
+  
+  std::ostringstream message4;
+  message4 << "samplesDeriv2ndErr ";
+  for (size_t sample = 0; sample < m_samplesDeriv2ndErr.size(); sample++) {
+    message4 << ", [" << sample << "] = " << m_samplesDeriv2ndErr[sample];
+  }
+  (*m_msgFunc_p)(ZDCMsg::Info, message4.str());
 
   (*m_msgFunc_p)(ZDCMsg::Info, ("minimum 2nd deriv sample, value = " + std::to_string(m_minDeriv2ndIndex) + ", " + std::to_string(m_minDeriv2nd)));
 }
@@ -2509,6 +2656,11 @@ void ZDCPulseAnalyzer::dumpConfiguration() const    // setting
     (*m_msgFunc_p)(ZDCMsg::Info, ostrStream.str()); ostrStream.str(""); ostrStream.clear();
   }
 
+  if (m_doPostPulseCheck) {
+    ostrStream << "Post-pulse checking enabled with minimum sampleDelta = " << m_postPulseDelta << ", DerivMinSignif = " << m_postPulseDerivMinSig << ", Der2ndMinSignif = " << m_postPulseAbsDer2ndMinSig << ", MinDer2ndRatio  = " << m_postPulseMainMinDer2ndRatio;
+    (*m_msgFunc_p)(ZDCMsg::Info, ostrStream.str()); ostrStream.str(""); ostrStream.clear();
+  }
+  else (*m_msgFunc_p)(ZDCMsg::Info, "Post-pulse checking disabled");
 }
 
 unsigned int ZDCPulseAnalyzer::GetStatusMask() const
@@ -2539,7 +2691,7 @@ unsigned int ZDCPulseAnalyzer::GetStatusMask() const
   if (armSumInclude()) statusMask |= 1 << ArmSumIncludeBit;
   if (failSigCut()) statusMask |= 1 << FailSigCutBit;
   if (underflowExclusion()) statusMask |= 1<<UnderFlowExclusionBit;
-
+  if (haveFitFPE()) statusMask |= 1 << FITFPEBit;
   return statusMask;
 }
 
@@ -2890,6 +3042,8 @@ std::pair<bool, std::string> ZDCPulseAnalyzer::ConfigFromJSON(const JSON& config
     else if (key == "chisqDivAmpOffsetLG") m_chisqDivAmpOffsetLG = value;
     else if (key == "chisqDivAmpPowerHG") m_chisqDivAmpPowerHG = value;
     else if (key == "chisqDivAmpPowerLG") m_chisqDivAmpPowerLG = value;
+    else if (key == "chisqRelaxPreexpCoeffHG") value.get_to(m_relaxChisqPreexpPolAmpHG);
+    else if (key == "chisqRelaxPreexpCoeffLG") value.get_to(m_relaxChisqPreexpPolAmpLG);
     else if (key == "gainFactorHG") m_gainFactorHG = value;
     else if (key == "gainFactorLG") m_gainFactorLG = value;
     else if (key == "noiseSigmaHG") m_noiseSigHG = value;
@@ -2921,6 +3075,9 @@ std::pair<bool, std::string> ZDCPulseAnalyzer::ConfigFromJSON(const JSON& config
       m_fitAmpMinLG = value[0];
       m_fitAmpMaxLG = value[1];
     }
+    else if (key == "LGRefitMinHGAmp") {
+      m_LGRefitMinHGAmp = value;
+    }
     else if (key == "quietFits") {
       m_quietFits = value;
     }
@@ -2951,6 +3108,12 @@ std::pair<bool, std::string> ZDCPulseAnalyzer::ConfigFromJSON(const JSON& config
     }
     else if (key == "enablePostPulseDetection") {
       m_doPostPulseCheck = value;
+    }
+    else if (key == "postPulseParameters") {
+      m_postPulseDelta = value["sampleDelta"];
+      m_postPulseDerivMinSig = value["DerivMinSignif"];
+      m_postPulseAbsDer2ndMinSig = value["Der2ndMinSignif"];
+      m_postPulseMainMinDer2ndRatio = value["Main2ndDerMinRatio"];
     }
     else if (key == "ampMinSignifHGLG") {
       m_haveSignifCuts = true;
@@ -2986,14 +3149,18 @@ std::pair<bool, std::string> ZDCPulseAnalyzer::ConfigFromJSON(const JSON& config
     else if(key == "timeCorrCoeffHG"){
       for(int i = 0;auto coeff:value){
         m_HGT0CorrParams.at(i) = coeff;
+	std::cout << "timeCorrCoeffHG for " << m_tag << ", i = " << m_HGT0CorrParams.at(i);
         i++;
       }
+      std::cout << std::endl;
     }
     else if(key == "timeCorrCoeffLG"){
       for(int i = 0;auto coeff:value){
+	std::cout << "timeCorrCoeffLG for " << m_tag << ", i = " << m_LGT0CorrParams.at(i);
         m_LGT0CorrParams.at(i) = coeff;
         i++;
       }
+      std::cout << std::endl;
     }
     else if(key == "enableNLCorrection"){
       m_haveNonlinCorr = true;

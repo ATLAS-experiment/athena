@@ -490,6 +490,7 @@ def TrackRecoPassCfg(flags, extension="",
            name="AddSummaryToPileupTracks",
            InputTrackCollection="Bkg_CombinedInDetTracks",
            OutputTrackCollection="Bkg_CombinedInDetTracksWithSummary",
+           MaxAbsEta=2.2,
         ))
         # Drop re-finds pileup particles as they are already counted in Bkg_CombinedInDetTracks
         SignalTracksForMerge = ResolvedTracks
