@@ -11,7 +11,6 @@
 #include "G4ChargedGeantino.hh"
 #include "MuonIdHelpers/MdtIdHelper.h"
 #include <string>
-#include <limits>
 
 #include "GeoPrimitives/CLHEPtoEigenConverter.h"
 
@@ -24,9 +23,6 @@ namespace {
 MDTSensitiveDetector::MDTSensitiveDetector(const std::string& name, const std::string& hitCollectionName, const unsigned int nTubesMax)
   : G4VSensitiveDetector( name )
   , m_hitCollectionName( hitCollectionName )
-  , m_driftRadius(0.)
-  , m_globalTime(0.)
-  , m_DEFAULT_TUBE_RADIUS( std::numeric_limits<double>::max() )
 {
   m_muonHelper = MdtHitIdHelper::GetHelper(nTubesMax);
 }
@@ -39,7 +35,7 @@ void MDTSensitiveDetector::Initialize(G4HCofThisEvent*)
     m_MDTHitColl = eventInfo->GetHitCollectionMap()->Find<MDTSimHitCollection>(m_hitCollectionName);
     m_g4UserEventInfo = eventInfo;
   }
-  m_driftRadius = m_DEFAULT_TUBE_RADIUS;
+  m_closestApproach.clear();
 }
 
 G4bool MDTSensitiveDetector::ProcessHits(G4Step* aStep,G4TouchableHistory* /*ROHist*/) {
@@ -109,10 +105,14 @@ G4bool MDTSensitiveDetector::ProcessHits(G4Step* aStep,G4TouchableHistory* /*ROH
     }
   }
 
-  if( driftRadius < m_driftRadius ){  // check if current step came closer to the wire than the previous ones
-    m_driftRadius = driftRadius;
-    m_globalTime  = globalTime;
-    m_localPosition = localPosition;
+  const auto* touchHist = static_cast<const G4TouchableHistory*>(aStep->GetPreStepPoint()->GetTouchable());
+  const int MDTid = GetIdentifier(touchHist);
+  const HitKey hitKey{currentTrack->GetTrackID(), MDTid};
+  auto& closest = m_closestApproach[hitKey];
+  if (driftRadius < closest.driftRadius) {
+    closest.driftRadius = driftRadius;
+    closest.globalTime = globalTime;
+    closest.localPosition = localPosition;
   }
 
   // check if particle left tube or stopped in tube
@@ -123,21 +123,17 @@ G4bool MDTSensitiveDetector::ProcessHits(G4Step* aStep,G4TouchableHistory* /*ROH
   // see if we were in the sensitive volume and left it, or the particle was killed
   if( ((nameSD) && (namePreStepMat != namePostStepMat)) || (currentTrack->GetTrackStatus() ==  fStopAndKill)){
 
-    // get identifier
-    const G4TouchableHistory* touchHist = static_cast<const G4TouchableHistory*>(aStep->GetPreStepPoint()->GetTouchable());
-    int MDTid = GetIdentifier(touchHist);
-
     TrackHelper trHelp(aStep->GetTrack());
 
     // construct new mdt hit
-    m_MDTHitColl->Emplace(MDTid, m_globalTime, m_driftRadius, m_localPosition,
+    m_MDTHitColl->Emplace(MDTid, closest.globalTime, closest.driftRadius, closest.localPosition,
                           trHelp.GenerateParticleLink(m_g4UserEventInfo ? m_g4UserEventInfo->GetEventStore() : nullptr),
                           aStep->GetStepLength(),
                           aStep->GetTotalEnergyDeposit(),
                           currentTrack->GetDefinition()->GetPDGEncoding(),
                           aStep->GetPreStepPoint()->GetKineticEnergy());
 
-    m_driftRadius = m_DEFAULT_TUBE_RADIUS; // reset start value of driftRadius
+    m_closestApproach.erase(hitKey); // next traversal starts with fresh state
   }
   return true;
 }

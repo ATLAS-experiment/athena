@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /** @class MDTSensitiveDetector
@@ -75,6 +75,9 @@ We describe in the following, how each field of the identifier is retrieved.
 #include "G4VSensitiveDetector.hh"
 #include "MuonSimEvent/MDTSimHitCollection.h"
 #include <string>
+#include <limits>
+#include <map>
+#include <utility>
 #include <gtest/gtest_prod.h>
 
 class AtlasG4EventUserInfo;
@@ -85,6 +88,7 @@ class MDTSimHit;
 class MDTSensitiveDetector : public G4VSensitiveDetector {
 FRIEND_TEST( MDTSensitiveDetectortest, Initialize );
 FRIEND_TEST( MDTSensitiveDetectortest, ProcessHits );
+FRIEND_TEST( MDTSensitiveDetectortest, InterleavedTracks );
 FRIEND_TEST( MDTSensitiveDetectortest, GetIdentifier );    
 
 public:
@@ -93,6 +97,7 @@ public:
     
     /** member functions */
     void   Initialize(G4HCofThisEvent* HCE) override final;
+    void   EndOfEvent(G4HCofThisEvent*) override final { m_closestApproach.clear(); }
     G4bool ProcessHits(G4Step* aStep, G4TouchableHistory* ROhist) override final;
     
 private:
@@ -104,12 +109,15 @@ private:
     AtlasG4EventUserInfo* m_g4UserEventInfo{nullptr};
     const MdtHitIdHelper*      m_muonHelper;
 
-    double                     m_driftRadius;
-    double                     m_globalTime;
-    Amg::Vector3D              m_localPosition;
-    
-    /** radius assigned to radius if radius is invalid */
-    double m_DEFAULT_TUBE_RADIUS;
+    // Returned GPU steps may interleave tracks. Keep the closest approach
+    // separately for each event-local track and sensitive tube traversal.
+    struct ClosestApproach {
+      double driftRadius{std::numeric_limits<double>::max()};
+      double globalTime{};
+      Amg::Vector3D localPosition{Amg::Vector3D::Zero()};
+    };
+    using HitKey = std::pair<int, int>; // G4 track ID, MDT hit ID
+    std::map<HitKey, ClosestApproach> m_closestApproach;
 
 };
 
