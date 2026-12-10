@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
   */
 #ifndef INDET_PIXELMODULEHELPER_H
 #define INDET_PIXELMODULEHELPER_H
@@ -21,16 +21,10 @@ namespace InDet {
                                                     > {
    public:
 
-      static constexpr std::array<unsigned short,2> N_COLS_PER_GROUP {
-         8,  //8 columns per group for square pixels
-         4}; //4 columns per group for rectangular pixels
-
       // mask with every bit set for all chips, columns, rows, but the mask index bits.
       static constexpr unsigned int getPixelMask()     { return MaskUtils::createMask<0,ROW_BITS+COL_BITS+CHIP_BITS>(); }
       // mask with row and lowest 3 column bits set to zero i.e. 8 adjacent columns
       static constexpr unsigned int getColGroup8Mask() { return MaskUtils::createMask<ROW_BITS+3,ROW_BITS+COL_BITS+CHIP_BITS>(); }
-      // mask with row and lowest 2 column bits set to zero i.e. 4 adjacent columns
-      static constexpr unsigned int getColGroup4Mask() { return MaskUtils::createMask<ROW_BITS+2,ROW_BITS+COL_BITS+CHIP_BITS>(); }
       // mask with row and column bits set to zero.
       static constexpr unsigned int getChipMask()      { return MaskUtils::createMask<ROW_BITS+COL_BITS,ROW_BITS+COL_BITS+CHIP_BITS>(); }
 
@@ -38,6 +32,7 @@ namespace InDet {
       PixelModuleHelper(const InDetDD::SiDetectorDesign &design)
       {
          const InDetDD::PixelModuleDesign *pixelModuleDesign = dynamic_cast<const InDetDD::PixelModuleDesign *>(&design);
+         m_pixelModuleDesign=pixelModuleDesign;
          if (pixelModuleDesign) {
          m_sensorColumns = pixelModuleDesign->columns();
          m_sensorRows = pixelModuleDesign->rows();
@@ -67,6 +62,16 @@ namespace InDet {
             m_columnPitch = pixelModuleDesign->etaPitch();
             m_rowPitch = pixelModuleDesign->phiPitch();
          }
+         // special handling for ITk triplet barrel modules:
+         if (m_rowsPerCircuit==768) {
+            // the module design does not communicate the actual number of
+            // rows and columns the hardware provides, but just the corresponding
+            // rows and columns of the sensor connected to one circuit.
+            // But here the actual number of rows and columns the hardware
+            // reports is needed.
+            m_rowsPerCircuit=384;
+            m_columnsPerCircuit=400;
+         }
          m_rectangularPixels = (m_columns==200);
          }
       }
@@ -75,7 +80,7 @@ namespace InDet {
       std::array<unsigned int, N_MASKS> masks() const {
          return std::array<unsigned int,N_MASKS> {
             PixelModuleHelper::getPixelMask(),
-            (m_rectangularPixels ? PixelModuleHelper::getColGroup4Mask() : PixelModuleHelper::getColGroup8Mask() ),
+            PixelModuleHelper::getColGroup8Mask(),
             PixelModuleHelper::getChipMask()
          };
       }
@@ -96,26 +101,16 @@ namespace InDet {
        * @param column offline column aka. eta index
        * @return packed triplet of chip, column, row.
       */
-      unsigned int hardwareCoordinates(unsigned int row, unsigned int column) const {
+      unsigned int makeDefectKey(unsigned int row, unsigned int column) const {
          unsigned int chip =0;
-         if (swapOfflineRowsColumns()) {
-            unsigned int tmp=row;
-            row=column;
-            column=tmp;
-         }
-         if (circuitsPerColumn()>1) {
-            assert( circuitsPerColumn() == 2);
-            chip += (row/rowsPerCircuit()) * circuitsPerRow();
-            row = row % rowsPerCircuit();
-            if (chip>0) {
-               row = rowsPerCircuit() - row -1;
-               column = columns() - column -1;
-            }
-         }
-         if (circuitsPerRow()>1) {
-            chip += column/columnsPerCircuit();
-            column = column%columnsPerCircuit();
-         }
+         assert(m_pixelModuleDesign);
+
+         std::array<std::int16_t,3> circuit_coordinates
+            = m_pixelModuleDesign->diodeToCircuitCoordinates(std::array<InDetDD::PixelDiodeTree::IndexType,2>{static_cast<InDetDD::PixelDiodeTree::IndexType>(row),
+                                                                                                              static_cast<InDetDD::PixelDiodeTree::IndexType>(column)});
+         chip=static_cast<unsigned int>(circuit_coordinates[0]);
+         column=static_cast<unsigned int>(circuit_coordinates[2]);
+         row=static_cast<unsigned int>(circuit_coordinates[1]);
          return makeKey(0u, chip, column, row);
       }
       /** compute offline coordinates from "hardware" coordinates
@@ -138,6 +133,20 @@ namespace InDet {
          if (column == getLimitColumnMax()) {
             column=columnsPerCircuit()-1;
          }
+
+         if (m_pixelModuleDesign) {
+
+            std::array<InDetDD::PixelDiodeTree::IndexType,2> diode_coordinates
+               = m_pixelModuleDesign->circuitToDiodeCoordinates(std::array<std::int16_t,3>{
+                     static_cast<std::int16_t>(chip),
+                     static_cast<std::int16_t>(row),
+                     static_cast<std::int16_t>(column)});
+
+            assert(diode_coordinates[0]>=0 && diode_coordinates[1]>=0);
+            return std::make_pair(static_cast<unsigned int>(diode_coordinates[0]),
+                                  static_cast<unsigned int>(diode_coordinates[1]));
+         }
+
 
          column+= columnsPerCircuit() * (chip%circuitsPerRow());
          if (chip>=circuitsPerRow()) {
@@ -266,7 +275,7 @@ namespace InDet {
       bool swapOfflineRowsColumns() const { return m_swapOfflineRowsColumns; }
 
    private:
-
+      const InDetDD::PixelModuleDesign *m_pixelModuleDesign{};
       unsigned short m_sensorRows=0;
       unsigned short m_sensorColumns=0;
       unsigned short m_rows = 0;

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
   */
 #ifndef INDET_STRIPMODULEHELPER_H
 #define INDET_STRIPMODULEHELPER_H
@@ -60,7 +60,7 @@ namespace InDet {
        * @param column offline column aka. eta index
        * @return packed triplet of chip, column, row.
       */
-      KEY_TYPE hardwareCoordinates(unsigned int row, unsigned int column) const {
+      KEY_TYPE makeDefectKey(unsigned int row, unsigned int column) const {
          unsigned int chip =0;
          if (circuitsPerColumn()>1) {
             chip += (row/rowsPerCircuit()) * circuitsPerRow();

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef INDET_EMULATEDDEFECTS_H
 #define INDET_EMULATEDDEFECTS_H
@@ -54,23 +54,6 @@ namespace InDet {
                                  module_defects.end());
       }
 
-      /** Convenience method to get a range of keys.
-       * @param key_iter a valid iterator to defects
-       * @return a range of defect keys or a pair of identical keys
-       * If the iterator is a range iterator return the start key and the key of the last element of this range
-       * otherwise the given key twice.
-       */
-      static std::pair<KEY_TYPE,KEY_TYPE> getRange(typename std::vector<KEY_TYPE>::const_iterator key_iter) {
-         if (KeyRanges_t::isRangeKey(*key_iter)) {
-            auto prev = key_iter;
-            --prev;
-            return std::make_pair(*prev, key_iter);
-         }
-         else {
-            return std::make_pair(*key_iter,*key_iter);
-         }
-      }
-
       /** Test whether a pixel or strip on a certain module is marked as defect.
        * @param id_hash a valid ID hash
        * @param key packed hardware coordinates of the pixel to be tested.
@@ -90,7 +73,7 @@ namespace InDet {
        * Will throw a range_error if the ID hash is invalid.
        */
       bool isDefect(const T_ModuleHelper &helper, unsigned int id_hash, unsigned int row_idx_aka_phi, unsigned int col_idx_aka_eta) const {
-         return isDefect(id_hash, helper.hardwareCoordinates(row_idx_aka_phi, col_idx_aka_eta) );
+         return isDefect(id_hash, helper.makeDefectKey(row_idx_aka_phi, col_idx_aka_eta) );
       }
 
       /** Return true if the module defined by the given ID hash is defect.

@@ -170,6 +170,7 @@ inline bool KeyRanges<T_Key,RANGE_BIT_MASK,MASK>::insertKeyRange(T_Key key_start
    };
 
    assert( baseKey(key_start) <= baseKey(key_end) );
+
    std::pair<T_Key,bool> type_and_inserted_flag=std::make_pair(this->getTypePart(key_end),false);
 
    // insert the start key if it is not adjacent to the previous key
