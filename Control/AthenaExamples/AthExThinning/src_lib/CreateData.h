@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // CreateData.h 
@@ -20,10 +20,12 @@
 
 // STL includes
 #include <string>
+#include <vector>
 
 
 // FrameWork includes
 #include "AthenaBaseComps/AthAlgorithm.h"
+#include "Gaudi/Property.h"
 
 // Forward declaration
 
@@ -37,16 +39,8 @@ class CreateData : public AthAlgorithm
   /////////////////////////////////////////////////////////////////// 
  public: 
 
-  // Copy constructor: 
-
-  /// Constructor with parameters: 
-  CreateData( const std::string& name, ISvcLocator* pSvcLocator );
-
-  /// Destructor: 
-  virtual ~CreateData(); 
-
-  // Assignment operator: 
-  //CreateData &operator=(const CreateData &alg); 
+  /// Constructor
+  using AthAlgorithm::AthAlgorithm;
 
   // Athena algorithm's Hooks
   virtual StatusCode  initialize();
@@ -58,9 +52,6 @@ class CreateData : public AthAlgorithm
   /////////////////////////////////////////////////////////////////// 
  protected: 
 
-  /// Default constructor: 
-  CreateData();
-
   /// make data for a test
   StatusCode makeData( const std::string& testName );
 
@@ -70,21 +61,28 @@ class CreateData : public AthAlgorithm
  protected: 
 
   /// list of test-names to create data for (default: test1,test2,test3)
-  std::vector<std::string> m_testNames;
+  Gaudi::Property<std::vector<std::string>> m_testNames
+  { this, "TestNames", {"test1", "test2", "test3"},
+    "list of test-names to create data for (default: test1,test2,test3)" };
 
   // Containers
   
   /// Particles output location
-  StringProperty m_particlesOutputName;
+  StringProperty m_particlesOutputName
+  { this, "ParticlesOutput", "Particles", "Output location of the particles" };
 
   /// Number of particles to generate
-  UnsignedIntegerProperty m_nbrParticles;
+  UnsignedIntegerProperty m_nbrParticles
+  { this, "NbrOfParticles", 10, "Number of particles to create" };
 
   /// Decay object output location
-  StringProperty m_decayOutputName;
+  StringProperty m_decayOutputName
+  { this, "DecayOutput", "TwoBodyDecay", "Output location of a 2-body decay" };
 
   /// Elephantino object output location
-  StringProperty m_elephantinoOutputName;
+  StringProperty m_elephantinoOutputName
+  { this, "ElephantinoOutput", "PinkElephantino",
+    "Output location of an Elephantino with 4 legs" };
 
 
 }; 

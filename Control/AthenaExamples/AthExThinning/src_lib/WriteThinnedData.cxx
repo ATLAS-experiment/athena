@@ -31,38 +31,10 @@
 #include "AthExThinning/AthExParticles.h"
 #include "AthExThinning/AthExDecay.h"
 #include "AthExThinning/AthExElephantino.h"
-#include "AthExThinning/WriteThinnedData.h"
+#include "WriteThinnedData.h"
 
 
 using namespace AthExThinning;
-
-// Constructors
-////////////////
-WriteThinnedData::WriteThinnedData( const std::string& name, 
-				    ISvcLocator* pSvcLocator ) : 
-  ::AthAlgorithm( name, pSvcLocator )
-{
-  //
-  // Property declaration
-  // 
-  //declareProperty( "Property", m_nProperty );
-
-  declareProperty( "Particles", 
-                   m_particlesName = "Particles",
-                   "Input location of particles (to be thinned)" );
-
-  declareProperty( "Filter", 
-                   m_filter, 
-                   "Filter to apply on Particles (true == keep element)" );
-  std::vector<bool> filter( 10, false );
-  m_filter.set( filter );
-
-}
-
-// Destructor
-///////////////
-WriteThinnedData::~WriteThinnedData()
-{}
 
 // Athena Algorithm's Hooks
 ////////////////////////////

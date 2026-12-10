@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // ReadThinnedData.h 
@@ -25,6 +25,7 @@
 
 // FrameWork includes
 #include "AthenaBaseComps/AthAlgorithm.h"
+#include "Gaudi/Property.h"
 
 // Forward declaration
 
@@ -38,16 +39,8 @@ class ReadThinnedData : public ::AthAlgorithm
   /////////////////////////////////////////////////////////////////// 
  public: 
 
-  // Copy constructor: 
-
-  /// Constructor with parameters: 
-  ReadThinnedData( const std::string& name, ISvcLocator* pSvcLocator );
-
-  /// Destructor: 
-  virtual ~ReadThinnedData(); 
-
-  // Assignment operator: 
-  //ReadThinnedData &operator=(const ReadThinnedData &alg); 
+  /// Constructor
+  using AthAlgorithm::AthAlgorithm;
 
   // Athena algorithm's Hooks
   virtual StatusCode  initialize();
@@ -58,9 +51,6 @@ class ReadThinnedData : public ::AthAlgorithm
   // Protected methods: 
   /////////////////////////////////////////////////////////////////// 
  protected: 
-
-  /// Default constructor: 
-  ReadThinnedData();
 
   /// read the output of a given test (test1, test2, test3)
   StatusCode checkTest( const std::string& testName );
@@ -73,16 +63,21 @@ class ReadThinnedData : public ::AthAlgorithm
   /// Containers
   
   /// Particles input location
-  StringProperty m_particlesName;
+  StringProperty m_particlesName
+  { this, "Particles", "Particles", "Input location of particles" };
 
   /// Decay input location
-  StringProperty m_decayName;
+  StringProperty m_decayName
+  { this, "Decay", "TwoBodyDecay", "Input location of Decay" };
 
   /// Elephantino input location
-  StringProperty m_elephantinoName;
+  StringProperty m_elephantinoName
+  { this, "Elephantino", "PinkElephantino", "Input location of Elephantino" };
 
   /// list of test names
-  std::vector<std::string> m_testNames;
+  Gaudi::Property<std::vector<std::string>> m_testNames
+  { this, "TestNames", {"test1", "test2", "test3"},
+    "List of tests to proceed with" };
 }; 
 
 } //> end namespace AthExThinning
