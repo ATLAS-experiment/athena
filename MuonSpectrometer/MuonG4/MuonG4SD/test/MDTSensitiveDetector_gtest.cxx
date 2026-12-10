@@ -10,6 +10,7 @@ ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 #include "gtest/gtest.h"
 
 #include <vector>
+#include <memory>
 
 #include "TestTools/initGaudi.h"
 
@@ -27,6 +28,7 @@ ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 #include "G4VPhysicalVolume.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4TrackStatus.hh"  
+#include "G4ChargedGeantino.hh"
 
 #include "G4AtlasTools/DerivedG4PhysicalVolume.h"
 #include "G4AtlasTools/DerivedG4SensitiveDetectorTestSetting.h"
@@ -252,6 +254,137 @@ TEST_F ( MDTSensitiveDetectortest, ProcessHits )
   ASSERT_EQ(a->begin()->particleEncoding(), 22);
   ASSERT_EQ(a->begin()->kineticEnergy(), 1.5);
 
+}
+
+namespace {
+enum class TraversalEnd { Continue, LeaveTube, Kill };
+
+G4Material* traversalMaterial(bool outside)
+{
+  const char* name = outside ? "MdtTraversalOutside" : "MdtTraversalGas";
+  if (auto* material = G4Material::GetMaterial(name, false)) return material;
+  return new G4Material(name, 1., 1.*g/mole, 1.*g/cm3);
+}
+
+G4TouchableHandle traversalGeometry(MDTSensitiveDetector& detector,
+                                    int tube = 0, bool outside = false)
+{
+  auto* solid = new G4Box("MdtTraversalSolid", 1000., 1000., 1000.);
+  auto* logical = new G4LogicalVolume(solid, traversalMaterial(outside), "MdtTraversalLogical");
+  if (!outside) logical->SetSensitiveDetector(&detector);
+  const std::vector<G4String> names = {
+    "Atlas::Atlas", "MUONQ02::MUONQ02", "Muon::MuonSys", "BIL1_station",
+    "ml[1]MDT01component", "DriftTube17", "SensitiveGas"
+  };
+  const int copies[] = {0, 0, 0, 404, 1, 138 + tube, 16969};
+  G4NavigationHistory history;
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    auto* volume = new G4MyPhysicalVolume(nullptr, G4ThreeVector(), names[i], logical, nullptr);
+    volume->SetCopyNo(copies[i]);
+    if (i == 0) history.SetFirstEntry(volume);
+    else history.NewLevel(volume, kNormal, 0);
+  }
+  return G4TouchableHandle(new G4TouchableHistory(history));
+}
+
+std::unique_ptr<G4Track> traversalTrack(int id, const G4TouchableHandle& tube)
+{
+  auto* particle = new G4DynamicParticle(G4ChargedGeantino::Definition(),
+                                        G4ThreeVector(0., 0., 1.), 100.);
+  auto track = std::make_unique<G4Track>(particle, 0., G4ThreeVector());
+  track->SetTrackID(id);
+  track->SetTouchableHandle(tube);
+  track->SetLogicalVolumeAtVertex(tube->GetVolume()->GetLogicalVolume());
+  return track;
+}
+
+void traversalStep(MDTSensitiveDetector& detector, G4Track& track,
+                   const G4TouchableHandle& tube, const G4TouchableHandle& outside,
+                   double radius, double z, double time, double energy, TraversalEnd end)
+{
+  G4Step step;
+  step.SetTrack(&track);
+  track.SetStep(&step);
+  track.SetTouchableHandle(tube);
+  track.SetTrackStatus(end == TraversalEnd::Kill ? fStopAndKill : fAlive);
+  for (auto* point : {step.GetPreStepPoint(), step.GetPostStepPoint()}) {
+    point->SetPosition(G4ThreeVector(radius, 0., z));
+    point->SetGlobalTime(time);
+    point->SetKineticEnergy(100.);
+  }
+  step.GetPreStepPoint()->SetTouchableHandle(tube);
+  step.GetPreStepPoint()->SetMaterial(traversalMaterial(false));
+  step.GetPostStepPoint()->SetTouchableHandle(end == TraversalEnd::LeaveTube ? outside : tube);
+  step.GetPostStepPoint()->SetMaterial(traversalMaterial(end == TraversalEnd::LeaveTube));
+  step.SetStepLength(1.);
+  step.SetTotalEnergyDeposit(energy);
+  EXPECT_TRUE(detector.ProcessHits(&step, nullptr));
+  track.SetStep(nullptr);
+}
+
+void expectTraversalHit(const MDTSimHit& hit, double radius, double z, double time, double energy)
+{
+  EXPECT_EQ(hit.driftRadius(), radius);
+  EXPECT_EQ(hit.localPosition(), Amg::Vector3D(radius, 0., z));
+  EXPECT_EQ(hit.globalTime(), time);
+  EXPECT_EQ(hit.energyDeposit(), energy);
+  EXPECT_EQ(hit.stepLength(), 1.);
+  EXPECT_EQ(hit.kineticEnergy(), 100.);
+  EXPECT_EQ(hit.particleEncoding(), G4ChargedGeantino::Definition()->GetPDGEncoding());
+  EXPECT_EQ(hit.particleLink().barcode(), 0);
+}
+}
+
+TEST_F ( MDTSensitiveDetectortest, InterleavedTracks )
+{
+  MDTSensitiveDetector detector("MdtTraversal", "MdtTraversal", 78);
+  detector.Initialize(nullptr);
+  MDTSimHitCollection hits;
+  detector.m_MDTHitColl = &hits;
+  const auto tube = traversalGeometry(detector);
+  const auto otherTube = traversalGeometry(detector, 1);
+  const auto outside = traversalGeometry(detector, 0, true);
+  auto a = traversalTrack(11, tube);
+  auto b = traversalTrack(12, tube);
+
+  // B passes closer to the same wire, but must not change A's closest point.
+  traversalStep(detector, *a, tube, outside, 5., 100., 10., .125, TraversalEnd::Continue);
+  traversalStep(detector, *b, tube, outside, 1., 200., 20., .25, TraversalEnd::Continue);
+  EXPECT_EQ(detector.m_closestApproach.size(), 2u);
+  traversalStep(detector, *a, tube, outside, 4., 102., 12., .125, TraversalEnd::Continue);
+  traversalStep(detector, *a, tube, outside, 6., 103., 13., .125, TraversalEnd::Kill);
+  traversalStep(detector, *b, tube, outside, 2., 201., 21., .25, TraversalEnd::Kill);
+  ASSERT_EQ(hits.size(), 2u);
+  expectTraversalHit(hits[0], 4., 102., 12., .125);
+  expectTraversalHit(hits[1], 1., 200., 20., .25);
+  EXPECT_TRUE(detector.m_closestApproach.empty());
+
+  // Leaving and revisiting a tube starts a fresh traversal, also for one ID.
+  auto c = traversalTrack(13, tube);
+  traversalStep(detector, *c, tube, outside, 3., 300., 30., .125, TraversalEnd::Continue);
+  traversalStep(detector, *c, tube, outside, 4., 301., 31., .125, TraversalEnd::LeaveTube);
+  traversalStep(detector, *c, otherTube, outside, 2., 400., 40., .125, TraversalEnd::LeaveTube);
+  traversalStep(detector, *c, tube, outside, 9., 500., 50., .125, TraversalEnd::LeaveTube);
+  ASSERT_EQ(hits.size(), 5u);
+  EXPECT_NE(hits[2].MDTid(), hits[3].MDTid());
+  EXPECT_EQ(hits[2].MDTid(), hits[4].MDTid());
+  expectTraversalHit(hits[2], 3., 300., 30., .125);
+  expectTraversalHit(hits[3], 2., 400., 40., .125);
+  expectTraversalHit(hits[4], 9., 500., 50., .125);
+
+  // Unfinished traversals cannot leak through either event reset boundary.
+  traversalStep(detector, *c, tube, outside, 1., 600., 60., .125, TraversalEnd::Continue);
+  detector.EndOfEvent(nullptr);
+  EXPECT_TRUE(detector.m_closestApproach.empty());
+  traversalStep(detector, *c, tube, outside, 8., 800., 80., .125, TraversalEnd::LeaveTube);
+  traversalStep(detector, *c, tube, outside, 1., 900., 90., .125, TraversalEnd::Continue);
+  detector.Initialize(nullptr);
+  detector.m_MDTHitColl = &hits;
+  EXPECT_TRUE(detector.m_closestApproach.empty());
+  traversalStep(detector, *c, tube, outside, 7., 901., 91., .125, TraversalEnd::LeaveTube);
+  ASSERT_EQ(hits.size(), 7u);
+  expectTraversalHit(hits[5], 8., 800., 80., .125);
+  expectTraversalHit(hits[6], 7., 901., 91., .125);
 }
 
 TEST_F ( MDTSensitiveDetectortest, GetIdentifier )
