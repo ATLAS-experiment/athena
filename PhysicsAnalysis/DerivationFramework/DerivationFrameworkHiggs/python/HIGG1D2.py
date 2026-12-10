@@ -90,7 +90,7 @@ def HIGG1D2KernelCfg(flags, name='HIGG1D2Kernel', **kwargs):
     acc.addPublicTool(MergedElectronIsEM)
 
     # Set up skimming for merged and resolved events
-    skimmingTools.append(acc.popToolsAndMerge(
+    skimmingTools.append(acc.addPublicTool(acc.popToolsAndMerge(
         SkimmingToolHIGG1Cfg(flags,
                              name="HIGG1D2SkimmingTool",
                              RequireGRL=False,
@@ -119,7 +119,7 @@ def HIGG1D2KernelCfg(flags, name='HIGG1D2Kernel', **kwargs):
                              RemoveCrack=False,
                              MaxEta=2.5,
                              MergedElectronCutTool=MergedElectronIsEM)
-    ))
+    )))
 
     # ====================================================================
     # Thinning tools...
