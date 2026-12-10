@@ -26,18 +26,18 @@ StatusCode EtaJESCalibStep::initialize(){
 
   if(! m_useSpline){
     if(!readMCJESFromText()) {
-      ATH_MSG_ERROR("Problem when reading constant file : "<< m_constantFileName);
+      ATH_MSG_ERROR("Problem when reading constant file : "<< m_calibFileName);
       return StatusCode::FAILURE;
     }
   } else { // use spline 
     if(!readMCJESFromHists()) {
-      ATH_MSG_ERROR("Problem when reading constant file : "<< m_histoFileName);
+      ATH_MSG_ERROR("Problem when reading constant file : "<< m_splineFileName);
       return StatusCode::FAILURE;
     }
   }
     
-  ATH_CHECK( m_vartoolE.retrieve() ); 
-  ATH_CHECK( m_vartoolEta.retrieve() );
+  ATH_CHECK( m_varToolE.retrieve() ); 
+  ATH_CHECK( m_varToolEta.retrieve() );
 
   return StatusCode::SUCCESS;
 }
@@ -55,10 +55,10 @@ StatusCode EtaJESCalibStep::calibrate(xAOD::JetContainer& jets) const {
       
     // Extract the maximum energy, and store in the context
     JetHelper::JetContext jc;
-    double varE {m_vartoolE->getValue(*jet,jc)};
-    double varEta {m_vartoolEta->getValue(*jet,jc)};
+    double varE {m_varToolE->getValue(*jet,jc)};
+    double varEta {m_varToolEta->getValue(*jet,jc)};
     double Emax = 14000;
-    if(m_freezeJESatHighE){
+    if(m_freezeJESAtHighE){
       Emax = getEmaxJES(varEta);
     }
 
@@ -91,8 +91,8 @@ StatusCode EtaJESCalibStep::calibrate(xAOD::JetContainer& jets) const {
 bool EtaJESCalibStep::readMCJESFromText()
 {
   // Open the input file
-  std::string local_path=static_cast<std::string> (m_constantFileName);
-  std::string fileName = PathResolverFindCalibFile(m_constantFileName);
+  std::string local_path=static_cast<std::string> (m_calibFileName);
+  std::string fileName = PathResolverFindCalibFile(m_calibFileName);
   if(fileName=="") return false;
     
   TEnv config(fileName.c_str());
@@ -116,20 +116,20 @@ bool EtaJESCalibStep::readMCJESFromText()
       std::vector<double> params = VectorizeD(config.GetValue(key,"")," ");
       m_nPar = std::ssize(params);	
       ATH_MSG_VERBOSE("Number of parameters: " << m_nPar);
-      for (int ipar=0;ipar<m_nPar;++ipar) m_JESFactors[ieta][ipar] = params[ipar];
+      for (int ipar=0;ipar<m_nPar;++ipar) m_etaJESFactors[ieta][ipar] = params[ipar];
       if(m_lowPtExtrap > 0) {
 	//Calculate the slope of the response curve at the minPt for each eta bin
 	//Used in the GetLowPtJES method when Pt < minPt
-	const double *factors = m_JESFactors[ieta];
-	double Ecutoff = m_minPt_JES*std::cosh(etaBins[ieta]);
-	if(m_useSecondaryminPt_JES && std::abs(etaBins[ieta]) >= m_etaSecondaryminPt_JES) Ecutoff = m_secondaryminPt_JES*cosh(etaBins[ieta]);
+	const double *factors = m_etaJESFactors[ieta];
+	double Ecutoff = m_minPtJES*std::cosh(etaBins[ieta]);
+	if(m_useSecondaryMinPtJES && std::abs(etaBins[ieta]) >= m_etaSecondaryMinPtJES) Ecutoff = m_secondaryMinPtJES*cosh(etaBins[ieta]);
 	const double Rcutoff = getLogPolN(factors,Ecutoff);
 	const double Slope = getLogPolNSlope(factors,Ecutoff);
 	if(Slope > Rcutoff/Ecutoff) ATH_MSG_FATAL("Slope of calibration curve at minimum ET is too steep for the JES factors of etabin " << ieta << ", eta = " << etaBins[ieta] );
 
-	m_JES_MinPt_E[ieta] = Ecutoff;
-	m_JES_MinPt_R[ieta] = Rcutoff;
-	m_JES_MinPt_Slopes[ieta] = Slope;
+	m_minPtJESEnergy[ieta] = Ecutoff;
+	m_minPtJESResponse[ieta] = Rcutoff;
+	m_minPtJESSlopes[ieta] = Slope;
 
 	//Calculate the parameters for a 2nd order polynomial extension to the calibration curve below minimum ET
 	//Used in the GetLowPtJES method when Pt < minPt
@@ -146,7 +146,7 @@ bool EtaJESCalibStep::readMCJESFromText()
       ATH_MSG_VERBOSE("Number of parameters: " << m_nPar);            
       for (int ipar=0;ipar<m_nPar;++ipar) m_etaCorrFactors[ieta][ipar] = params[ipar];
 
-      if(m_freezeJESatHighE){
+      if(m_freezeJESAtHighE){
 	key=Form("EmaxJES.%s_Bin%d",jetAlgo.c_str(),ieta);
 	ATH_MSG_VERBOSE("reading: " << key << " = "<< config.GetValue(key,""));
 	params = VectorizeD(config.GetValue(key,"")," ");
@@ -161,8 +161,8 @@ bool EtaJESCalibStep::readMCJESFromText()
 bool EtaJESCalibStep::readMCJESFromHists()
 { 
   // Open the input file
-  std::string local_path=static_cast<std::string> (m_constantFileName);
-  std::string fileName = PathResolverFindCalibFile(m_constantFileName);
+  std::string local_path=static_cast<std::string> (m_calibFileName);
+  std::string fileName = PathResolverFindCalibFile(m_calibFileName);
 
   TEnv config(fileName.c_str());
   if(fileName=="") return false;
@@ -179,7 +179,7 @@ bool EtaJESCalibStep::readMCJESFromHists()
 
   m_etaBinAxis = new TAxis(etaBins.size()-1,&etaBins[0]);// this is to search for eta bin
 
-  std::string calibHistFile = PathResolverFindCalibFile(m_histoFileName);
+  std::string calibHistFile = PathResolverFindCalibFile(m_splineFileName);
   loadSplineHists(calibHistFile, "etaJes");
 
   //Protections for high order extrapolation methods at low Et (Et < _minPt_JES)
@@ -191,15 +191,15 @@ bool EtaJESCalibStep::readMCJESFromHists()
   for (uint ieta=0;ieta<etaBins.size()-1;++ieta) {
     //Calculate the slope of the response curve at the minPt for each eta bin
     //Used in the GetLowPtJES method when Pt < minPt
-    double Ecutoff= m_minPt_JES*cosh(etaBins[ieta]);
-    if(m_useSecondaryminPt_JES && std::abs(etaBins[ieta]) >= m_etaSecondaryminPt_JES) Ecutoff = m_secondaryminPt_JES*cosh(etaBins[ieta]);
+    double Ecutoff= m_minPtJES*cosh(etaBins[ieta]);
+    if(m_useSecondaryMinPtJES && std::abs(etaBins[ieta]) >= m_etaSecondaryMinPtJES) Ecutoff = m_secondaryMinPtJES*cosh(etaBins[ieta]);
     const double Rcutoff = getSplineCorr(ieta, Ecutoff);
     const double Slope = getSplineSlope(ieta, Ecutoff);
     if(Slope > Rcutoff/Ecutoff) ATH_MSG_WARNING("Slope of calibration curve at minimum ET is too steep for the JES factors of etabin " << ieta << ", eta = " << etaBins[ieta] );
       
-    m_JES_MinPt_E[ieta] = Ecutoff;
-    m_JES_MinPt_R[ieta] = Rcutoff;
-    m_JES_MinPt_Slopes[ieta] = Slope;
+    m_minPtJESEnergy[ieta] = Ecutoff;
+    m_minPtJESResponse[ieta] = Rcutoff;
+    m_minPtJESSlopes[ieta] = Slope;
 
     TString key=Form("EtaCorr.%s_Bin%d",jetAlgo.c_str(),ieta);
     ATH_MSG_VERBOSE("reading: " << key << " = "<< config.GetValue(key,""));
@@ -208,7 +208,7 @@ bool EtaJESCalibStep::readMCJESFromHists()
     ATH_MSG_VERBOSE("Number of parameters: " << m_nPar);            
     for (int ipar=0;ipar<m_nPar;++ipar) m_etaCorrFactors[ieta][ipar] = params[ipar];
 
-    if(m_freezeJESatHighE){
+    if(m_freezeJESAtHighE){
       key=Form("EmaxJES.%s_Bin%d",jetAlgo.c_str(),ieta);
       ATH_MSG_VERBOSE("reading: " << key << " = "<< config.GetValue(key,""));
       params = VectorizeD(config.GetValue(key,"")," ");
@@ -225,9 +225,9 @@ double EtaJESCalibStep::getJES(const double X, const double Y, const double Emax
   const double pt = X / std::cosh(Y);
 
   const double minPt =
-    m_useSecondaryminPt_JES && std::abs(Y) >= m_etaSecondaryminPt_JES
-      ? m_secondaryminPt_JES
-      : m_minPt_JES;
+    m_useSecondaryMinPtJES && std::abs(Y) >= m_etaSecondaryMinPtJES
+      ? m_secondaryMinPtJES
+      : m_minPtJES;
 
   const auto inverseOrZero = [](double response) {
     return response != 0.0 ? 1.0 / response : 0.0;
@@ -240,13 +240,13 @@ double EtaJESCalibStep::getJES(const double X, const double Y, const double Emax
   const int binEta = getEtaBin(Y);
 
   const double E =
-    m_freezeJESatHighE && Emax != -1.0 && X > Emax
+    m_freezeJESAtHighE && Emax != -1.0 && X > Emax
       ? Emax
       : X;
 
   const double response = m_useSpline
     ? getSplineCorr(binEta, E)
-    : getLogPolN(m_JESFactors[binEta], E);
+    : getLogPolN(m_etaJESFactors[binEta], E);
 
   return inverseOrZero(response);
 }
@@ -257,13 +257,13 @@ double EtaJESCalibStep::getLowPtJES(double E_uncorr, double eta_det) const {
   double R=1;
   // This correspond to  m_lowPtExtrap == 0 in the old EtaJESCorrection tool. Not supporting other cases yet.
   if (m_lowPtExtrap == 0) {
-    const double *factors = m_JESFactors[ieta];
-    double E = m_minPt_JES*cosh(eta_det);
+    const double *factors = m_etaJESFactors[ieta];
+    double E = m_minPtJES*cosh(eta_det);
     R= getLogPolN(factors,E);
   } else if (m_lowPtExtrap == 1) {
-    double Ecutoff = m_JES_MinPt_E[ieta];
-    double Rcutoff = m_JES_MinPt_R[ieta];
-    double slope = m_JES_MinPt_Slopes[ieta];
+    double Ecutoff = m_minPtJESEnergy[ieta];
+    double Rcutoff = m_minPtJESResponse[ieta];
+    double slope = m_minPtJESSlopes[ieta];
     R = slope*(E_uncorr-Ecutoff)+Rcutoff;
   }
   else ATH_MSG_WARNING("Incorrect specification of low Pt JES extrapolation, please check the value of the LowPtJESExtrapolationMethod config flag.");
@@ -277,9 +277,9 @@ double EtaJESCalibStep::getEtaCorr( double X,  double Y) const
   int binEta = getEtaBin(Y);
   const double *factors = m_etaCorrFactors[binEta];
 
-  if ( X < m_minPt_EtaCorr*cosh(Y) ) 
-    X = m_minPt_EtaCorr*cosh(Y);
-  if ( X>m_maxE_EtaCorr ) X=m_maxE_EtaCorr;
+  if ( X < m_minPtEtaCorr*cosh(Y) ) 
+    X = m_minPtEtaCorr*cosh(Y);
+  if ( X>m_maxEEtaCorr ) X=m_maxEEtaCorr;
     
   double eta_corr = getLogPolN(factors,X);
 
@@ -326,7 +326,7 @@ void EtaJESCalibStep::loadSplineHists(const std::string & fileName, const std::s
   std::unique_ptr<TFile> tmpF(TFile::Open( fileName.c_str() ));
   TList *etajes_l = static_cast<TList*>( tmpF->Get(etajes_name.c_str()));
 
-  m_etajesFactors.resize( etajes_l->GetSize() );
+  m_splineHists.resize( etajes_l->GetSize() );
   if(etajes_l->GetSize() != m_etaBinAxis->GetNbins()+1){
     ATH_MSG_WARNING("Do not have the correct number of eta bins for " << fileName << "\t" << etajes_name << "\t" << etajes_l->GetSize() );
   }
@@ -334,8 +334,8 @@ void EtaJESCalibStep::loadSplineHists(const std::string & fileName, const std::s
   for(int i=0 ; i<m_etaBinAxis->GetNbins(); i++){
     auto *pTH1 = dynamic_cast<TH1*>(etajes_l->At(i));
     if (not pTH1) continue;
-    m_etajesFactors[i].reset(pTH1);
-    m_etajesFactors[i]->SetDirectory(nullptr);
+    m_splineHists[i].reset(pTH1);
+    m_splineHists[i]->SetDirectory(nullptr);
   }
   tmpF->Close();
 }
@@ -343,11 +343,11 @@ void EtaJESCalibStep::loadSplineHists(const std::string & fileName, const std::s
 
 double EtaJESCalibStep::getSplineSlope(const int ieta, const double minE) const {
   // Don't want to use interpolation here, so instead just use the values at the bin centers near the cutoff
-  int minBin = m_etajesFactors[ieta]->FindBin(minE);
+  int minBin = m_splineHists[ieta]->FindBin(minE);
 
-  double rFirst = m_etajesFactors[ ieta ]->GetBinContent(minBin);
-  double rSecond = m_etajesFactors[ ieta ]->GetBinContent(minBin+1);
-  double binWidth = m_etajesFactors[ ieta ]->GetBinCenter(minBin+1) - m_etajesFactors[ ieta ]->GetBinCenter(minBin);
+  double rFirst = m_splineHists[ ieta ]->GetBinContent(minBin);
+  double rSecond = m_splineHists[ ieta ]->GetBinContent(minBin+1);
+  double binWidth = m_splineHists[ ieta ]->GetBinCenter(minBin+1) - m_splineHists[ ieta ]->GetBinCenter(minBin);
   double slope = (rSecond - rFirst) / binWidth;
 
   return slope;
@@ -355,6 +355,6 @@ double EtaJESCalibStep::getSplineSlope(const int ieta, const double minE) const 
 
 
 double EtaJESCalibStep::getSplineCorr(const int etaBin, double E) const {
-  double R = m_etajesFactors[ etaBin ]->Interpolate(E);
+  double R = m_splineHists[ etaBin ]->Interpolate(E);
   return R;
 }

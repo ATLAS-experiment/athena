@@ -14,10 +14,10 @@ StatusCode JMSCalibStep::initialize() {
 
   ATH_MSG_DEBUG("Reading from " << m_jetInScale << " and writing to " << m_jetOutScale);
   
-  ATH_CHECK(m_histTool.retrieve());
+  ATH_CHECK(m_histoReaderJMS.retrieve());
 
   // Determine the maximum value on the z-azis for which the calibration will be applied, this should be eta
-  JetHelper::HistoInputBase* histoTool = dynamic_cast<JetHelper::HistoInputBase*>( &(*m_histTool) );
+  JetHelper::HistoInputBase* histoTool = dynamic_cast<JetHelper::HistoInputBase*>( &(*m_histoReaderJMS) );
   if(histoTool){
     TH1 *h = &histoTool->getHistogram();
     m_maxEta = h->GetZaxis()->GetBinLowEdge(h->GetNbinsZ()+1);
@@ -44,9 +44,9 @@ StatusCode JMSCalibStep::calibrate(xAOD::JetContainer& jets) const {
     // Get the calibration factor (only for jets if the pT or energy is above threshold and eta within the histogram z-axis range)
     double massFactor = 1.0;
     JetHelper::JetContext jc;
-    if(m_varToolX->getValue(*jet,jc) >= m_minValue_JMS){
+    if(m_varToolX->getValue(*jet,jc) >= m_minValueJMS){
       if(m_varToolZ->getValue(*jet,jc) <= m_maxEta){
-	massFactor = m_histTool->getValue(*jet, jc);
+	massFactor = m_histoReaderJMS->getValue(*jet, jc);
       }
     }
 
@@ -63,7 +63,7 @@ StatusCode JMSCalibStep::calibrate(xAOD::JetContainer& jets) const {
 
     double pT_corr = jetStartP4.pt();
     // For small-R jet mass calibrations, keep the pT value fixed
-    if(!m_pTfixed){
+    if(!m_ptFixed){
       pT_corr = std::sqrt(jetStartP4.e()*jetStartP4.e()-mass_corr*mass_corr)/std::cosh( jetStartP4.eta() );
     }
 

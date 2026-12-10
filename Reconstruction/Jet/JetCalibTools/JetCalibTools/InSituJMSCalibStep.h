@@ -43,12 +43,12 @@ public:
 
 private:
  
-  Gaudi::Property<bool> m_CalibrateMC {this, "CalibrateMC", false, "force Insitu JMS step for MC sample"};
-  Gaudi::Property<bool> m_isMC {this, "isMC", false, "isMC"};
+  Gaudi::Property<bool> m_calibrateMC {this, "CalibrateMC", false, "force Insitu JMS step for MC sample"};
+  Gaudi::Property<bool> m_isMC {this, "IsMC", false, "Is the input MC?"};
  
   Gaudi::Property<std::string> m_jetInScale {this, "InScale", "JetInsituScaleMomentum", "Starting jet scale"};
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetInsituScaleMomentum", "Ending jet scale"};
 
-  ToolHandle<JetHelper::IVarTool> m_histTool_AbsJMS {this, "HistoReaderAbsJMS", "HistoInput2D", "Instance of HistoInput2D for reading histogram"};
+  ToolHandle<JetHelper::IVarTool> m_histoReaderAbsJMS {this, "HistoReaderAbsJMS", "HistoInput2D", "Instance of HistoInput2D for reading histogram"};
 };
 #endif

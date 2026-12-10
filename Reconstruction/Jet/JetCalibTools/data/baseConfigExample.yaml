@@ -7,4 +7,4 @@ Residual:
   RhoKey: "Kt4EMPFlowCustomVtxEventShape" 
 
 GSC:
-  VertexContainer: HggPrimaryVertices
+  VertexContainerKey: HggPrimaryVertices

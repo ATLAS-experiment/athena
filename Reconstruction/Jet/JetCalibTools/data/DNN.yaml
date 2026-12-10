@@ -6,10 +6,10 @@ Sequence:
 
 DNNCalib:
 
-  ONNXInput: JetCalibTools/CalibArea-00-04-83/CalibrationConfigs/MC23_JES_JMS_dnnc_akt10_UFO_CSSK_SoftDrop_Jul2024.onnx
+  ONNXModelFile: JetCalibTools/CalibArea-00-04-83/CalibrationConfigs/MC23_JES_JMS_dnnc_akt10_UFO_CSSK_SoftDrop_Jul2024.onnx
 
-  onnxInputShape: 21
-  onnxOutputShape: 3
+  ONNXInputShape: 21
+  ONNXOutputShape: 3
   
   InputVars: ['rapidity','log_e','log_m_cap40','Width','EMFracCaloBased','EM3FracCaloBased','Tile0FracCaloBased','EffNClustsCaloBased','groomMRatio','NeutralEFrac','ChargePTFrac','ChargeMFrac','Split12','Split23','C2','D2','Tau32_wta','Tau21_wta','Qw','mu','NPV']
 

@@ -12,13 +12,13 @@
 
 StatusCode JetDNNCalibStep::initialize() {
 
-  ATH_CHECK( m_inputVariables.retrieve() );
-  ATH_CHECK( m_npvKey.initialize() );
+  ATH_CHECK( m_inputVarTools.retrieve() );
+  ATH_CHECK( m_vertexContainerKey.initialize() );
   ATH_CHECK( m_muKey.initialize() );
   ATH_CHECK( m_onnxTool.retrieve() );
 
-  if (static_cast<int>(m_inputVariables.size()) != m_onnxInputShape) {
-    ATH_MSG_FATAL("Number of input variables (" << m_inputVariables.size() << ") does not match onnxInputShape (" << m_onnxInputShape << ")");
+  if (static_cast<int>(m_inputVarTools.size()) != m_onnxInputShape) {
+    ATH_MSG_FATAL("Number of input variables (" << m_inputVarTools.size() << ") does not match ONNXInputShape (" << m_onnxInputShape << ")");
     return StatusCode::FAILURE;
   }
 
@@ -29,7 +29,7 @@ StatusCode JetDNNCalibStep::calibrate(xAOD::JetContainer& jets) const {
 
   JetHelper::JetContext jc;
 
-  SG::ReadHandle<xAOD::VertexContainer> primaryVertexContainer(m_npvKey);
+  SG::ReadHandle<xAOD::VertexContainer> primaryVertexContainer(m_vertexContainerKey);
   float NPV = JetCalibUtils::countNPV(*primaryVertexContainer);
   jc.setValue("NPV" , NPV);
 
@@ -46,7 +46,7 @@ StatusCode JetDNNCalibStep::calibrate(xAOD::JetContainer& jets) const {
   std::vector<float> batchInputValues;
   batchJets.reserve(jets.size());
   batchStartP4.reserve(jets.size());
-  batchInputValues.reserve(jets.size() * m_inputVariables.size());
+  batchInputValues.reserve(jets.size() * m_inputVarTools.size());
 
   for (xAOD::Jet* jet : jets){
 
@@ -64,19 +64,19 @@ StatusCode JetDNNCalibStep::calibrate(xAOD::JetContainer& jets) const {
     }
 
     std::vector<float> inputTensorValues;
-    inputTensorValues.reserve(m_inputVariables.size());
+    inputTensorValues.reserve(m_inputVarTools.size());
 
-    for (long unsigned int i=0; i < m_inputVariables.size(); i++) {
+    for (long unsigned int i=0; i < m_inputVarTools.size(); i++) {
 
       // log_e/log_m/log_m_cap40: InputVariable.cpp already returns log(x*scale) for these, with
       // eScale folded in via the VarTool's own Scale property (see JetCalibStepsConfig.py), so
       // eScale must NOT be re-applied below for them, or it would be double-counted.
       static const std::vector<std::string> logScaledVars = {"log_e", "log_m", "log_m_cap40"};
-      const std::string& varName = m_inputVariables[i].name();
+      const std::string& varName = m_inputVarTools[i].name();
       bool eScaleAlreadyApplied = std::any_of(logScaledVars.begin(), logScaledVars.end(),
         [&varName](const std::string& n) { return varName.find(n) != std::string::npos; });
 
-      float inputVar = m_inputVariables[i]->getValue(*jet, jc);
+      float inputVar = m_inputVarTools[i]->getValue(*jet, jc);
       float eScale = m_eScales[i];
       float normOffset = m_normOffsets[i];
       float normScale = m_normScales[i];
@@ -88,7 +88,7 @@ StatusCode JetDNNCalibStep::calibrate(xAOD::JetContainer& jets) const {
         normalisedVar = inputVar*eScale*normScale + normOffset;
       }
 
-      ATH_MSG_DEBUG(m_inputVariables[i].name() << ": raw=" << inputVar << " eScale=" << eScale
+      ATH_MSG_DEBUG(m_inputVarTools[i].name() << ": raw=" << inputVar << " eScale=" << eScale
                     << " normOffset=" << normOffset << " normScale=" << normScale << " normalised=" << normalisedVar);
 
       inputTensorValues.push_back(normalisedVar);

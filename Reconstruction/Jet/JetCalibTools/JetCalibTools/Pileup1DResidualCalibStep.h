@@ -64,48 +64,47 @@ class Pileup1DResidualCalibStep   : public asg::AsgTool,
 
 
   
-  Gaudi::Property<bool> m_isData{this, "IsData", false, ""};
-  Gaudi::Property<bool> m_doJetArea{this, "DoJetArea", false, "doc"};
+  Gaudi::Property<bool> m_isData{this, "IsData", false, "Is the input data?"};
+  Gaudi::Property<bool> m_doJetArea{this, "DoJetArea", false, "should the area correction be applied?"};
 
-  SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "averageInteractionsPerCrossingKey",
+  SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "AverageInteractionsPerCrossingKey",
       "EventInfo.averageInteractionsPerCrossing","Decoration for Average Interaction Per Crossing"};
 
   
   SG::ReadHandleKey<xAOD::EventShape> m_rhoKey{this, "RhoKey", "auto"};
-  SG::ReadHandleKey<xAOD::VertexContainer> m_pvKey{this, "VertexContainer", "PrimaryVertices"};
+  SG::ReadHandleKey<xAOD::VertexContainer> m_vertexContainerKey{this, "VertexContainerKey", "PrimaryVertices", "Primary vertex container used to count NPV"};
 
   
-  Gaudi::Property<bool> m_doMuOnly{this, "ApplyOnlyMuResidual", false, "doc"};   // only used in ResidualOffsetCorrection
-  Gaudi::Property<bool> m_doNPVOnly{this, "ApplyOnlyNPVResidual", false, "doc"}; // only used in ResidualOffsetCorrection
-  Gaudi::Property<bool> m_doNJetOnly{this, "ApplyOnlyNJetResidual", false, "doc"}; // only used in ResidualOffsetCorrection
+  Gaudi::Property<bool> m_doMuOnly{this, "ApplyOnlyMuResidual", false, "only mu residual correction will be applied"};   // only used in ResidualOffsetCorrection
+  Gaudi::Property<bool> m_doNPVOnly{this, "ApplyOnlyNPVResidual", false, "only NPV residual correction will be applied"}; // only used in ResidualOffsetCorrection
+  Gaudi::Property<bool> m_doNJetOnly{this, "ApplyOnlyNJetResidual", false, "only NJet residual correction will be applied"}; // only used in ResidualOffsetCorrection
 
-  Gaudi::Property<float> m_NPV_ref{this , "DefaultNPVRef", -99., ""};
-  Gaudi::Property<float> m_mu_ref{this , "DefaultMuRef", -99., ""};
-  Gaudi::Property<float> m_nJet_ref{this , "DefaultNjetRef", -99., ""};
-  Gaudi::Property<float> m_muSF{this , "MuScaleFactor", 1., ""};
+  Gaudi::Property<float> m_refNPV{this , "DefaultNPVRef", -99., "Reference NPV of the residual correction"};
+  Gaudi::Property<float> m_refMu{this , "DefaultMuRef", -99., "Reference mu of the residual correction"};
+  Gaudi::Property<float> m_refNJet{this , "DefaultNJetRef", -99., "Reference NJet of the residual correction"};
+  Gaudi::Property<float> m_muSF{this , "MuScaleFactor", 1., "Scale factor applied to mu in MC"};
 
-  SG::ReadHandleKey<xAOD::JetContainer> m_nJetContainerKey {this, "nJetContainerName",
+  SG::ReadHandleKey<xAOD::JetContainer> m_nJetContainerKey {this, "NJetContainerKey",
 							    "","a jet container such as HLT_xAOD__JetContainer_a4tcemsubjesISFS"};
 
-  Gaudi::Property<bool> m_useNjet{this , "UseNjet", false, ""};
-  Gaudi::Property<int> m_njetThreshold{this , "nJetThreshold", 20, ""};
+  Gaudi::Property<bool> m_useNJet{this , "UseNJet", false, "Use NJet instead of NPV in the residual correction"};
+  Gaudi::Property<int> m_nJetThreshold{this , "NJetThreshold", 20, "pT threshold [GeV] of jets counted for NJet"};
 
   
-  Gaudi::Property<std::string> m_calibFile {this, "CalibFile", "none", "residual offset calib file"};
 
-  Gaudi::Property<std::vector<double> > m_offsetEtaBins{this, "AbsEtaBins", {} ,""};  
-  Gaudi::Property<std::vector<double> > m_resOffsetMu{this, "MuTerm", {} ,""};  
-  Gaudi::Property<std::vector<double> > m_resOffsetNjet{this, "nJetTerm", {} ,""};  
-  Gaudi::Property<std::vector<double> > m_resOffsetNPV{this, "NPVTerm", {} ,""};  
+  Gaudi::Property<std::vector<double> > m_absEtaBins{this, "AbsEtaBins", {} ,"abs(eta) bin edges of the residual correction"};  
+  Gaudi::Property<std::vector<double> > m_resOffsetMu{this, "MuTerm", {} ,"Parameters of the mu term"};  
+  Gaudi::Property<std::vector<double> > m_resOffsetNJet{this, "NJetTerm", {} ,"Parameters of the NJet term"};  
+  Gaudi::Property<std::vector<double> > m_resOffsetNPV{this, "NPVTerm", {} ,"Parameters of the NPV term"};  
   TAxis* m_resOffsetBins =nullptr;
   
   
-  Gaudi::Property<bool> m_applyNPVBeamspotCorrection{this, "ApplyNPVBeamspotCorrection", false, "doc"}; // only used in ResidualOffsetCorrection  
+  Gaudi::Property<bool> m_applyNPVBeamspotCorrection{this, "ApplyNPVBeamspotCorrection", false, "Apply the NPV beamspot correction in MC"}; // only used in ResidualOffsetCorrection  
   NPVBeamspotCorrection * m_npvBeamspotCorr{};
 
-  Gaudi::Property<bool> m_doSequentialResidual{this, "DoSequentialResidual", false, "doc"};
+  Gaudi::Property<bool> m_doSequentialResidual{this, "DoSequentialResidual", false, "apply residual correction sequentially"};
 
-  Gaudi::Property<bool> m_doOnlyResidual {this, "OnlyResidual", false, ""};
+  Gaudi::Property<bool> m_doOnlyResidual {this, "OnlyResidual", false, "Apply only the residual correction, without jet area"};
 
   Gaudi::Property<std::string> m_jetInScale {this, "InScale", "JetConstitScaleMomentum", "Starting jet scale" };
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetPileupScaleMomentum", "Ending jet scale" };

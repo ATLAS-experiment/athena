@@ -72,7 +72,7 @@ Residual:
   RhoKey: "Kt4EMPFlowCustomVtxEventShape" 
 
 GSC:
-  VertexContainer: HggPrimaryVertices
+  VertexContainerKey: HggPrimaryVertices
 ```
 
 Notes:
@@ -91,7 +91,7 @@ Sequence:
   Default:
       FullSim: [Pileup, EtaJES, GSC, PtResidual, MC2MC, Smear]
       AF3: [Pileup, EtaJES, GSC, PtResidual, AF3, MC2MC, Smear]
-      Data: [Pileup, EtaJES, GSC, PtResidual, Insitu]
+      Data: [Pileup, EtaJES, GSC, PtResidual, InSitu]
 ```
 
 Run-specific step sequences can also be specified by a `RunX` sub-block. If the sample meta-data matches this run and one of the sub-keys provided, this will be used (overriding `Default`). For example, to set a different sequence for Run 4 data:
@@ -100,9 +100,9 @@ Sequence:
   Default:
       FullSim: [Pileup, EtaJES, GSC, PtResidual, MC2MC, Smear]
       AF3: [Pileup, EtaJES, GSC, PtResidual, AF3, MC2MC, Smear]
-      Data: [Pileup, EtaJES, GSC, PtResidual, Insitu]
+      Data: [Pileup, EtaJES, GSC, PtResidual, InSitu]
   Run4: 
-    Data: [Pileup, EtaJES, Insitu]
+    Data: [Pileup, EtaJES, InSitu]
 ```
 
 Additionally, a `calibSeqKey` argument can be provided to `calibToolFromConfigFile()`/`calibConfigToToolList()` to specify an alternative sub-block to `Default` from which to extract the sequence. For example, dedicated `T0` or `Trigger` sequences can be used by setting `calibSeqKey = T0` or `Trigger` and providing corresponding sub-blocks in the YAML. If a sequence isn't provided for the sample type under the given `calibSeqKey`, an error is thrown (e.g. running the config below with `calibSeqKey = Test` for an MC sample would throw an error). Note that YAML anchor (&) and alias (*) syntax can be used to avoid repeating the default sequences (e.g. see the `Trigger` sub-block below).
@@ -112,15 +112,15 @@ Sequence:
   Default: &default
       FullSim: [Pileup, EtaJES, GSC, PtResidual, MC2MC, Smear]
       AF3: [Pileup, EtaJES, GSC, PtResidual, AF3, MC2MC, Smear]
-      Data: [Pileup, EtaJES, GSC, PtResidual, Insitu]
+      Data: [Pileup, EtaJES, GSC, PtResidual, InSitu]
   Run4: 
-    Data: [Pileup, EtaJES, Insitu]
+    Data: [Pileup, EtaJES, InSitu]
   T0: [Pileup, EtaJES]
   Trigger: 
     <<: *default
     MC: [Pileup, EtaJES, GSC, PtResidual]
   Test: 
-    Data: [Pileup, EtaJES, Insitu]
+    Data: [Pileup, EtaJES, InSitu]
 ```
 
 Note that the ordering of the individual step blocks in the YAML file does not matter, the steps are always run in the order specified by the `Sequence` block.
@@ -135,9 +135,9 @@ Run-specific settings for each step can optionally be supplied using the Run2, R
 ```yaml
 EtaJES:
   ParametrizedVars:
-    varE: "e"
-    varEta: "DetectorEta"
-  CalibConstantFile: JetCalibTools/CalibArea-00-04-82/CalibrationFactors/MC16a_MCJES_4EMPFlow_Oct2017.config
+    VarE: "e"
+    VarEta: "DetectorEta"
+  CalibFile: JetCalibTools/CalibArea-00-04-82/CalibrationFactors/MC16a_MCJES_4EMPFlow_Oct2017.config
   Run2:
     UseSpline: False
   Run3:
@@ -149,12 +149,27 @@ This can also be used to override a setting only for specific runs:
 ```yaml
 EtaJES:
   ParametrizedVars:
-    varE: "e"
-    varEta: "DetectorEta"
-  CalibConstantFile: JetCalibTools/CalibArea-00-04-82/CalibrationFactors/MC16a_MCJES_4EMPFlow_Oct2017.config
+    VarE: "e"
+    VarEta: "DetectorEta"
+  CalibFile: JetCalibTools/CalibArea-00-04-82/CalibrationFactors/MC16a_MCJES_4EMPFlow_Oct2017.config
   UseSpline: False
   Run4:
     UseSpline: True # Only set UseSpline: True for Run 4 samples
+```
+
+A key given in a `RunX` sub-block replaces the key of the same name at step level as a whole, it is not merged. For example, a histogram reader block that differs between runs only by its `inputFile` has to be given in full in each `RunX` sub-block. A YAML anchor avoids repeating the common settings:
+
+```yaml
+Pileup:
+  Run2:
+    HistoReaderMu: &pileupHistoReaderMu
+      inputFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/PreRec22_MC20j_AntiKt4EMPFlow_ResidualPileUp_December22.root
+      histName: 'AntiKt4EMPFlow_mu_corr_vs_eta'
+      varX: 'absConstEta'
+  Run3:
+    HistoReaderMu:
+      <<: *pileupHistoReaderMu
+      inputFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_ResidualPileUp_20240205.root
 ```
 
 </details>
@@ -162,6 +177,17 @@ EtaJES:
 <br/>
 
 `Global` can be used to set properties applied directly to the `JetCalibTool`. Note that no such properties currently exist. 
+
+<details>
+<summary>Naming conventions for the YAML keys</summary>
+
+- Keys are written in UpperCamelCase. A key that is passed on to the C++ step has exactly the name of the C++ property.
+- A block named `HistoReader...` configures the histogram reader (`HistoInput` tool from `JetToolHelpers`) of the C++ property with the same name. It holds the `HistoInputCfg` arguments (`inputFile`, `histName`, `varX`, `varY`, `varZ`, `InterpType`, ...), which keep the names defined in `JetToolHelpers`.
+- The calibration file of a histogram reader is given as `inputFile` inside its block. Step level file keys only exist where a file is shared by several readers or is not a histogram file: `CalibFile` (EtaJES, GSC), `SplineFile` (EtaJES), `CalibFiles` (InSitu, one per run period), `CalibFileBase` (MC2MC) and `ONNXModelFile` (DNNCalib).
+- `NoRun: True` disables a step block, and `prereqs` lists the inputs a step needs.
+
+</details>
+<br/>
 
 ### Testing
 
@@ -187,7 +213,7 @@ The following table lists all registered step names and their corresponding C++ 
 |---|---|---|
 | `EtaJES` | `EtaJESCalibStep` | Absolute JES + η correction from text or histogram file |
 | `GSC` | `GSCCalibStep` | Global Sequential Calibration |
-| `Insitu` | `InSituCalibStep` (+ optional `InSituJMSCalibStep`) | In-situ data/MC correction; skipped for MC by default |
+| `InSitu` | `InSituCalibStep` (+ optional `InSituJMSCalibStep`) | In-situ data/MC correction; skipped for MC by default |
 | `JMS` | `JMSCalibStep` | MC jet mass scale calibration |
 | `Smear` | `SmearingCalibStep` | JER smearing (MC only) |
 | `Pileup` | `PileupCalibStep` | rho * area + histogram-based 1D residual pile-up calibration (μ, NPV) |
@@ -195,6 +221,7 @@ The following table lists all registered step names and their corresponding C++ 
 | `AF3` | `Generic4VecCorrectionStep` | ATLFAST3 fast-sim correction; skipped for data and full sim |
 | `PtResidual` | `Generic4VecCorrectionStep` | Generic 4-vector correction |
 | `MC2MC` | `Generic4VecCorrectionStep` | MC-generator-dependent correction; skipped for data and Pythia8 |
+| `DNNCalib` | `JetDNNCalibStep` | DNN based calibration with an ONNX model |
 
 **Further details on each calibration step**
 
@@ -209,8 +236,8 @@ shifts the jet direction to better reflect the true particle-level η. Two imple
 supported: a polynomial parametrisation read from a text file, and a P-spline (histogram)
 representation, selected via `UseSpline`.
  
-At low pT (below `MinPtForETAJES`) the calibration curve is extrapolated. At high energy
-(above a per-η `EmaxJES` value, if `FreezeJEScorrectionatHighE` is set) the response is
+At low pT (below `MinPtForEtaJES`) the calibration curve is extrapolated. At high energy
+(above a per-η `EmaxJES` value, if `FreezeJESAtHighE` is set) the response is
 frozen to avoid unphysical extrapolation.
  
 **YAML options:**
@@ -218,24 +245,24 @@ frozen to avoid unphysical extrapolation.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `OutScale` | string | `JetEtaJESScaleMomentum` | Output jet moment name |
-| `ParametrizedVars.varE` | string | — | Variable used for the energy axis (e.g. `e`) |
-| `ParametrizedVars.varEta` | string | — | Variable used for the η axis (e.g. `DetectorEta`) |
+| `ParametrizedVars.VarE` | string | — | Variable used for the energy axis (e.g. `e`) |
+| `ParametrizedVars.VarEta` | string | — | Variable used for the η axis (e.g. `DetectorEta`) |
 | `JetAlgo` | string | `AntiKt4EMPFlow` | Jet algorithm label used as key in the constants file |
-| `CalibConstantFile` | string | — | Text file with JES and η-correction constants; also contains spline config when `UseSpline: true` |
-| `HistoFile` | string | — | ROOT file with spline histogram constants (only used when `UseSpline: true`) |
+| `CalibFile` | string | — | Text file with JES and η-correction constants; also contains spline config when `UseSpline: true` |
+| `SplineFile` | string | — | ROOT file with spline histogram constants (only used when `UseSpline: true`) |
 | `UseSpline` | bool | `false` | Use spline (histogram) representation instead of polynomial parametrisation |
-| `FreezeJEScorrectionatHighE` | bool | `false` | Freeze JES above the per-η `EmaxJES` value |
+| `FreezeJESAtHighE` | bool | `false` | Freeze JES above the per-η `EmaxJES` value |
 | `LowPtJESExtrapolationMethod` | int | `0` | `0` = freeze at min pT; `1` = linear extrapolation below min pT |
-| `MinPtForETAJES` | float | `15` | Minimum pT (GeV) below which the calibration is extrapolated |
+| `MinPtForEtaJES` | float | `15` | Minimum pT (GeV) below which the calibration is extrapolated |
 | `EtaBins` | list | 0.1-wide bins from −4.5 to +4.5 | Custom η bin edges |
  
 **Expert options:**
  
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `UseSecondaryMinPtForETAJES` | bool | `false` | Use a different minimum pT for forward η |
-| `EtaSecondaryMinPtForETAJES` | float | `1.9` | \|η\| threshold above which the secondary min pT applies |
-| `SecondaryMinPtForETAJES` | float | `7.0` | Secondary minimum pT (GeV) for forward η |
+| `UseSecondaryMinPtForEtaJES` | bool | `false` | Use a different minimum pT for forward η |
+| `EtaSecondaryMinPtForEtaJES` | float | `1.9` | \|η\| threshold above which the secondary min pT applies |
+| `SecondaryMinPtForEtaJES` | float | `7.0` | Secondary minimum pT (GeV) for forward η |
 | `MinPtForEtaCorr` | float | `8.0` | Minimum pT (GeV) for the η direction correction |
 | `MaxEForEtaCorr` | float | `2500.0` | Maximum energy (GeV) for the η direction correction |
 | `LowPtJESExtrapolationMinimumResponse` | float | `0.25` | Minimum allowed response value during low-pT extrapolation |
@@ -246,15 +273,15 @@ frozen to avoid unphysical extrapolation.
 EtaJES:
   OutScale: JetEtaJESScaleMomentum
   ParametrizedVars:
-    varE:   "e"
-    varEta: "DetectorEta"
+    VarE:   "e"
+    VarEta: "DetectorEta"
   JetAlgo: AntiKt4EMPFlow
-  CalibConstantFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_JES_constants.config
-  HistoFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_JES_calibrationFactors.root
+  CalibFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_JES_constants.config
+  SplineFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_JES_calibrationFactors.root
   UseSpline: true
-  FreezeJEScorrectionatHighE: true
+  FreezeJESAtHighE: true
   LowPtJESExtrapolationMethod: 1
-  MinPtForETAJES: 15
+  MinPtForEtaJES: 15
 ```
 </details>
 
@@ -272,7 +299,7 @@ EtaJES:
  
 where α and β are piecewise-linear functions of |η| defined directly in the YAML. The
 `DoJetArea` flag also allows the jet-area ρ subtraction to be included in this step instead
-of as a separate `JetArea` step.
+of in a separate step.
  
 **YAML options:**
  
@@ -294,18 +321,18 @@ of as a separate `JetArea` step.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `IsData` | bool | `false` | Set automatically from `flags.Input.isMC`; override only if needed |
-| `averageInteractionsPerCrossingKey` | string | `EventInfo.averageInteractionsPerCrossing` | StoreGate decoration key for μ |
-| `VertexContainer` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
+| `AverageInteractionsPerCrossingKey` | string | `EventInfo.averageInteractionsPerCrossing` | StoreGate decoration key for μ |
+| `VertexContainerKey` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
 | `DoSequentialResidual` | bool | `false` | Apply μ and NPV terms sequentially rather than simultaneously |
 | `OnlyResidual` | bool | `false` | Apply only the residual term, skipping the jet-area subtraction |
 | `ApplyOnlyMuResidual` | bool | `false` | Apply only the μ-based term |
 | `ApplyOnlyNPVResidual` | bool | `false` | Apply only the NPV-based term |
 | `ApplyOnlyNJetResidual` | bool | `false` | Apply only the NJet-based term |
-| `UseNjet` | bool | `false` | Use NJet instead of NPV |
-| `DefaultNjetRef` | float | — | Reference NJet value (only when `UseNjet: true`) |
-| `nJetContainerName` | string | — | Jet container for NJet counting (only when `UseNjet: true`) |
-| `nJetThreshold` | int | `20` | pT threshold (GeV) for NJet counting |
-| `nJetTerm` | list | — | Per-bin β coefficients when using NJet instead of NPV |
+| `UseNJet` | bool | `false` | Use NJet instead of NPV |
+| `DefaultNJetRef` | float | — | Reference NJet value (only when `UseNJet: true`) |
+| `NJetContainerKey` | string | — | Jet container for NJet counting (only when `UseNJet: true`) |
+| `NJetThreshold` | int | `20` | pT threshold (GeV) for NJet counting |
+| `NJetTerm` | list | — | Per-bin β coefficients when using NJet instead of NPV |
  
 **Example YAML block:**
  
@@ -348,10 +375,12 @@ where α and β are piecewise-linear functions of |η| defined directly in the Y
 | `MuScaleFactor`         | float  | `1.0`                    | Scale factor applied to μ (MC only)                                                |
 | `DoJetArea`             | bool   | `false`                  | Also apply jet-area ρ subtraction within this step                                 |
 | `DoResidual`            | bool   | `true`                   | Should the residual correction be applied?                                         |
-| `histoParamsMu.histName`  | string | -                        | Histogram name with μ-based correction factors in the ROOT file                    |
-| `histoParamsMu.varX`      | string | -                        | Variable for histogram x-axis                                                      |
-| `histoParamsNPV.histName` | string | -                        | Histogram name with NPV-based correction factors in the ROOT file                  |
-| `histoParamsNPV.varX`     | string | -                        | Variable for histogram x-axis                                                      |
+| `HistoReaderMu.inputFile` | string | -                        | ROOT file with the correction factors (resolved via PathResolver)                  |
+| `HistoReaderMu.histName`  | string | -                        | Histogram name with μ-based correction factors in the ROOT file                    |
+| `HistoReaderMu.varX`      | string | -                        | Variable for histogram x-axis                                                      |
+| `HistoReaderNPV.inputFile`| string | -                        | ROOT file with the correction factors (resolved via PathResolver)                  |
+| `HistoReaderNPV.histName` | string | -                        | Histogram name with NPV-based correction factors in the ROOT file                  |
+| `HistoReaderNPV.varX`     | string | -                        | Variable for histogram x-axis                                                      |
 
     
 **Expert options:**
@@ -359,13 +388,13 @@ where α and β are piecewise-linear functions of |η| defined directly in the Y
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `IsData` | bool | `false` | Set automatically from `flags.Input.isMC`; override only if needed |
-| `averageInteractionsPerCrossingKey` | string | `EventInfo.averageInteractionsPerCrossing` | StoreGate decoration key for μ |
-| `VertexContainer` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
+| `AverageInteractionsPerCrossingKey` | string | `EventInfo.averageInteractionsPerCrossing` | StoreGate decoration key for μ |
+| `VertexContainerKey` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
  
 **Example YAML block:**
  
 ```yaml
-Residual:
+Pileup:
   OutScale: JetPileupScaleMomentum
   RhoKey:   Kt4EMPFlowNeutEventShape
   DefaultMuRef:  0
@@ -373,10 +402,12 @@ Residual:
   MuScaleFactor: 1.00
   DoJetArea: true
   DoResidual: true
-  histoParamsMu:
+  HistoReaderMu:
+    inputFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_ResidualPileUp_20240205.root
     histName: 'AntiKt4EMPFlow_mu_corr_vs_eta'
     varX: 'absConstEta'
-  histoParamsNPV:
+  HistoReaderNPV:
+    inputFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_ResidualPileUp_20240205.root
     histName: 'AntiKt4EMPFlow_NPV_corr_vs_eta'
     varX: 'absConstEta'
 ```
@@ -387,14 +418,14 @@ Residual:
 
 **Source:** `src/GSCCalibStep.cxx`
  
-**What it does:** Reduces flavour dependence and improves jet energy resolution by applying a sequence of multiplicative corrections based on jet sub-structure observables. Five corrections are usually applied in this order: charged fraction, Tile layer 0 energy fraction, EM layer 3 energy fraction, track multiplicity (nTrk), and track width (however can be individually turned off). An optional punch-through correction based on muon segment counts can be enabled via `applyPunchThrough`.
+**What it does:** Reduces flavour dependence and improves jet energy resolution by applying a sequence of multiplicative corrections based on jet sub-structure observables. Five corrections are usually applied in this order: charged fraction, Tile layer 0 energy fraction, EM layer 3 energy fraction, track multiplicity (nTrk), and track width (however can be individually turned off). An optional punch-through correction based on muon segment counts can be enabled via `ApplyPunchThrough`.
  
 Each correction uses a 2D histogram lookup as a function of jet pT and the relevant variable,
 with separate histograms per η bin. The hard-scatter primary vertex index is determined from
 the `PVIndex` decoration on `EventInfo` if available, otherwise from the vertex container.
 For per-vertex reconstructed jets, the `OriginVertex` association is used instead.
  
-The histogram reader tools are constructed automatically from `fileGSC` using the standard
+The histogram reader tools are constructed automatically from `CalibFile` using the standard
 naming convention, but the per-sub-correction histogram configuration can be overridden if
 needed (see expert options).
  
@@ -403,27 +434,27 @@ needed (see expert options).
 | Key                    | Type   | Default               | Description                                                                                                        |
 | ---------------------- | ------ | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `OutScale`             | string | `JetGSCScaleMomentum` | Output jet moment name                                                                                             |
-| `fileGSC`              | string | —                     | Calibration ROOT file (resolved via PathResolver)                                                                  |
-| `histTool_EM3`         | dict   | (auto)                | Override config for the EM3 histogram readers; accepts `N_hist` + `histNameBase`, or a full list of reader configs |
-| `histTool_CharFrac`    | dict   | (auto)                | Override config for the charged-fraction histogram readers                                                         |
-| `histTool_Tile0`       | dict   | (auto)                | Override config for the Tile0 histogram readers                                                                    |
-| `histTool_nTrk`        | dict   | (auto)                | Override config for the nTrk histogram readers                                                                     |
-| `histTool_trackWIDTH`  | dict   | (auto)                | Override config for the track-width histogram readers                                                              |
-| `applyPunchThrough`    | bool   | `false`               | Enable the punch-through correction                                                                                |
-| `applyChargedFraction` | bool   | true                  | Enable charged fraction correction                                                                                 |
-| `applyEM3`             | bool   | true                  | Enable EM3 correction                                                                                              |
-| `applyTile0`           | bool   | true                  | Enable Tile0 correction                                                                                            |
-| `applyNtrk`            | bool   | true                  | Enable Ntrk correction                                                                                             |
-| `applyTrackWidth`      | bool   | true                  | Enable TrackWidth correction                                                                                       |
+| `CalibFile`                  | string | —                     | Calibration ROOT file (resolved via PathResolver), default `inputFile` of all histogram readers                  |
+| `HistoReaderEM3`             | dict   | (auto)                | Override config for the EM3 histogram readers; accepts `nHist` + `histNameBase`, or a full list of reader configs |
+| `HistoReaderChargedFraction` | dict   | (auto)                | Override config for the charged-fraction histogram readers                                                         |
+| `HistoReaderTile0`           | dict   | (auto)                | Override config for the Tile0 histogram readers                                                                    |
+| `HistoReaderNTrk`            | dict   | (auto)                | Override config for the nTrk histogram readers                                                                     |
+| `HistoReaderTrackWidth`      | dict   | (auto)                | Override config for the track-width histogram readers                                                              |
+| `ApplyPunchThrough`          | bool   | `false`               | Enable the punch-through correction                                                                                |
+| `ApplyChargedFraction`       | bool   | true                  | Enable charged fraction correction                                                                                 |
+| `ApplyEM3`                   | bool   | true                  | Enable EM3 correction                                                                                              |
+| `ApplyTile0`                 | bool   | true                  | Enable Tile0 correction                                                                                            |
+| `ApplyNTrk`                  | bool   | true                  | Enable NTrk correction                                                                                             |
+| `ApplyTrackWidth`            | bool   | true                  | Enable TrackWidth correction                                                                                       |
  
 **Expert options:**
  
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `PunchThroughEtaBins` | list | — | η bin edges for the punch-through correction (required when `applyPunchThrough: true`) |
-| `punchThroughMinPt` | float | `50000` | Minimum jet pT (MeV) for the punch-through correction |
-| `histTool_PunchThrough` | dict | (auto) | Override config for the punch-through histogram readers |
-| `VertexContainer` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
+| `PunchThroughEtaBins` | list | — | η bin edges for the punch-through correction (required when `ApplyPunchThrough: true`) |
+| `PunchThroughMinPt` | float | `50000` | Minimum jet pT (MeV) for the punch-through correction |
+| `HistoReaderPunchThrough` | dict | (auto) | Override config for the punch-through histogram readers |
+| `VertexContainerKey` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
 | `EventInfoKey` | string | `EventInfo` | StoreGate key for `EventInfo` |
  
 **Example YAML block:**
@@ -431,21 +462,21 @@ needed (see expert options).
 ```yaml
 GSC:
   OutScale: JetGSCScaleMomentum
-  fileGSC:  JetCalibTools/CalibArea-00-04-83/CalibrationFactors/[PLACEHOLDER]_GSC_calibrationFactors.root
-  histTool_EM3:
-    N_hist: 35
+  CalibFile:  JetCalibTools/CalibArea-00-04-83/CalibrationFactors/[PLACEHOLDER]_GSC_calibrationFactors.root
+  HistoReaderEM3:
+    nHist: 35
     histNameBase: "AntiKt4EMPFlow_EM3_interpolation_resp_eta"
-  histTool_CharFrac:
-    N_hist: 25
+  HistoReaderChargedFraction:
+    nHist: 25
     histNameBase: "AntiKt4EMPFlow_chargedFraction_interpolation_resp_eta"
-  histTool_Tile0:
-    N_hist: 18
+  HistoReaderTile0:
+    nHist: 18
     histNameBase: "AntiKt4EMPFlow_Tile0_interpolation_resp_eta"
-  histTool_nTrk:
-    N_hist: 25
+  HistoReaderNTrk:
+    nHist: 25
     histNameBase: "AntiKt4EMPFlow_nTrk_interpolation_resp_eta"
-  histTool_trackWIDTH:
-    N_hist: 25
+  HistoReaderTrackWidth:
+    nHist: 25
     histNameBase: "AntiKt4EMPFlow_trackWIDTH_interpolation_resp_eta"
 ```
  
@@ -454,7 +485,7 @@ GSC:
 
  ```yaml
 GSC:
-  fileGSC: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
+  CalibFile: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
   OutScale: "JetGSCScaleMomentum"
 ```
 </details>
@@ -464,17 +495,17 @@ GSC:
 
 ```yaml
 GSC_custom_vars:
-  noRun: True
-  fileGSC: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
-  histTool_EM3:
-    N_hist: 35
+  NoRun: True
+  CalibFile: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
+  HistoReaderEM3:
+    nHist: 35
     varX: "pt"
     varY:
       Name: "EM3"
       isJetVar: False
     histNameBase: "AntiKt4EMPFlow_EM3_interpolation_resp_eta"
-  histTool_CharFrac:
-    N_hist: 25
+  HistoReaderChargedFraction:
+    nHist: 25
     histNameBase: "AntiKt4EMPFlow_chargedFraction_interpolation_resp_eta"
     varX: "pt"
     varY: "ChargedFraction"
@@ -486,17 +517,17 @@ GSC_custom_vars:
 
 ```yaml
 GSC:
-  noRun: True
-  fileGSC: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
-  histTool_EM3:
-    N_hist: 35
+  NoRun: True
+  CalibFile: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
+  HistoReaderEM3:
+    nHist: 35
     varX: "pt"
     varY: 
       Name: "EM3"
       isJetVar: False
     histNameBase: "AntiKt4EMPFlow_EM3_interpolation_resp_eta"
     inputFile: '/cvmfs/atlas.cern.ch/repo/sw/database/GroupData/JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt4EMPFlow_MC23a_PreRecR22_Phase2_GSC_calibrationFactors_240306.root'
-  histTool_CharFrac:
+  HistoReaderChargedFraction:
     - varX: "pt"
       varY:
         Name: "ChargedFraction"
@@ -629,9 +660,9 @@ GSC:
 </details>
 
 <details>
-<summary>Insitu — In-Situ Calibration</summary>
+<summary>InSitu — In-Situ Calibration</summary>
 
-**Source:** `src/InSituCalibStep.cxx`, `src/InsituJMSCalibStep.cxx`
+**Source:** `src/InSituCalibStep.cxx`, `src/InSituJMSCalibStep.cxx`
  
 **What it does:** Corrects residual data/MC differences using in-situ measurements. The
 correction is the product of an absolute scale factor (from Z/γ+jet or multijet balance, a 1D
@@ -642,7 +673,7 @@ using the event run number.
 By default this step is **skipped for MC**. It can be forced onto MC for uncertainty
 evaluation by setting `CalibrateMC: true`.
  
-An optional `JMS` sub-block configures an `InSituJMSCalibStep` that runs immediately after
+An optional `HistoReaderAbsJMS` block configures an `InSituJMSCalibStep` that runs immediately after
 the energy correction. It applies an in-situ jet mass scale correction, modifying only the
 jet mass while keeping the pT fixed.
  
@@ -651,39 +682,38 @@ jet mass while keeping the pT fixed.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `OutScale` | string | `JetInsituScaleMomentum` | Output jet moment name |
-| `fileInsitu` | list of strings | — | One calibration ROOT file per run period, resolved via PathResolver |
-| `RunNumbers` | list of int | — | Run number boundaries between periods; must have `len(fileInsitu) + 1` entries |
-| `histEtaInterCalib` | dict | — | `HistoInput` config for the η-intercalibration 2D histogram; requires `histName`, `varX`, `varY` |
-| `histAbsCalib` | dict | — | `HistoInput` config for the absolute 1D histogram; requires `histName`, `varX` |
+| `CalibFiles` | list of strings | — | One calibration ROOT file per run period, resolved via PathResolver |
+| `RunNumbers` | list of int | — | Run number boundaries between periods; must have `len(CalibFiles) + 1` entries |
+| `HistoReaderEtaInter` | dict | — | `HistoInput` config for the η-intercalibration 2D histogram; requires `histName`, `varX`, `varY`. The file is taken from `CalibFiles`, so no `inputFile` here |
+| `HistoReaderAbs` | dict | — | `HistoInput` config for the absolute 1D histogram; requires `histName`, `varX`. The file is taken from `CalibFiles`, so no `inputFile` here |
 | `CalibrateMC` | bool | `false` | If `true`, also apply the in-situ correction to MC |
-| `JMS` | dict | — | If present, configures an `InSituJMSCalibStep`; requires `inputFile`, `histName`, `varX`, `varY` |
+| `HistoReaderAbsJMS` | dict | — | If present, configures an `InSituJMSCalibStep`; requires `inputFile`, `histName`, `varX`, `varY` |
  
 **Expert options:**
  
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `useOriginalHistCombination` | bool | `false` | Use the original method to pre-combine absolute and η-intercalibration histograms (reproduces legacy behaviour; for validation only) |
 | `EventInfoKey` | string | `EventInfo` | StoreGate key for `EventInfo` |
  
 **Example YAML block:**
  
 ```yaml
-Insitu:
+InSitu:
   OutScale: JetInsituScaleMomentum
-  fileInsitu:
+  CalibFiles:
     - 'JetCalibTools/CalibArea-00-04-82/InsituCalibration/InsituCalibration_80ifb_1516_Nov_2018_4PF_Consolidated.root'
     - 'JetCalibTools/CalibArea-00-04-82/InsituCalibration/InsituCalibration_80ifb_17_Nov_2018_4PF_Consolidated.root'
   RunNumbers: [251102, 314199, 341649, 999999]
-  histEtaInterCalib:
+  HistoReaderEtaInter:
     histName: AntiKt4EMPFlow_EtaInterCalibration
     varX: pt
     varY: DetectorEta
-  histAbsCalib:
+  HistoReaderAbs:
     histName: AntiKt4EMPFlow_InsituCalib
     varX: pt
   CalibrateMC: false
   # Optional in-situ JMS (large-R jets only):
-  # JMS:
+  # HistoReaderAbsJMS:
   #   inputFile: "JetCalibTools/CalibArea-00-04-83/InsituCalibration/InsituJMSCalibration_140ifb_15161718_Sep_2024_10UFO_Precision.root"
   #   histName: "AntiKt10UFOCSSKSoftDropBeta100Zcut10_InsituCalibJMS_CaloMass"
   #   InterpType: "Full"
@@ -700,7 +730,7 @@ Insitu:
 **What it does:** Applies an MC-derived jet mass scale calibration, primarily for large-R
 jets. The correction factor is read from a 3D histogram as a function of two configurable jet
 variables plus η, and is applied to the jet mass. The pT is either kept fixed or recomputed
-to preserve the energy, controlled by `pTfixed`. A protection against unphysical masses
+to preserve the energy, controlled by `PtFixed`. A protection against unphysical masses
 (mass > energy) is applied. The correction is only applied to jets with `varX ≥ MinValueForJMS`
 and `varZ` within the η range of the histogram.
  
@@ -709,26 +739,26 @@ and `varZ` within the η range of the histogram.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `OutScale` | string | `JetJMSScaleMomentum` | Output jet moment name |
-| `HistoFile` | string | — | Calibration ROOT file (resolved via PathResolver) |
-| `histoParams.histName` | string | — | Name of the 3D histogram in the ROOT file |
-| `histoParams.varX` | string | — | Variable for histogram x-axis (e.g. `e`) |
-| `histoParams.varY` | string | — | Variable for histogram y-axis (e.g. `LOGmOe`) |
-| `histoParams.varZ` | string | — | Variable for histogram z-axis (η); also determines `maxEta` from the histogram boundary |
+| `HistoReaderJMS.inputFile` | string | — | Calibration ROOT file (resolved via PathResolver) |
+| `HistoReaderJMS.histName` | string | — | Name of the 3D histogram in the ROOT file |
+| `HistoReaderJMS.varX` | string | — | Variable for histogram x-axis (e.g. `e`) |
+| `HistoReaderJMS.varY` | string | — | Variable for histogram y-axis (e.g. `LOGmOe`) |
+| `HistoReaderJMS.varZ` | string | — | Variable for histogram z-axis (η); also determines `maxEta` from the histogram boundary |
 | `MinValueForJMS` | float | `180.0` | Minimum value of `varX` (GeV) below which no correction is applied |
  
 **Expert options:**
  
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `pTfixed` | bool | `false` | If `true`, keep pT fixed and only vary mass; if `false`, recompute pT from the corrected mass and energy |
+| `PtFixed` | bool | `false` | If `true`, keep pT fixed and only vary mass; if `false`, recompute pT from the corrected mass and energy |
  
 **Example YAML block:**
  
 ```yaml
 JMS:
   OutScale: JetJMSScaleMomentum
-  HistoFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt10UFOCSSKSoftDropBeta100Zcut10_JMSmCalo_calibFactors.root
-  histoParams:
+  HistoReaderJMS:
+    inputFile: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AntiKt10UFOCSSKSoftDropBeta100Zcut10_JMSmCalo_calibFactors.root
     histName: AntiKt10UFOCSSKSoftDropBeta100Zcut10_JMS_e_LOGmOe_eta
     varX: e
     varY: LOGmOe
@@ -759,9 +789,10 @@ externally via `JetCalibTool::getNominalResolutionData` and `getNominalResolutio
 |---|---|---|---|
 | `OutScale` | string | `JetSmearedMomentum` | Output jet moment name |
 | `SmearType` | string | `FourVec` | Smearing mode: `pt`, `mass`, or `FourVec` |
-| `HistoReader` | dict | — | Convenience block combining `HistoReaderMC` and `HistoReaderData`; requires `histNameMC`, `histNameData`, plus common `HistoInput` parameters |
-| `HistoReaderMC` | dict | — | `HistoInput` configuration for the MC JER histogram (used instead of `HistoReader` if separate config is needed) |
+| `HistoReaderMC` | dict | — | `HistoInput` configuration for the MC JER histogram |
 | `HistoReaderData` | dict | — | `HistoInput` configuration for the data JER histogram |
+
+Settings shared by the two readers can be written once with a YAML anchor, as in the example below.
  
 **Example YAML block:**
  
@@ -769,16 +800,18 @@ externally via `JetCalibTool::getNominalResolutionData` and `getNominalResolutio
 Smear:
   OutScale: "JetSmearedMomentum" 
   SmearType: "FourVec"
-  HistoReader:
+  HistoReaderMC: &smearHistoReader
     inputFile: "JetCalibTools/CalibArea-00-04-82/CalibrationFactors/JER_Nominal_Apr2019.root"
-    histNameMC: "JER_Nominal_MC16_AntiKt4EMTopo"
-    histNameData: "JER_Nominal_data_AntiKt4EMTopo"
+    histName: "JER_Nominal_MC16_AntiKt4EMTopo"
     InterpType: "OnlyX"
     varX: "pt"
     varY: "abseta"
+  HistoReaderData:
+    <<: *smearHistoReader
+    histName: "JER_Nominal_data_AntiKt4EMTopo"
 ```
 
-Example specifying HistoReaderMC and HistoReaderData separately and explicitly setting varX/varY parameters:
+Example writing out both readers in full and explicitly setting the varX/varY parameters:
 
 ```yaml
 SmearLong:
@@ -812,7 +845,7 @@ SmearLong:
       isJetVar: True
   OutScale: "JetSmearedMomentum"
   SmearType: "FourVec"
-  noRun: True
+  NoRun: True
 ```
 </details>
 
@@ -831,18 +864,18 @@ is identical in structure to `PtResidual`.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `OutScale` | string | — | Output jet moment name |
-| `CalibConstantFile` | string | — | Calibration ROOT file (resolved via PathResolver) |
-| `histoParams.histName` | string | — | Histogram name in the ROOT file |
-| `histoParams.varX` | string | — | Variable for histogram x-axis |
-| `histoParams.varY` | string | — | Variable for histogram y-axis |
+| `HistoReader.inputFile` | string | — | Calibration ROOT file (resolved via PathResolver) |
+| `HistoReader.histName` | string | — | Histogram name in the ROOT file |
+| `HistoReader.varX` | string | — | Variable for histogram x-axis |
+| `HistoReader.varY` | string | — | Variable for histogram y-axis |
  
 **Example YAML block:**
  
 ```yaml
 AF3:
   OutScale: JetFastSimScaleMomentum
-  CalibConstantFile: "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AF3_MC20_AntiKt4EMPFlow_R22ConsolidatedApril25.root"
-  histoParams:
+  HistoReader:
+    inputFile: "JetCalibTools/CalibArea-00-04-83/CalibrationFactors/AF3_MC20_AntiKt4EMPFlow_R22ConsolidatedApril25.root"
     varX:     pt
     varY:     absrapidity
     histName: h_respMap_recoPt_recoY
@@ -856,7 +889,7 @@ AF3:
  
 **What it does:** Applies a generic 2D multiplicative correction to the jet four-vector, read
 from a histogram. Typically used for a residual pT correction after the GSC. Setting
-`useBinCenter: true` snaps the η coordinate to the nearest histogram bin centre before
+`UseBinCenter: true` snaps the η coordinate to the nearest histogram bin centre before
 lookup, which avoids interpolation across η bin boundaries.
  
 **YAML options:**
@@ -864,29 +897,29 @@ lookup, which avoids interpolation across η bin boundaries.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `OutScale` | string | — | Output jet moment name |
-| `CalibConstantFile` | string | — | Calibration ROOT file (resolved via PathResolver) |
-| `histoParams.histName` | string | — | Histogram name in the ROOT file |
-| `histoParams.varX` | string | — | Variable for histogram x-axis |
-| `histoParams.varY` | string | — | Variable for histogram y-axis (if `useBinCenter: true`, set this to `binCenterEta`) |
-| `useBinCenter` | bool | `false` | Snap to the η bin centre instead of interpolating; requires `histoParams.varYHisto` |
+| `HistoReader.inputFile` | string | — | Calibration ROOT file (resolved via PathResolver) |
+| `HistoReader.histName` | string | — | Histogram name in the ROOT file |
+| `HistoReader.varX` | string | — | Variable for histogram x-axis |
+| `HistoReader.varY` | string | — | Variable for histogram y-axis (if `UseBinCenter: true`, set this to `binCenterEta`) |
+| `UseBinCenter` | bool | `false` | Snap to the η bin centre instead of interpolating; requires `HistoReader.varBinCenter` |
  
 **Expert options:**
  
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `histoParams.varYHisto` | string | — | Variable used to select the η bin when `useBinCenter: true` (e.g. `DetectorEta`) |
+| `HistoReader.varBinCenter` | string | — | Variable used to select the η bin when `UseBinCenter: true` (e.g. `DetectorEta`) |
  
 **Example YAML block:**
  
 ```yaml
 PtResidual:
   OutScale: JetPtResidualScaleMomentum
-  CalibConstantFile: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/PtResidual_MC20_AntiKt4EMPFlow_R22ConsolidatedApril25.root'
-  useBinCenter: true
-  histoParams:
-    varX:      pt
-    varY:      binCenterEta
-    varYHisto: DetectorEta
+  UseBinCenter: true
+  HistoReader:
+    inputFile: 'JetCalibTools/CalibArea-00-04-83/CalibrationFactors/PtResidual_MC20_AntiKt4EMPFlow_R22ConsolidatedApril25.root'
+    varX:         pt
+    varY:         binCenterEta
+    varBinCenter: DetectorEta
     histName:  h_respMap_recoPt_DetEta
 ```
 </details>
@@ -910,11 +943,11 @@ for Pythia8 samples (which define the reference).
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `OutScale` | string | — | Output jet moment name |
-| `CalibConstantFileName` | string | — | Base path of the ROOT file; the shower model string and `.root` extension are appended automatically |
-| `flavours` | list | — | Parton flavour labels to configure; subset of `['q', 'g', 'c', 'b']` |
-| `histoParams.varX` | string | — | Variable for histogram x-axis |
-| `histoParams.varY` | string | — | Variable for histogram y-axis |
-| `histoParams.histNameBase` | string | — | Base histogram name; flavour label (e.g. `_q`, `_g`) is appended |
+| `CalibFileBase` | string | — | Base path of the ROOT file; the shower model string and `.root` extension are appended automatically |
+| `Flavours` | list | — | Parton flavour labels to configure; subset of `['q', 'g', 'c', 'b']` |
+| `HistoReader.varX` | string | — | Variable for histogram x-axis |
+| `HistoReader.varY` | string | — | Variable for histogram y-axis |
+| `HistoReader.histNameBase` | string | — | Base histogram name; flavour label (e.g. `_q`, `_g`) is appended |
 | `PIDLabel` | string | `PartonTruthLabelID` | Jet decoration name for the parton truth label ID |
  
 **Example YAML block:**
@@ -922,10 +955,10 @@ for Pythia8 samples (which define the reference).
 ```yaml
 MC2MC:
   OutScale: JetMC2MCScaleMomentum
-  CalibConstantFileName: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/MC2MC_MC20_AntiKt4EMPFlow_R22ConsolidatedApril25
-  flavours: ['q', 'c', 'b', 'g']
+  CalibFileBase: JetCalibTools/CalibArea-00-04-83/CalibrationFactors/MC2MC_MC20_AntiKt4EMPFlow_R22ConsolidatedApril25
+  Flavours: ['q', 'c', 'b', 'g']
   PIDLabel: PartonTruthLabelID
-  histoParams:
+  HistoReader:
     varX: pt
     varY: absrapidity
     histNameBase: h_respMap_recoPt_recoY
@@ -1076,11 +1109,8 @@ The `OutScale` is also automatically set to the conventional default for each st
 ```
 JetConstitScaleMomentum  (starting point)
         │
-        ▼  PileupArea (PileupAreaCalibStep)
+        ▼  Pileup (PileupCalibStep) or Residual (Pileup1DResidualCalibStep)
 JetPileupScaleMomentum
-        │
-        ▼  Residual (Pileup1DResidualCalibStep)
-JetPileupResidualScaleMomentum
         │
         ▼  EtaJES (EtaJESCalibStep)
 JetEtaJESScaleMomentum
@@ -1088,7 +1118,7 @@ JetEtaJESScaleMomentum
         ▼  GSC (GSCCalibStep)
 JetGSCScaleMomentum
         │
-        ▼  Insitu (InSituCalibStep) - data only
+        ▼  InSitu (InSituCalibStep), data only
 JetInsituScaleMomentum
 ```
 </details>
@@ -1100,7 +1130,7 @@ Note that the `SmearingCalibStep` tool (optionally applied to MC only) can be qu
 
 A single YAML file defines the full calibration for a given jet collection and data-taking period. An example can be found in `data/calibConfigExample.yaml` (for Small-R jets) and `data/calibConfigExample_largeR.yaml` (for Large-R jets). 
 
-Each top-level block corresponds to a calibration step (except for `BaseConfig`, `Sequence` and `Global` - see [here](#yaml-configuration-file)), keyed by the step name as registered in `JetCalibStepsConfig.calibStepDic`.
+Each top-level block corresponds to a calibration step (except for `BaseConfig`, `Sequence` and `Global` - see [here](#yaml-configuration-file)), keyed by the step name as registered in `JetCalibStepsConfig.calibStepDict`.
 See [Calibration Steps](#calibration-steps) for details of the name and options available for each step.
 
 #### Python configuration
@@ -1112,17 +1142,16 @@ point is `calibToolFromConfigFile`, which:
 2. Translates the YAML blocks into an ordered list of Athena tools via `calibConfigToToolList`.
 3. Passes the configured sequence of calib steps to the top-level `JetCalibTool`.
 
-Each step has a corresponding Python function (e.g. `etajesStep`, `gscStep`, …) that translates the YAML block into concrete Athena tool instances. This includes resolving calibration file paths via `PathResolver` and constructing `HistoInput` / `VarTool` helper tools from the `JetToolHelpers` package.
+Each step has a corresponding Python function named after its C++ class (e.g. `configureEtaJESCalibStep`, `configureGSCCalibStep`, …) that translates the YAML block into concrete Athena tool instances. These functions return a list of tools rather than a ComponentAccumulator, which is why they carry no `Cfg` suffix. This includes resolving calibration file paths via `PathResolver` and constructing `HistoInput` / `VarTool` helper tools from the `JetToolHelpers` package.
 
 **Automatic step skipping:** Several steps are skipped automatically based on the input file metadata:
 
-- `Insitu` is skipped for MC unless the property `CalibrateMC: true` is set.
+- `InSitu` is skipped for MC unless the property `CalibrateMC: true` is set.
 - `MC2MC` is skipped for data and for Pythia8 samples.
 - `AF3` is skipped for data and for full-simulation MC.
 
-Note that the step sequence order supplied by the YAML config can be optionally overriden with the `calibSeqOverride` input argument
-to `calibConfigToToolList`, which can be set to a `_`-separated sequence of steps, e.g. `"EtaJES_JMS"`. 
-This is used to supply T0-specific step sequences in `JetCalibToolsCfg.py`.
+Note that the `Sequence` sub-block to use can be chosen with the `calibSeqKey` argument of `calibToolFromConfigFile`
+and `calibConfigToToolList` (see [YAML configuration](#yaml-configuration-file)). This is used, for example, for the T0 and Trigger sequences.
 
 ---
 
@@ -1166,7 +1195,7 @@ class MyCalibStep
         Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetMyScaleMomentum", "Ending jet scale"};
         Gaudi::Property<std::string> m_myProperty {this, "MyProperty", "default_value", "Description"};
 
-        ToolHandle<JetHelper::IVarTool> m_histTool {this, "HistoReader", "HistoInput2D", "Instance of HistoInput2D for reading histogram"};
+        ToolHandle<JetHelper::IVarTool> m_histoReader {this, "HistoReader", "HistoInput2D", "Instance of HistoInput2D for reading histogram"};
         ToolHandle<JetHelper::IVarTool> m_varTool {this, "VarTool", "VarTool", "Instance of VarTool for accessing a variable"};
 
 };
@@ -1186,7 +1215,7 @@ MyCalibStep::MyCalibStep(const std::string& name)
 
 StatusCode MyCalibStep::initialize() {
   
-  ATH_CHECK( m_histTool.retrieve() ); 
+  ATH_CHECK( m_histoReader.retrieve() ); 
   ATH_CHECK( m_varTool.retrieve() ); 
 
   return StatusCode::SUCCESS;
@@ -1203,7 +1232,7 @@ StatusCode MyCalibStep::calibrate(xAOD::JetContainer& jets) const {
     float var = m_varTool->getValue(*jet, jc);
 
     // Extract histogram value
-    float correction = m_histTool->getValue(*jet, jc); 
+    float correction = m_histoReader->getValue(*jet, jc); 
 
     // Calibrate jet
     xAOD::JetFourMom_t calibP4 = xAOD::JetFourMom_t(jetStartP4.pt()*correction,jetStartP4.eta(),jetStartP4.phi(),jetStartP4.mass());
@@ -1249,9 +1278,10 @@ DECLARE_COMPONENT( MyCalibStep )
 
 #### Step 2: Add the python configuration
 
-Add a configuration function to `JetCalibStepsConfig.py`, with arguments `(flags, **configDic)`. 
-The function should be registered in `calibStepDic`, which provides the mapping from the YAML block name.
-The `**configDic` dictionary argument contains the YAML block settings, which should be used to set up the tool.
+Add a configuration function `configure<C++ class name>` to `JetCalibStepsConfig.py`, with arguments `(flags, **configDict)`, returning a list of tools.
+The function should be registered in `calibStepDict`, which provides the mapping from the YAML block name.
+The `**configDict` dictionary argument contains the YAML block settings, which should be used to set up the tool.
+Keys that are passed on to the C++ step should have exactly the name of the C++ property, and a `HistoReader...` block configures the histogram reader of the same name (see the naming conventions in [YAML configuration](#yaml-configuration-file)).
 
 <details>
 <summary>For example:</summary>
@@ -1259,24 +1289,26 @@ The `**configDic` dictionary argument contains the YAML block settings, which sh
 ```python
 # python/JetCalibStepsConfig.py
 
-def myStep(flags, **configDic):
+def configureMyCalibStep(flags, **configDict):
+    """
+    MyStep step: one line description of the calibration.
+    """
+    configDict.setdefault('OutScale', 'JetMyScaleMomentum')
 
-    # Set-up any JetToolHelpers HistTool's or VarTool's
-    histoParams = configDic.pop('HistoKey') # here "HistoKey" is the YAML key which provides the histogram settings
-    histoParams['inputFile'] = PathResolver.FindCalibFile(histoParams['inputFile']) # find the input file
-    configDic["HistoReader"] = HistoInputCfg(flags, "MyHistTool", **histoParams)
-    var = configDic.pop('VarKey') # where VarKey is a YAML key for the variable settings
-    configDic["VarTool"] = VarToolCfg(flags, var, "MyVarTool")
+    # Set up the JetToolHelpers tools. The YAML block HistoReader configures the C++ property HistoReader,
+    # histoReaderCfg resolves its inputFile with PathResolver.
+    configDict["HistoReader"] = histoReaderCfg(flags, "HistToolMyStep", configDict["HistoReader"])
+    configDict["VarTool"] = VarToolCfg(flags, var=configDict["VarTool"], Tname="VarToolMyStep")
 
-    # Set-up the calibration step
-    mystep = CompFactory.MyCalibStep("MyCalib", **configDic)
-    return [mystep]
+    # Set up the calibration step
+    step = CompFactory.MyCalibStep("MyCalibStep", **configDict)
+    return [step]
 
 ...
 
-calibStepDic = dict(
+calibStepDict = dict(
   ...
-  MyStep = myStep,
+  MyStep = configureMyCalibStep,
   ...
 )
 ```
@@ -1291,12 +1323,12 @@ Add this either to a new example YAML file or to one of the existing files (`dat
 
 ```yaml
 MyStep:
-  HistoKey:
+  HistoReader:
     inputFile: "JetCalibTools/CalibArea-00-04-82/CalibrationFactors/JER_Nominal_Apr2019.root"
     histName: "JER_Nominal_MC16_AntiKt4EMTopo"
     varX: "pt"
     varY: "abseta"
-  VarKey: pt
+  VarTool: pt
   MyProperty: "Test"
   OutScale: JetMyScaleMomentum
 ```
@@ -1309,35 +1341,38 @@ MyStep:
 JetCalibTools/
 ├── JetCalibTools/                   # Public headers
 │   ├── IJetCalibrationTool.h        # Interface for JetCalibTool
-│   ├── IJetCalibStep.h              # Interface for individual calibration steps
 │   ├── EtaJESCalibStep.h
+│   ├── Generic4VecCorrectionStep.h
 │   ├── GSCCalibStep.h
 │   ├── InSituCalibStep.h
 │   ├── InSituJMSCalibStep.h
 │   ├── JetCalibTool.h
+│   ├── JetDNNCalibStep.h
 │   ├── JMSCalibStep.h
 │   ├── Pileup1DResidualCalibStep.h
-│   ├── PileupAreaCalibStep.h
-│   ├── SmearingCalibStep.h
-│   └── Generic4VecCorrectionStep.h
+│   ├── PileupCalibStep.h
+│   └── SmearingCalibStep.h
 ├── src/                             # New calibration step implementations
 │   ├── EtaJESCalibStep.cxx
 │   ├── Generic4VecCorrectionStep.cxx
 │   ├── GSCCalibStep.cxx
 │   ├── InSituCalibStep.cxx
-│   ├── InsituJMSCalibStep.cxx
+│   ├── InSituJMSCalibStep.cxx
 │   ├── JetCalibTool.cxx
+│   ├── JetDNNCalibStep.cxx
 │   ├── JMSCalibStep.cxx
 │   ├── Pileup1DResidualCalibStep.cxx
-│   ├── PileupAreaCalibStep.cxx
+│   ├── PileupCalibStep.cxx
 │   └── SmearingCalibStep.cxx
 ├── Root/                            # Old calibration step implementations
 ├── python/
 │   └── JetCalibStepsConfig.py       # Python configuration; primary entry point
 ├── data/                           # Default/example YAML configuration files
-│   └── calibConfigExample.yaml
-│   └── calibConfigExample_largeR.yaml
-│   └── baseConfigExample.yaml
+│   ├── calibConfigExample.yaml
+│   ├── calibConfigExample_largeR.yaml
+│   ├── baseConfigExample.yaml
+│   ├── DNN.yaml
+│   └── calibDict.yaml
 ├── util/                            # Test executables / scripts (note currently these are all deprecated)
 └── CMakeLists.txt
 ```
