@@ -22,23 +22,6 @@ namespace AthViews {
 // Public methods: 
 /////////////////////////////////////////////////////////////////// 
 
-// Constructors
-////////////////
-ConditionTestAlg::ConditionTestAlg( const std::string& name, 
-                      ISvcLocator* pSvcLocator ) : 
-  ::AthCondAlgorithm( name, pSvcLocator )
-{
-  //
-  // Property declaration
-  // 
-  //declareProperty( "Property", m_nProperty );
-}
-
-// Destructor
-///////////////
-ConditionTestAlg::~ConditionTestAlg()
-{}
-
 // Athena Algorithm's Hooks
 ////////////////////////////
 StatusCode ConditionTestAlg::initialize()

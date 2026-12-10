@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // ConditionTestAlg.h 
@@ -20,39 +20,20 @@
 
 namespace AthViews {
 
-class ConditionTestAlg
-  : public ::AthCondAlgorithm
+class ConditionTestAlg : public AthCondAlgorithm
 { 
-
-  /////////////////////////////////////////////////////////////////// 
-  // Public methods: 
-  /////////////////////////////////////////////////////////////////// 
- public: 
-
-  // Copy constructor: 
-
-  /// Constructor with parameters: 
-  ConditionTestAlg( const std::string& name, ISvcLocator* pSvcLocator );
+ public:
+  using AthCondAlgorithm::AthCondAlgorithm;
 
   /// Destructor: 
-  virtual ~ConditionTestAlg(); 
-
-  // Assignment operator: 
-  //ConditionTestAlg &operator=(const ConditionTestAlg &alg); 
+  virtual ~ConditionTestAlg() = default;
 
   // Athena algorithm's Hooks
   virtual StatusCode  initialize() override;
   virtual StatusCode  execute(const EventContext& ctx) const override;
   virtual StatusCode  finalize() override;
 
-  /////////////////////////////////////////////////////////////////// 
-  // Private data: 
-  /////////////////////////////////////////////////////////////////// 
  private: 
-
-  /// Default constructor: 
-  ConditionTestAlg();
-
   /// Containers
   SG::WriteCondHandleKey<CondDataObj> m_condKeyTest{ this, "TestConditionsData", "testConditionsData", "" };
 
