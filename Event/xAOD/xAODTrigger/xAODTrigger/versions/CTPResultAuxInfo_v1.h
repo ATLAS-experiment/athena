@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAODTRIGGER_VERSIONS_CTPRESULTAUXINFO_V1_H
@@ -43,7 +43,7 @@ namespace xAOD {
      uint32_t headerFormatVersion;    // Version of header format
      uint32_t sourceID;               // Sub detector source ID
      uint32_t runNumber;              // Run number
-     uint32_t L1ID;                   // Extended LVL1 ID
+     uint64_t L1ID;                   // Extended LVL1 ID (Run 3: ECR(8)|EC(24), Phase 2: 38 bits)
      uint32_t BCID;                   // Bunch crossing ID
      uint32_t triggerType;            // LVL1 trigger type
      uint32_t eventType;              // LVL1 event type
@@ -64,6 +64,15 @@ namespace xAOD {
      uint32_t numStatusWords;  // Number of status words
      uint32_t numDataWords;    // Number of data words
      uint32_t statusPosition;  // Position of status information in ROD (LVL1 assumes 1)
+
+     // Phase-2 (Run 4) header information
+     bool partitionType;       // 0=ATLAS partition, 1=Standalone partition
+     uint8_t partitionNumber;  // Partition number (0,1,2,3)
+     uint32_t orbitID;         // Orbit identifier associated with the L1A
+     uint16_t LBID;            // Luminosity block identifier
+
+     // Phase-2 (Run 4) trailer information
+     uint32_t trailerWord;     // Phase-2 trailer word
 
    }; // class CTPResultAuxInfo_v1
 

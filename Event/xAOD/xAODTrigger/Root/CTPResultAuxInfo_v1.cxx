@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Local include(s):
@@ -35,6 +35,15 @@ namespace xAOD {
     AUX_VARIABLE( numStatusWords );
     AUX_VARIABLE( numDataWords );
     AUX_VARIABLE( statusPosition );
+
+    // Phase-2 (Run 4) header information
+    AUX_VARIABLE( partitionType );
+    AUX_VARIABLE( partitionNumber );
+    AUX_VARIABLE( orbitID );
+    AUX_VARIABLE( LBID );
+
+    // Phase-2 (Run 4) trailer information
+    AUX_VARIABLE( trailerWord );
   }
 
 } // namespace xAOD
