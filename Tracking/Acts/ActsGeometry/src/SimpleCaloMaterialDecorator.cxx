@@ -88,7 +88,7 @@ namespace ActsTrk{
         PVConstLink theWorld{theExp->getPhysVol()};
         auto caloWorld = createGeoWorld();
         for (unsigned chVol = 0; chVol < theWorld->getNChildVols(); ++chVol) {
-            std::string_view volName = theWorld->getNameOfChildVol(chVol);
+            const std::string & volName = theWorld->getNameOfChildVol(chVol);
             ATH_MSG_DEBUG("Top node: '"<<volName<<"'");
             if (!Acts::rangeContainsValue(m_caloEnvelopes.value(), volName)) {
                 continue;
