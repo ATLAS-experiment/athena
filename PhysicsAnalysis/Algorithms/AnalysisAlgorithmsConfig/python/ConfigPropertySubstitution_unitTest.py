@@ -153,6 +153,20 @@ class TestSubstituteComponentProperties (unittest.TestCase) :
                            'MyAnaJets_STEP3.flag',
                            'unrelated'])
 
+    def test_substitution_rewrites_standalone_private_tool (self) :
+        # a tool configured on its own and then assigned, as in
+        # ComponentAccumulator configuration functions
+        import AnaAlgorithm.DualUseConfig as DualUseConfig
+        alg = DualUseConfig.createAlgorithm (
+            'CP::AsgSelectionAlg', 'TestSelectionAlg')
+        tool = DualUseConfig.createComponent (
+            'CP::AsgFlagSelectionTool', 'selectionTool', 'AsgTool')
+        tool.selectionFlags = ['AnaJets_STEP3.flag', 'MyAnaJets_STEP3.flag']
+        alg.selectionTool = tool
+        substituteComponentProperties (alg, self.SUBS)
+        self.assertEqual (list (alg.selectionTool.selectionFlags),
+                          ['AnaJets.flag', 'MyAnaJets_STEP3.flag'])
+
     def test_substitution_is_idempotent (self) :
         alg = self._makeAlg()
         substituteComponentProperties (alg, self.SUBS)
