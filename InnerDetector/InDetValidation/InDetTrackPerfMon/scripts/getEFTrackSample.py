@@ -13,9 +13,8 @@ parser.add_argument( "-s", "--sampleName", help="Short name of the sample to get
 MyArgs = parser.parse_args()
 sampleName = MyArgs.sampleName
 
-## TODO - update this list with ATLAS-P2-RUN4-05-00-00 samples
 ## New samples added 20/5/25 JK
-## ATLAS-P2-RUN4-05-00-00 used for ttbar_pu200 12/11/26 TA
+## Samples use the latest ATLAS-P2-RUN4-05-00-00 geometry as described in https://codimd.web.cern.ch/nXzwmsUVSIiosWlXfxOQaA#Geometry-05-00-00 except where noted.
 samplesDict = {
     "ttbar_pu200" : [
         "valid1:RDO.53187217._000001.pool.root.1", # from valid1.601229.PhPy8EG_A14_ttbar_hdamp258p75_SingleLep.recon.RDO.e8514_e8586_s4680_r17882
@@ -24,16 +23,16 @@ samplesDict = {
         "valid1:RDO.53187386._000001.pool.root.1", # from valid1.601229.PhPy8EG_A14_ttbar_hdamp258p75_SingleLep.recon.RDO.e8514_e8586_s4680_r17880
     ],
     "Zee_pu200" : [
-        "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/InDetTrackPerfMon/input_RDOs/mc21_14TeV.601189.PhPy8EG_AZNLO_Zee.recon.RDO.e8557_s4422_r16130_tid41978797_00/RDO.41978797._000284.pool.root.1",
+        "mc23_valid:RDO.53153588._000001.pool.root.1", # from mc23_valid.601189.PhPy8EG_AZNLO_Zee.recon.RDO.e8514_e8586_s4680_r17880
     ],
     "Zmumu_pu200" : [
-        "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/InDetTrackPerfMon/input_RDOs/mc21_14TeV.601190.PhPy8EG_AZNLO_Zmumu.recon.RDO.e8557_s4422_r16130_tid41929981_00/RDO.41929981._000001.pool.root.1",
+        "mc23_valid:RDO.53153617._000001.pool.root.1", # from mc23_valid.601190.PhPy8EG_AZNLO_Zmumu.recon.RDO.e8514_e8586_s4680_r17880
     ],
     "singleMu_10GeV" : [
-        "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/InDetTrackPerfMon/input_RDOs/mc21_14TeV.900495.PG_single_muonpm_Pt10_etaFlatnp0_43.recon.RDO.e8557_s4422_r16128_tid41864947_00/RDO.41864947._000103.pool.root.1",
+        "mc23_valid:RDO.53358314._000001.pool.root.1", # from mc23_valid.900495.PG_single_muonpm_Pt10_etaFlatnp0_43.recon.RDO.e8626_s4680_r17883
     ],
     "singleMu_100GeV" : [
-        "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/InDetTrackPerfMon/input_RDOs/mc21_14TeV.900498.PG_single_muonpm_Pt100_etaFlatnp0_43.recon.RDO.e8557_s4422_r16128_tid41864949_00/RDO.41864949._000001.pool.root.1",
+        "mc23_valid:RDO.53358321._000001.pool.root.1", # from mc23_valid.900498.PG_single_muonpm_Pt100_etaFlatnp0_43.recon.RDO.e8626_s4680_r17883
     ]
 }
 
