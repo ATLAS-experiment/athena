@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAODTRIGGER_VERSIONS_CTPRESULT_V1_H
@@ -8,6 +8,7 @@
 // System include(s):
 #include <cstdint>
 #include <vector>
+#include <string>
 
 // EDM include(s):
 #include "AthContainers/AuxElement.h"
@@ -79,9 +80,10 @@ namespace xAOD {
 
     /**
     * @brief Retrieve the extended LVL1 ID.
-    * @return LVL1 ID word.
+    * Run 3: ECR(8)|EC(24). Phase 2: a single 38-bit counter.
+    * @return LVL1 ID.
     */
-    uint32_t L1ID() const;
+    uint64_t L1ID() const;
 
     /**
     * @brief Retrieve the bunch crossing ID.
@@ -133,9 +135,9 @@ namespace xAOD {
 
     /**
     * @brief Set the extended LVL1 ID.
-    * @param word LVL1 ID to set.
+    * @param id LVL1 ID to set.
     */
-    void setL1ID(const uint32_t word);
+    void setL1ID(const uint64_t id);
 
     /**
     * @brief Set the bunch crossing ID.
@@ -419,6 +421,95 @@ namespace xAOD {
     * @return A vector of strings which is either empty or contains warning messages
     */
     std::vector<std::string> checkForIssues() const;
+
+    // ============================ Phase-2 (Run 4) interface ============================
+    // Quantities that mean the same as their Run-3 counterparts reuse the existing L1
+    // names, e.g. l1AcceptBunchPosition() and L1ID().
+
+    // TODO: initialize(const std::vector<uint32_t>& data) to fill the object from a flat readout payload.
+
+    /**
+    * @brief Initialise the object from simulation output for a single bunch crossing.
+    * Header fields the simulation cannot know are set to 0.
+    * @return Empty string if successful, otherwise an error message
+    */
+    const std::string initialize(const std::vector<uint32_t>& tip,
+                                 const std::vector<uint32_t>& tbp,
+                                 const std::vector<uint32_t>& tap,
+                                 const std::vector<uint32_t>& tav,
+                                 const uint16_t triggerType,
+                                 const uint16_t bcid,
+                                 const uint32_t timeSec,
+                                 const uint32_t timeNanoSec,
+                                 const uint16_t lbid);
+
+    /**
+    * @brief Get the information stored in a Phase-2 object.
+    * Phase-2 only: prints the Phase-2 header fields, which are 0 on a Run-3 object.
+    * Use CTPResultUtils::print for Run-3 objects.
+    * @return String holding all the object's information.
+    */
+    const std::string dumpPhase2() const;
+
+    /**
+    * @brief Retrieve the partition type, 0=ATLAS partition, 1=Standalone partition.
+    * @return Partition type.
+    */
+    bool partitionType() const;
+
+    /**
+    * @brief Set the partition type, 0=ATLAS partition, 1=Standalone partition.
+    * @param type Partition type to set.
+    */
+    void setPartitionType(const bool type);
+
+    /**
+    * @brief Retrieve the partition number (0,1,2,3).
+    * @return Partition number.
+    */
+    uint8_t partitionNumber() const;
+
+    /**
+    * @brief Set the partition number (0,1,2,3).
+    * @param num Partition number to set.
+    */
+    void setPartitionNumber(const uint8_t num);
+
+    /**
+    * @brief Retrieve the orbit identifier associated with the L1A.
+    * @return Orbit identifier.
+    */
+    uint32_t orbitID() const;
+
+    /**
+    * @brief Set the orbit identifier associated with the L1A.
+    * @param id Orbit identifier to set.
+    */
+    void setOrbitID(const uint32_t id);
+
+    /**
+    * @brief Retrieve the luminosity block identifier.
+    * @return Luminosity block identifier.
+    */
+    uint16_t LBID() const;
+
+    /**
+    * @brief Set the luminosity block identifier.
+    * @param id Luminosity block identifier to set.
+    */
+    void setLBID(const uint16_t id);
+
+    /**
+    * @brief Retrieve the Phase-2 trailer word.
+    * @return Trailer word.
+    */
+    uint32_t trailerWord() const;
+
+    /**
+    * @brief Set the Phase-2 trailer word.
+    * @param trail Trailer word to set.
+    */
+    void setTrailerWord(const uint32_t trail);
 
   }; // class CTPResult_v1
   

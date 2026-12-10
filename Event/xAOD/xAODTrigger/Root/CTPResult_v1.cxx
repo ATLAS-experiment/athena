@@ -1,17 +1,24 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
 // System include(s):
 #include <iostream>
 #include <stdexcept>
+#include <bitset>
+#include <sstream>
+#include <iomanip>
+#include <string>
 
 // xAOD include(s):
 #include "xAODCore/AuxStoreAccessorMacros.h"
 
 // Local include(s):
 #include "xAODTrigger/versions/CTPResult_v1.h"
+
+// Trigger include(s):
+#include "L1CTCommon/CTP_Dataformat.h"
 
 namespace xAOD {
 
@@ -34,7 +41,7 @@ namespace xAOD {
   AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint32_t, runNumber, setRunNumber);
 
   // Get/set the extended LVL1 ID
-  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint32_t, L1ID, setL1ID);
+  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint64_t, L1ID, setL1ID);
 
   // Get/set the bunch crossing ID
   AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint32_t, BCID, setBCID);
@@ -174,7 +181,7 @@ namespace xAOD {
       headerFormatVersion(),
       sourceID(),
       runNumber(),
-      L1ID(),
+      static_cast<uint32_t>(L1ID()),  // Run-3 header word
       BCID(),
       triggerType(),
       eventType()
@@ -192,6 +199,12 @@ namespace xAOD {
     setBCID(bcid);
     setTriggerType(trigType);
     setEventType(evtType);
+
+    // Phase-2 only fields
+    setPartitionType(0);
+    setPartitionNumber(0);
+    setOrbitID(0);
+    setLBID(0);
   }
 
   // Get a vector of trailer words
@@ -212,6 +225,9 @@ namespace xAOD {
     setNumStatusWords(numStat);
     setNumDataWords(numData);
     setStatusPosition(statPos);
+
+    // Phase-2 only field
+    setTrailerWord(0);
   }
 
  // Check the object using requirements of the CTP data format (for Run 3)
@@ -248,4 +264,137 @@ namespace xAOD {
 
     return msg;
   }
+
+  // ============================ Phase-2 (Run 4) interface ============================
+
+  // TODO: initialize(const std::vector<uint32_t>& data) to fill the object from a flat readout payload.
+
+  // Initialise from simulation output for a single bunch crossing
+  const std::string CTPResult_v1::initialize(const std::vector<uint32_t>& tip,
+                                             const std::vector<uint32_t>& tbp,
+                                             const std::vector<uint32_t>& tap,
+                                             const std::vector<uint32_t>& tav,
+                                             const uint16_t triggerType,
+                                             const uint16_t bcid,
+                                             const uint32_t timeSec,
+                                             const uint32_t timeNanoSec,
+                                             const uint16_t lbid) {
+
+    std::ostringstream errors;
+    auto wrongSize = [&errors](const std::vector<uint32_t>& vec, uint32_t exp, const char* name) {
+      if (vec.size() == exp) return false;
+      errors << name << " has " << vec.size() << " words, expected " << exp << "\n";
+      return true;
+    };
+    if (wrongSize(tip, LVL1::CTPDataformat::TIP_WORDS, "tip")
+      | wrongSize(tbp, LVL1::CTPDataformat::TBP_WORDS, "tbp")
+      | wrongSize(tap, LVL1::CTPDataformat::TAP_WORDS, "tap")
+      | wrongSize(tav, LVL1::CTPDataformat::TAV_WORDS, "tav")) {
+      return errors.str();
+    }
+
+    // Simulation produces one bunch crossing, so each word vector holds a single entry
+    setNumberOfBunches(1);
+    setTIPWords({tip});
+    setTBPWords({tbp});
+    setTAPWords({tap});
+    setTAVWords({tav});
+
+    setBCID(bcid);
+    setTriggerType(triggerType);
+    setTimeSec(timeSec);
+    setTimeNanoSec(timeNanoSec);
+    setLBID(lbid);
+
+    setPartitionType(0);          // ATLAS partition
+    setPartitionNumber(0);
+    setL1AcceptBunchPosition(0);  // only bunch in the window
+    // TODO: Phase 2 L1ID (EventInfo only has the 32-bit Run 3 one); orbit ID isn't available offline
+    setL1ID(0);
+    setOrbitID(0);
+    setTrailerWord(0);            // TODO: trailer format not yet defined
+
+    // Run-3 only fields
+    setCtpVersionNumber(0);
+    setHeaderMarker(0);
+    setHeaderSize(0);
+    setHeaderFormatVersion(0);
+    setSourceID(0);
+    setRunNumber(0);
+    setEventType(0);
+    setTurnCounter(0);
+    setAdditionalWords({});
+    setErrorStatus(0);
+    setInfoStatus(0);
+    setNumStatusWords(0);
+    setNumDataWords(0);
+    setStatusPosition(0);
+
+    return "";
+  }
+
+  // Dump the information stored in the object (Phase-2 formatting)
+  const std::string CTPResult_v1::dumpPhase2() const {
+    std::ostringstream s;
+    s << std::hex << std::setfill('0'); // Use hex + zero-fill formatting globally
+
+    s << "Start of CTPResultPhase2 dump:" << std::endl;
+
+    // Header words
+    s << "    Partition type: 0x" << std::setw(1) << +partitionType() << std::endl;
+    s << "    Partition number: 0x" << std::setw(2) << +partitionNumber() << std::endl;
+    s << "    Number of bunches: 0x" << std::setw(2) << numberOfBunches() << std::endl;
+    s << "    L1A: 0x" << std::setw(2) << l1AcceptBunchPosition() << std::endl;
+    s << "    BCID: 0x" << std::setw(4) << BCID() << std::endl;
+    s << "    L1ID: 0x" << std::setw(12) << L1ID() << std::endl;
+    s << "    orbitID: 0x" << std::setw(8) << orbitID() << std::endl;
+    s << "    Trigger type: 0x" << std::setw(4) << triggerType() << std::endl;
+    s << "    LBID: 0x" << std::setw(4) << LBID() << std::endl;
+    s << "    Time (seconds since the UTC epoch): 0x" << std::setw(8) << timeSec() << std::endl;
+    s << "    Time (nanoseconds since the last second): 0x" << std::setw(8) << timeNanoSec() << std::endl;
+
+    // Payload words
+    for (uint32_t bunch = 0u; bunch != numberOfBunches(); ++bunch) {
+      s << "    Trigger words for BC " << std::dec << bunch << ":" << std::endl;
+
+      // Helper lambda for printing each trigger word type
+      auto printWords = [&](const std::string& label, const std::vector<uint32_t>& words) {
+        for (size_t i = 0; i < words.size(); ++i) {
+          s << "        " << label << " word number "
+            << std::dec << std::setw(2) << i
+            << ": " << std::bitset<LVL1::CTPDataformat::BITS_PER_WORD>(words[i]) << std::endl;
+        }
+      };
+
+      printWords("TIP", getTIPWords(bunch));
+      printWords("TBP", getTBPWords(bunch));
+      printWords("TAP", getTAPWords(bunch));
+      printWords("TAV", getTAVWords(bunch));
+    }
+
+    // Trailer word
+    s << "    Trailer: 0x" << std::hex << std::setw(8) << trailerWord() << std::endl;
+    s << "End of CTPResultPhase2 dump" << std::endl;
+
+    return s.str();
+  }
+
+  // Get/set the partition type (0=ATLAS partition, 1=Standalone partition)
+  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, bool, partitionType, setPartitionType);
+
+  // Get/set the partition number (0,1,2,3)
+  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint8_t, partitionNumber, setPartitionNumber);
+
+
+  // Get/set the orbit identifier associated with the L1A
+  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint32_t, orbitID, setOrbitID);
+
+  // Get/set the luminosity block identifier
+  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint16_t, LBID, setLBID);
+
+
+
+  // Get/set the Phase-2 trailer word
+  AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(CTPResult_v1, uint32_t, trailerWord, setTrailerWord )
+
 }
