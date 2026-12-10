@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include <AthRemoteExecWire/Client.h>
+#include <AthRemoteExecGrpc/GrpcClient.h>
 #include <athremoteexec.grpc.pb.h>
 #include <grpcpp/grpcpp.h>
 
@@ -28,7 +28,7 @@ Status fromGrpc(grpc::StatusCode code) {
 
 }  // namespace
 
-class Client::Impl {
+class GrpcClient::Impl {
  public:
   explicit Impl(const std::string& target)
       : m_channel(grpc::CreateCustomChannel(
@@ -122,20 +122,21 @@ class Client::Impl {
   std::unique_ptr<athremoteexec::v1::SequenceExecutor::Stub> m_stub;
 };
 
-Client::Client(const std::string& target)
+GrpcClient::GrpcClient(const std::string& target)
     : m_impl(std::make_unique<Impl>(target)) {}
 
-Client::~Client() = default;
+GrpcClient::~GrpcClient() {}
 
-ExecuteReply Client::execute(const ExecuteRequest& request) {
+
+ExecuteReply GrpcClient::execute(const ExecuteRequest& request) {
   return m_impl->execute(request);
 }
 
-std::vector<SequenceInfo> Client::listSequences(std::string* error) {
+std::vector<SequenceInfo> GrpcClient::listSequences(std::string* error) {
   return m_impl->listSequences(error);
 }
 
-bool Client::waitUntilReady(double timeoutSeconds) {
+bool GrpcClient::waitUntilReady(double timeoutSeconds) {
   return m_impl->waitUntilReady(timeoutSeconds);
 }
 

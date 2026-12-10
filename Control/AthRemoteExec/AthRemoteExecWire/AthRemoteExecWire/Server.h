@@ -52,14 +52,11 @@ class Server {
     Stopped   ///< the server is shutting down and no more jobs will come
   };
 
-  Server();
-  ~Server();
-
-  Server(const Server&) = delete;
-  Server& operator=(const Server&) = delete;
+  Server() = default;
+  virtual ~Server() = default;
 
   /// Sequences advertised by the ListSequences RemoteExec. Call before start().
-  void setMenu(std::vector<SequenceInfo> menu);
+  virtual void setMenu(std::vector<SequenceInfo> menu) = 0;
 
   /**
    * @brief Start listening.
@@ -72,14 +69,14 @@ class Server {
    * @param message    log sink, may be empty
    * @return the bound port, or -1 if the server could not start
    */
-  int start(const std::string& address, int port, size_t queueLimit,
-            int maxMessageBytes, MessageFn message);
+  virtual int start(const std::string& address, int port, size_t queueLimit,
+            int maxMessageBytes, MessageFn message) = 0;
 
   /**
    * @brief Take the next job, blocking until one arrives or the server stops.
    * @return false if the server is stopping and no job was returned.
    */
-  bool pop(std::unique_ptr<Job>& job);
+  virtual bool pop(std::unique_ptr<Job>& job) = 0;
 
   /**
    * @brief Take the next job, waiting at most @c timeout for one.
@@ -88,7 +85,7 @@ class Server {
    * back regularly to drain the scheduler and to check request deadlines, so it
    * cannot block here indefinitely.
    */
-  PopResult pop(std::unique_ptr<Job>& job, std::chrono::milliseconds timeout);
+  virtual PopResult pop(std::unique_ptr<Job>& job, std::chrono::milliseconds timeout) = 0;
 
   /// Stop accepting requests and fail every queued job with ShuttingDown,
   /// without waiting for gRPC to wind down. Idempotent.
@@ -97,22 +94,18 @@ class Server {
   /// must answer them *before* gRPC is told to stop: Shutdown() blocks until
   /// every handler has returned, and a handler waiting on a promise nobody has
   /// fulfilled never returns.
-  void stopAccepting();
+  virtual void stopAccepting() = 0;
 
   /// stopAccepting(), then wind gRPC down and join the server thread.
   /// Idempotent; also called by the destructor.
-  void shutdown();
+  virtual void shutdown() = 0;
 
   /// Number of jobs currently waiting to be picked up.
-  size_t queueSize() const;
+  virtual size_t queueSize() const = 0;
 
   /// Phase table for the requests served so far; empty if none completed.
   /// See Timing.h for what it does and does not include.
-  std::string timingReport() const;
-
- private:
-  class Impl;
-  std::unique_ptr<Impl> m_impl;
+  virtual std::string timingReport() const = 0;
 };
 
 }  // namespace AthRemoteExec

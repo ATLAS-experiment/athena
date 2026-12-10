@@ -2,7 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include <AthRemoteExecWire/Server.h>
+#include <AthRemoteExecGrpc/GrpcServer.h>
 #include <athremoteexec.grpc.pb.h>
 #include <grpcpp/grpcpp.h>
 
@@ -14,7 +14,7 @@
 
 namespace AthRemoteExec {
 
-class Server::Impl final : public athremoteexec::v1::SequenceExecutor::Service {
+class GrpcServer::Impl final : public athremoteexec::v1::SequenceExecutor::Service {
  public:
   ~Impl() override = default;
 
@@ -193,44 +193,44 @@ class Server::Impl final : public athremoteexec::v1::SequenceExecutor::Service {
   TimingAccumulator m_timing;
 };
 
-Server::Server() : m_impl(std::make_unique<Impl>()) {}
+GrpcServer::GrpcServer() : m_impl(std::make_unique<Impl>()) {}
 
-Server::~Server() {
+GrpcServer::~GrpcServer() {
   m_impl->shutdown();
 }
 
-void Server::setMenu(std::vector<SequenceInfo> menu) {
+void GrpcServer::setMenu(std::vector<SequenceInfo> menu) {
   m_impl->setMenu(std::move(menu));
 }
 
-int Server::start(const std::string& address, int port, size_t queueLimit,
+int GrpcServer::start(const std::string& address, int port, size_t queueLimit,
                   int maxMessageBytes, MessageFn message) {
   return m_impl->start(address, port, queueLimit, maxMessageBytes,
                        std::move(message));
 }
 
-bool Server::pop(std::unique_ptr<Job>& job) {
+bool GrpcServer::pop(std::unique_ptr<Job>& job) {
   return m_impl->pop(job);
 }
 
-Server::PopResult Server::pop(std::unique_ptr<Job>& job,
+GrpcServer::PopResult GrpcServer::pop(std::unique_ptr<Job>& job,
                               std::chrono::milliseconds timeout) {
   return m_impl->pop(job, timeout);
 }
 
-void Server::stopAccepting() {
+void GrpcServer::stopAccepting() {
   m_impl->stopAccepting();
 }
 
-void Server::shutdown() {
+void GrpcServer::shutdown() {
   m_impl->shutdown();
 }
 
-size_t Server::queueSize() const {
+size_t GrpcServer::queueSize() const {
   return m_impl->queueSize();
 }
 
-std::string Server::timingReport() const {
+std::string GrpcServer::timingReport() const {
   return m_impl->timingReport();
 }
 

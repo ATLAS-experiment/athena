@@ -3,6 +3,7 @@
 */
 
 #include <AthRemoteExecCore/RequestAlg.h>
+#include <AthRemoteExecGrpc/GrpcClient.h>
 
 #include <chrono>
 #include <fstream>
@@ -63,7 +64,7 @@ StatusCode RequestAlg::initialize() {
     return StatusCode::FAILURE;
   }
 
-  m_client = std::make_unique<Client>(target);
+  m_client = std::make_unique<GrpcClient>(target);
   if (!m_client->waitUntilReady(m_readyTimeout)) {
     ATH_MSG_ERROR("Server at {} did not answer within {} s", target,
                   m_readyTimeout.value());

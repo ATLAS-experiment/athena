@@ -43,8 +43,8 @@ target_include_directories( AthRemoteExecGrpcObj PUBLIC
 target_compile_options( AthRemoteExecGrpcObj PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fplugin-arg-libchecker_gccplugins-checkers=none> )
 
 atlas_add_library( AthRemoteExecGrpcLib
-   src/Protocol.cxx src/Server.cxx src/Client.cxx
-   NO_PUBLIC_HEADERS
+   src/Protocol.cxx src/GrpcServer.cxx src/GrpcClient.cxx
+   PUBLIC_HEADERS AthRemoteExecGrpc
    PRIVATE_INCLUDE_DIRS "${_generatedDir}"
    PRIVATE_LINK_LIBRARIES AthRemoteExecGrpcObj AthRemoteExecWireLib )
 

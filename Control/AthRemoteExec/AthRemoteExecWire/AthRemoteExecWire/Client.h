@@ -24,27 +24,23 @@ namespace AthRemoteExec {
 
 class Client {
  public:
-  /// @param target host:port, e.g. "localhost:50051"
-  explicit Client(const std::string& target);
-  ~Client();
+  Client() = default;
+  virtual ~Client() = default;
 
   Client(const Client&) = delete;
   Client& operator=(const Client&) = delete;
 
   /// Consume request, block and wait util the server replies, return reply.
-  ExecuteReply execute(const ExecuteRequest& request);
+  virtual ExecuteReply execute(const ExecuteRequest& request) = 0;
 
   /// List of available sequences. Empty on failure, with @c error describing
   /// what went wrong.
-  std::vector<SequenceInfo> listSequences(std::string* error = nullptr);
+  virtual std::vector<SequenceInfo> listSequences(std::string* error = nullptr) = 0;
 
   /// Block until the server answers a ListSequences call or @c timeoutSeconds
   /// elapses. Lets a test client start before the server is up.
-  bool waitUntilReady(double timeoutSeconds);
+  virtual bool waitUntilReady(double timeoutSeconds) = 0;
 
- private:
-  class Impl;
-  std::unique_ptr<Impl> m_impl;
 };
 
 }  // namespace AthRemoteExec

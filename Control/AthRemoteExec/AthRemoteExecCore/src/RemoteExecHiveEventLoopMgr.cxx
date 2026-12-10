@@ -5,6 +5,7 @@
 #include <AthRemoteExecCore/RemoteExecHiveEventLoopMgr.h>
 #include <AthRemoteExecCore/ReplyStaging.h>
 #include <AthRemoteExecCore/RequestDescriptor.h>
+#include <AthRemoteExecGrpc/GrpcServer.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -109,7 +110,7 @@ StatusCode RemoteExecHiveEventLoopMgr::stopRun() {
 StatusCode RemoteExecHiveEventLoopMgr::startServing() {
   // Started here rather than in initialize() so that threads survives any
   // future fork.
-  m_server = std::make_unique<Server>();
+  m_server = std::make_unique<GrpcServer>();
 
   std::vector<SequenceInfo> menu;
   menu.reserve(m_sequences.size());
