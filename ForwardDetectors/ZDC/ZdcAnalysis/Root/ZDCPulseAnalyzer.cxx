@@ -13,6 +13,7 @@
 
 #include "ZdcAnalysis/ZDCMsg.h"
 #include "CxxUtils/trapping_fp.h"
+#include "CxxUtils/FPControl.h"
 
 #include <algorithm>
 #include <sstream>
@@ -2362,7 +2363,7 @@ void ZDCPulseAnalyzer::checkTF1Limits(TF1* func)
 }
 
 std::tuple<TFitResultPtr, bool, unsigned int>
-ZDCPulseAnalyzer::FPEWrapFit(TH1* hist_p, ZDCFitWrapper* fitWrapper, std::string options, float tlow, float thigh)
+ZDCPulseAnalyzer::FPEWrapFit(TH1* hist_p, ZDCFitWrapper* fitWrapper, const std::string &options, float tlow, float thigh)
 {
   CxxUtils::FPControl fpControl;
   fpControl.disable(CxxUtils::FPControl::Exc::invalid | CxxUtils::FPControl::Exc::divbyzero);

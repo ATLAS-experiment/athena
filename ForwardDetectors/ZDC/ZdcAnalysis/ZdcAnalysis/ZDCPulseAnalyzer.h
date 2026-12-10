@@ -540,7 +540,7 @@ private:
   void DoFit(bool refitLG = false);
   void DoFitCombined(bool refitLG = false);
 
-  std::tuple<TFitResultPtr, bool, unsigned int> FPEWrapFit(TH1* hist_p, ZDCFitWrapper*, std::string options, float tlow, float thigh);
+  std::tuple<TFitResultPtr, bool, unsigned int> FPEWrapFit(TH1* hist_p, ZDCFitWrapper*, const std::string &options, float tlow, float thigh);
 
   static std::unique_ptr<TFitter> MakeCombinedFitter(TF1* func);
 
