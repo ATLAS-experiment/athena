@@ -3,8 +3,8 @@
 # art-type: grid
 # art-include: main/Athena/x86_64-el9-gcc15-opt
 # art-architecture: {"gpu_spec": {"vendor": "nvidia", "version": ">=13.3", "model": {"pattern": ".*(P100|V100).*", "excl": true}}}
-# art-input: mc21_14TeV:mc21_14TeV.900498.PG_single_muonpm_Pt100_etaFlatnp0_43.recon.RDO.e8557_s4422_r16128
-# art-input-nfiles: 400
+# art-input: mc23_valid:mc23_valid.900498.PG_single_muonpm_Pt100_etaFlatnp0_43.recon.RDO.e8626_s4680_r17883
+# art-input-nfiles: 96
 # art-input-njobs: 1
 # art-athena-mt: 8
 # art-output: IDTPM.*.root
