@@ -18,7 +18,7 @@
 #include "ActsCalibrators/xAODUncalibMeasSurfAcc.h"
 #include "ActsCalibrators/xAODUncalibMeasCalibrator.h"
 #include "ActsEvent/ContextUtility.h"
-
+#include "ActsEvent/ParticleHypothesisEncoding.h"
 // ACTS
 #include "Acts/EventData/BoundTrackParameters.hpp"
 #include "Acts/EventData/VectorTrackContainer.hpp"
@@ -124,9 +124,17 @@ using namespace Acts::UnitLiterals;
              *         flicker the directions to approach a surface */
             Gaudi::Property<unsigned> m_maxSurfFlicker{this, "maxSurfaceFlicker", 50};
             /** @brief Cutoff on the reduced chi2 to accept the fit as converged */
-            Gaudi::Property<double> m_redChiSqCutOff{this, "RedChiSqCutOff", 0.1};
+            Gaudi::Property<double> m_redChiSqCutOff{this, "redChiSqCutOff", 0.1};
             /** @brief Convergence criterion on the relative change in chi2 */
-            Gaudi::Property<double> m_relChiSqConvergence{this, "RelChiSqConvergence" , 1.e-3};
+            Gaudi::Property<double> m_relChiSqConvergence{this, "relChiSqConvergence" , 1.e-3};
+            /** @brief Minimal E loss that needs to be accumulated at a surface*/
+            Gaudi::Property<double> m_eLossCutOff{this, "eLossCutOff", 50._MeV};
+            /** @brief Scale factor translating the mean radiative energy loss into its uncertainty */
+            Gaudi::Property<double> m_radSigmaScale{this, "radiativeSigmaScale", 1.};
+            /** @brief Measurement outlier cut */
+            Gaudi::Property<double> m_measOutlierCut{this, "measurementOutlier", 50.};
+            /** @brief How many fitter iterations is no outier rejection applied  */
+            Gaudi::Property<unsigned> m_skipOutlieIter{this, "skipOutlierInIterations", 40};
             /** @brief Utility to fetch the geometry, magnetic field and calibration context in the event */
             ActsTrk::ContextUtility m_ctxProvider{this};
             /** @brief Tracking geometry service */
@@ -151,6 +159,9 @@ using namespace Acts::UnitLiterals;
             /** @brief Specify the fitter type to be used (Curved or Straight line fit) */
             using Fitter_t = std::variant<std::monostate, StraightFitter_t, CurvedFitter_t>;
             Fitter_t m_fitter{};
+
+            /// The ACTS logger instance
+            std::unique_ptr<const Acts::Logger> m_logger{};
 
     };
 }
