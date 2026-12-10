@@ -71,7 +71,7 @@ namespace MuonR4 {
     StatusCode TruthCalibrator::initialize() {
         if (m_prdContainers.value().empty()) {
             ATH_MSG_ERROR("No prd containers configured");
-            return StatusCode::SUCCESS;
+            return StatusCode::FAILURE;
         }
         ATH_MSG_DEBUG("Scheudle truth depenency on "<<m_prdContainers<<" using "<<m_simLinkDecor);
         for (const std::string& prdCont : m_prdContainers){
