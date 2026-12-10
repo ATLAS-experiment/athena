@@ -336,6 +336,7 @@ StatusCode OutputConditionsAlg::finalize() {
           ATH_MSG_INFO("Created chai container with " << chaiCont.numChannels() << " channels.");
           const chai::PayloadSpec& chaiSpec=chaiCont.payloadSpec();
           auto chaiTag=db.createTag(objt.tag, objt.tagDescr, chaiSpec,chaiMD);
+          gt->addTag(objt.folder,objt.tag); 
           chaiTag->addPayload(chaiCont,since);
 
 
