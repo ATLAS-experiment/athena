@@ -24,8 +24,8 @@ ex.flags+=[ 'GeoModel.SQLiteDB=True',
             'Trigger.Offline.SA.Muon.scheduleActsReco=True',
             'ITk.doTruth=False',
             'Tracking.doTruth=False',
-            'Acts.TrackingGeometry.UseBlueprint=True',
-            'Common.MsgSuppression=False']
+            'Common.MsgSuppression=False',
+            'Trigger.useActsTracking=True']
 ex.imf = False
 
 test = Test.Test()
