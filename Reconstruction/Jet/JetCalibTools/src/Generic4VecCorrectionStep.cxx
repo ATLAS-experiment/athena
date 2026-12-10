@@ -15,37 +15,37 @@ StatusCode Generic4VecCorrectionStep::initialize(){
   ATH_MSG_DEBUG("Initializing Generic4VecCorrectionStep tool");
   ATH_MSG_DEBUG("Reading from " << m_jetInScale << " and writing to " << m_jetOutScale);
 
-  if(m_isMC2MCCorr){
+  if(m_isMC2MCCorrection){
     std::vector<int> considered_PIDs = {MC::DQUARK,MC::UQUARK,MC::SQUARK,MC::GLUON};
 
-    ATH_CHECK(m_hist_q.retrieve());
-    ATH_CHECK(m_hist_g.retrieve());
-    if(m_doCjetCorrection){
+    ATH_CHECK(m_histoReaderLightQuark.retrieve());
+    ATH_CHECK(m_histoReaderGluon.retrieve());
+    if(m_doCJetCorrection){
       considered_PIDs.push_back(MC::CQUARK);
-      ATH_CHECK(m_hist_c.retrieve());
+      ATH_CHECK(m_histoReaderCJet.retrieve());
     }
-    if(m_doBjetCorrection){
+    if(m_doBJetCorrection){
       considered_PIDs.push_back(MC::BQUARK);
-      ATH_CHECK(m_hist_b.retrieve());
+      ATH_CHECK(m_histoReaderBJet.retrieve());
     }
 
     for (auto this_PID : considered_PIDs){
       if(this_PID == MC::DQUARK || this_PID == MC::UQUARK || this_PID == MC::SQUARK){
-	m_correctionHists.try_emplace(this_PID, m_hist_q);
+	m_correctionHists.try_emplace(this_PID, m_histoReaderLightQuark);
       } else if(this_PID == MC::CQUARK){
-	m_correctionHists.try_emplace(this_PID, m_hist_c);
+	m_correctionHists.try_emplace(this_PID, m_histoReaderCJet);
       } else if(this_PID == MC::BQUARK){
-	m_correctionHists.try_emplace(this_PID, m_hist_b);
+	m_correctionHists.try_emplace(this_PID, m_histoReaderBJet);
       } else if(this_PID == MC::GLUON){
-	m_correctionHists.try_emplace(this_PID, m_hist_g);
+	m_correctionHists.try_emplace(this_PID, m_histoReaderGluon);
       }
     }
   }
   else{
-    ATH_CHECK(m_histTool.retrieve());
+    ATH_CHECK(m_histoReader.retrieve());
 
     if(m_useBinCenter){
-      JetHelper::HistoInputBase* histoTool = dynamic_cast<JetHelper::HistoInputBase*>( &(*m_histTool) );
+      JetHelper::HistoInputBase* histoTool = dynamic_cast<JetHelper::HistoInputBase*>( &(*m_histoReader) );
       if(histoTool){
 	TH1 *h = &histoTool->getHistogram();
 	m_etaAxis = *(h->GetYaxis());
@@ -73,7 +73,7 @@ StatusCode Generic4VecCorrectionStep::calibrate(xAOD::JetContainer& jets) const 
     // Therefore, we set the eta value to the histogram bin center before reading the histograms
     if(m_useBinCenter){
       // Using a varTool lets us configure eta (eta, y, detectorEta) via yaml file
-      int eta_bin = m_etaAxis.FindBin(m_varTool->getValue(*jet, jc));
+      int eta_bin = m_etaAxis.FindBin(m_varToolBinCenter->getValue(*jet, jc));
       jc.setValue("binCenterEta", m_etaAxis.GetBinCenter(eta_bin));
     }
     
@@ -81,7 +81,7 @@ StatusCode Generic4VecCorrectionStep::calibrate(xAOD::JetContainer& jets) const 
     double correctionFactor = 1.0;
     
     // MC2MC correction depending on the parton truth label
-    if(m_isMC2MCCorr){
+    if(m_isMC2MCCorrection){
       // Retrieve the parton truth label
       static const SG::ConstAccessor<int> PartonTruthLabelIDAcc(m_pidLabel); 
       if(!PartonTruthLabelIDAcc.isAvailable(*jet)){
@@ -99,7 +99,7 @@ StatusCode Generic4VecCorrectionStep::calibrate(xAOD::JetContainer& jets) const 
     }
     // other generic 2D corrections (e.g. AF3, PtResidual)
     else{
-      correctionFactor = m_histTool->getValue(*jet, jc);
+      correctionFactor = m_histoReader->getValue(*jet, jc);
     }
     
     xAOD::JetFourMom_t calibP4 = jet->jetP4() * correctionFactor;

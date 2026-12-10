@@ -18,104 +18,112 @@ from AthenaConfiguration.Enums import LHCPeriod
 from PathResolver import PathResolver
 import json
 
-def smearingStep(flags, **configDict):
-    """ Configuration of the Smearing step. """
+def histoReaderCfg(flags, Tname, histoParams):
+    """
+    Histogram reader (JetToolHelpers HistoInput tool) from a YAML reader block.
+    The block holds the HistoInputCfg arguments; its inputFile is resolved with PathResolver.
+    """
+    if 'inputFile' not in histoParams:
+        raise JetCalibConfigError(f'Histogram reader {Tname}: inputFile missing in its YAML block')
+    histoParams = dict(histoParams, inputFile=PathResolver.FindCalibFile(histoParams['inputFile']))
+    return HistoInputCfg(flags, Tname=Tname, **histoParams)
+
+def configureSmearingCalibStep(flags, **configDict):
+    """
+    Smear step: smears the jets in MC so that their resolution matches the one in data.
+    """
 
     configDict.setdefault('OutScale', 'JetSmearedMomentum')
 
-    # HistoReaderMC and HistoReaderData can be specified simultaneously using a single "HistoReader" YAML block.
-    # This should contain the common configuration for both and histNameMC/histNameData entries for the histogram names.
-    # This cannot be used simultaneously with a HistoReaderMC or HistoReaderData block
+    # Both histogram readers are configured explicitly. Settings they share can be written once
+    # in the YAML file with an anchor, e.g. HistoReaderMC: &smear {...} and HistoReaderData: {<<: *smear, histName: ...}
     if "HistoReader" in configDict:
-        if "HistoReaderMC" in configDict:
-            raise JetCalibConfigError("Both HistoReader and HistoReaderMC blocks included in YAML config")
-        if "HistoReaderData" in configDict:
-            raise JetCalibConfigError("Both HistoReader and HistoReaderData blocks included in YAML config")
-        
-        # Build the HistoReaderMC and HistoReaderData blocks from the HistoReader block
-        histoReader = configDict.pop("HistoReader")
-        histNameMC = histoReader.pop("histNameMC")
-        histNameData = histoReader.pop("histNameData")
-        configDict["HistoReaderMC"] = dict(histoReader)
-        configDict["HistoReaderData"] = dict(histoReader)
-        configDict["HistoReaderMC"]["histName"] = histNameMC
-        configDict["HistoReaderData"]["histName"] = histNameData
+        raise JetCalibConfigError("Smear: the HistoReader shorthand block is not supported anymore, "
+                                  "please use HistoReaderMC and HistoReaderData (a YAML anchor can share common settings)")
 
-    configDict["HistoReaderMC"]["inputFile"] = PathResolver.FindCalibFile(configDict["HistoReaderMC"]["inputFile"])
-    configDict["HistoReaderData"]["inputFile"] = PathResolver.FindCalibFile(configDict["HistoReaderData"]["inputFile"])
+    # Each YAML block configures the histogram reader of the same name
+    configDict["HistoReaderMC"] = histoReaderCfg(flags, "HistToolMC", configDict["HistoReaderMC"])
+    configDict["HistoReaderData"] = histoReaderCfg(flags, "HistToolData", configDict["HistoReaderData"])
 
-    histToolMC = HistoInputCfg(flags, "HistToolMC", **configDict["HistoReaderMC"])
-    histToolData = HistoInputCfg(flags, "HistToolData", **configDict["HistoReaderData"])
-    configDict["HistoReaderMC"] = histToolMC
-    configDict["HistoReaderData"] = histToolData
+    step = CompFactory.SmearingCalibStep("SmearingCalibStep", **configDict)
 
-    smearStep = CompFactory.SmearingCalibStep("SmearingCalibStep", **configDict)
+    return [step]
 
-    return [smearStep]
-
-def puresidualStep(flags, **configDict):
+def configurePileup1DResidualCalibStep(flags, **configDict):
+    """
+    Residual step: rho * area subtraction and 1D residual pileup correction with parameters given in the YAML.
+    """
     configDict.setdefault('OutScale', 'JetPileupScaleMomentum')
     configDict.setdefault('IsData', not flags.Input.isMC)
-    PU_step = CompFactory.Pileup1DResidualCalibStep("PUResid", **configDict)
-    return [PU_step]
+    step = CompFactory.Pileup1DResidualCalibStep("Pileup1DResidualCalibStep", **configDict)
+    return [step]
 
-def puCorrectionStep(flags, **configDict):
-    # rho * area and histogram-based 1D residual correction
+def configurePileupCalibStep(flags, **configDict):
+    """
+    Pileup step: rho * area subtraction and histogram based residual pileup correction in mu and NPV.
+    """
     configDict.setdefault('OutScale', 'JetPileupScaleMomentum')
     configDict.setdefault('IsData', not flags.Input.isMC)
 
-    if configDict.get('DoResidual', False):
-        histoParamsMu = configDict.pop('histoParamsMu')
-        inputFile = PathResolver.FindCalibFile(configDict.pop('calibFile'))
-        histoParamsMu['inputFile'] = inputFile
+    # Each YAML block configures the histogram reader of the same name
+    histoParamsMu = configDict.pop('HistoReaderMu', None)
+    histoParamsNPV = configDict.pop('HistoReaderNPV', None)
 
-        histoParamsNPV = configDict.pop('histoParamsNPV')
-        inputFile = PathResolver.FindCalibFile(configDict.pop('calibFile'))
-        histoParamsMu['inputFile'] = inputFile
+    # The residual histograms are only needed if the residual correction is applied
+    # (DoResidual defaults to True in PileupCalibStep)
+    if configDict.get('DoResidual', True):
+        if histoParamsMu is None or histoParamsNPV is None:
+            raise JetCalibConfigError('Pileup: the residual correction needs HistoReaderMu and HistoReaderNPV in the YAML config')
+        configDict["HistoReaderMu"] = histoReaderCfg(flags, "HistToolMu", histoParamsMu)
+        configDict["HistoReaderNPV"] = histoReaderCfg(flags, "HistToolNPV", histoParamsNPV)
 
-        histToolMu = HistoInputCfg(flags, "HistToolMu", **histoParamsMu)
-        histToolNPV = HistoInputCfg(flags, "HistToolNPV", **histoParamsNPV)
-        configDict["histTool_mu"] = histToolMu
-        configDict["histTool_NPV"] = histToolNPV
-    else:
-        configDict.pop('histoParamsMu', None)
-        configDict.pop('histoParamsNPV', None)
+    step = CompFactory.PileupCalibStep("PileupCalibStep", **configDict)
+    return [step]
 
-    PU_step = CompFactory.PileupCalibStep("PileUpCorrection", **configDict)
-    return [PU_step]
-
-def gscStep(flags, **configDict):
+def configureGSCCalibStep(flags, **configDict):
+    """
+    GSC step: global sequential calibration in charged fraction, EM3, Tile0, nTrk, track width
+    and (optionally) punch through, with one histogram reader per eta bin.
+    """
 
     configDict.setdefault('OutScale', 'JetGSCScaleMomentum')
 
-    defaultFileGSC = PathResolver.FindCalibFile(configDict.pop('fileGSC'))
+    # Default file for all GSC histogram readers; a reader block can set its own inputFile
+    defaultFileGSC = configDict.pop('CalibFile')
 
-    # These HistoInput2D defaults can't be set in the C++, so are set here:
+    def defaultGSCHistReaders(varX, varY, histTerm, nEtaBins):
+        """ One HistoInput2D configuration per eta bin, read from the default GSC file """
+        return [dict(varX=varX, varY=varY,
+                     histName=f"AntiKt4EMPFlow_{histTerm}_interpolation_resp_eta_{j}",
+                     inputFile=defaultFileGSC)
+                for j in range(nEtaBins)]
+
+    nTrkVar = dict(Name="nTrk", Type="int")
+    nSegmentsVar = dict(Name="Nsegments", Type="int")
+
+    # These HistoInput2D defaults can't be set in the C++, so are set here
     defaultHistTools = dict(
-        histTool_EM3 = [dict(varX = "pt", varY = "EM3", histName=f"AntiKt4EMPFlow_EM3_interpolation_resp_eta_{j}", inputFile=defaultFileGSC) for j in range(35)],
-        histTool_CharFrac = [dict(varX = "pt", varY = "ChargedFraction", histName = f"AntiKt4EMPFlow_chargedFraction_interpolation_resp_eta_{j}", inputFile=defaultFileGSC) for j in range(25)],
-        histTool_Tile0 = [dict(varX = "pt", varY = "Tile0", histName=f"AntiKt4EMPFlow_Tile0_interpolation_resp_eta_{j}", inputFile=defaultFileGSC) for j in range(18)],
-        histTool_nTrk=[dict(varX = "pt", varY = dict(Name="nTrk", Type="int",), histName=f"AntiKt4EMPFlow_nTrk_interpolation_resp_eta_{j}", inputFile=defaultFileGSC) for j in range(25)],
-        histTool_trackWIDTH=[dict(varX = "pt", varY = "trackWIDTH", histName=f"AntiKt4EMPFlow_trackWIDTH_interpolation_resp_eta_{j}", inputFile=defaultFileGSC) for j in range(25)],
-        histTool_PunchThrough=[dict(varX = "e", varY = dict(Name="Nsegments", Type="int",), histName=f"AntiKt4EMPFlow_PunchThrough_interpolation_resp_eta_{j}", inputFile=defaultFileGSC) for j in range(2)],
+        HistoReaderEM3             = defaultGSCHistReaders("pt", "EM3",             "EM3",             35),
+        HistoReaderChargedFraction = defaultGSCHistReaders("pt", "ChargedFraction", "chargedFraction", 25),
+        HistoReaderTile0           = defaultGSCHistReaders("pt", "Tile0",           "Tile0",           18),
+        HistoReaderNTrk            = defaultGSCHistReaders("pt", nTrkVar,           "nTrk",            25),
+        HistoReaderTrackWidth      = defaultGSCHistReaders("pt", "trackWIDTH",      "trackWIDTH",      25),
+        HistoReaderPunchThrough    = defaultGSCHistReaders("e",  nSegmentsVar,      "PunchThrough",    2),
     )
 
-    gsc_steps = []
-    if configDict.get('applyChargedFraction', True):
-        gsc_steps.append('histTool_CharFrac')
-    if configDict.get('applyEM3', True):
-        gsc_steps.append('histTool_EM3')
-    if configDict.get('applyTile0', True):
-        gsc_steps.append('histTool_Tile0')
-    if configDict.get('applyNtrk', True):
-        gsc_steps.append('histTool_nTrk')
-    if configDict.get('applyTrackWidth', True):
-        gsc_steps.append('histTool_trackWIDTH')
-    if configDict.get('applyPunchThrough',False):
-        gsc_steps.append('histTool_PunchThrough')
+    # (Apply switch, HistoReader property, default of the switch), as in GSCCalibStep
+    gscTerms = [
+        ('ApplyChargedFraction', 'HistoReaderChargedFraction', True),
+        ('ApplyEM3',             'HistoReaderEM3',             True),
+        ('ApplyTile0',           'HistoReaderTile0',           True),
+        ('ApplyNTrk',            'HistoReaderNTrk',            True),
+        ('ApplyTrackWidth',      'HistoReaderTrackWidth',      True),
+        ('ApplyPunchThrough',    'HistoReaderPunchThrough',    False),
+    ]
+    gscSteps = [reader for switch, reader, default in gscTerms if configDict.get(switch, default)]
 
     # Build the hist tools
-    for key in gsc_steps:
+    for key in gscSteps:
         # Use defaultHistTools by default
         if key not in configDict:
             toolArray = defaultHistTools[key]
@@ -131,133 +139,150 @@ def gscStep(flags, **configDict):
         # Fall back on defaultHistTools for defaults
         else:
             baseDict = dict(configDict[key])
-            N_hist = baseDict.pop('N_hist')
+            nHist = baseDict.pop('nHist')
             histNameBase = baseDict.pop('histNameBase')
             inputFile = baseDict.pop('inputFile', defaultFileGSC)
             varX = baseDict.pop('varX',defaultHistTools[key][0]['varX'])
             varY = baseDict.pop('varY', defaultHistTools[key][0]['varY'])
-            toolArray = [dict(varX = varX, varY = varY, histName=f'{histNameBase}_{j}', inputFile = inputFile) for j in range(N_hist)]
+            toolArray = [dict(varX = varX, varY = varY, histName=f'{histNameBase}_{j}', inputFile = inputFile) for j in range(nHist)]
 
         # Convert array of properties to HistoInput tools
-        configDict[key] = [HistoInputCfg(flags, Tname=f"{key.split('_')[1]}_{j}", **toolConfig) for j, toolConfig in enumerate(toolArray)]
+        configDict[key] = [histoReaderCfg(flags, f"HistTool{key.removeprefix('HistoReader')}Bin{j}", toolConfig) for j, toolConfig in enumerate(toolArray)]
 
-    GSCstep = CompFactory.GSCCalibStep("gsccalibstep", **configDict)
+    step = CompFactory.GSCCalibStep("GSCCalibStep", **configDict)
 
-    return [GSCstep]
+    return [step]
 
-def etajesStep(flags, **configDic):
-    configDic.setdefault('OutScale', 'JetEtaJESScaleMomentum')
-    pVars = configDic.pop("ParametrizedVars")
+def configureEtaJESCalibStep(flags, **configDict):
+    """
+    EtaJES step: MC based energy and eta calibration from text file constants or splines.
+    """
+    configDict.setdefault('OutScale', 'JetEtaJESScaleMomentum')
+    pVars = configDict.pop("ParametrizedVars")
 
-    jesstep = CompFactory.EtaJESCalibStep("EtaJESCalib",
-                                              VarToolE= VarToolCfg(flags,  var=pVars['varE']),
-                                              VarToolEta= VarToolCfg(flags, var=pVars["varEta"]),
-                                              **configDic
-                                              )
-    return [jesstep]
-
-def jmsStep(flags, **configDic):
-
-    configDic.setdefault('OutScale', 'JetJMSScaleMomentum')
-    histoParams = configDic.pop('histoParams')
-    histoParams['inputFile'] = PathResolver.FindCalibFile(configDic.pop('HistoFile'))
-
-    configDic["histoReaderJMS"] = HistoInputCfg(flags, "HistToolJMS", **histoParams)
-    configDic['varToolX'] = VarToolCfg(flags, var=histoParams['varX'], Tname="VarToolX_JMS")
-    configDic['varToolZ'] = VarToolCfg(flags, var=histoParams['varZ'], Tname="VarToolZ_JMS")
-
-    jmsstep = CompFactory.JMSCalibStep("JMSCalib",
-                                       **configDic
+    step = CompFactory.EtaJESCalibStep("EtaJESCalibStep",
+                                       VarToolE=VarToolCfg(flags, Tname="VarToolEtaJES", var=pVars['VarE']),
+                                       VarToolEta=VarToolCfg(flags, Tname="VarToolEtaJES", var=pVars["VarEta"]),
+                                       **configDict
                                        )
-    return [jmsstep]
+    return [step]
 
-def insituStep(flags, **configDic):
-    configDic.setdefault('OutScale', 'JetInsituScaleMomentum')
-    histEtaInterCalib = configDic.pop('histEtaInterCalib')
-    histAbsCalib = configDic.pop('histAbsCalib')
+def configureJMSCalibStep(flags, **configDict):
+    """
+    JMS step: MC based jet mass scale calibration from a 3D histogram.
+    """
 
-    histAbsJMSCalib = configDic.pop('JMS',None)
+    configDict.setdefault('OutScale', 'JetJMSScaleMomentum')
+    histoParams = configDict["HistoReaderJMS"]
 
-    histoReaderEta_vec, histoReaderAbs_vec = [], []
+    configDict["HistoReaderJMS"] = histoReaderCfg(flags, "HistToolJMS", histoParams)
+    configDict['VarToolX'] = VarToolCfg(flags, var=histoParams['varX'], Tname="VarToolJMS")
+    configDict['VarToolZ'] = VarToolCfg(flags, var=histoParams['varZ'], Tname="VarToolJMS")
 
-    for infile in configDic.pop('fileInsitu'):
-        histoReaderEta_vec.append(dict(inputFile = PathResolver.FindCalibFile(infile), **histEtaInterCalib))
-        histoReaderAbs_vec.append(dict(inputFile = PathResolver.FindCalibFile(infile), **histAbsCalib))
+    step = CompFactory.JMSCalibStep("JMSCalibStep",
+                                    **configDict
+                                    )
+    return [step]
 
-    configDic['HistoReaderEtaInter'] = [HistoInputCfg(flags, "HistToolEtaInter"+str(j), **etaDic) for j, etaDic in enumerate(histoReaderEta_vec)]
-    configDic['HistoReaderAbs'] = [HistoInputCfg(flags, "HistToolAbs"+str(j), **absDic) for j, absDic in enumerate(histoReaderAbs_vec)]
+def configureInSituCalibStep(flags, **configDict):
+    """
+    InSitu step: time dependent in situ calibration (relative eta intercalibration and absolute scale),
+    applied to data, or to MC if CalibrateMC is set. Optionally followed by the in situ JMS calibration.
+    """
+    configDict.setdefault('OutScale', 'JetInsituScaleMomentum')
+    # Each YAML block configures the histogram reader of the same name
+    histoParamsEtaInter = configDict.pop('HistoReaderEtaInter')
+    histoParamsAbs = configDict.pop('HistoReaderAbs')
 
-    configDic['isMC'] = flags.Input.isMC
+    # Optional in situ JMS step, configured by the HistoReaderAbsJMS block
+    histoParamsAbsJMS = configDict.pop('HistoReaderAbsJMS', None)
 
-    insituSteps = [CompFactory.InSituCalibStep("insitucalibstep", **configDic)]
+    # One file per run period, shared by the EtaInter and Abs readers
+    if 'inputFile' in histoParamsEtaInter or 'inputFile' in histoParamsAbs:
+        raise JetCalibConfigError('InSitu: the files of HistoReaderEtaInter and HistoReaderAbs are set with CalibFiles (one per period)')
+    calibFiles = configDict.pop('CalibFiles')
+    configDict['HistoReaderEtaInter'] = [histoReaderCfg(flags, f"HistToolEtaInterPeriod{j}", dict(histoParamsEtaInter, inputFile=calibFile))
+                                         for j, calibFile in enumerate(calibFiles)]
+    configDict['HistoReaderAbs'] = [histoReaderCfg(flags, f"HistToolAbsPeriod{j}", dict(histoParamsAbs, inputFile=calibFile))
+                                    for j, calibFile in enumerate(calibFiles)]
+
+    configDict['IsMC'] = flags.Input.isMC
+
+    steps = [CompFactory.InSituCalibStep("InSituCalibStep", **configDict)]
 
     # JMS
-    if histAbsJMSCalib:
-        histAbsJMSCalib['inputFile'] = PathResolver.FindCalibFile(histAbsJMSCalib['inputFile'])
-        insituSteps.append(
-            CompFactory.InSituJMSCalibStep("insitujmscalibstep", 
-                CalibrateMC = configDic.get("CalibrateMC",False),
-                isMC = flags.Input.isMC,
-                # modifying insitu scale rather than defining a new scale
-                InScale = "JetInsituScaleMomentum",
-                OutScale = "JetInsituScaleMomentum",
-                HistoReaderAbsJMS = HistoInputCfg(flags, "HistoToolAbsJMS", **histAbsJMSCalib),
-                ))
+    if histoParamsAbsJMS:
+        steps.append(
+            CompFactory.InSituJMSCalibStep("InSituJMSCalibStep",
+                                           CalibrateMC = configDict.get("CalibrateMC",False),
+                                           IsMC = flags.Input.isMC,
+                                           # modifying insitu scale rather than defining a new scale
+                                           InScale = "JetInsituScaleMomentum",
+                                           OutScale = "JetInsituScaleMomentum",
+                                           HistoReaderAbsJMS = histoReaderCfg(flags, "HistToolAbsJMS", histoParamsAbsJMS),
+                                           ))
 
-    return insituSteps
+    return steps
 
-def af3Step(flags, **configDic):
-    configDic.setdefault('OutScale','JetFastSimScaleMomentum')
+def configureAF3Step(flags, **configDict):
+    """
+    AF3 step: residual correction for AF3 fast simulation.
+    """
+    configDict.setdefault('OutScale','JetFastSimScaleMomentum')
     # Get the settings for the histograms:
-    histoParams = configDic.pop('histoParams')
-    histoParams['inputFile'] = PathResolver.FindCalibFile(configDic.pop('CalibConstantFile'))
-    configDic["histoTool"] = HistoInputCfg(flags, "histoTool", **histoParams)
+    configDict["HistoReader"] = histoReaderCfg(flags, "HistToolAF3", configDict["HistoReader"])
 
-    return [CompFactory.Generic4VecCorrectionStep("AF3", **configDic)]
+    return [CompFactory.Generic4VecCorrectionStep("AF3CalibStep", **configDict)]
 
-def ptResidualStep(flags, **configDic):
-    configDic.setdefault('OutScale','JetPtResidualScaleMomentum')
+def configurePtResidualStep(flags, **configDict):
+    """
+    PtResidual step: residual pT correction after the GSC.
+    """
+    configDict.setdefault('OutScale','JetPtResidualScaleMomentum')
     # Get the settings for the histograms:
-    histoParams = configDic.pop('histoParams')
+    histoParams = dict(configDict["HistoReader"])
 
-    # Define varTool to switch to bin centers
-    if configDic['useBinCenter']:
-        varYHisto = histoParams.pop('varYHisto')
-        configDic['varTool'] = VarToolCfg(flags, var=varYHisto, Tname="VarTool_for_binCenter")
+    # Define the VarTool used to switch to bin centers
+    if configDict.get('UseBinCenter', False):
+        varBinCenter = histoParams.pop('varBinCenter')
+        configDict['VarToolBinCenter'] = VarToolCfg(flags, var=varBinCenter, Tname="VarToolForBinCenter")
 
-    histoParams['inputFile'] = PathResolver.FindCalibFile(configDic.pop('CalibConstantFile'))
     # 2D histogram with correction factors
-    configDic["histoTool"] = HistoInputCfg(flags, "histoTool", **histoParams)
+    configDict["HistoReader"] = histoReaderCfg(flags, "HistToolPtResidual", histoParams)
 
-    return [CompFactory.Generic4VecCorrectionStep("PtResidual", **configDic)]
+    return [CompFactory.Generic4VecCorrectionStep("PtResidualCalibStep", **configDict)]
 
-def mc2mcStep(flags, **configDic):
-    configDic.setdefault('OutScale','JetMC2MCScaleMomentum')
+def configureMC2MCStep(flags, **configDict):
+    """
+    MC2MC step: correction for the parton shower and hadronisation model of the sample, per jet flavour.
+    The file is chosen from the generator of the input sample. Not run for Pythia samples.
+    """
+    configDict.setdefault('OutScale','JetMC2MCScaleMomentum')
     # Generator and version are the first item
     for key, value in flags.Input.GeneratorsInfo.items():
         generator = key
-        generator_version = value
+        generatorVersion = value
         break
 
     # Get the shower model:
     showerModel = ''
     # Check first if the DSID is on the exceptions list
     mcDSID = flags.Input.MCChannelNumber
-    with open(PathResolver.FindCalibFile("JetCalibTools/MC2MC_exceptions_DSID.json")) as read_file:
-        data = json.load(read_file)
+    with open(PathResolver.FindCalibFile("JetCalibTools/MC2MC_exceptions_DSID.json")) as jsonFile:
+        data = json.load(jsonFile)
         for key, value in data.items():
             if key == mcDSID:
                 showerModel = value
 
     if showerModel == '':
-        genType, psType, hadType = generatorDic[generator]
-        version = generator_version.replace('.','')[:3]
+        genType, psType, hadType = generatorDict[generator]
+        version = generatorVersion.replace('.','')[:3]
         if (generator == 'Pythia8' or generator == 'Pythia8B') and not version.startswith('8'):
             version = '8'+version
         showerModel = genType+"-"+version+"-"+psType+"-"+hadType
 
-        with open(PathResolver.FindCalibFile("JetCalibTools/MC2MC_showerRemap.json")) as read_file:
-            data = json.load(read_file)
+        with open(PathResolver.FindCalibFile("JetCalibTools/MC2MC_showerRemap.json")) as jsonFile:
+            data = json.load(jsonFile)
             foundMatch = False
             for key, value in data.items():
                 if key == showerModel:
@@ -273,52 +298,57 @@ def mc2mcStep(flags, **configDic):
     jcslog.info(f'Using shower model {showerModel} for the MC-to-MC correction')
 
     # Get the settings for the histograms:
-    baseHistoParams = configDic.pop('histoParams')
-    baseHistoParams['inputFile'] = PathResolver.FindCalibFile(configDic.pop('CalibConstantFileName')+'_'+showerModel+'.root')
+    # The file name is built from CalibFileBase and the shower model
+    baseHistoParams = configDict.pop('HistoReader')
+    calibFile = configDict.pop('CalibFileBase')+'_'+showerModel+'.root'
+
+    # HistoReader property of Generic4VecCorrectionStep for each flavour
+    mc2mcHistoReaders = dict(q='HistoReaderLightQuark', g='HistoReaderGluon', c='HistoReaderCJet', b='HistoReaderBJet')
 
     histNameBase = baseHistoParams.pop('histNameBase')
-    for flav in configDic.pop('flavours'):
+    for flav in configDict.pop('Flavours'):
+        if flav not in mc2mcHistoReaders:
+            raise JetCalibConfigError(f'MC2MC: unknown flavour {flav}, expected one of {list(mc2mcHistoReaders)}')
         if flav == 'c':
-            configDic['doCjetCorrection'] = True
+            configDict['DoCJetCorrection'] = True
         elif flav == 'b':
-            configDic['doBjetCorrection'] = True
+            configDict['DoBJetCorrection'] = True
         histoParams = dict(varX = baseHistoParams['varX'],varY = baseHistoParams['varY'],
                            histName=f'{histNameBase}_{flav}',
-                           inputFile=baseHistoParams['inputFile'])
-        configDic['mc2mcHist_'+flav] = HistoInputCfg(flags,Tname='HistoTool_MC2MC_'+flav,**histoParams)
+                           inputFile=calibFile)
+        configDict[mc2mcHistoReaders[flav]] = histoReaderCfg(flags, f"HistToolMC2MC{flav.upper()}Jet", histoParams)
 
-    configDic['isMC2MCCorr'] = True
+    configDict['IsMC2MCCorrection'] = True
 
-    return [CompFactory.Generic4VecCorrectionStep("MC2MC", **configDic)]
+    return [CompFactory.Generic4VecCorrectionStep("MC2MCCalibStep", **configDict)]
 
-def jetDNNCalibStep(flags, **configDic):
-    configDic.setdefault('OutScale', 'JetDNNScaleMomentum')
+def configureJetDNNCalibStep(flags, **configDict):
+    """
+    DNNCalib step: DNN based energy (and mass) calibration with an ONNX model.
+    """
+    configDict.setdefault('OutScale', 'JetDNNScaleMomentum')
 
-    onnxModelPath = PathResolver.FindCalibFile(configDic.pop('ONNXInput'))
+    onnxModelPath = PathResolver.FindCalibFile(configDict.pop('ONNXModelFile'))
 
     #Retrieving variables from YAML
-    inputVarArray = configDic.pop('InputVars')
-    eScales = configDic.pop('EScales')
+    inputVarArray = configDict.pop('InputVars')
+    eScales = configDict['EScales']
 
-    list_of_inputVarTools = []
+    inputVarTools = []
 
     for i, v in enumerate(inputVarArray):
         if v in ["NPV", "mu"]:
-            list_of_inputVarTools.append(VarToolCfg(flags, v, f'{v}', isJetVar=False))
+            inputVarTools.append(VarToolCfg(flags, v, Tname="VarToolDNN", isJetVar=False))
         elif v in ["log_e", "log_m"]:
             # InputVariable.cpp's log_e/log_m already compute log(e*scale)/log(m*scale) with the
             # right scale-before-log semantics, so just pass eScale through as this VarTool's Scale.
-            list_of_inputVarTools.append(VarToolCfg(flags, v, f'{v}', isJetVar=True, Scale=eScales[i]))
+            inputVarTools.append(VarToolCfg(flags, v, Tname="VarToolDNN", isJetVar=True, Scale=eScales[i]))
         else:
-            list_of_inputVarTools.append(VarToolCfg(flags, v, f'{v}', isJetVar=True))
+            inputVarTools.append(VarToolCfg(flags, v, Tname="VarToolDNN", isJetVar=True))
 
-    #Add to configDic
-    configDic["InputVarTool"] = list_of_inputVarTools
-    configDic["EScales"] = eScales
-    configDic["NormOffsets"] = configDic.pop('NormOffsets')
-    configDic["NormScales"] = configDic.pop('NormScales')
-    configDic["onnxInputShape"] = configDic.pop('onnxInputShape')
-    configDic["onnxOutputShape"] = configDic.pop('onnxOutputShape')
+    # Note: JetDNNCalibStep recognises log_e/log_m by searching the tool name, so Tname must keep
+    # the variable name in it (VarToolCfg appends it)
+    configDict["InputVarTools"] = inputVarTools
 
     # Set-up the ONNX inference tool, pointing its session at the calibration model from the YAML.
     # OnnxRuntimeInferenceToolCfg is ComponentAccumulator-based (picks CPU/CUDA via
@@ -329,36 +359,36 @@ def jetDNNCalibStep(flags, **configDic):
     from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
     from AthOnnxComps.OnnxRuntimeInferenceConfig import OnnxRuntimeInferenceToolCfg
     onnxAcc = ComponentAccumulator()
-    configDic["ORTInferenceTool"] = onnxAcc.popToolsAndMerge(
-        OnnxRuntimeInferenceToolCfg(flags, model_fname=onnxModelPath, name="ORTInferenceTool_DNN")
+    configDict["ORTInferenceTool"] = onnxAcc.popToolsAndMerge(
+        OnnxRuntimeInferenceToolCfg(flags, model_fname=onnxModelPath, name="ORTInferenceToolDNN")
     )
     # We cannot return onnxAcc (caller expects the tool instance, not CA), so to  avoid a warning call wasMerged() :
     onnxAcc.wasMerged()
 
     # Set-up the calibration step
-    DNNCalibStep = CompFactory.JetDNNCalibStep("JetDNNCalib", **configDic)
-    return [DNNCalibStep]
+    step = CompFactory.JetDNNCalibStep("DNNCalibStep", **configDict)
+    return [step]
 
 
 #####################
     
-calibStepDic = dict(
-    Residual = puresidualStep,
-    Pileup = puCorrectionStep,
-    EtaJES = etajesStep,
-    JMS = jmsStep,
-    GSC = gscStep,
-    Insitu = insituStep,
-    Smear = smearingStep,
-    AF3 = af3Step,
-    PtResidual = ptResidualStep,
-    MC2MC = mc2mcStep,
-    DNNCalib = jetDNNCalibStep
+calibStepDict = dict(
+    Residual = configurePileup1DResidualCalibStep,
+    Pileup = configurePileupCalibStep,
+    EtaJES = configureEtaJESCalibStep,
+    JMS = configureJMSCalibStep,
+    GSC = configureGSCCalibStep,
+    InSitu = configureInSituCalibStep,
+    Smear = configureSmearingCalibStep,
+    AF3 = configureAF3Step,
+    PtResidual = configurePtResidualStep,
+    MC2MC = configureMC2MCStep,
+    DNNCalib = configureJetDNNCalibStep,
 
 )
 
 #####################
-generatorDic = {
+generatorDict = {
     "Herwigpp": ["Herwigpp", "angular", "cluster"],
     "Herwig7": ["Herwig", "angular", "cluster"],
     "Sherpa": ["Sherpa", "dipole", "cluster"],
@@ -408,7 +438,7 @@ def sequenceForSample(seqBlock, sampleKeys):
 def calibConfigToToolList(flags, calibSeqKey = None, **configDict):
     """
     Returns a list of instantiated tools for each of the calibration steps. 
-    Tools are instantiated by calling functions declared in the calibStepDic dictionary.
+    Tools are instantiated by calling functions declared in the calibStepDict dictionary.
     The order of the steps is determined by the Sequence block of the config.
 
     Parameters:
@@ -422,7 +452,7 @@ def calibConfigToToolList(flags, calibSeqKey = None, **configDict):
     """
 
     sampleKey, runKey = getSampleMetadata(flags)
-    
+
     # 'MC' can be used in the YAML as a shorthand covering both FullSim and AF3
     sampleKeys = [sampleKey] if sampleKey=='Data' else [sampleKey, 'MC']
 
@@ -455,16 +485,16 @@ def calibConfigToToolList(flags, calibSeqKey = None, **configDict):
             raise JetCalibConfigError(f'Sequence includes step {step} but no YAML block is provided.')
 
         calibConfig = configDict[step]
-        calibConfig.pop('prereqs',{}) # removes the 'prereqs' entry not refined in steps
+        calibConfig.pop('prereqs',{}) # removes the 'prereqs' entry (read by JetCalibToolsCfg)
 
         # expert option to skip a step
-        if calibConfig.pop('noRun',False):
+        if calibConfig.pop('NoRun',False):
             jcslog.warning(f'Expert option: Skipping calib step {step}')
             continue
 
-        # Warning: Insitu for MC
-        if step=="Insitu" and flags.Input.isMC and not calibConfig.get("CalibrateMC",False):
-            jcslog.warning('Insitu step included for MC but CalibrateMC is False - no calibration will be run')
+        # Warning: InSitu for MC
+        if step=="InSitu" and flags.Input.isMC and not calibConfig.get("CalibrateMC",False):
+            jcslog.warning('InSitu step included for MC but CalibrateMC is False - no calibration will be run')
 
         if step=="MC2MC":
             # Print warning if running MC2MC calibration for data
@@ -485,10 +515,10 @@ def calibConfigToToolList(flags, calibSeqKey = None, **configDict):
             if sampleKey=='FullSim':
                 jcslog.warning('Running FastSimulation calibration for full sim')
 
-        calibFunc = calibStepDic.get(step,None)
+        calibFunc = calibStepDict.get(step,None)
 
         if calibFunc is None:
-            raise NotImplementedError(f'Calibration step {step} is not found in calibStepDic')
+            raise JetCalibConfigError(f'Calibration step {step} is not supported (not found in calibStepDict)')
 
         # Config can contain run-specific settings in 'RunX:' sub-blocks. All are removed from
         # the configDict, but only the block matching this sample's Run is applied.
@@ -521,8 +551,8 @@ def calibConfigToToolList(flags, calibSeqKey = None, **configDict):
 
 def calibToolFromConfigFile(flags, configFile, name = "jetcalib", calibSeqKey = None):
     """
-    Returns a list of instantiated tools for each of the calibration steps. 
-    The order of the steps is determined by the Sequence block of the config.
+    Returns a JetCalibTool configured with one calibration step per entry
+    of the Sequence block, in that order.
 
     Parameters:
     -----------
@@ -538,11 +568,11 @@ def calibToolFromConfigFile(flags, configFile, name = "jetcalib", calibSeqKey = 
     infoMsg = f'Configuring JetCalibTools with {configFile}'
     jcslog.info(infoMsg)
 
-    configDic = load_yaml_cfg(configFile)
+    configDict = load_yaml_cfg(configFile)
 
-    globalSettings = configDic.pop('Global',{})
+    globalSettings = configDict.pop('Global',{})
 
-    calibTool = CompFactory.JetCalibTool(name, CalibSteps=calibConfigToToolList(flags, calibSeqKey, **configDic), **globalSettings)
+    calibTool = CompFactory.JetCalibTool(name, CalibSteps=calibConfigToToolList(flags, calibSeqKey, **configDict), **globalSettings)
     return calibTool
 
 def combine(baseDict, extendDict):
@@ -557,20 +587,25 @@ def combine(baseDict, extendDict):
 
 
 def load_yaml_cfg(configFile):
+    """
+    Load a YAML calibration config. If it has a BaseConfig entry, the base config is loaded
+    (recursively) and the keys of this file are merged into it.
+    """
     from yaml import safe_load
 
-    path_configFile = PathResolver.FindCalibFile(configFile)
-    configDic = safe_load(open(path_configFile))
-    
-    # If configDic includes the 'BaseConfig' keyword, it will be combined with the specified base config file
-    baseConfigFile = configDic.pop('BaseConfig',None)
+    configFilePath = PathResolver.FindCalibFile(configFile)
+    with open(configFilePath) as yamlFile:
+        configDict = safe_load(yamlFile)
+
+    # If configDict includes the 'BaseConfig' keyword, it will be combined with the specified base config file
+    baseConfigFile = configDict.pop('BaseConfig',None)
     if not baseConfigFile:
-        return configDic
+        return configDict
     else:
         jcslog.info(f'Extending base config file {baseConfigFile} with supplied overrides')
         # Combine config files recursively
-        baseConfigDic = load_yaml_cfg(baseConfigFile)
-        combinedConfig = combine(baseConfigDic, configDic)
+        baseConfigDict = load_yaml_cfg(baseConfigFile)
+        combinedConfig = combine(baseConfigDict, configDict)
         return combinedConfig
 
 class JetCalibConfigError(Exception):

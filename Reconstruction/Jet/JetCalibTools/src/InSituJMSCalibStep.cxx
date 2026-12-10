@@ -24,7 +24,7 @@ StatusCode InSituJMSCalibStep::initialize() {
   if ( m_isMC )
     ATH_MSG_WARNING("InSituJMSCalibStep::calibrate : Running over MC, will not calibrate unless expert option CalibrateMC is set to true");
 
-  ATH_CHECK(m_histTool_AbsJMS.retrieve());
+  ATH_CHECK(m_histoReaderAbsJMS.retrieve());
   
   return StatusCode::SUCCESS;
 }
@@ -43,7 +43,7 @@ StatusCode InSituJMSCalibStep::calibrate(xAOD::JetContainer& jets) const {
 
       double calibFactor = 1.0;
 
-      calibFactor = 1/m_histTool_AbsJMS->getValue(*jet, jc);
+      calibFactor = 1/m_histoReaderAbsJMS->getValue(*jet, jc);
 
       xAOD::JetFourMom_t calibP4=jetStartP4*calibFactor;
 

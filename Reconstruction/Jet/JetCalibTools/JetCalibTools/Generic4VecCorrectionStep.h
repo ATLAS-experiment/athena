@@ -43,31 +43,31 @@ private:
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "", "Ending jet scale"};
 
   /// Generic histogram with correction factor (e.g. 2D)
-  ToolHandle<JetHelper::IVarTool> m_histTool {this, "histoTool", "", "Generic calibration factor"};
+  ToolHandle<JetHelper::IVarTool> m_histoReader {this, "HistoReader", "", "Generic calibration factor"};
 
   /// use bin center to avoid interpolation along eta (e.g. for PtResidual correction)
-  Gaudi::Property<bool> m_useBinCenter = {this, "useBinCenter", false, "boolean to switch to bin center"};
+  Gaudi::Property<bool> m_useBinCenter = {this, "UseBinCenter", false, "boolean to switch to bin center"};
   /// Variable to be used for bin center
-  ToolHandle<JetHelper::IVarTool> m_varTool {this, "varTool", "", "input variable for eta, y, detectorEta"};
+  ToolHandle<JetHelper::IVarTool> m_varToolBinCenter {this, "VarToolBinCenter", "", "input variable for eta, y, detectorEta"};
 
   /// Properties for MC2MC correction:
 
   /// Booleans for MC2MC and to turn on c-jet and b-jet corrections
-  Gaudi::Property< bool > m_isMC2MCCorr = {this, "isMC2MCCorr", false, "MC2MC correction?"};
-  Gaudi::Property< bool > m_doCjetCorrection = {this, "doCjetCorrection", false, "should c-jets be corrected?"};
-  Gaudi::Property< bool > m_doBjetCorrection = {this, "doBjetCorrection", false, "should b-jets be corrected?"};
+  Gaudi::Property< bool > m_isMC2MCCorrection = {this, "IsMC2MCCorrection", false, "MC2MC correction?"};
+  Gaudi::Property< bool > m_doCJetCorrection = {this, "DoCJetCorrection", false, "should c-jets be corrected?"};
+  Gaudi::Property< bool > m_doBJetCorrection = {this, "DoBJetCorrection", false, "should b-jets be corrected?"};
 
   /// Which truth label should be used
   Gaudi::Property<std::string> m_pidLabel = {this, "PIDLabel", "PartonTruthLabelID", "Parton truth label"};
 
   /// 2D histogram containing the calibration factors for light quarks
-  ToolHandle<JetHelper::IVarTool> m_hist_q {this, "mc2mcHist_q", "", "2D MC2MC light quark calibration"};
+  ToolHandle<JetHelper::IVarTool> m_histoReaderLightQuark {this, "HistoReaderLightQuark", "", "2D MC2MC light quark calibration"};
   /// 2D histogram containing the calibration factors for gluons
-  ToolHandle<JetHelper::IVarTool> m_hist_g {this, "mc2mcHist_g", "", "2D MC2MC gluon calibration"};
+  ToolHandle<JetHelper::IVarTool> m_histoReaderGluon {this, "HistoReaderGluon", "", "2D MC2MC gluon calibration"};
   /// 2D histogram containing the calibration factors for charm quarks
-  ToolHandle<JetHelper::IVarTool> m_hist_c {this, "mc2mcHist_c", "", "2D MC2MC charm quark calibration"};
+  ToolHandle<JetHelper::IVarTool> m_histoReaderCJet {this, "HistoReaderCJet", "", "2D MC2MC charm quark calibration"};
   /// 2D histogram containing the calibration factors for bottom quarks
-  ToolHandle<JetHelper::IVarTool> m_hist_b {this, "mc2mcHist_b", "", "2D MC2MC bottom quark calibration"};
+  ToolHandle<JetHelper::IVarTool> m_histoReaderBJet {this, "HistoReaderBJet", "", "2D MC2MC bottom quark calibration"};
 
   std::map<int, ToolHandle<JetHelper::IVarTool> > m_correctionHists;
   

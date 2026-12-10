@@ -34,7 +34,7 @@ StatusCode Pileup1DResidualCalibStep::initialize() {
   ATH_MSG_DEBUG("Reading from " << m_jetInScale << " and writing to " << m_jetOutScale);
   
   ATH_CHECK( m_muKey.initialize() );
-  ATH_CHECK( m_pvKey.initialize() );
+  ATH_CHECK( m_vertexContainerKey.initialize() );
   ATH_CHECK( m_rhoKey.initialize() );
   ATH_CHECK(m_nJetContainerKey.initialize(SG::AllowEmpty));
 
@@ -45,14 +45,14 @@ StatusCode Pileup1DResidualCalibStep::initialize() {
   if(m_doMuOnly)             ATH_MSG_INFO("Only the pileup mu-based calibration will be applied.");
   if(m_doNPVOnly)            ATH_MSG_INFO("Only the pileup NPV-based calibration will be applied.");
   if(m_doNJetOnly)           ATH_MSG_INFO("Only the pileup NJet-based calibration will be applied.");
-  if (m_useNjet)             ATH_MSG_DEBUG("NJet will be used instead of NPV in the pileup corrections.");
+  if (m_useNJet)             ATH_MSG_DEBUG("NJet will be used instead of NPV in the pileup corrections.");
 
   // Protections
   CHECK_THEN_ERROR( m_doSequentialResidual && (m_doMuOnly || m_doNPVOnly || m_doNJetOnly) ,
 		    "Sequential residual calibration can not be applied in doMuOnly or doNPVOnly or doNJetOnly cases.");
   
-  CHECK_THEN_ERROR(m_useNjet && (m_doMuOnly || m_doNPVOnly),
-		   "Conflicting configuation, UseNjet true but doMuOnly or doNPVOnly also true.");
+  CHECK_THEN_ERROR(m_useNJet && (m_doMuOnly || m_doNPVOnly),
+		   "Conflicting configuration, UseNJet true but doMuOnly or doNPVOnly also true.");
   
   CHECK_THEN_ERROR(m_doMuOnly && m_doNPVOnly,
 		   "It was requested to apply only the mu-based AND the NPV-based calibrations.");
@@ -60,7 +60,7 @@ StatusCode Pileup1DResidualCalibStep::initialize() {
   CHECK_THEN_ERROR(m_doMuOnly && m_doNJetOnly, 
 		   "It was requested to apply only the mu-based AND the NJet-based calibrations.");
 
-  CHECK_THEN_ERROR(!m_useNjet && m_doNJetOnly, 
+  CHECK_THEN_ERROR(!m_useNJet && m_doNJetOnly, 
 		   "It was requested to apply only the NJet-based calibration but not to use Njet instead of NPV.");
 
   CHECK_THEN_ERROR(m_doNJetOnly && m_doNPVOnly, 
@@ -69,26 +69,26 @@ StatusCode Pileup1DResidualCalibStep::initialize() {
   if(m_doJetArea) ATH_MSG_DEBUG("Jet area pile up correction will be applied.");
 
 
-  CHECK_THEN_ERROR( (m_mu_ref==-99 && !m_doNPVOnly && !m_doNJetOnly),
-		    "OffsetCorrection.DefaultMuRef not specified.");
+  CHECK_THEN_ERROR( (m_refMu==-99 && !m_doNPVOnly && !m_doNJetOnly),
+		    "DefaultMuRef not specified.");
     
-  CHECK_THEN_ERROR( (m_NPV_ref==-99 && !m_doMuOnly && !m_useNjet),
-		    "OffsetCorrection.DefaultNPVRef not specified.");
+  CHECK_THEN_ERROR( (m_refNPV==-99 && !m_doMuOnly && !m_useNJet),
+		    "DefaultNPVRef not specified.");
     
-  CHECK_THEN_ERROR( (m_nJet_ref==-99 && m_useNjet),
-		    "OffsetCorrection.DefaultNjetRef not specified.");
+  CHECK_THEN_ERROR( (m_refNJet==-99 && m_useNJet),
+		    "DefaultNJetRef not specified.");
 
   
-  m_resOffsetBins = new TAxis(m_offsetEtaBins.size()-1,&m_offsetEtaBins[0]);
+  m_resOffsetBins = new TAxis(m_absEtaBins.size()-1,&m_absEtaBins[0]);
 
   if(!m_doNPVOnly && !m_doNJetOnly){  
     CHECK_THEN_ERROR( (int)m_resOffsetMu.size()!=(m_resOffsetBins->GetNbins()+1),
 		      "Incorrect specification of MuTerm binning"  );
   }
   
-  if(m_useNjet) {
-    CHECK_THEN_ERROR( (int)m_resOffsetNjet.size()!= (m_resOffsetBins->GetNbins()+1), 
-		      "Incorrect specification of nJetTerm binning."  );
+  if(m_useNJet) {
+    CHECK_THEN_ERROR( (int)m_resOffsetNJet.size()!= (m_resOffsetBins->GetNbins()+1), 
+		      "Incorrect specification of NJetTerm binning."  );
   } else if(!m_doMuOnly){
     CHECK_THEN_ERROR( (int)m_resOffsetNPV.size()!= (m_resOffsetBins->GetNbins()+1), 
 		      "Incorrect specification of NPVTerm binning."  );
@@ -113,8 +113,8 @@ StatusCode Pileup1DResidualCalibStep::calibrate(xAOD::JetContainer& jetCont) con
   double mu = eventInfoDecor(0) ;
   
   
-  SG::ReadHandle<xAOD::VertexContainer> PVCont(m_pvKey);
-  CHECK_THEN_ERROR( ! PVCont.isValid() , "No Primary Vertices "<< m_pvKey.key() );
+  SG::ReadHandle<xAOD::VertexContainer> PVCont(m_vertexContainerKey);
+  CHECK_THEN_ERROR( ! PVCont.isValid() , "No Primary Vertices "<< m_vertexContainerKey.key() );
   double NPV = JetCalibUtils::countNPV(*PVCont);
 
   SG::ReadHandle<xAOD::EventShape> eventShape(m_rhoKey);
@@ -124,11 +124,11 @@ StatusCode Pileup1DResidualCalibStep::calibrate(xAOD::JetContainer& jetCont) con
 		  "Could not retrieve xAOD::EventShape::Density from xAOD::EventShape "<< m_rhoKey.key() );
 
   int nJets=0;
-  if(m_useNjet){
+  if(m_useNJet){
     SG::ReadHandle<xAOD::JetContainer> nJetCont(m_nJetContainerKey);
     CHECK_THEN_ERROR( !nJetCont.isValid() , "Jet container needed for nJet not found: "<< m_nJetContainerKey.key());
     for(const xAOD::Jet*jet: *nJetCont){
-      if(jet->pt()/1000. > m_njetThreshold)
+      if(jet->pt()/1000. > m_nJetThreshold)
 	nJets += 1;
     }      
   }
@@ -205,7 +205,7 @@ StatusCode Pileup1DResidualCalibStep::calibrate(xAOD::JetContainer& jetCont) con
 double Pileup1DResidualCalibStep::getResidualOffset ( double abseta, double mu, double NPV,
                                                      int nJet, bool MuOnly, bool NOnly ) const {
   return getResidualOffsetET(abseta, mu, NPV, nJet, MuOnly, NOnly,
-                             m_resOffsetMu, m_resOffsetNPV, m_resOffsetNjet, m_resOffsetBins);
+                             m_resOffsetMu, m_resOffsetNPV, m_resOffsetNJet, m_resOffsetBins);
 }
 
 double Pileup1DResidualCalibStep::getResidualOffsetET( double abseta, double mu, double NPV,
@@ -218,7 +218,7 @@ double Pileup1DResidualCalibStep::getResidualOffsetET( double abseta, double mu,
   static const double toMeV= 1000.;
   //mu rescaling
   const double muCorr = m_isData ? mu : mu*m_muSF;
-  if(m_useNjet) {
+  if(m_useNJet) {
     // further correction to nJet if desired
     int nJetCorr = nJet;
 
@@ -238,7 +238,7 @@ double Pileup1DResidualCalibStep::getResidualOffsetET( double abseta, double mu,
     }
     if(!NOnly)  alpha += OffsetMu[bin]*(abseta-etaEdge);
     if(!MuOnly) beta  += OffsetNjet[bin]*(abseta-etaEdge);
-    return (alpha*(muCorr-m_mu_ref) + beta*(nJetCorr-m_nJet_ref))*toMeV;
+    return (alpha*(muCorr-m_refMu) + beta*(nJetCorr-m_refNJet))*toMeV;
   } else {
     //NPV beamspot correction
     const double NPVCorr = getNPVBeamspotCorrection(NPV);
@@ -259,7 +259,7 @@ double Pileup1DResidualCalibStep::getResidualOffsetET( double abseta, double mu,
     }
     if(!NOnly)  alpha += OffsetMu[bin]*(abseta-etaEdge);
     if(!MuOnly) beta  += OffsetNPV[bin]*(abseta-etaEdge);
-    return (alpha*(muCorr-m_mu_ref) + beta*(NPVCorr-m_NPV_ref))*toMeV;
+    return (alpha*(muCorr-m_refMu) + beta*(NPVCorr-m_refNPV))*toMeV;
   }
   
 }

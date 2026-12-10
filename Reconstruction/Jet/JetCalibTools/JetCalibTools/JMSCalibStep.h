@@ -39,15 +39,15 @@ private:
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetJMSScaleMomentum", "Ending jet scale"};
 
   /// Properties
-  Gaudi::Property< float > m_minValue_JMS = {this, "MinValueForJMS", 180., "min pT or energy value for calibration [GeV]"};
-  Gaudi::Property< bool > m_pTfixed = {this, "pTfixed", false, ""};
+  Gaudi::Property< float > m_minValueJMS = {this, "MinValueForJMS", 180., "min pT or energy value for calibration [GeV]"};
+  Gaudi::Property< bool > m_ptFixed = {this, "PtFixed", false, "Keep the jet pT fixed when applying the mass calibration"};
 
   /// 3D histogram containing mass calibration values
-  ToolHandle<JetHelper::IVarTool> m_histTool {this, "histoReaderJMS", "HistoInput3D", "3D mass calibration histograms"};
+  ToolHandle<JetHelper::IVarTool> m_histoReaderJMS {this, "HistoReaderJMS", "HistoInput3D", "3D mass calibration histograms"};
   /// Variable used to enforce minimum pT or energy for calibration
-  ToolHandle<JetHelper::IVarTool> m_varToolX {this, "varToolX", "VarTool", "input variable for E or pT threshold cut"};
+  ToolHandle<JetHelper::IVarTool> m_varToolX {this, "VarToolX", "VarTool", "input variable for E or pT threshold cut"};
   /// Variable used to enforce eta threshold
-  ToolHandle<JetHelper::IVarTool> m_varToolZ {this, "varToolZ", "VarTool", "input variable for eta cut"};
+  ToolHandle<JetHelper::IVarTool> m_varToolZ {this, "VarToolZ", "VarTool", "input variable for eta cut"};
 
   float m_maxEta = 0.0;
   

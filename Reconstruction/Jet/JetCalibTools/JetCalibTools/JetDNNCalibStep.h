@@ -35,11 +35,11 @@ class JetDNNCalibStep
         Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetDNNScaleMomentum", "Ending jet scale"};
 
 
-        Gaudi::Property<int> m_onnxInputShape {this, "onnxInputShape", -1}; //Value -1 is just a default value
-        Gaudi::Property<int> m_onnxOutputShape {this, "onnxOutputShape", -1};
+        Gaudi::Property<int> m_onnxInputShape {this, "ONNXInputShape", -1, "Number of input features of the ONNX model"}; //Value -1 is just a default value
+        Gaudi::Property<int> m_onnxOutputShape {this, "ONNXOutputShape", -1, "Number of outputs of the ONNX model"};
 
         //For accessing the YAML contents
-        ToolHandleArray<JetHelper::IVarTool> m_inputVariables {this, "InputVarTool", {}, "Instance of VarTool for accessing input variables"};
+        ToolHandleArray<JetHelper::IVarTool> m_inputVarTools {this, "InputVarTools", {}, "Instance of VarTool for accessing input variables"};
         Gaudi::Property<std::vector<float>> m_eScales {this, "EScales", {}, "Vector of E scales for each input variable"};
         Gaudi::Property<std::vector<float>> m_normOffsets {this, "NormOffsets", {}, "Vector of normalisation offsets for each input variable"};
         Gaudi::Property<std::vector<float>> m_normScales {this, "NormScales", {}, "Vector of normalisation scales for each input variable"};
@@ -50,8 +50,8 @@ class JetDNNCalibStep
         //For accessing mu and NPV (from jet context)
         //Note: JetCalibrationTool.cxx uses "actualInteractionsPerCrossing" (not "average...") specifically
         //for the DNN calibration path (m_doDNNCal), so we match that here rather than Pileup1DResidualCalibStep's default.
-        SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "actualInteractionsPerCrossing", "EventInfo.actualInteractionsPerCrossing", "Decoration for Actual Number of Interactions Per Crossing"};
-        SG::ReadHandleKey<xAOD::VertexContainer> m_npvKey {this, "VertexContainer", "PrimaryVertices"};
+        SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "ActualInteractionsPerCrossingKey", "EventInfo.actualInteractionsPerCrossing", "Decoration for Actual Number of Interactions Per Crossing"};
+        SG::ReadHandleKey<xAOD::VertexContainer> m_vertexContainerKey {this, "VertexContainerKey", "PrimaryVertices", "Primary vertex container used to count NPV"};
         
 };
 #endif

@@ -42,7 +42,7 @@ class PileupCalibStep   : public asg::AsgTool,
 
   double getResidualOffset(const xAOD::Jet& jet, const JetHelper::JetContext& jc, double mu, double NPV) const;
 
-  Gaudi::Property<bool> m_isData{this, "IsData", false, ""};
+  Gaudi::Property<bool> m_isData{this, "IsData", false, "Is the input data?"};
   Gaudi::Property<bool> m_doJetArea{this, "DoJetArea", false, "should the area correction be applied?"};
   Gaudi::Property<bool> m_doResidual{this, "DoResidual", true, "should the residual correction be applied?"};
 
@@ -52,25 +52,25 @@ class PileupCalibStep   : public asg::AsgTool,
   
   /// Event properties
   SG::ReadHandleKey<xAOD::EventShape> m_rhoKey{this, "RhoKey", "auto"};
-  SG::ReadHandleKey<xAOD::VertexContainer> m_pvKey{this, "VertexContainer", "PrimaryVertices"};
-  SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "averageInteractionsPerCrossingKey",
+  SG::ReadHandleKey<xAOD::VertexContainer> m_vertexContainerKey{this, "VertexContainerKey", "PrimaryVertices", "Primary vertex container used to count NPV"};
+  SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "AverageInteractionsPerCrossingKey",
     "EventInfo.averageInteractionsPerCrossing","Decoration for Average Interaction Per Crossing"};
 
   /// Histograms with PU residual correction factors
-  ToolHandle<JetHelper::IVarTool> m_histTool_mu = {this , "histTool_mu", "", "mu histo reader" };
-  ToolHandle<JetHelper::IVarTool> m_histTool_NPV = {this , "histTool_NPV", "", "npv histo reader" };
+  ToolHandle<JetHelper::IVarTool> m_histoReaderMu = {this , "HistoReaderMu", "", "mu histo reader" };
+  ToolHandle<JetHelper::IVarTool> m_histoReaderNPV = {this , "HistoReaderNPV", "", "npv histo reader" };
 
   /// Properties
-  Gaudi::Property<float> m_NPV_ref{this , "DefaultNPVRef", -99., ""};
-  Gaudi::Property<float> m_mu_ref{this , "DefaultMuRef", -99., ""};
-  Gaudi::Property<float> m_muSF{this , "MuScaleFactor", 1., ""};
+  Gaudi::Property<float> m_refNPV{this , "DefaultNPVRef", -99., "Reference NPV of the residual correction"};
+  Gaudi::Property<float> m_refMu{this , "DefaultMuRef", -99., "Reference mu of the residual correction"};
+  Gaudi::Property<float> m_muSF{this , "MuScaleFactor", 1., "Scale factor applied to mu in MC"};
 
   /// In and out scales
   Gaudi::Property<std::string> m_jetInScale {this, "InScale", "JetConstitScaleMomentum", "Starting jet scale" };
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetPileupScaleMomentum", "Ending jet scale" };
   Gaudi::Property<std::string> m_jetAreaOutScale {this, "OutScaleJetArea", "JetRhoAreaScaleMomentum", "Intermediate jet scale"};
 
-  static constexpr float m_GeV = 1000;
+  static constexpr float s_toMeV = 1000;
   
 };
 

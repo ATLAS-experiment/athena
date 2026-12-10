@@ -23,7 +23,7 @@ StatusCode PileupCalibStep::initialize() {
   ATH_MSG_DEBUG("Reading from " << m_jetInScale << " and writing to " << m_jetOutScale);
 
   ATH_CHECK( m_muKey.initialize() );
-  ATH_CHECK( m_pvKey.initialize() );
+  ATH_CHECK( m_vertexContainerKey.initialize() );
   ATH_CHECK( m_rhoKey.initialize() );
 
   if(m_doJetArea)  ATH_MSG_DEBUG("Jet area pile up correction will be applied.");
@@ -38,8 +38,8 @@ StatusCode PileupCalibStep::initialize() {
 		   "It was requested to apply only the mu-based AND the NPV-based calibrations.");
 
   if(m_doResidual){
-    CHECK_THEN_ERROR((m_mu_ref==-99 && !m_doNPVOnly), "DefaultMuRef not specified.");
-    CHECK_THEN_ERROR( (m_NPV_ref==-99 && !m_doMuOnly), "DefaultNPVRef not specified.");
+    CHECK_THEN_ERROR((m_refMu==-99 && !m_doNPVOnly), "DefaultMuRef not specified.");
+    CHECK_THEN_ERROR( (m_refNPV==-99 && !m_doMuOnly), "DefaultNPVRef not specified.");
   }
 
   return StatusCode::SUCCESS;
@@ -66,8 +66,8 @@ StatusCode PileupCalibStep::calibrate(xAOD::JetContainer& jetCont) const {
     double mu = eventInfoDecor(0);
     //mu rescaling
     muCorr = m_isData ? mu : mu*m_muSF;
-    SG::ReadHandle<xAOD::VertexContainer> PVCont(m_pvKey);
-    CHECK_THEN_ERROR( ! PVCont.isValid() , "No Primary Vertices "<< m_pvKey.key() );
+    SG::ReadHandle<xAOD::VertexContainer> PVCont(m_vertexContainerKey);
+    CHECK_THEN_ERROR( ! PVCont.isValid() , "No Primary Vertices "<< m_vertexContainerKey.key() );
     NPV = JetCalibUtils::countNPV(*PVCont);
   }
 
@@ -110,13 +110,13 @@ StatusCode PileupCalibStep::calibrate(xAOD::JetContainer& jetCont) const {
       double alpha = 0.0, beta = 0.0;
 
       if(!m_doNPVOnly){
-	alpha = m_histTool_mu->getValue(*jet, jc);
+	alpha = m_histoReaderMu->getValue(*jet, jc);
       }
       if(!m_doMuOnly){
-	beta = m_histTool_NPV->getValue(*jet, jc);
+	beta = m_histoReaderNPV->getValue(*jet, jc);
       }
 
-      double offsetET = (alpha*(muCorr-m_mu_ref) + beta*(NPV-m_NPV_ref))*m_GeV;
+      double offsetET = (alpha*(muCorr-m_refMu) + beta*(NPV-m_refNPV))*s_toMeV;
       pT_offset = pT_offset - offsetET;
     }
     

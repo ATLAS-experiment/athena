@@ -23,27 +23,27 @@ StatusCode GSCCalibStep::initialize() {
   ATH_MSG_DEBUG("Reading from " << m_jetInScale << " and writing to " << m_jetOutScale);
 
   if(m_applyChargedFraction){
-    ATH_CHECK( m_histTool_ChargedFraction.retrieve());
+    ATH_CHECK( m_histoReaderChargedFraction.retrieve());
   }
   if(m_applyEM3){
-    ATH_CHECK( m_histTool_EM3.retrieve());
+    ATH_CHECK( m_histoReaderEM3.retrieve());
   }
   if(m_applyTile0){
-    ATH_CHECK( m_histTool_Tile0.retrieve());
+    ATH_CHECK( m_histoReaderTile0.retrieve());
   }
-  if(m_applyNtrk){
-     ATH_CHECK( m_histTool_nTrk.retrieve());
+  if(m_applyNTrk){
+     ATH_CHECK( m_histoReaderNTrk.retrieve());
   }
   if(m_applyTrackWidth){
-    ATH_CHECK( m_histTool_trackWIDTH.retrieve());
+    ATH_CHECK( m_histoReaderTrackWidth.retrieve());
   }
   if(m_applyPunchThrough){
-    ATH_CHECK( m_histTool_PunchThrough.retrieve());
+    ATH_CHECK( m_histoReaderPunchThrough.retrieve());
     m_ghostMuSegCountAcc = SG::ConstAccessor<int>(m_ghostMuSegCountName);
   }
 
-  ATH_CHECK(m_vertexContainer_key.initialize());
-  ATH_CHECK(m_eventInfo_key.initialize());
+  ATH_CHECK(m_vertexContainerKey.initialize());
+  ATH_CHECK(m_eventInfoKey.initialize());
 
   return StatusCode::SUCCESS;
 }
@@ -57,7 +57,7 @@ StatusCode GSCCalibStep::calibrate(xAOD::JetContainer& jets) const {
   int PVindex = -1;
   // Check if an analysis choose their own PV vertex ("PVIndex")
   static const SG::ConstAccessor<int> pvIndexAccessor("PVIndex");
-  SG::ReadHandle<xAOD::EventInfo> eventInfo(m_eventInfo_key);
+  SG::ReadHandle<xAOD::EventInfo> eventInfo(m_eventInfoKey);
   if(eventInfo.isValid()) {
     if(pvIndexAccessor.isAvailable(*eventInfo)){
       PVindex = pvIndexAccessor(*eventInfo);
@@ -65,7 +65,7 @@ StatusCode GSCCalibStep::calibrate(xAOD::JetContainer& jets) const {
   }
   if(PVindex < 0){
     // Get the PV index directly from the vertices
-    SG::ReadHandle<xAOD::VertexContainer> vertexHandle = SG::makeHandle (m_vertexContainer_key);
+    SG::ReadHandle<xAOD::VertexContainer> vertexHandle = SG::makeHandle (m_vertexContainerKey);
     const xAOD::VertexContainer& vertices = *vertexHandle;
     const xAOD::Vertex *HSvertex = findHSVertex(vertices);
     if(!HSvertex) {
@@ -169,7 +169,7 @@ StatusCode GSCCalibStep::calibrate(xAOD::JetContainer& jets) const {
       getGSCCorrection*=1./getEM3Response(*jet, jc, etabin);
       jet->setJetP4( startingP4*getGSCCorrection );
     }
-    if(m_applyNtrk){
+    if(m_applyNTrk){
       getGSCCorrection*=1./getNTrkResponse(*jet, jc, etabin);
       jet->setJetP4( startingP4*getGSCCorrection );
     }
@@ -196,30 +196,30 @@ StatusCode GSCCalibStep::calibrate(xAOD::JetContainer& jets) const {
 
 float GSCCalibStep::getChargedFractionResponse(const xAOD::Jet& jet, const JetHelper::JetContext& jc, uint etabin) const {
   if (jc.getValue<float>("ChargedFraction")<=0) return 1; //ChargedFraction < 0 is unphysical, ChargedFraction = 0 is a special case, so we return 1 for ChargedFraction <= 0
-  if ( etabin >= m_histTool_ChargedFraction.size() ) return 1.;
-  double ChargedFractionResponse = m_histTool_ChargedFraction[etabin]->getValue(jet, jc);
+  if ( etabin >= m_histoReaderChargedFraction.size() ) return 1.;
+  double ChargedFractionResponse = m_histoReaderChargedFraction[etabin]->getValue(jet, jc);
   return ChargedFractionResponse;
 }
 
 float GSCCalibStep::getTile0Response(const xAOD::Jet& jet, const JetHelper::JetContext& jc, uint etabin) const {
   if (jc.getValue<float>("Tile0")<0) return 1; //Tile0 < 0 is unphysical, so we return 1
-  if ( etabin >= m_histTool_Tile0.size() ) return 1.;
-  double Tile0Response = m_histTool_Tile0[etabin]->getValue(jet, jc);
+  if ( etabin >= m_histoReaderTile0.size() ) return 1.;
+  double Tile0Response = m_histoReaderTile0[etabin]->getValue(jet, jc);
   return Tile0Response;
 }
 
 float GSCCalibStep::getEM3Response(const xAOD::Jet& jet, const JetHelper::JetContext& jc, uint etabin) const {
   if (jc.getValue<float>("EM3")<=0) return 1; //EM3 < 0 is unphysical, EM3 = 0 is a special case, so we return 1 for EM3 <= 0
-  if ( etabin >= m_histTool_EM3.size() ) return 1.;
-  float EM3Response = m_histTool_EM3[etabin]->getValue(jet, jc);
+  if ( etabin >= m_histoReaderEM3.size() ) return 1.;
+  float EM3Response = m_histoReaderEM3[etabin]->getValue(jet, jc);
   return EM3Response;
 }
 
 float GSCCalibStep::getPunchThroughResponse(const xAOD::Jet& jet, const JetHelper::JetContext& jc, double eta_det) const {
   int etabin=-99;
-  if (m_punchThroughEtaBins.empty() || m_histTool_PunchThrough.size() != m_punchThroughEtaBins.size()-1)
+  if (m_punchThroughEtaBins.empty() || m_histoReaderPunchThrough.size() != m_punchThroughEtaBins.size()-1)
     ATH_MSG_WARNING("Please check that the punch through eta binning is properly set in your config file");
-  if ( eta_det >= m_punchThroughEtaBins[m_punchThroughEtaBins.size()-1] || jc.getValue<int>("Nsegments") < m_punchThroughMinNseg ) return 1;
+  if ( eta_det >= m_punchThroughEtaBins[m_punchThroughEtaBins.size()-1] || jc.getValue<int>("Nsegments") < m_punchThroughMinNSegments ) return 1;
   for (uint i=0; i<m_punchThroughEtaBins.size()-1; ++i) {
     if(eta_det >= m_punchThroughEtaBins[i] && eta_det < m_punchThroughEtaBins[i+1]) etabin = i;
   }
@@ -228,23 +228,23 @@ float GSCCalibStep::getPunchThroughResponse(const xAOD::Jet& jet, const JetHelpe
     //this could probably be improved, but to avoid a seg fault...
     return 1;
   }
-  double PunchThroughResponse = m_histTool_PunchThrough[etabin]->getValue(jet, jc);
+  double PunchThroughResponse = m_histoReaderPunchThrough[etabin]->getValue(jet, jc);
   if(PunchThroughResponse>1) return 1;
   return PunchThroughResponse;
 }
 
 float GSCCalibStep::getNTrkResponse(const xAOD::Jet& jet, const JetHelper::JetContext& jc, uint etabin) const {
   if (jc.getValue<int>("nTrk")<=0) return 1; //nTrk < 0 is unphysical, nTrk = 0 is a special case, so return 1 for nTrk <= 0
-  if ( etabin >= m_histTool_nTrk.size() ) return 1.;
-  double nTrkResponse = m_histTool_nTrk[etabin]->getValue(jet, jc);
+  if ( etabin >= m_histoReaderNTrk.size() ) return 1.;
+  double nTrkResponse = m_histoReaderNTrk[etabin]->getValue(jet, jc);
   return nTrkResponse;
 }
 
 float GSCCalibStep::getTrackWIDTHResponse(const xAOD::Jet& jet, const JetHelper::JetContext& jc, uint etabin) const {
   if (jc.getValue<float>("trackWIDTH")<=0) return 1;
-  if ( etabin >= m_histTool_trackWIDTH.size() ) return 1.;
+  if ( etabin >= m_histoReaderTrackWidth.size() ) return 1.;
   //jets with no tracks are assigned a trackWIDTH of -1, we use the trackWIDTH=0 correction in those cases
-  double trackWIDTHResponse = m_histTool_trackWIDTH[etabin]->getValue(jet, jc);
+  double trackWIDTHResponse = m_histoReaderTrackWidth[etabin]->getValue(jet, jc);
   return trackWIDTHResponse;
 }
 

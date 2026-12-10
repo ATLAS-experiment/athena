@@ -65,49 +65,49 @@ private:
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetEtaJESScaleMomentum", "Ending jet scale"};
 
   /// name of the text file
-  Gaudi::Property< std::string > m_constantFileName { this, "CalibConstantFile", "", "text file containing constants" };
+  Gaudi::Property< std::string > m_calibFileName { this, "CalibFile", "", "text file containing constants" };
   /// jet collection to be calibrated
   Gaudi::Property< std::string > m_jetAlgo { this, "JetAlgo", "AntiKt4EMPFlow", "jet collection" };
-  Gaudi::Property< bool >  m_freezeJESatHighE = {this, "FreezeJEScorrectionatHighE",false, " freeze at high e"};
-  Gaudi::Property< int > m_lowPtExtrap = {this, "LowPtJESExtrapolationMethod", 0, " low pt etrap"};
-  Gaudi::Property< float > m_lowPtMinR = {this, "LowPtJESExtrapolationMinimumResponse", 0.25, " low pt etrap min"};
+  Gaudi::Property< bool >  m_freezeJESAtHighE = {this, "FreezeJESAtHighE",false, "Freeze the JES correction above the maximum energy of the spline"};
+  Gaudi::Property< int > m_lowPtExtrap = {this, "LowPtJESExtrapolationMethod", 0, "Low pT extrapolation method (0, 1 or 2)"};
+  Gaudi::Property< float > m_lowPtMinR = {this, "LowPtJESExtrapolationMinimumResponse", 0.25, "Minimum response used in the low pT extrapolation"};
 
-  Gaudi::Property< float >  m_minPt_JES = {this, "MinPtForETAJES",15, "min pT"};
+  Gaudi::Property< float >  m_minPtJES = {this, "MinPtForEtaJES",15, "Minimum pT [GeV] for the EtaJES correction"};
   /// Allowing to use different minPt_JES depending on eta (only for extrapolation methon 1)
-  Gaudi::Property< bool > m_useSecondaryminPt_JES = {this, "UseSecondaryMinPtForETAJES", false, "min pT dependent on eta?"};
-  /// Starting eta for secondary minPt_JES (Default |eta|>=1.9) (Used only if UseSecondaryMinPtForETAJES is true)
-  Gaudi::Property< double > m_etaSecondaryminPt_JES = {this, "EtaSecondaryMinPtForETAJES", 1.9, "eta value for second min pT cut"};
-  /// SecondaryminPt_JES (Default 7 GeV) (Used only if UseSecondaryMinPtForETAJES is true)
-  Gaudi::Property< float > m_secondaryminPt_JES = {this, "SecondaryMinPtForETAJES", 7.0, "pt value for second min pT cut"};
+  Gaudi::Property< bool > m_useSecondaryMinPtJES = {this, "UseSecondaryMinPtForEtaJES", false, "min pT dependent on eta?"};
+  /// Starting eta for secondary minPt_JES (Default |eta|>=1.9) (Used only if UseSecondaryMinPtForEtaJES is true)
+  Gaudi::Property< double > m_etaSecondaryMinPtJES = {this, "EtaSecondaryMinPtForEtaJES", 1.9, "eta value for second min pT cut"};
+  /// SecondaryminPt_JES (Default 7 GeV) (Used only if UseSecondaryMinPtForEtaJES is true)
+  Gaudi::Property< float > m_secondaryMinPtJES = {this, "SecondaryMinPtForEtaJES", 7.0, "pt value for second min pT cut"};
 
-  Gaudi::Property< float > m_minPt_EtaCorr = {this, "MinPtForEtaCorr" ,8. , ""};
-  Gaudi::Property< float > m_maxE_EtaCorr = {this, "MaxEForEtaCorr" ,2500. , ""};
+  Gaudi::Property< float > m_minPtEtaCorr = {this, "MinPtForEtaCorr" ,8. , "Minimum pT [GeV] for the eta correction"};
+  Gaudi::Property< float > m_maxEEtaCorr = {this, "MaxEForEtaCorr" ,2500. , "Maximum energy [GeV] for the eta correction"};
   
-  Gaudi::Property< std::string > m_histoFileName { this, "HistoFile", "none", "root file containing histos for spline calib" };
+  Gaudi::Property< std::string > m_splineFileName { this, "SplineFile", "none", "root file containing histos for spline calib" };
   Gaudi::Property< bool >  m_useSpline = {this, "UseSpline",false, " use spline"};
 
   /// Eta bins if other than 0.1 steps from -4.5 to 4.5
-  Gaudi::Property<std::vector<double> > m_etaBins {this, "EtaBins", {} ,""}; 
+  Gaudi::Property<std::vector<double> > m_etaBins {this, "EtaBins", {} ,"Eta bin edges of the EtaJES calibration"}; 
   
-  ToolHandle<JetHelper::IVarTool> m_vartoolE{this, "VarToolE", "VarTool", "InputVariable instance E (or pT?)" };
+  ToolHandle<JetHelper::IVarTool> m_varToolE{this, "VarToolE", "VarTool", "InputVariable instance E (or pT?)" };
   /// interface for xAOD::jet variable to be defined by user, this must correspond to jet Eta in currect version of jet calibration files
-  ToolHandle<JetHelper::IVarTool> m_vartoolEta{this, "VarToolEta", "VarTool", "InputVariable instance eta (or rapididty?)" };
+  ToolHandle<JetHelper::IVarTool> m_varToolEta{this, "VarToolEta", "VarTool", "InputVariable instance eta (or rapidity?)" };
 
   // protected:
   int m_nPar{}; // number of parameters in config file
   const static  int s_nEtaBins = 90;
   const static  int s_nParMax = 9; 
-  double m_JESFactors[s_nEtaBins][s_nParMax]{};
+  double m_etaJESFactors[s_nEtaBins][s_nParMax]{};
   double m_etaCorrFactors[s_nEtaBins][s_nParMax]{};
   double m_energyFreezeJES[s_nEtaBins]{};
-  double m_JES_MinPt_Slopes[s_nEtaBins]={};
-  double m_JES_MinPt_E[s_nEtaBins]={};
-  double m_JES_MinPt_R[s_nEtaBins]={};
+  double m_minPtJESSlopes[s_nEtaBins]={};
+  double m_minPtJESEnergy[s_nEtaBins]={};
+  double m_minPtJESResponse[s_nEtaBins]={};
 
 
   TAxis * m_etaBinAxis{};
 
-  std::vector<std::unique_ptr<TH1> > m_etajesFactors;
+  std::vector<std::unique_ptr<TH1> > m_splineHists;
 
   
 };

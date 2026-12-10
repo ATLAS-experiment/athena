@@ -47,8 +47,8 @@ StatusCode SmearingCalibStep::initialize(){
 
  
     // Retrieve the histograms
-    ATH_CHECK( m_histToolMC.retrieve() );
-    ATH_CHECK( m_histToolData.retrieve() );
+    ATH_CHECK( m_histoReaderMC.retrieve() );
+    ATH_CHECK( m_histoReaderData.retrieve() );
 
     return StatusCode::SUCCESS;
 }
@@ -102,13 +102,13 @@ StatusCode SmearingCalibStep::getSigmaSmear(xAOD::Jet& jet, const JetHelper::Jet
 
 StatusCode SmearingCalibStep::getNominalResolutionData(const xAOD::Jet& jet, const JetHelper::JetContext& jc, double& resolution) const
 {
-    resolution = m_histToolData->getValue(jet, jc); 
+    resolution = m_histoReaderData->getValue(jet, jc); 
     return StatusCode::SUCCESS;
 }
 
 StatusCode SmearingCalibStep::getNominalResolutionMC(const xAOD::Jet& jet, const JetHelper::JetContext& jc, double& resolution) const
 {
-    resolution = m_histToolMC->getValue(jet, jc); 
+    resolution = m_histoReaderMC->getValue(jet, jc); 
     return StatusCode::SUCCESS;
 }
 

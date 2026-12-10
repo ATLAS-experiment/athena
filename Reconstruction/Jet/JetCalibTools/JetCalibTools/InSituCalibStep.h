@@ -44,20 +44,20 @@ public:
 
 private:
  
-  Gaudi::Property<bool> m_CalibrateMC {this, "CalibrateMC", false, "force Insitu step for MC sample"};
-  Gaudi::Property<bool> m_isMC {this, "isMC", false, "isMC"};
+  Gaudi::Property<bool> m_calibrateMC {this, "CalibrateMC", false, "force Insitu step for MC sample"};
+  Gaudi::Property<bool> m_isMC {this, "IsMC", false, "Is the input MC?"};
  
   Gaudi::Property<std::string> m_jetInScale {this, "InScale", "JetGSCScaleMomentum", "Starting jet scale"};
   Gaudi::Property<std::string> m_jetOutScale {this, "OutScale", "JetInsituScaleMomentum", "Ending jet scale"};
 
   // Relative calibration (derived with eta intercalibration)
-  ToolHandleArray<JetHelper::IVarTool> m_histTool_EtaInter{this, "HistoReaderEtaInter", {}, "Instance of HistoInput2D for reading histogram"};
+  ToolHandleArray<JetHelper::IVarTool> m_histoReaderEtaInter{this, "HistoReaderEtaInter", {}, "Instance of HistoInput2D for reading histogram"};
   // Absolute calibration (derived with |eta| < 0.8)
-  ToolHandleArray<JetHelper::IVarTool> m_histTool_Abs{this, "HistoReaderAbs", {}, "Instance of HistoInput1D for reading histogram"};
+  ToolHandleArray<JetHelper::IVarTool> m_histoReaderAbs{this, "HistoReaderAbs", {}, "Instance of HistoInput1D for reading histogram"};
   // vector of run numbers
-  Gaudi::Property<std::vector<unsigned int> > m_RunNumBoundaries{this, "RunNumbers", {} ,""};
+  Gaudi::Property<std::vector<unsigned int> > m_runNumBoundaries{this, "RunNumbers", {} ,"Run number boundaries of the data periods, one more than calibration files"};
   //ReadHandleKey for event info
-  SG::ReadHandleKey<xAOD::EventInfo> m_evtInfoKey{this, "EventInfoKey", "EventInfo"};
+  SG::ReadHandleKey<xAOD::EventInfo> m_eventInfoKey{this, "EventInfoKey", "EventInfo"};
   // Method to get runNumber
   StatusCode retrieveEventInfo(unsigned int &r) const;
 
