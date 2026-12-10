@@ -10,6 +10,8 @@
 // Base class that defines the interface
 //
 #include <TF1.h>
+#include <TFitResult.h>
+#include <TFitResultPtr.h>
 #include <memory>
 #include <cmath>
 #include <stdexcept>
@@ -131,18 +133,22 @@ public:
   void Initialize(float initialAmp, float initialT0, float ampMin, float ampMax);
   void Initialize(float initialAmp, float initialT0, float ampMin, float ampMax, float fitTmin, float fitTmax, float fitTRef);
 
+  // Re-do partial intiialization (for now step sizes) in case of re-fit
+  //
+  void Reinitialize();
+  
   bool finalized() const {return m_finalized;}
     
-  virtual void Finalize()
+  virtual void Finalize(const TFitResultPtr& fitPtr)
   {
-    DoFinalize();
+    DoFinalize(fitPtr);
     m_finalized = true;
   }
   
   // Performs the class-specific event initialization
   //
   virtual void DoInitialize(float initialAmp, float initialT0, float ampMin, float ampMax) = 0;
-  virtual void DoFinalize() {}
+  virtual void DoFinalize(const TFitResultPtr&) {}
   
   void SetAmpMinMax(float minAmp, float maxAmp)
   {
@@ -404,8 +410,9 @@ protected:
 
   float m_tFuncMax{-999};
   float m_funcMax{-999};
-
-  virtual void DoFinalize() override
+  float m_ampError{0};
+  
+  virtual void DoFinalize(const TFitResultPtr& fitPtr) override
   {
     TF1* theTF1 = GetWrapperTF1RawPtr();
     theTF1->SetNpx(20);
@@ -420,6 +427,14 @@ protected:
 	m_funcMax = 0;
       }
     }
+
+    // Now evaluate the uncertainty on the amplitude
+    //
+    std::vector<double> tval(1, m_tFuncMax), funcUnc(1);
+    fitPtr->GetConfidenceIntervals(1, 1, 1, tval.data(), funcUnc.data(), 0.68, true);
+
+    m_ampError = funcUnc[0];
+    
     theTF1->SetNpx(1000);
   }
   
@@ -440,14 +455,16 @@ public:
   }
   
   virtual float GetAmplitude() const override {
-    if (finalized()) return m_funcMax;
+    double C = GetWrapperTF1()->GetParameter(4);
+    if (finalized()) return m_funcMax - C;
     double time = getInductFuncTimeMax(GetWrapperTF1());
     if (std::isnan(time)) return 0;
-    return GetWrapperTF1()->Eval(time);
+    return GetWrapperTF1()->Eval(time) - C;
   }
   
   virtual float GetAmpError() const override {
-    return GetWrapperTF1()->GetParError(0);
+    if (!finalized()) return -1;
+    return m_ampError;
   }
 
   virtual float GetTau1() const override {return GetWrapperTF1()->GetParameter(2);}
@@ -988,11 +1005,12 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPreExp : public ZDCPreExpFitWrap
 
   float m_tFuncMax{-999};
   float m_funcMax{-999};
+  float m_ampError{0};
 
   std::shared_ptr<TF1> m_expFermiInductFunc{0};
   std::shared_ptr<TF1> m_expFermiPreFunc{0};
 
-  virtual void DoFinalize() override
+  virtual void DoFinalize(const TFitResultPtr& fitPtr) override
   {
     m_expFermiInductFunc->SetNpx(20);
     double t0 = GetWrapperTF1()->GetParameter(1);
@@ -1008,6 +1026,14 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPreExp : public ZDCPreExpFitWrap
 	m_funcMax = 0;
       }
     }
+
+    // Now evaluate the uncertainty on the amplitude
+    //
+    std::vector<double> tval(1, m_tFuncMax), funcUnc(1);
+    fitPtr->GetConfidenceIntervals(1, 1, 1, tval.data(), funcUnc.data(), 0.68, true);
+
+    m_ampError = funcUnc[0];
+
     m_expFermiInductFunc->SetNpx(1000);
   }
 
@@ -1037,7 +1063,10 @@ public:
     return m_expFermiInductFunc->Eval(timeMax);
   }
   
-  virtual float GetAmpError() const override {return GetWrapperTF1()->GetParError(0); }
+  virtual float GetAmpError() const override {
+    if (!finalized()) return -1;
+    return m_ampError;
+  }
 
   virtual float GetTau1() const override {return m_tau1;}
   virtual float GetTau2() const override {return m_tau2;}
@@ -1082,7 +1111,7 @@ public:
     double tRef = GetTMinAdjust();
     double expPre = expAmp * (std::exp(-maxTime/expTau - bexpSqrt*maxTime*maxTime) - std::exp(-tRef/expTau - bexpSqrt*tRef*tRef));
 
-    if (amp + expPre > 0) {
+    if (amp + expPre > 1e-6) {
       return expPre / (amp + expPre);
     }
     else {
@@ -1123,8 +1152,15 @@ public:
 
     expPre = expAmp * (std::exp(-t/expTau - bexpSqrt*t*t) - std::exp(-tRef/expTau - bexpSqrt*tRef*tRef));
       
-    return pulse + C + expPre;
-   }
+    double func = pulse + C + expPre;
+    if (std::isnan(func)) {
+      std::cout << "Nan in ZDCFermiExpFitInductPreExp: t = " << t << "amp, t0 = " << amp << ", " << t0
+		<< ", expAmp, expTau, bexpSqrt = " << expAmp << ", " << expTau << ", " << bexpSqrt
+		<< ", C = " << C << ", period = " << period << ", acos, bsin = " <<  inductA << ", " << inductB
+		<< ", bI = " << bI << std::endl;
+    }
+    return func;
+  }
 };
 
 class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPrePulse : public ZDCPrePulseFitWrapper
@@ -1136,13 +1172,14 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPrePulse : public ZDCPrePulseFit
 
   float m_tFuncMax{-999};
   float m_funcMax{-999};
-
+  float m_ampError{0};
+  
   double m_preNorm{1.};
   
   std::shared_ptr<TF1> m_expFermiInductFunc = 0;
   std::shared_ptr<TF1> m_expFermiPreFunc = 0;
 
-  virtual void DoFinalize() override
+  virtual void DoFinalize(const TFitResultPtr& fitPtr) override
   {
     m_expFermiInductFunc->SetNpx(20);
     double t0 = GetWrapperTF1()->GetParameter(1);
@@ -1153,12 +1190,19 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPrePulse : public ZDCPrePulseFit
     if (std::isnan(m_funcMax)) {
       m_funcMax = 0;
     }
+
+    // Now evaluate the uncertainty on the amplitude
+    //
+    std::vector<double> tval(1, m_tFuncMax), funcUnc(1);
+    fitPtr->GetConfidenceIntervals(1, 1, 1, tval.data(), funcUnc.data(), 0.68, true);
+
+    m_ampError = funcUnc[0];
   }
 
 public:
   ZDCFitExpFermiInductPrePulse(const std::string& tag, float tmin, float tmax, float tau1, float tau2);
   ZDCFitExpFermiInductPrePulse(const std::string& tag, const std::string & overRideParams, float tmin, float tmax,
-			       float tau1, float tau2);
+			       float tau1, float tau2, float period, float bI);
 
   ~ZDCFitExpFermiInductPrePulse() {}
 
@@ -1190,13 +1234,16 @@ public:
     return m_expFermiInductFunc->Eval(getInductFuncTimeMax(m_expFermiInductFunc.get()));
   }
 
-  virtual float GetAmpError() const override {return GetWrapperTF1()->GetParError(0); }
+  virtual float GetAmpError() const override {
+    if (!finalized()) return -1;
+    return m_ampError;
+  }
 
   virtual float GetTau1() const override {return m_tau1;}
   virtual float GetTau2() const override {return m_tau2;}
 
   virtual float GetPreT0()  const override {return GetWrapperTF1()->GetParameter(3);}
-  virtual float GetPreAmp() const override {return GetWrapperTF1()->GetParameter(3);}
+  virtual float GetPreAmp() const override {return GetWrapperTF1()->GetParameter(2);}
 
   virtual float GetPostT0()  const override {return 0;}
   virtual float GetPostAmp() const override {return 0;}
@@ -1268,8 +1315,14 @@ public:
     double pulse1 =  m_expFermiInductFunc->operator()(deltaT);
     double pulse2 =  preAmp * m_preNorm * (m_expFermiPreFunc->operator()(deltaTPre) -
 					   m_expFermiPreFunc->operator()(deltaPresamp));
+    double func = C + pulse1 + pulse2;
+    if (std::isnan(func)) {
+      std::cout << "Nan in ZDCFermiExpFitInductPrePulse: t = " << t << "amp, t0 = " << amp << ", " << t0 << ", preAmp, preT0= "
+		<< preAmp << ", " << preT0 << ", C = " << C << ", period = " << period
+		<< ", acos, bsin = " << indA << ", " << indB << ", bI = " << bI << std::endl;
+    }
 
-    return C + pulse1 + pulse2;
+    return func;
   }
 };
 
@@ -1717,7 +1770,9 @@ double getInductFuncTimeMax(const TF1* theTF1)
   // Correct the time to the maximum
   //
   double corrT0 = fitT0;
-  if (tau2 > tau1) corrT0 += tau1 * std::log(tau2 / tau1 - 1.0);
+  if (tau2 > tau1) {
+    corrT0 += tau1 * std::log(tau2 / tau1 - 1.0);
+  }
   
   double deltaT = std::max<double>(tau2, theTF1->GetParameter(5)/2);
   double tmin = corrT0 - deltaT/2;
@@ -1799,8 +1854,8 @@ double ZDCFermiExpFitInduct(const double* xvec, const double* pvec)
   double C = pvec[4];
   
   double period = pvec[5];
-  double Acos = pvec[6];
-  double Bsin = pvec[7];
+  double A = pvec[6];
+  double B = pvec[7];
   double bI = pvec[8];
   double delta = pvec[9];
 
@@ -1809,15 +1864,17 @@ double ZDCFermiExpFitInduct(const double* xvec, const double* pvec)
   double deltaT = t - t0;
   double deltaTInduct = deltaT;
   double expTerm = 1, fermiTerm = 1, inductTerm = 1;
-  
-  if (deltaT > 0) {
-    inductTerm = (1.0 + exp(-bI*deltaTInduct)*(Acos*std::cos(deltaTInduct*twoPiOverPeriod) +
-					       Bsin*std::sin(deltaTInduct*twoPiOverPeriod)));
-    expTerm = delta + std::exp(-deltaT / tau2)*inductTerm;
-  }
-  if (deltaT/tau1 < 7) fermiTerm = 1. / (1. + std::exp(-deltaT / tau1));
 
-  return amp * expTerm * fermiTerm + C; 
+  if (deltaT > 0) {
+    double inductNorm = (1.0 + A*std::cos(B));
+
+    inductTerm = (1.0 + std::exp(-bI*deltaTInduct)*(A*std::cos(deltaTInduct*twoPiOverPeriod - B)))/inductNorm;
+    expTerm = delta + (1.0-delta)*std::exp(-deltaT / tau2)*inductTerm;
+  }
+  fermiTerm = 1. / (1. + std::exp(-deltaT / tau1));
+
+  double func = amp * expTerm * fermiTerm + C;  
+  return func;
 }
 
 #endif

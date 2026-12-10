@@ -49,7 +49,9 @@ public:
         RepassPulseBit        = 17, // 0x20000
         ArmSumIncludeBit      = 18, // 0x40000
 	FailSigCutBit         = 19, // 0x80000
+	//
 	UnderFlowExclusionBit = 20, // 0x100000
+	FITFPEBit             = 21, // 0x200000
         N_STATUS_BITS
        };
 
@@ -169,6 +171,14 @@ private:
   float m_chisqDivAmpOffsetHG{}; // maximum good HG chisq / amplitude
   float m_chisqDivAmpPowerLG{}; // maximum good LG chisq / amplitude
   float m_chisqDivAmpPowerHG{}; // maximum good HG chisq / amplitude
+
+  bool m_relaxChisqPreexp;
+  bool m_relaxChisqPrePulse;
+
+  std::vector<float> m_relaxChisqPreexpPolAmpHG;
+  std::vector<float> m_relaxChisqPreexpPolAmpLG;
+  std::vector<float> m_relaxChisqPrePulsePolAmpHG;
+  std::vector<float> m_relaxChisqPrePulsePolAmpLG;
   
   float m_T0CutLowLG{};  // minimum good corrected time for LG fits
   float m_T0CutHighLG{}; // maximum good corrected time for LG fits
@@ -312,6 +322,7 @@ private:
   bool m_repassPulse{false};
   bool m_failSigCut{false};
   bool m_underflowExclusion{false};
+  unsigned int m_fitFPE{0};
 
   // -----------------------
 
@@ -367,8 +378,9 @@ private:
   float m_fitTau1{};
   float m_fitTau2{};
   float m_fitChisq{};
+  float m_relaxedChisq{};
   float m_chisqRatio{};
-  float m_fitNDoF{};
+  int   m_fitNDoF{};
   float m_fitPreT0{};
   float m_fitPreAmp{};
   float m_fitPostT0{};
@@ -387,6 +399,7 @@ private:
   std::vector<float> m_shapeParameters;
   
   bool m_evtLGRefit{false};
+  float m_LGRefitMinHGAmp{};
   float m_refitLGAmpl{0};
   float m_refitLGFitAmpl{0};
   float m_refitLGAmplCorr{0};
@@ -395,6 +408,7 @@ private:
   float m_refitLGChisqRatio{0};
   float m_refitLGTime{0};
   float m_refitLGTimeSub{0};
+  unsigned int m_refitLGFPE{0};
   
   int m_lastHGOverFlowSample{-1};
   int m_firstHGOverFlowSample{-1};
@@ -445,6 +459,7 @@ private:
   bool ScanAndSubtractSamples();
 
   using ChisqCutLambdatype = std::function<bool(float,float,float, float&)>;
+  using RelaxFactLambdatype = std::function<float(unsigned int, float)>;
   
   bool AnalyzeData(size_t nSamples, size_t preSample,
                    const std::vector<float>& samples,        // The samples used for this event
@@ -452,7 +467,8 @@ private:
 		   const std::vector<bool>& useSamples,      // The samples used for this event
                    float peak2ndDerivMinThresh,
                    const std::vector<float>& toCorrParams,   // The parameters used to correct the t0
-                   ChisqCutLambdatype chisqCutLambda, // Lambda to apply chisq cut
+                   ChisqCutLambdatype chisqCutLambda,        // Lambda to apply chisq cut
+		   RelaxFactLambdatype relaxFactLambda,      // factor to scale chisq due to pre-exp or prepulse
                    float minT0Corr, float maxT0Corr          // The minimum and maximum corrected T0 values
                   );
 
@@ -524,6 +540,8 @@ private:
   void DoFit(bool refitLG = false);
   void DoFitCombined(bool refitLG = false);
 
+  std::tuple<TFitResultPtr, bool, unsigned int> FPEWrapFit(TH1* hist_p, ZDCFitWrapper*, const std::string &options, float tlow, float thigh);
+
   static std::unique_ptr<TFitter> MakeCombinedFitter(TF1* func);
 
   //  The minuit FCN used for fitting combined undelayed and delayed pulses
@@ -531,7 +549,7 @@ private:
   static void CombinedPulsesFCN(int& numParam, double*, double& f, double* par, int flag);
 
   void UpdateFitterTimeLimits(TFitter* fitter, ZDCFitWrapper* wrapper, bool prePulse);
-
+  
 public:
 
   ZDCPulseAnalyzer(ZDCMsg::MessageFunctionPtr msgFunc_p, const std::string& tag, int Nsample, float deltaTSample, size_t preSampleIdx,
@@ -697,7 +715,7 @@ public:
   bool armSumInclude() const {return havePulse() && !(failed() || fitFailed() || badChisq() || badT0() || fitMinimumAmplitude() || LGOverflow() || LGUnderflow() || failSigCut());}
   bool failSigCut() const {return m_failSigCut;}
   bool underflowExclusion() const {return m_underflowExclusion;}
-
+  bool haveFitFPE() const {return m_fitFPE != 0;}
   // ------------------------------------------------------------
 
 
@@ -710,6 +728,8 @@ public:
   float GetT0Corr()       const {return m_fitTimeCorr;}
   float getTimeSig()      const {return m_timeSig;}
   float GetChisq()        const {return m_fitChisq;}
+  float GetFitNDoF()      const {return m_fitNDoF;}
+  float GetRelaxedChisq() const {return m_relaxedChisq;}
   float GetChisqRatio()   const {return m_chisqRatio;}
   float GetFitTau1()      const {return m_fitTau1;}
   float GetFitTau2()      const {return m_fitTau2;}
@@ -724,6 +744,8 @@ public:
   float GetAmplitude() const {return m_amplitude;}
   float GetAmpError() const {return m_ampError;}
   float GetPreExpAmp() const {return m_expAmplitude;}
+  float GetPrePulseAmp() const {return m_preAmplitude;}
+  unsigned int GetFitFPE() const {return m_fitFPE;}
 
   const std::vector<float>& GetShapeParameters() const {return m_shapeParameters;}
   
