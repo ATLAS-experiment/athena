@@ -1,9 +1,10 @@
-# Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # Import(s):
 import ROOT
 import unittest
 import copy
+import json
 
 class PythonConfig( ROOT.EL.PythonConfigBase ):
     """Standalone Analysis Component Configuration
@@ -54,10 +55,12 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         # Initialise the properties of the algorihm:
         self._props = {}
 
+        # (parent config, tool name) once attached as a private tool:
+        self._parent = None
+
         # Set the properties on the object:
         for key, value in kwargs.items():
-            self.setPropertyFromString( key, stringPropValue( value ) )
-            self._props[ key ] = copy.deepcopy( value )
+            setattr( self, key, value )
 
     def getName( self ):
         """Get the instance name of the algorithm
@@ -129,9 +132,40 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         if key[ 0 ] == '_':
             return super().__setattr__( key, value )
 
+        # Standalone configs assigned to a property become private tools:
+        if attachPrivateTools( self, key, self._props, key, value ):
+            return
+
         # Set the property, and remember its value:
-        super().setPropertyFromString( key, stringPropValue( value ) )
+        self.setPropertyFromString( key, stringPropValue( value ) )
         self._props[ key ] = copy.deepcopy( value )
+
+    def setPropertyFromString( self, name, value ):
+        """Set a property from its string value
+
+        Once this config is attached as a private tool, the parent holds the
+        C++ copy of it, so the property is set there.
+        """
+        if self._parent:
+            parent, prefix = self._parent
+            return parent.setPropertyFromString( f'{prefix}.{name}', value )
+        return super().setPropertyFromString( name, value )
+
+    def _addPrivateToolConfig( self, name, config, inArray ):
+        """Copy a config into this one as a private tool, return the tool name
+
+        Like setPropertyFromString, forwarded to the parent once this config
+        is attached as a private tool itself.
+        """
+        if self._parent:
+            parent, prefix = self._parent
+            fullName = parent._addPrivateToolConfig( f'{prefix}.{name}',
+                                                     config, inArray )
+            return fullName[ len( prefix ) + 1 : ]
+        if inArray:
+            return super().addPrivateToolInArray( name, config )
+        super().addPrivateTool( name, config ).ignore()
+        return name
 
     def __eq__( self, other ):
         """Check for equality with another object
@@ -204,7 +238,8 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
                                                                  type )
 
         # Finally, tell the C++ code what to do.
-        self.createPrivateTool( name, type ).ignore()
+        self._addPrivateToolConfig(
+            name, ROOT.asg.AsgComponentConfig( f'{type}/{name}' ), False )
 
     def addPrivateToolInArray( self, name, type ):
         """Create a private tool in an array for the algorithm
@@ -235,7 +270,8 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
             component = getattr( component, tname )
 
         # Finally, tell the C++ code what to do.
-        actualName = self.createPrivateToolInArray( name, type )
+        actualName = self._addPrivateToolConfig(
+            name, ROOT.asg.AsgComponentConfig( f'{type}/{name}' ), True )
 
         # Tokenize the actual tool's name. In case it is a subtool of
         # a tool, or something possibly even deeper.
@@ -346,6 +382,11 @@ class PrivateToolConfig:
         # Construct the full name, used in the C++ code:
         fullName = self._prefix + "." + key
 
+        # Standalone configs assigned to a property become private tools:
+        if attachPrivateTools( self._algorithm, fullName, self._props, key,
+                               value ):
+            return
+
         # Set the property, and remember its value:
         self._algorithm.setPropertyFromString( fullName,
                                                stringPropValue( value ) )
@@ -370,6 +411,36 @@ class PrivateToolConfig:
             result += f"|- {key}: {indentBy( printedValue, '| ' )}\n"
         result += PythonConfig._printFooter( name )
         return result
+
+
+def attachPrivateTools( config, name, props, key, value ):
+    """Attach standalone PythonConfig object(s) as private tool(s)
+
+    The tool(s) are copied into the C++ object of config as the private tool
+    (or tool array, for a list) called name, and remembered in props[key].
+    Properties set on the tool objects afterwards are forwarded to config.
+
+    Returns False if value is not a PythonConfig or a list of them.
+    """
+    inArray = ( isinstance( value, list ) and len( value ) > 0 and
+                all( isinstance( tool, PythonConfig ) for tool in value ) )
+    if not inArray and not isinstance( value, PythonConfig ):
+        return False
+
+    # TODO: a private tool (array) can only be set once, and arrays are
+    # kept as tuples so += and append fail loudly; support replacing or
+    # extending them when a ported configuration needs it
+    if key in props:
+        raise RuntimeError( f"Private tool '{name}' is already set" )
+    tools = value if inArray else [ value ]
+    for tool in tools:
+        if tool._parent:
+            raise RuntimeError( f"'{tool.type()}/{tool.name()}' is already "
+                                "attached as a private tool" )
+        tool._parent = ( config,
+                         config._addPrivateToolConfig( name, tool, inArray ) )
+    props[ key ] = tuple( tools ) if inArray else value
+    return True
 
 
 def stringPropValue( value ):
@@ -486,3 +557,100 @@ class TestAlgPrivateTool( unittest.TestCase ):
     def test_nonexistenttool( self ):
         with self.assertRaises( AttributeError ):
             self.config.addPrivateTool( "BadTool.Tool4", "BadToolType" )
+
+## Flatten the C++ state of a config, as EventLoop sees it, into a dictionary
+#  of "Tool": type and "Tool.Prop": value entries
+def flatCppConfig( config ):
+    plain = ROOT.asg.AsgComponentConfig( config )
+    state = json.loads( str( ROOT.TBufferJSON.ConvertToJSON(
+        plain, ROOT.TClass.GetClass( 'asg::AsgComponentConfig' ), 3 ) ) )
+    def flatten( cfg, prefix, result ):
+        for prop in cfg[ 'm_propertyValues' ]:
+            result[ prefix + prop[ 'first' ] ] = prop[ 'second' ]
+        for tool in cfg[ 'm_privateTools' ]:
+            toolCfg = tool[ 'second' ][ 'm_config' ]
+            result[ prefix + tool[ 'first' ] ] = toolCfg[ 'm_type' ]
+            flatten( toolCfg, prefix + tool[ 'first' ] + '.', result )
+        return result
+    return flatten( state, '', {} )
+
+## Test case for attaching standalone configs as private tools
+class TestStandalonePrivateTool( unittest.TestCase ):
+
+    ## Set up the main algorithm object and a standalone tool to test
+    def setUp( self ):
+        self.config = PythonConfig( "AlgType/AlgName" )
+        self.tool = PythonConfig( "ToolType1/ToolName", Prop1 = "Value1" )
+        self.tool.addPrivateTool( "Sub", "SubType" )
+        self.tool.Sub.Prop2 = 2
+
+    ## Test that the tool and its own private tool get copied over
+    def test_attach( self ):
+        self.config.Tool1 = self.tool
+        self.assertIs( self.config.Tool1, self.tool )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Tool1": "ToolType1", "Tool1.Prop1": "Value1",
+            "Tool1.Sub": "SubType", "Tool1.Sub.Prop2": "2" } )
+
+    ## Test that changes made after attaching reach the parent
+    def test_laterchanges( self ):
+        self.config.Tool1 = self.tool
+        self.tool.Prop3 = "Value3"
+        self.tool.Sub.Prop4 = 4
+        self.config.Tool1.Prop5 = [ "Value5" ]
+        self.tool.addPrivateTool( "Sub2", "SubType2" )
+        self.tool.Sub2.Prop6 = 6
+        self.tool.Arr = [ PythonConfig( "ArrType/A" ) ]
+        self.tool.Arr[ 0 ].Prop7 = 7
+        self.assertEqual( self.tool.Prop3, "Value3" )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Tool1": "ToolType1", "Tool1.Prop1": "Value1",
+            "Tool1.Prop3": "Value3", "Tool1.Prop5": "['Value5']",
+            "Tool1.Sub": "SubType", "Tool1.Sub.Prop2": "2",
+            "Tool1.Sub.Prop4": "4",
+            "Tool1.Sub2": "SubType2", "Tool1.Sub2.Prop6": "6",
+            "Tool1.Arr@0": "ArrType", "Tool1.Arr@0.Prop7": "7" } )
+
+    ## Test attaching to an already declared private tool, and nesting
+    #  standalone tools before attaching the outer one
+    def test_nested( self ):
+        inner = PythonConfig( "InnerType/Inner" )
+        self.tool.Inner = inner
+        self.config.addPrivateTool( "Tool1", "ToolType0" )
+        self.config.Tool1.Tool2 = self.tool
+        inner.Prop3 = 3
+        self.assertIs( self.config.Tool1.Tool2.Inner, inner )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Tool1": "ToolType0",
+            "Tool1.Tool2": "ToolType1", "Tool1.Tool2.Prop1": "Value1",
+            "Tool1.Tool2.Sub": "SubType", "Tool1.Tool2.Sub.Prop2": "2",
+            "Tool1.Tool2.Inner": "InnerType",
+            "Tool1.Tool2.Inner.Prop3": "3" } )
+
+    ## Test passing a tool to the constructor, like CompFactory configurables
+    def test_constructor( self ):
+        config = PythonConfig( "AlgType/AlgName", Tool1 = self.tool )
+        self.assertIs( config.Tool1, self.tool )
+        self.assertEqual( flatCppConfig( config )[ "Tool1.Prop1" ], "Value1" )
+
+    ## Test attaching a list of tools as a tool array
+    def test_array( self ):
+        other = PythonConfig( "ToolType2/Other" )
+        self.config.Tools = [ self.tool, other ]
+        other.Prop3 = 3
+        self.assertEqual( self.config.Tools, ( self.tool, other ) )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Tools@0": "ToolType1", "Tools@0.Prop1": "Value1",
+            "Tools@0.Sub": "SubType", "Tools@0.Sub.Prop2": "2",
+            "Tools@1": "ToolType2", "Tools@1.Prop3": "3" } )
+
+    ## Test the unsupported cases fail loudly
+    def test_errors( self ):
+        self.config.Tool1 = self.tool
+        with self.assertRaises( RuntimeError ):
+            PythonConfig( "AlgType/Other" ).Tool1 = self.tool
+        with self.assertRaises( RuntimeError ):
+            self.config.Tool1 = PythonConfig( "ToolType2/Other" )
+        self.config.Tools = [ PythonConfig( "ToolType2/Other" ) ]
+        with self.assertRaises( TypeError ):
+            self.config.Tools += [ PythonConfig( "ToolType3/Third" ) ]

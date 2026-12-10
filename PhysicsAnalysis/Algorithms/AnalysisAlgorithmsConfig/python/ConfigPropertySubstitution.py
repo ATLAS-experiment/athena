@@ -23,7 +23,9 @@ import re
 #   * `AnaAlgorithm.PythonConfig` is the EventLoop side; absent in Athena.
 #   * `GaudiConfig2` is the Athena side; absent in AnalysisBase.
 try :
-    from AnaAlgorithm.PythonConfig import PrivateToolConfig as _ELPrivateToolConfig
+    # standalone configs attached as private tools are walked the same way
+    from AnaAlgorithm.PythonConfig import PrivateToolConfig, PythonConfig
+    _ELPrivateToolConfig = (PrivateToolConfig, PythonConfig)
 except ImportError :
     _ELPrivateToolConfig = None
 
