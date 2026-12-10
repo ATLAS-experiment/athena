@@ -8,6 +8,8 @@
 #include "xAODMuonPrepData/TgcStrip.h"
 #include "xAODMuonPrepData/sTgcMeasurement.h"
 
+#include <tuple>
+
 namespace MuonR4 {
 
     unsigned int SpacePointPerLayerSorter::sectorLayerNum(const SpacePoint& sp) const {
@@ -48,7 +50,12 @@ namespace MuonR4 {
             if ( std::abs(dy) > 20 * Gaudi::Units::micrometer ){ 
                 return dy < 0;
             }
-            return sp1.localPosition().x() < sp2.localPosition().x();
+            /// Space points at the same position (e.g. two hits on one tube) are ordered by their measurement index
+            const double dX = sp1.localPosition().x() - sp2.localPosition().x();
+            if (std::abs(dX) > 20. * Gaudi::Units::micrometer) {
+                 return dX < 0.;
+            }
+            return sp1.primaryMeasurement()->index() < sp2.primaryMeasurement()->index();
         }
         return lay1 < lay2;
     }
