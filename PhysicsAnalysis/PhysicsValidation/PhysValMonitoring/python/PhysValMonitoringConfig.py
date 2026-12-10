@@ -241,8 +241,8 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doPFlow and
         not flags.PhysVal.PFlow.useLegacy):
-        logger.warning("PFlow PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from PFODQA.PFPhysValConfig import PhysValPFOGMCfg
+        acc.merge(PhysValPFOGMCfg(flags))
 
     if (flags.PhysVal.doMuon and
         not flags.PhysVal.Muon.useLegacy):
