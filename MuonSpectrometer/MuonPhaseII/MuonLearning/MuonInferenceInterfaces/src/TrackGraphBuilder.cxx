@@ -131,10 +131,11 @@ namespace MuonML::TrackGraph {
     for (std::size_t i = 0; i < nodes.size(); ++i) local.emplace(nodes[i], i);
 
     // directed edges in local node indices, with their features
+    using Features_t = std::array<float, TrackGraphBatch::kEdgeFeatures>;
     struct LocalEdge {
-      std::size_t src;
-      std::size_t dst;
-      std::array<float, TrackGraphBatch::kEdgeFeatures> features;
+      std::size_t src{};
+      std::size_t dst{};
+      Features_t features{};
       float score{-1.f};  //!< classifier probability, -1 = not a classifier edge
     };
     std::vector<LocalEdge> edges;
@@ -171,6 +172,7 @@ namespace MuonML::TrackGraph {
         }
         return -1.f;
       };
+      
       for (std::size_t i = 0; i < nodes.size(); ++i) {
         for (std::size_t j = i + 1; j < nodes.size(); ++j) {
           const std::size_t a = nodes[i];
@@ -187,10 +189,10 @@ namespace MuonML::TrackGraph {
           const float sameChamber = float(g(a, 6) == g(b, 6));
           const float sameSector = float(secA == secB);
           // a -> b, and b -> a with the antisymmetric displacement flipped
-          edges.push_back(LocalEdge{i, j, {dx, dy, dz, dist, cosAngle, sameChamber, sameSector},
-                                    classifierScore(a, b)});
-          edges.push_back(LocalEdge{j, i, {-dx, -dy, -dz, dist, cosAngle, sameChamber, sameSector},
-                                    classifierScore(b, a)});
+          edges.emplace_back(i, j, Features_t{dx, dy, dz, dist, cosAngle, sameChamber, sameSector},
+                                    classifierScore(a, b));
+          edges.emplace_back(j, i, Features_t{-dx, -dy, -dz, dist, cosAngle, sameChamber, sameSector},
+                                    classifierScore(b, a));
         }
       }
     }
