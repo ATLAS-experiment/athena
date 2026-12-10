@@ -746,6 +746,8 @@ def muonLRT(flags: AthConfigFlags, instanceName: str, recoMode: str) -> AthConfi
   flags.maxEta            = 2.7
   flags.doEmCaloSeed      = False
 
+  flags.createTrkTracks = True #See nb. above, this is a temporary configuration flag (will be dropped as soon as possible)
+
   return flags
 
 
