@@ -167,6 +167,9 @@ namespace TrigConf {
       StatusCode readMetadata();
       /// Function setting up the service for a new event
       StatusCode prepareEvent(const EventContext& context);
+      /// Set up the service at BeginRun for the event loaded in @c context, if possible.
+      /// Needed for AthenaMP ExecAtPreFork, which runs without a BeginEvent incident.
+      void prepareEventAtBeginRun(const EventContext& context);
 
       /// Helper function for copying into the service's private data store
       void copyMetadataToPersonalStore(const xAOD::TriggerMenuJsonContainer* input, xAOD::TriggerMenuJsonContainer* existing);

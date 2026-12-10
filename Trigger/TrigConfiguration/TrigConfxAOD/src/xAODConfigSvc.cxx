@@ -7,6 +7,7 @@
 #include "GaudiKernel/IIncidentSvc.h"
 #include "GaudiKernel/GaudiException.h"
 #include "AthenaKernel/errorcheck.h"
+#include "AthenaKernel/ExtendedEventContext.h"
 
 // Trigger include(s):
 #include "TrigConfL1Data/BunchGroup.h"
@@ -60,6 +61,9 @@ namespace TrigConf {
         ServiceHandle< IIncidentSvc > incSvc( "IncidentSvc", name() );
         incSvc->addListener( this, IncidentType::BeginInputFile, 0,
                              m_stopOnFailure );
+        // AthenaMP runs ExecAtPreFork algorithms (e.g. AthCondSeq) after BeginRun, without BeginEvent.
+        // No rethrow: failures are left to BeginEvent, which applies StopOnFailure.
+        incSvc->addListener( this, IncidentType::BeginRun, 0, false );
 
         // Internal holder for R2 payloads
         m_tmcAux = std::make_unique<xAOD::TriggerMenuAuxContainer>();
@@ -435,6 +439,11 @@ namespace TrigConf {
             return;
          }
       }
+      // If it's a run-beginning incident, prepare the configuration of the
+      // loaded event if possible (only registered for in-file metadata):
+      else if( inc.type() == IncidentType::BeginRun ) {
+         prepareEventAtBeginRun(inc.context());
+      }
       // We got some strange incident...
       else {
          REPORT_MESSAGE( MSG::WARNING ) << "Unknown incident type received: "
@@ -670,6 +679,44 @@ namespace TrigConf {
       }
       ATH_MSG_ERROR( "Both m_menuJSONContainerAvailable and m_triggerMenuContainerAvailable are false" );
       return StatusCode::FAILURE;
+   }
+
+   void xAODConfigSvc::prepareEventAtBeginRun(const EventContext& context) {
+
+      // R3 JSON metadata only, as needed by the JSON accessors such as l1BunchGroupSet(ctx).
+      // The R2 path is left to BeginEvent, since it caches m_menu before prepareTriggerMenu can fail.
+      if( !m_menuJSONContainerAvailable || !context.valid() ||
+          !Atlas::hasExtendedEventContext(context) ) {
+         return;
+      }
+
+      // Exceptions from the preparation are caught: after a failure, BeginEvent repeats it
+      bool prepared = false;
+      try {
+         // Event without readable keys: left to BeginEvent, which applies StopOnFailure
+         SG::ReadHandle<xAOD::TrigConfKeys> keysRH(m_eventKey, context);
+         if( !keysRH.isValid() ) {
+            return;
+         }
+         SG::ReadHandle<xAOD::BunchConfKey> bgKeyRH(m_eventBGKey, context);
+         const xAOD::BunchConfKey* bgKey = bgKeyRH.isValid() ? bgKeyRH.cptr() : nullptr;
+         prepared = prepareEventxAODTriggerMenuJson(keysRH.cptr(), bgKey, context).isSuccess();
+      } catch( const std::exception& e ) {
+         ATH_MSG_DEBUG( "Exception while preparing the configuration at BeginRun: " << e.what() );
+      } catch( ... ) {
+         ATH_MSG_DEBUG( "Unknown exception while preparing the configuration at BeginRun" );
+      }
+      if( !prepared ) {
+         // loadPtree sets a cached pointer before decoding, and prepareTriggerMenu runs after all are set.
+         // Clear this slot's pointers, so that BeginEvent repeats the preparation and applies StopOnFailure.
+         m_currentHltJson.get(context)->m_ptr = nullptr;
+         m_currentHltmonitoringJson.get(context)->m_ptr = nullptr;
+         m_currentL1Json.get(context)->m_ptr = nullptr;
+         m_currentHltpsJson.get(context)->m_ptr = nullptr;
+         m_currentL1psJson.get(context)->m_ptr = nullptr;
+         m_currentBgJson.get(context)->m_ptr = nullptr;
+         ATH_MSG_DEBUG( "Trigger configuration not prepared at BeginRun, left to BeginEvent" );
+      }
    }
 
 
