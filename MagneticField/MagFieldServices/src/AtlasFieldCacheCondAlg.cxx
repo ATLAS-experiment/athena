@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -45,10 +45,8 @@ MagField::AtlasFieldCacheCondAlg::initialize()
   ATH_MSG_INFO("Initialize: Will update current from " <<
                (m_useDCS ? "conditions" : "parameters"));
 
-  ATH_MSG_INFO("Initialize: useDCS, useSoleCurrent, useToroCurrent. "
-               << (int)m_useDCS << ", " << m_useSoleCurrent << ", "
-               << m_useToroCurrent << " LockMapCurrents "
-               << (int)m_lockMapCurrents);
+  ATH_MSG_INFO("Initialize:" << m_useDCS << "," << m_useSoleCurrent << ","
+               << m_useToroCurrent << "," << m_lockMapCurrents);
 
   return StatusCode::SUCCESS;
 }
@@ -125,7 +123,7 @@ MagField::AtlasFieldCacheCondAlg::execute(const EventContext& ctx) const
   if (fieldMap) {
     ATH_MSG_INFO("execute: solenoid zone id  " << fieldMap->solenoidZoneId());
   } else {
-    ATH_MSG_INFO("execute: no map read (currents == 0");
+    ATH_MSG_INFO("execute: no map read (currents == 0)");
   }
 
   return StatusCode::SUCCESS;
