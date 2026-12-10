@@ -15,6 +15,7 @@
 #include "AthenaKernel/IOVRange.h"
 #include "AthenaPoolUtilities/CondAttrListCollection.h"
 #include "CoralBase/AttributeListException.h"
+#include "GaudiKernel/IIncidentSvc.h"
 
 // TDAQ includes
 #include "CTPfragment/CTPfragment.h"
@@ -30,7 +31,7 @@
 TrigCOOLUpdateHelper::TrigCOOLUpdateHelper(const std::string &type,
                                            const std::string &name,
                                            const IInterface *parent)
-  : AthAlgTool(type, name, parent),
+  : base_class::base_class(type, name, parent),
     m_robDataProviderSvc("ROBDataProviderSvc", name)
 {}
 
@@ -43,9 +44,21 @@ StatusCode TrigCOOLUpdateHelper::initialize()
 
   if (!m_monTool.empty()) ATH_CHECK(m_monTool.retrieve());
 
+  // Register BeginRun handler. We register with the default (minimum)
+  // priority, which means we are being called after the IOVDbSvc.
+  ServiceHandle<IIncidentSvc> incSvc("IncidentSvc", name());
+  ATH_CHECK(incSvc.retrieve());
+  incSvc->addListener(this, IncidentType::BeginRun);
+
   return StatusCode::SUCCESS;
 }
 
+void TrigCOOLUpdateHelper::handle(const Incident& inc)
+{
+  if (inc.type() == IncidentType::BeginRun) {
+    readFolderInfo().orThrow("Cannot read IOVDBSvc folders", name());
+  }
+}
 
 StatusCode TrigCOOLUpdateHelper::start()
 {

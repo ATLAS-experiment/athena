@@ -114,7 +114,6 @@ StatusCode HltEventLoopMgr::initialize()
   ATH_MSG_INFO(" ---> TimeoutDebugStreamName    = " << m_timeoutDebugStreamName.value());
   ATH_MSG_INFO(" ---> TruncationDebugStreamName = " << m_truncationDebugStreamName.value());
   ATH_MSG_INFO(" ---> setMagFieldFromPtree      = " << m_setMagFieldFromPtree.value());
-  ATH_MSG_INFO(" ---> execAtStart               = " << m_execAtStart.value());
   ATH_MSG_INFO(" ---> forceRunNumber            = " << m_forceRunNumber.value());
   ATH_MSG_INFO(" ---> forceLumiblock            = " << m_forceLumiblock.value());
   ATH_MSG_INFO(" ---> forceStartOfRunTime       = " << m_forceSOR_ns.value());
@@ -217,6 +216,23 @@ StatusCode HltEventLoopMgr::initialize()
   // L1TriggerResult and RoIBResult ReadHandles for RewriteLVL1
   ATH_CHECK(m_l1TriggerResultRHKey.initialize(SG::AllowEmpty));
   ATH_CHECK(m_roibResultRHKey.initialize(SG::AllowEmpty));
+
+  //----------------------------------------------------------------------------
+  // Initialise slot specific data
+  //----------------------------------------------------------------------------
+  const size_t numSlots = m_whiteboard->getNumberOfStores();
+  m_freeSlots = numSlots;
+
+  // Initialise vector of time points for event timeout monitoring
+  m_eventTimerStartPoint.resize(numSlots, std::chrono::steady_clock::now());
+  m_isSlotProcessing.resize(numSlots, false);
+
+  // Initialise vector of time points for free slots monitoring
+  m_freeSlotStartPoint.resize(numSlots, std::chrono::steady_clock::now());
+
+  // Initialise the queues used in parallel I/O steering
+  m_parallelIOQueue.set_capacity(m_maxParallelIOTasks);
+  m_finishedEventsQueue.set_capacity(numSlots);
 
   ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::SUCCESS;
@@ -324,8 +340,6 @@ StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
   ATH_MSG_DEBUG("Setting context for start transition: " << m_currentRunCtx.eventID());
   Gaudi::Hive::setCurrentContext(m_currentRunCtx);
 
-  ATH_CHECK( clearTemporaryStores() );                 // do the necessary resets
-
   ServiceHandle<IIOVDbSvc> iovdbsvc("IOVDbSvc", name());
   ATH_CHECK( iovdbsvc.retrieve() );
 
@@ -353,17 +367,8 @@ StatusCode HltEventLoopMgr::prepareForRun()
 
   try
   {
-    // Reset the AlgExecStateSvc (important in case there was a stop/start)
-    m_aess->reset(m_currentRunCtx);
-
     // Fire BeginRun incident
     m_incidentSvc->fireIncident(Incident(name(), IncidentType::BeginRun, m_currentRunCtx));
-
-    // Initialize COOL helper (needs to be done after IOVDbSvc has loaded all folders)
-    ATH_CHECK(m_coolHelper->readFolderInfo());
-
-    // Run optional algs/sequences (e.g. CondAlgs ATR-26138)
-    ATH_CHECK(execAtStart(m_currentRunCtx));
 
     // close any open files (e.g. THistSvc)
     ATH_CHECK(m_ioCompMgr->io_finalize());
@@ -410,24 +415,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
 
 
 // =============================================================================
-StatusCode HltEventLoopMgr::execAtStart(const EventContext& ctx) const
-{
-  IAlgManager* algMgr = Gaudi::svcLocator()->as<IAlgManager>();
-
-  StatusCode sc;
-  for (const std::string& name : m_execAtStart) {
-    SmartIF<IAlgorithm>& alg = algMgr->algorithm(name, /*createIf*/false);
-    if ( alg ) {
-      ATH_MSG_INFO("Executing " << alg->name() << "...");
-      sc &= alg->sysExecute(ctx);
-    }
-    else ATH_MSG_WARNING("Cannot find algorithm or sequence " << name);
-  }
-  return sc;
-}
-
-
-// =============================================================================
 // Implementation of ITrigEventLoopMgr::hltUpdateAfterFork
 // =============================================================================
 StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
@@ -436,14 +423,6 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
 
   updateDFProps();
   ATH_MSG_INFO("Post-fork initialization for " << m_applicationName);
-
-  ATH_MSG_DEBUG("Initialising the scheduler after forking");
-  m_schedulerSvc = serviceLocator()->service(m_schedulerName, /*createIf=*/ true);
-  if ( !m_schedulerSvc.isValid()){
-    ATH_MSG_FATAL("Error retrieving " << m_schedulerName << " interface ISchedulerSvc");
-    return StatusCode::FAILURE;
-  }
-  ATH_MSG_DEBUG("Initialised " << m_schedulerName << " interface ISchedulerSvc");
 
   ATH_MSG_DEBUG("Trying a stop-start of CoreDumpSvc");
   SmartIF<IService> svc = serviceLocator()->service("CoreDumpSvc", /*createIf=*/ false);
@@ -485,22 +464,6 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
   }
   ATH_CHECK(m_ioCompMgr->io_reinitialize());
 
-  const size_t numSlots = m_whiteboard->getNumberOfStores();
-  m_freeSlots = numSlots;
-
-  // Initialise vector of time points for event timeout monitoring
-  m_eventTimerStartPoint.clear();
-  m_eventTimerStartPoint.resize(numSlots, std::chrono::steady_clock::now());
-  m_isSlotProcessing.resize(numSlots, false);
-
-  // Initialise vector of time points for free slots monitoring
-  m_freeSlotStartPoint.clear();
-  m_freeSlotStartPoint.resize(numSlots, std::chrono::steady_clock::now());
-
-  // Initialise the queues used in parallel I/O steering
-  m_parallelIOQueue.set_capacity(static_cast<decltype(m_parallelIOQueue)::size_type>(m_maxParallelIOTasks.value()));
-  m_finishedEventsQueue.set_capacity(static_cast<decltype(m_finishedEventsQueue)::size_type>(numSlots));
-
   // Fire incident to update listeners after forking
   m_incidentSvc->fireIncident(AthenaInterprocess::UpdateAfterFork(m_workerID, m_workerPID, name(), m_currentRunCtx));
 
@@ -514,6 +477,10 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
 StatusCode HltEventLoopMgr::executeRun(int maxevt)
 {
   ATH_MSG_VERBOSE("start of " << __FUNCTION__);
+
+  ATH_MSG_DEBUG("Initialising scheduler " << m_schedulerName);
+  m_schedulerSvc = serviceLocator()->service(m_schedulerName, /*createIf=*/ true);
+  ATH_CHECK(m_schedulerSvc.isValid());
 
   if (m_monitorScheduler) ATH_CHECK(m_schedulerMonSvc->startMonitoring());
 
@@ -731,25 +698,6 @@ StatusCode HltEventLoopMgr::updateMagField(const ptree& pt) const
       return StatusCode::FAILURE;
     }
   }
-  return StatusCode::SUCCESS;
-}
-
-
-// =============================================================================
-StatusCode HltEventLoopMgr::clearTemporaryStores()
-{
-  //----------------------------------------------------------------------------
-  // Clear the event store, if used in the event loop
-  //----------------------------------------------------------------------------
-  ATH_CHECK(m_evtStore->clearStore());
-  ATH_MSG_DEBUG("Cleared the EventStore");
-
-  //----------------------------------------------------------------------------
-  // Clear the InputMetaDataStore
-  //----------------------------------------------------------------------------
-  ATH_CHECK(m_inputMetaDataStore->clearStore());
-  ATH_MSG_DEBUG("Cleared the InputMetaDataStore");
-
   return StatusCode::SUCCESS;
 }
 
