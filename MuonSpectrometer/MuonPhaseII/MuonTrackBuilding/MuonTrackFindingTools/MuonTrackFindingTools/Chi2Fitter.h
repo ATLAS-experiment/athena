@@ -1,8 +1,8 @@
 /*
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
-#ifndef MUONTRACKFINDINGTOOLS_FITTER_H
-#define MUONTRACKFINDINGTOOLS_FITTER_H
+#ifndef MUONTRACKFINDINGTOOLS_CHI2FITTER_H
+#define MUONTRACKFINDINGTOOLS_CHI2FITTER_H
 
 #include "Acts/Definitions/Algebra.hpp"
 #include "Acts/Definitions/Common.hpp"
@@ -25,7 +25,7 @@
 #include "Acts/Propagator/ActorList.hpp"
 #include "Acts/Propagator/DefaultActor.hpp"
 #include "Acts/Propagator/detail/PointwiseMaterialInteraction.hpp"
-#include "Chi2FitterError.h"
+
 #include "Acts/TrackFitting/detail/VoidFitterComponents.hpp"
 #include "Acts/Utilities/CalibrationContext.hpp"
 #include "Acts/Utilities/Delegate.hpp"
@@ -41,184 +41,19 @@
 #include <type_traits>
 #include <unordered_map>
 
+#include "MuonTrackFindingTools/Chi2FitterError.h"
+#include "MuonTrackFindingTools/MaterialProperties.h"
+#include "MuonTrackFindingTools/Gx2fSystem.h"
+
 namespace MuonExperimental {
 using namespace Acts;
 using namespace Acts::UnitLiterals;
 
-/// Forward declaration
-struct Gx2fSystem;
 /// @addtogroup track_fitting
 /// @{
 
-
-/// @brief A container to store material properties for each material surface
-///
-/// This struct holds the scattering angles, the inverse covariance of the
-/// material, and a validity flag indicating whether the material is valid for
-/// the scattering process.
-struct Gx2fMaterialProperties {
-  /// Auxiliary struct to include the measured energy loss at a surface. If the
-  /// fitter reaches a surface
-  /// with material a delegate is called to evaluate the measured energy loss at
-  /// the surface. If the struct is valid the measured loss and its associated
-  /// uncertainty are plugged into the chi2 system. Otherwise, the energy loss
-  /// from the tracking geometry material is taken.
-  struct ELossAtSurface {
-    /// Is the measured energy loss valid
-    /// @returns Flag indicating the energy loss validity
-    constexpr bool isValid() const { return m_isValid; }
-
-    /// The amount of lost energy (Bethe bloch / measurement)
-    /// @returns The lost energy at the surface
-    constexpr double lostEnergy() const { return m_lostEnergy; }
-    /// The uncertainty on the energy loss
-    /// @return  Uncertainty on the lost energy at the surface
-    constexpr double lostSigma() const { return m_lossSigma; }
-
-    /// Default constructor to construct an invalid energy loss
-    ELossAtSurface() = default;
-
-    /// Constructor taking the measured energy loss and its uncertainty
-    /// @param energy: The measured lost energy at the corresponding surface
-    /// @param sigma: The uncertainty on the measured lost energy
-    explicit ELossAtSurface(const double energy, const double sigma) noexcept
-        : m_isValid{std::min(energy, sigma) > Acts::s_epsilon},
-          m_lostEnergy{energy},
-          m_lossSigma{sigma} {}
-
-    /// Absorb the energy loss from another object.
-    ELossAtSurface& operator+=(const ELossAtSurface& other) noexcept {
-      if (&other != this && other.isValid()) {
-        m_lostEnergy += other.m_lostEnergy;
-        m_lossSigma = Acts::fastHypot(m_lossSigma, other.lostSigma());
-        m_isValid = true;
-      }
-      return *this;
-    }
-
-    /// Function that satisfies the @ref eLossAccumulator delegate pattern and the produces an invalid energy loss
-    /// at any passed material surface
-    /// @param geoContext:The geometry context to align the material surface
-    /// @param calibContext: The calibration context to retrieve the detector conditions to apply the calibration on the
-    ///                      contributing calorimeter cells
-    /// @param pos: Current position along the trajectory (global frame)
-    /// @param dir:  Trajectory direction at the current position (glboal frame)
-    /// @param matSurface: The material surface at which the propagtions stops
-    /// @return An invalid EnergyLoss such that the loss will be estimated from the Bethe-Bloch formula
-    static ELossAtSurface invalidELoss(const GeometryContext& geoContext,
-                                       const CalibrationContext& calibContext,
-                                       const Vector3& pos, const Vector3& dir,
-                                       const Surface& matSurface);
-
-   private:
-    /// Flag toggling whether the parameters are valid
-    bool m_isValid{false};
-    /// The amount of lost energy at a given surface
-    double m_lostEnergy{0.};
-    /// The uncertainty on the lost energy
-    double m_lossSigma{0.};
-  };
-
-  /// Auxiliary struct to describe the material scattering at a surface
-  struct ScatteringAtSurface {
-    /// Is the scattering uncertainty valid
-    constexpr bool isValid() const { return m_isValid; }
-    /// Uncertainty on the scattering angle
-    constexpr double sigma() const { return m_sigma; }
-    /// Default constructor to construct an invalid scatterer
-    ScatteringAtSurface() = default;
-    /// Constructor taking the width of the scatterer
-    /// @param sigma: The width of the scatterer
-    explicit ScatteringAtSurface(const double sigma)
-        : m_isValid{sigma > Acts::s_epsilon}, m_sigma{sigma} {}
-
-    ScatteringAtSurface& operator+=(const ScatteringAtSurface& other) {
-      if (&other != this && other.isValid()) {
-        m_sigma += other.sigma();
-        m_isValid = true;
-      }
-
-      return *this;
-    }
-    /// Flag toggling whether the scatterer is valid
-    bool m_isValid{false};
-    /// The inverse uncertainty on the scattering angles calculated
-    /// using e.g. the Highland formula
-    double m_sigma{0.};
-  };
-
-  /// @brief Constructor to initialize material properties.
-  ///
-  /// @param scatteringAngles_ The vector of scattering angles.
-  /// @param invCovarianceMaterial_ The inverse covariance of the material.
-  /// @param materialIsValid_ A boolean flag indicating whether the material is valid.
-  explicit Gx2fMaterialProperties(ScatteringAtSurface&& scatterer,
-                                  ELossAtSurface&& eLoss)
-      : m_scatterer{std::move(scatterer)},
-        m_eloss{std::move(eLoss)},
-        m_lostEnergy{m_eloss.isValid() ? m_eloss.lostEnergy() : 0.} {}
-
-  /// @brief Accessor for the material validity flag
-  /// @return True if material is valid for scattering calculations, false for vacuum or zero thickness
-  constexpr bool materialIsValid() const {
-    return m_scatterer.isValid() || m_eloss.isValid();
-  }
-
-  /// Number of dimensions from the material scatterer
-  /// @return Number of dimensions from the material scatterer to the parameter vector
-  constexpr std::size_t nDim() const {
-    return (m_scatterer.isValid() ? 2ul : 0ul) +
-           (m_eloss.isValid() ? 1ul : 0ul);
-  }
-
-  const ScatteringAtSurface& scatterer() const { return m_scatterer; }
-
-  const ELossAtSurface& energyLoss() const { return m_eloss; }
-
-  constexpr double deltaTheta() const { return m_scatTheta; }
-
-  constexpr double deltaPhi() const { return m_scatPhi; }
-
-  constexpr double lostEnergy() const { return m_lostEnergy; }
-
-  constexpr double qOverPderiv() const { return m_qOverPderiv; }
-
-  constexpr double qOverPratio() const { return m_qOverPratio; }
-
-  /// Update the track parameters with the scattering angles and
-  //  subtract the energy loss from the q/p parameters
-  /// @param trackPars The bound track parameters fetched from the stepper which
-  /// will be fed back to the stepper to adjust the trajectory position
-  void updateTrackParameters(BoundTrackParameters& trackPars);
-
-  void contributionToGx2fSums(Gx2fSystem& extendedSystem, const double theta,
-                              const std::size_t firstParamIdx,
-                              const Logger& logger) const;
-
-  void updateParameters(const Eigen::VectorXd& deltaParamsExtended,
-                        const std::size_t firstParamIdx);
-
- private:
-  /// Description of the scattering angles
-  ScatteringAtSurface m_scatterer{};
-  /// Description of the energy loss
-  ELossAtSurface m_eloss{};
-
-  ///
-  /// Fitted parameters
-  ///
-
-  /// Fitted energy loss at the surface
-  double m_lostEnergy{0.};
-  /// Fitted delta theta scattering
-  double m_scatTheta{0.};
-  /// Fitted delta phi scattering
-  double m_scatPhi{0.};
-  /// qOverP derivative with respect to eloss
-  double m_qOverPderiv{0.};
-  // qoverP ratio after and before the energy loss
-  double m_qOverPratio{1.};
-};
+template <TrackStateProxyConcept proxy_t> 
+  using Gx2fOutlierFinder = Delegate<bool(proxy_t)>;
 
 /// Extension struct which holds delegates to customise the GX2F behaviour
 template <typename track_container_t>
@@ -242,6 +77,8 @@ struct Gx2FitterExtensions {
       Delegate<void(const GeometryContext&, const CalibrationContext&,
                     const SourceLink&, TrackStateProxy)>;
 
+  /// Type alias for outlier detection delegate
+  using OutlierFinder = Gx2fOutlierFinder<TrackStateProxy>;
   /// Type alias of a delegate to retrieve the measured energy loss at a given
   /// surface e.g. from accumulating the calorimeter cell energies around the
   /// trajectory
@@ -275,6 +112,7 @@ struct Gx2FitterExtensions {
   /// need to be greater than zero, this value is taken instead of the
   /// parameterized energy loss from the Highland formula
   ELossAccumulator elossAccumulator;
+
   /// The Calibrator is a dedicated calibration algorithm that allows
   /// to calibrate measurements using track information, this could be
   /// e.g. sagging for wires, module deformations, etc.
@@ -285,6 +123,8 @@ struct Gx2FitterExtensions {
   FitAbortChecker abortChecker;
   /// Retrieves the associated surface from a source link
   SourceLinkSurfaceAccessor surfaceAccessor;
+  /// Delegate to reject outlier measurements
+  OutlierFinder outlierFinder;
 
   /// Default constructor which connects the default void components
   Gx2FitterExtensions() {
@@ -292,6 +132,7 @@ struct Gx2FitterExtensions {
     surfaceAccessor.connect<&Acts::detail::voidSurfaceAccessor>();
     elossAccumulator.connect<&Gx2fMaterialProperties::ELossAtSurface::invalidELoss>();
     abortChecker.template connect<&Gx2FitterExtensions::neverAbort>();
+    // outlierFinder.template connect<&Acts::detail::voidOutlierFinder<TrackStateContainerBackend>>();
   }
 };
 
@@ -353,6 +194,9 @@ struct Gx2FitterOptions {
   /// Cutoff value on the energy loss to fine tune the number of energy loss
   /// parameters in the fit
   double elossCutOff = 0.;
+  /// Scale factor translating the mean radiative energy loss into its
+  /// uncertainty, which is added in quadrature to the ionisation uncertainty
+  double radiativeSigmaScale = 1.;
 
   /// Whether to include non-linear correction during global to local
   /// transformation
@@ -384,14 +228,7 @@ struct Gx2FitterResult {
 
   /// The materialMap stores for each visited surface their scattering
   /// properties
-  std::unordered_map<GeometryIdentifier, Gx2fMaterialProperties> materialMap{};
-
-  /// Accumulated energy loss to cache the energy loss which is below the
-  /// threshold
-  Gx2fMaterialProperties::ELossAtSurface accEloss{};
-  /// Accumulated scattering
-  Gx2fMaterialProperties::ScatteringAtSurface accScatterer{};
-
+  Gx2fMaterialMap_t materialMap{};
   /// This is the index of the 'tip' of the track stored in multitrajectory.
   /// This corresponds to the last measurement state in the multitrajectory.
   /// Since this KF only stores one trajectory, it is unambiguous.
@@ -413,9 +250,6 @@ struct Gx2FitterResult {
   /// between the first and last measurements.
   std::size_t measurementHoles{0ul};
 
-  /// Index of the next material parameter
-  std::vector<std::size_t> materialParamIndices{eBoundSize};
-
   /// Indicator if track fitting has been done
   bool finished = false;
 
@@ -432,121 +266,8 @@ struct Gx2FitterResult {
 
 };
 
-/// @brief A container to manage all properties of a gx2f system
-///
-/// This struct manages the mathematical infrastructure for the gx2f. It
-/// initializes and maintains the extended aMatrix and extended bVector.
-struct Gx2fSystem {
-  /// @brief Constructor to initialize matrices and vectors to zero based on specified dimensions.
-  ///
-  /// @param nDims Number of dimensions for the extended matrix and vector.
-  explicit Gx2fSystem(std::size_t nDims) : m_nDims{nDims} {}
 
-  /// @brief Accessor for the number of dimensions of the extended system
-  /// @return Number of dimensions for the aMatrix and bVector (bound parameters + scattering angles)
-  std::size_t nDims() const { return m_nDims; }
-
-  /// @brief Accessor for the accumulated chi-squared value (const version)
-  /// @return Current sum of chi-squared contributions from measurements and material
-  double chi2() const { return m_chi2; }
-
-  /// @brief Accessor for the accumulated chi-squared value (mutable version)
-  /// @return Mutable reference to chi-squared sum for modification during fitting
-  double& chi2() { return m_chi2; }
-
-  /// @brief Accessor for the extended system matrix (const version)
-  /// @return Const reference to the aMatrix containing measurement and material contributions
-  const Eigen::MatrixXd& aMatrix() const { return m_aMatrix; }
-
-  /// @brief Accessor for the extended system matrix (mutable version)
-  /// @return Mutable reference to the aMatrix for adding measurement and material contributions
-  Eigen::MatrixXd& aMatrix() { return m_aMatrix; }
-
-  /// @brief Accessor for the extended system vector (const version)
-  /// @return Const reference to the bVector containing measurement and material contributions
-  const Eigen::VectorXd& bVector() const { return m_bVector; }
-
-  /// @brief Accessor for the extended system vector (mutable version)
-  /// @return Mutable reference to the bVector for adding measurement and material contributions
-  Eigen::VectorXd& bVector() { return m_bVector; }
-
-  /// @brief Accessor for the number of degrees of freedom (const version)
-  /// @return Current number of degrees of freedom from processed measurements
-  std::size_t ndf() const { return m_ndf; }
-
-  /// @brief Accessor for the number of degrees of freedom (mutable version)
-  /// @return Mutable reference to NDF counter for incrementing during measurement processing
-  std::size_t& ndf() { return m_ndf; }
-
-  /// @brief Determines the minimum number of degrees of freedom required for the fit
-  ///
-  /// Automatically deduces the required NDF based on the system configuration.
-  /// We have only 3 cases, because we always have l0, l1, phi, theta:
-  /// - 4: no magnetic field -> q/p is empty
-  /// - 5: no time measurement -> time is not fittable
-  /// - 6: full fit with all parameters
-  ///
-  /// @return Required NDF based on which parameters can be fitted
-  std::size_t findRequiredNdf() {
-    std::size_t ndfSystem = 0;
-    if (m_aMatrix(4, 4) == 0) {
-      ndfSystem = 4;
-    } else if (m_aMatrix(5, 5) == 0) {
-      ndfSystem = 5;
-    } else {
-      ndfSystem = 6;
-    }
-
-    return ndfSystem;
-  }
-
-  /// @brief Checks if the system has sufficient degrees of freedom for fitting
-  /// @return True if NDF exceeds the minimum required for the parameter configuration
-  bool isWellDefined() { return m_ndf > findRequiredNdf(); }
-
- private:
-  /// Number of dimensions of the (extended) system
-  std::size_t m_nDims;
-
-  /// Sum of chi-squared values.
-  double m_chi2 = 0.;
-
-  /// Extended matrix for accumulation.
-  Eigen::MatrixXd m_aMatrix{Eigen::MatrixXd::Zero(m_nDims, m_nDims)};
-
-  /// Extended vector for accumulation.
-  Eigen::VectorXd m_bVector{Eigen::VectorXd::Zero(m_nDims)};
-
-  /// Number of degrees of freedom of the system
-  std::size_t m_ndf = 0u;
-};
-
-/// @brief Adds a measurement to the GX2F equation system in a modular backend function.
-///
-/// This function processes measurement data and integrates it into the GX2F
-/// system.
-///
-/// @param extendedSystem All parameters of the current equation system to update.
-/// @param jacobianFromStart The Jacobian matrix from the start to the current state.
-/// @param covarianceMeasurement The covariance matrix of the measurement.
-/// @param predicted The predicted state vector based on the track state.
-/// @param measurement The measurement vector.
-/// @param projector The projection matrix.
-/// @param logger A logger instance.
-///
-/// @note The dynamic Eigen matrices are suboptimal. We could think of
-/// templating again in the future on kMeasDims. We currently use dynamic
-/// matrices to reduce the memory during compile time.
-void addMeasurementToGx2fSumsBackend(
-    Gx2fSystem& extendedSystem,
-    const std::vector<BoundMatrix>& jacobianFromStart,
-    const std::vector<std::size_t>& materialIndices,
-    const std::vector<double>& qOverPderiv,
-    const Eigen::MatrixXd& covarianceMeasurement, const BoundVector& predicted,
-    const Eigen::VectorXd& measurement, const Eigen::MatrixXd& projector,
-    const Logger& logger);
-
-/// @brief Process measurements and fill the aMatrix and bVector
+/// Process measurements and fill the aMatrix and bVector
 ///
 /// The function processes each measurement for the GX2F Actor fitting process.
 /// It extracts the information from the track state and adds it to aMatrix,
@@ -561,28 +282,159 @@ void addMeasurementToGx2fSumsBackend(
 /// @param logger A logger instance
 template <std::size_t kMeasDim, TrackStateProxyConcept track_state_t>
 void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
-                              const std::vector<BoundMatrix>& jacobianFromStart,
-                              const std::vector<std::size_t>& materialIndices,
-                              const std::vector<double>& qOverPderiv,
-                              const track_state_t& trackState,
+                              const std::span<const BoundMatrix> jacobianFromStart,
+                              const std::span<const Gx2fMaterialProperties> materialComponents,
+                              track_state_t trackState,
+                              const Gx2fOutlierFinder<track_state_t>& outlierFinder,
                               const Logger& logger) {
+
+  // A projector used for scattering. By using Jacobian * phiThetaProjector one
+  // gets only the derivatives for the variables phi and theta.
+  static const Acts::Matrix<eBoundSize, 2> phiThetaProjector = [] {
+    Acts::Matrix<eBoundSize, 2> m = Acts::Matrix<eBoundSize, 2>::Zero();
+    m(eBoundPhi, 0) = 1.0;
+    m(eBoundTheta, 1) = 1.0;
+    return m;
+  }();
+
+  // A projector used for scattering and energy loss. By using Jacobian *
+  // phiThetaQOverPProjector one gets the derivatives for the variables phi,
+  // theta, and q/p.
+  static const Acts::Matrix<eBoundSize, 3> phiThetaQOverPProjector = [] {
+    Acts::Matrix<eBoundSize, 3> m = Acts::Matrix<eBoundSize, 3>::Zero();
+    m(eBoundPhi, 0) = 1.0;
+    m(eBoundTheta, 1) = 1.0;
+    m(eBoundQOverP, 2) = 1.0;
+    return m;
+  }();
+
+  static const Acts::Matrix<eBoundSize, 1> qOverPProjector = [] {
+    Acts::Matrix<eBoundSize, 1> m = Acts::Matrix<eBoundSize, 1>::Zero();
+    m(eBoundQOverP, 0) = 1.0;
+    return m;
+  }();
+
+                    
   const SquareMatrix<kMeasDim> covarianceMeasurement =
-      trackState.template calibratedCovariance<kMeasDim>();
+        trackState.template calibratedCovariance<kMeasDim>();
 
   const BoundVector predicted = trackState.smoothed();
 
-  const Vector<kMeasDim> measurement =
-      trackState.template calibrated<kMeasDim>();
+  const Vector<kMeasDim> measurement = trackState.template calibrated<kMeasDim>();
 
-  const Matrix<kMeasDim, eBoundSize> projector =
-      trackState.template projectorSubspaceHelper<kMeasDim>().projector();
+  const Matrix<kMeasDim, eBoundSize> projector = trackState.template projectorSubspaceHelper<kMeasDim>().projector();
 
-  addMeasurementToGx2fSumsBackend(
-      extendedSystem, jacobianFromStart, materialIndices, qOverPderiv,
-      covarianceMeasurement, predicted, measurement, projector, logger);
+
+  // First, we try to invert the covariance matrix. If the inversion fails, we
+  // can already abort.
+  const auto safeInvCovMeasurement = safeInverse(covarianceMeasurement);
+  if (!safeInvCovMeasurement) {
+    ACTS_WARNING(__func__<<"<"<<kMeasDim<<">() - safeInvCovMeasurement failed.");
+    ACTS_VERBOSE(__func__<<"<"<<kMeasDim<<">() - covarianceMeasurement:\n" << covarianceMeasurement);
+    return;
+  }
+  ACTS_DEBUG(__func__<<"<"<<kMeasDim<<">() - Jacobian size: " << jacobianFromStart.size()
+              <<", material states: "<<materialComponents.size() <<", chi2 system: " <<extendedSystem.nDims());
+  // Create an extended Jacobian. This one contains only eBoundSize rows,
+  // because the rest is irrelevant. We fill it in the next steps.
+  // TODO make dimsExtendedParams template with unrolling
+  Eigen::MatrixXd extendedJacobian = Eigen::MatrixXd::Zero(eBoundSize, extendedSystem.nDims());
+
+  // This part of the Jacobian comes from the material-less propagation
+  extendedJacobian.topLeftCorner<eBoundSize, eBoundSize>() = jacobianFromStart[0];
+
+  // If we have material, loop here over all Jacobians. We add extra columns for
+  // their phi-theta projections. These parts account for the propagation of the
+  // scattering angles. if energy loss is enabled, we also add the q/p
+  // projection.
+  assert(jacobianFromStart.size()  == materialComponents.size() + 1ul);
+  for (std::size_t matSurface = 1; matSurface < jacobianFromStart.size(); ++matSurface) {
+    const BoundMatrix& jac = jacobianFromStart[matSurface];
+
+    // The position, where we need to insert the values in the extended Jacobian
+    // accounting for material effects
+    const Gx2fMaterialProperties& materialState = materialComponents[matSurface - 1];
+    ACTS_VERBOSE(__func__<<"<"<<kMeasDim<<">() - Update material jacobian associated with surface @" << materialState.geometryId()
+                <<", index: "<<materialState.gx2fSystemIndex()
+                <<", surface no: "<<materialState.materialSurfaceNumber().value_or(-1)
+                << ", dimension: "<<materialState.nDim());
+    // check if energy loss is enabled, if yes, we need to add the q/p
+    // projection in the extended jacobian
+    switch (materialState.nDim()) {
+      case 1: {  // energy loss only
+        Acts::Matrix<eBoundSize, 1> proj = qOverPProjector;
+        proj(eBoundQOverP, 0) = materialState.qOverPderiv();
+        extendedJacobian.block<eBoundSize, 1>(0, materialState.gx2fSystemIndex()) = jac * proj;
+        break;
+      } case 2: {// scattering only
+        extendedJacobian.block<eBoundSize, 2>(0, materialState.gx2fSystemIndex()) = jac * phiThetaProjector;
+        break;
+      } case 3: {  // scattering and energy loss
+        Acts::Matrix<eBoundSize, 3> proj = phiThetaQOverPProjector;
+        proj(eBoundQOverP, 2) = materialState.qOverPderiv();
+        extendedJacobian.block<eBoundSize, 3>(0, materialState.gx2fSystemIndex()) = jac * proj;
+        break;
+      } default:
+        ACTS_ERROR(__func__<<"<"<<kMeasDim<<">() - Invalid material dimension: "
+                   << materialState.nDim() << " - this should be 1, 2, or 3.");
+        throw std::domain_error("Invalid material dimension.");
+    }
+  }
+
+  const Eigen::MatrixXd projJacobian = projector * extendedJacobian;
+  const Eigen::VectorXd projPredicted = projector * predicted;
+
+  const Eigen::VectorXd residual = measurement - projPredicted;
+
+  
+  trackState.chi2() =  (residual.transpose() * (*safeInvCovMeasurement) * residual)(0,0);
+  if (outlierFinder.connected() && outlierFinder(trackState)) {
+      ACTS_VERBOSE(__func__<<"<"<<kMeasDim<<">() - Reject measurement @ "<<trackState.referenceSurface().geometryId()<<
+                  " as it's marked by the outlier finder ");
+      trackState.typeFlags().setIsOutlier(true);
+      return;
+  }
+  // Finally contribute to chi2sum, aMatrix, and bVector
+  extendedSystem.chi2() += trackState.chi2();
+
+  extendedSystem.aMatrix() +=
+      (projJacobian.transpose() * (*safeInvCovMeasurement) * projJacobian)
+          .eval();
+
+  extendedSystem.bVector() +=
+      (residual.transpose() * (*safeInvCovMeasurement) * projJacobian)
+          .eval()
+          .transpose();
+
+  extendedSystem.ndf() += kMeasDim;
+
+  ACTS_VERBOSE(__func__<<"<"<<kMeasDim<<">() - Measurement contributions:\n"
+      << "    predicted:   " << predicted.transpose() << "\n"
+      << "    measurement: " << measurement.transpose() << "\n"
+      << "    covarianceMeasurement:\n"
+      << covarianceMeasurement << "\n"
+      << "    projector:\n"
+      << projector.eval() << "\n"
+      << "    projJacobian:\n"
+      << projJacobian.eval() << "\n"
+      << "    projPredicted: " << (projPredicted.transpose()).eval() << "\n"
+      << "    residual: " << (residual.transpose()).eval() << "\n"
+      << "    extendedJacobian:\n"
+      << extendedJacobian << "\n"
+      << "    aMatrix contribution:\n"
+      << (projJacobian.transpose() * (*safeInvCovMeasurement) * projJacobian)
+             .eval()
+      << "\n"
+      << "    bVector contribution: "
+      << (residual.transpose() * (*safeInvCovMeasurement) * projJacobian).eval()
+      << "\n"
+      << "    chi2sum contribution: "<<trackState.chi2()
+      << "\n"
+      << "    safeInvCovMeasurement:\n"
+      << (*safeInvCovMeasurement));
 }
 
-/// @brief Fill the GX2F system with data from a track
+/// Fill the GX2F system with data from a track
 ///
 /// This function processes a track proxy and updates the aMatrix, bVector, and
 /// chi2 values for the GX2F fitting system. It considers material only if
@@ -591,22 +443,21 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
 /// @tparam track_proxy_t The type of the track proxy
 ///
 /// @param track A constant track proxy to inspect
-/// @param extendedSystem All parameters of the current equation system
 /// @param multipleScattering Flag to consider multiple scattering in the calculation
 /// @param materialMap Map of geometry identifiers to scattering properties,
 ///        containing scattering angles and validation status
 /// @param logger A logger instance
+/// @param extendedSystem All parameters of the current equation system
 template <TrackProxyConcept track_proxy_t>
-void fillGx2fSystem(
-    const track_proxy_t track, Gx2fSystem& extendedSystem,
-    const std::unordered_map<GeometryIdentifier, Gx2fMaterialProperties>&
-        materialMap,
-    const std::vector<std::size_t>& materialParamIndices,
-    std::vector<GeometryIdentifier>& geoIdVector, const Logger& logger) {
-  std::vector<BoundMatrix> jacobianFromStart;
-  jacobianFromStart.emplace_back(BoundMatrix::Identity());
-  geoIdVector.reserve(track.nTrackStates());
-  std::vector<double> qOverPderiv;
+void fillGx2fSystem(Gx2fSystem& extendedSystem,
+                    track_proxy_t track,
+                    const Gx2fMaterialMap_t& materialMap,
+                    const Gx2fOutlierFinder<typename track_proxy_t::TrackStateProxy>& outlierFinder,
+                    const Logger& logger) {
+  
+  std::vector<BoundMatrix> jacobianFromStart{BoundMatrix::Identity()};
+
+  std::size_t nMaterialStates{};
 
   for (const auto& trackState : track.trackStates()) {
     // Get and store geoId for the current surface
@@ -632,43 +483,33 @@ void fillGx2fSystem(
       const auto measDim = trackState.calibratedSize();
 
       if (measDim < 1 || 6 < measDim) {
-        ACTS_ERROR("Can not process state with measurement with "
-                   << measDim << " dimensions.");
-        throw std::domain_error(
-            "Found measurement with less than 1 or more than 6 dimension(s).");
+        ACTS_ERROR("Can not process state with measurement with "<< measDim << " dimensions.");
+        throw std::domain_error("Found measurement with less than 1 or more than 6 dimension(s).");
       }
-
-      extendedSystem.ndf() += measDim;
-
       visit_measurement(measDim, [&](auto N) {
         addMeasurementToGx2fSums<N>(extendedSystem, jacobianFromStart,
-                                    materialParamIndices, qOverPderiv,
-                                    trackState, logger);
+                                    std::span{materialMap.begin(), std::next(materialMap.begin(), nMaterialStates)},
+                                    trackState, outlierFinder, logger);
       });
     }
 
     // Handle material
     if (typeFlags.hasMaterial()) {
       ACTS_DEBUG("    Handle material");
-      const auto materialMapId = materialMap.find(geoId);
+      const auto materialMapId = std::ranges::find_if(materialMap, [&geoId](const Gx2fMaterialProperties& material){
+            return material.geometryId() == geoId;
+      });
       if (materialMapId == materialMap.end()) {
-        ACTS_ERROR("No material properties found for surface " << geoId);
-        throw std::runtime_error("No material properties found for surface.");
-      }
-      /// Invalid material state
-      if (materialMapId->second.nDim() == 0ul) {
+        ACTS_DEBUG("No material properties found for surface " << geoId);
         continue;
       }
-      if (materialMapId->second.energyLoss().isValid()) {
+      if (materialMapId->energyLoss().isValid()) {
         ACTS_VERBOSE("The material surface carries energy loss");
       }
-      const std::size_t deltaPosition =
-          materialParamIndices.at(geoIdVector.size());
-      geoIdVector.push_back(geoId);
-
-      materialMapId->second.contributionToGx2fSums(
-          extendedSystem, trackState.smoothed()[eBoundTheta], deltaPosition,
-          logger());
+    
+      materialMapId->contributionToGx2fSums(extendedSystem, 
+                                            trackState.smoothed()[eBoundTheta], 
+                                            logger());
 
       // After an energy loss, the q/p of the state changes as
       // (q/p)' = g(q/p, E). By the chain rule, the q/p row of *every*
@@ -677,21 +518,21 @@ void fillGx2fSystem(
       // such that the sensitivity of the later measurements to an upstream
       // parameter is propagated through this loss. The Jacobian of the current
       // surface is appended afterwards and starts from the updated q/p.
-      if (materialMapId->second.energyLoss().isValid()) {
+      if (materialMapId->energyLoss().isValid()) {
         ACTS_DEBUG("    Update Jacobian for q/p after material surface "
-                   << geoId << " with ratio " << materialMapId->second.qOverPratio());
+                   << geoId << " with ratio " << materialMapId->qOverPratio());
         for (auto& jac : jacobianFromStart) {
-          jac.row(eBoundQOverP) *= materialMapId->second.qOverPratio();
+          jac.row(eBoundQOverP) *= materialMapId->qOverPratio();
         }
       }
+      ++nMaterialStates;
       // Add for this material a new Jacobian, starting from this surface.
       jacobianFromStart.emplace_back(BoundMatrix::Identity());
-      qOverPderiv.push_back(materialMapId->second.qOverPderiv());
     }
   }
 }
 
-/// @brief Solve the gx2f system to get the delta parameters for the update
+/// Solve the gx2f system to get the delta parameters for the update
 ///
 /// This function computes the delta parameters for the GX2F Actor fitting
 /// process by solving the linear equation system [a] * delta = b. It uses the
@@ -701,19 +542,18 @@ void fillGx2fSystem(
 /// @return Delta parameters for the GX2F update
 Eigen::VectorXd computeGx2fDeltaParams(const Gx2fSystem& extendedSystem);
 
-/// @brief Update parameters (and scattering angles if applicable)
+/// Update parameters (and scattering angles if applicable)
 ///
 /// @param params Parameters to be updated
 /// @param deltaParamsExtended Delta parameters for bound parameter and scattering angles
 /// @param materialMap Map of geometry identifiers to scattering properties,
 ///        containing all scattering angles and covariances
 /// @param geoIdVector Vector of geometry identifiers corresponding to material surfaces
-void updateGx2fParams(
-    BoundTrackParameters& params, const Eigen::VectorXd& deltaParamsExtended,
-    std::unordered_map<GeometryIdentifier, Gx2fMaterialProperties>& materialMap,
-    const std::vector<GeometryIdentifier>& geoIdVector);
+void updateGx2fParams(BoundTrackParameters& params,                   
+                      Gx2fMaterialMap_t& materialMap,
+                      const Eigen::VectorXd& deltaParamsExtended);
 
-/// @brief Calculate and update the covariance of the fitted parameters
+/// Calculate and update the covariance of the fitted parameters
 ///
 /// This function calculates the covariance of the fitted parameters using
 /// cov = inv([a])
@@ -738,11 +578,16 @@ class Gx2Fitter {
 
   using TrackStateContainerBackend = typename track_container_t::TrackStateContainerBackend;
 
+  /// Type alias for mutable track state proxy from multi-trajectory
+  using TrackStateProxy = typename TrackStateContainerBackend::TrackStateProxy;
+  /// Type alias for const track state proxy from multi-trajectory
+  using ConstTrackStateProxy = typename TrackStateContainerBackend::ConstTrackStateProxy;
+
 
   static constexpr auto kInvalid = kTrackIndexInvalid;
 
  public:
-  /// @brief Constructor for the Global Chi-Square Fitter
+  /// Constructor for the Global Chi-Square Fitter
   ///
   /// Initializes the fitter with a propagator and optional logger.
   /// The fitter uses iterative fitting with a linear equation system
@@ -776,7 +621,7 @@ class Gx2Fitter {
   std::unique_ptr<const Logger> m_logger;
   const Logger& logger() const { return *m_logger; }
 
-  /// @brief Propagator Actor plugin for the GX2F
+  /// Propagator Actor plugin for the GX2F
   ///
   /// @tparam parameters_t The type of parameters used for "local" parameters.
   /// @tparam calibrator_t The type of calibrator
@@ -802,7 +647,7 @@ class Gx2Fitter {
     /// to estimate the material effects
     const BoundTrackParameters* startParameters = nullptr;
 
-    /// @brief Gx2f actor operation
+    /// Gx2f actor operation
     ///
     /// @tparam propagator_state_t is the type of Propagator state
     /// @tparam stepper_t Type of the stepper
@@ -933,12 +778,15 @@ class Gx2Fitter {
       const GeometryIdentifier geoId = surface->geometryId();
 
       auto sourceLinkIt = inputMeasurements->find(surface);
-      auto materialItr = result.materialMap.find(geoId);
+      Gx2fMaterialMap_t::iterator materialItr =  
+          surface->hasMaterial() ? std::ranges::find_if(result.materialMap, 
+                                                        [&geoId](const Gx2fMaterialProperties& knownMat){
+                                                            return knownMat.geometryId() == geoId;
+                                                        }) : result.materialMap.end();
       const bool isSensitive =
           surface->isSensitive() || sourceLinkIt != inputMeasurements->end();
-      const bool hasMaterial = surface->hasMaterial() &&
-                               materialItr != result.materialMap.end() &&
-                               materialItr->second.materialIsValid();
+      const bool hasMaterial = materialItr != result.materialMap.end() &&
+                               materialItr->isValid();
       /// The surface is neither sensitive or it carries material
       if (!isSensitive && !hasMaterial) {
         return Result<void>::success();
@@ -988,14 +836,14 @@ class Gx2Fitter {
         ACTS_VERBOSE("        boundParams before the update: "
                      << boundParams.parameters().transpose());
 
-        materialItr->second.updateTrackParameters(boundParams);
+        materialItr->updateTrackParameters(boundParams);
 #ifdef ACTIVATE_LATER
         if (options->doEnergyLoss){
-          trackStateProxy.template component<double>(Acts::hashString(s_gx2fEnergyLossColumn)) = materialItr->second.lostEnergy();
+          trackStateProxy.template component<double>(Acts::hashString(s_gx2fEnergyLossColumn)) = materialItr->lostEnergy();
         }
         if (options->doMultipleScattering){
-          trackStateProxy.template component<double>(Acts::hashString(s_gx2fThetaScatteringColumn)) = materialItr->second.deltaTheta();
-          trackStateProxy.template component<double>(Acts::hashString(s_gx2fPhiScatteringColumn)) = materialItr->second.deltaPhi();
+          trackStateProxy.template component<double>(Acts::hashString(s_gx2fThetaScatteringColumn)) = materialItr->deltaTheta();
+          trackStateProxy.template component<double>(Acts::hashString(s_gx2fPhiScatteringColumn)) = materialItr->deltaPhi();
         }
 #endif       
         ACTS_DEBUG("        boundParams after the update: "<< boundParams.parameters().transpose());
@@ -1046,39 +894,15 @@ class Gx2Fitter {
                                  State& result,
                                  const Logger& logger) const {
       if ((!options->doMultipleScattering && !options->doEnergyLoss) || !doMaterial) {
-        ACTS_DEBUG(
-            __func__
-            << " | "
-            << "Multiple scattering and energy loss are disabled. Returning");
+        ACTS_VERBOSE(__func__<< " | Multiple scattering and energy loss are disabled. Returning");
         return Result<void>::success();
       }
       const Surface* surface = navigator.currentSurface(state.navigation);
-      if (!surface->hasMaterial()) {
-        return Result<void>::success();
-      }
-
-      // Found material - add a scatteringAngles entry if not done yet and
-      // energy loss if enabled. Handling will happen later
-      ACTS_DEBUG("    The surface contains material ...");
-
       const GeometryIdentifier geoId = surface->geometryId();
-      auto materialMapId = result.materialMap.find(geoId);
-      /// Entry is already present. Nothing to be done
-
-      if (materialMapId != result.materialMap.end()) {
-        ACTS_VERBOSE("   ....  entry is already in the material map.");
-        if (materialMapId->second.nDim() == 0ul) {
-          ACTS_VERBOSE(" Material surface "
-                       << geoId
-                       << " has zero dimension - do not keep the index.");
-          return Result<void>::success();
-        }
-        result.materialParamIndices.push_back(
-            result.materialParamIndices.back() + materialMapId->second.nDim());
+      if (!surface->hasMaterial()) {
+        ACTS_VERBOSE(__func__<<" | The surface "<<geoId<<" does not carry any material");
         return Result<void>::success();
       }
-
-      ACTS_DEBUG("    ... create entry in material map.");
 
       const Result<MaterialSlab> slabResult =
           Acts::detail::evaluateMaterialSlab(
@@ -1088,11 +912,16 @@ class Gx2Fitter {
       if (!slabResult.ok()) {
         ACTS_DEBUG(__func__ << " | "
                             << "Failed to evaluate material slab: "
+                            
                             << slabResult.error());
         return Result<void>::failure(slabResult.error());
       }
       const MaterialSlab& slab = *slabResult;
       const bool goodSlab = !slab.isVacuum();
+
+      // Found material - add a scatteringAngles entry if not done yet and
+      // energy loss if enabled. Handling will happen later
+      ACTS_DEBUG("    The surface contains material ...");
 
       using ScatteringAtSurface = Gx2fMaterialProperties::ScatteringAtSurface;
       using ELossAtSurface = Gx2fMaterialProperties::ELossAtSurface;
@@ -1100,22 +929,54 @@ class Gx2Fitter {
       ELossAtSurface eLoss{};
       ScatteringAtSurface scatterer{};
 
-      if (goodSlab) {
-        const auto& particle = startParameters->particleHypothesis();
-
-        const double sigma =
-            static_cast<double>(Acts::computeMultipleScatteringTheta0(
-                slab, particle.absolutePdg(), particle.mass(),
-                static_cast<float>(startParameters->parameters()[eBoundQOverP]),
-                particle.absoluteCharge()));
-        ACTS_VERBOSE("        The Highland formula gives sigma = " << sigma);
-
-        scatterer = ScatteringAtSurface{sigma};
-
-      } else {
-        ACTS_VERBOSE("        Material slab is not valid.");
+      /// Check whether the material state is already in the map
+      Gx2fMaterialMap_t::iterator mapItr = 
+            std::ranges::find_if(result.materialMap, [&geoId](const Gx2fMaterialProperties& knownMat) {
+                                  return knownMat.geometryId() == geoId;
+                                });
+      /// Append the material state to the map
+      if (mapItr == result.materialMap.end()) {
+          result.materialMap.emplace_back(geoId);
+          ACTS_DEBUG("Create new material state for surface "<<geoId
+                    <<", n states: "<<result.materialMap.size());
+          mapItr = std::next(result.materialMap.end(),-1);
       }
+      /// Search for upstream material which has too little scattering or
+      /// accumulated energy loss. Carry the states over
+      std::span upstreamStates{result.materialMap.begin(), mapItr};
+      auto upsteamMaterial = std::ranges::reverse_view(upstreamStates);
 
+      const double qOverP = stepper.qOverP(state.stepping);
+      const auto& particle = startParameters->particleHypothesis();
+          
+      if (options->doMultipleScattering) {
+        if (goodSlab) {
+          scatterer = ScatteringAtSurface{slab, particle, qOverP};
+          ACTS_VERBOSE("        The Highland formula gives sigma = " << scatterer.sigma());
+        } else {
+          ACTS_VERBOSE("        Material slab is not valid.");
+        }
+        /// Check if scattering uncertainties from upstream shall be accumulated
+        if (auto accScatItr = std::ranges::find_if(upsteamMaterial, 
+          [&](const Gx2fMaterialProperties& materialState){
+            return materialState.materialSurfaceNumber().has_value() &&
+                   materialState.scatterer().isValid() && 
+                   materialState.scatterer().sigma() < options->scatteringCutOff;
+          }); accScatItr != upsteamMaterial.end()) {
+          ACTS_VERBOSE("Merge scattering state with upstream state "<<accScatItr->scatterer().sigma()<<", "
+                      <<accScatItr->geometryId());
+          scatterer += accScatItr->scatterer();
+          ACTS_VERBOSE(" Scattering uncertainty after merging "<<scatterer.sigma());
+          /// Reset the material upstream
+          accScatItr->updateScatterer(ScatteringAtSurface{});
+          ///
+          for (Gx2fMaterialProperties& downMaterial : std::ranges::subrange(upsteamMaterial.begin(), accScatItr)) {
+            if (downMaterial.isValid()) {
+              downMaterial.setGx2fSystemIndex(downMaterial.gx2fSystemIndex() - 2);
+            }
+          }
+        }
+      }
       if (options->doEnergyLoss) {
         eLoss = options->extensions.elossAccumulator(
             state.geoContext, options->calibrationContext,
@@ -1124,60 +985,63 @@ class Gx2Fitter {
         /// There is measurement of the energy loss but the surface material
         /// is good. Calculate the expected energy loss from Bethe-Bloch.
         if (!eLoss.isValid() && goodSlab) {
-          const auto& particle = startParameters->particleHypothesis();
-
-          const double qOverP = stepper.qOverP(state.stepping);
-          ACTS_VERBOSE("The particle has momentum "
-                       << (1. / qOverP) * particle.absoluteCharge()
+          ACTS_VERBOSE("The particle has momentum " << particle.extractMomentum(qOverP)
                        << " and charge " << particle.absoluteCharge());
-
-          eLoss = ELossAtSurface{
-              computeEnergyLossMean(slab, particle.absolutePdg(),
-                                    particle.mass(), qOverP,
-                                    particle.absoluteCharge()),
-              /// Energy loss uncertainty
-              static_cast<double>(Acts::computeEnergyLossLandauSigma(
-                  slab, particle.mass(), static_cast<float>(qOverP),
-                  particle.absoluteCharge()))};
-
-          ACTS_VERBOSE("        The Bethe-Bloch formula gives energy loss "
+          eLoss = ELossAtSurface{slab, particle, qOverP, options->radiativeSigmaScale};
+          ACTS_VERBOSE("        Energy loss estimated to "
                        << eLoss.lostEnergy() << " with uncertainty "
-                       << eLoss.lostSigma());
+                       << eLoss.lostSigma()<<"("<<eLoss.lostSigma()/std::abs(eLoss.lostEnergy())<<")");
         }
-      }
-
-      /// Accumulate the material across surfaces
-      scatterer += result.accScatterer;
-      eLoss += result.accEloss;
-      if (scatterer.sigma() < options->scatteringCutOff) {
-        result.accScatterer = std::move(scatterer);
-        scatterer = ScatteringAtSurface{};
-      } else {
-        result.accScatterer = ScatteringAtSurface{};
-      }
-
-      if (eLoss.lostEnergy() < options->elossCutOff) {
-        result.accEloss = std::move(eLoss);
-        eLoss = ELossAtSurface{};
-      } else {
-        result.accEloss = ELossAtSurface{};
+        ///
+        if (auto accElossItr = std::ranges::find_if(upsteamMaterial, 
+            [&](const Gx2fMaterialProperties& materialState){
+                return materialState.materialSurfaceNumber().has_value() &&
+                        materialState.energyLoss().isValid() &&
+                        materialState.energyLoss().lostEnergy() < options->elossCutOff; 
+            }); accElossItr != upsteamMaterial.end()) {
+            eLoss += accElossItr->energyLoss();
+            /// Reset the energy loss upstream
+            accElossItr->updateELossMeasurement(ELossAtSurface{});
+            for (Gx2fMaterialProperties& downMaterial : std::ranges::subrange(upsteamMaterial.begin(), accElossItr)) {
+              if (downMaterial.isValid()) {
+                downMaterial.setGx2fSystemIndex(downMaterial.gx2fSystemIndex() - 1);
+              }
+            }
+        }
       }
       ACTS_DEBUG("    ... add entry in material map with scattering "
                  << scatterer.sigma() << " and energy loss "
                  << eLoss.lostEnergy());
-      materialMapId =
-          result.materialMap
-              .emplace(geoId, Gx2fMaterialProperties{std::move(scatterer),
-                                                     std::move(eLoss)})
-              .first;
-      if (materialMapId->second.nDim() == 0ul) {
-        ACTS_VERBOSE(" Material surface "
-                     << geoId
-                     << " has zero dimension - do not keep the index.");
-        return Result<void>::success();
+      
+      /// The energy loss of the state is (re)initialized, if the state is new or
+      /// if its loss has been merged into a downstream state before.
+      const bool freshELoss = !mapItr->energyLoss().isValid();
+      /// Set the energy loss
+      mapItr->updateELossMeasurement(std::move(eLoss));
+      /// If the contribution is too small then just truncate it for the moment.
+      /// A small loss is likely merged into a downstream state later on. If the
+      /// loss was applied here to the trajectory, it would be subtracted twice.
+      if (mapItr->energyLoss().lostEnergy() < options->elossCutOff && freshELoss) {
+          mapItr->setLostEnergy(0.);
       }
-      result.materialParamIndices.push_back(result.materialParamIndices.back() +
-                                            materialMapId->second.nDim());
+      /// Set the scatterer
+      mapItr->updateScatterer(std::move(scatterer));
+      /// Find the first upstream Material to check the surface number
+      if (auto prevStateItr = std::ranges::find_if(upsteamMaterial, 
+          [](const Gx2fMaterialProperties& material) {
+              return material.isValid();
+          });  prevStateItr != upsteamMaterial.end()) {
+          mapItr->setMaterialSurfaceNumber(prevStateItr->materialSurfaceNumber().value() + 1u);
+          ACTS_DEBUG("Material surface "<<geoId<<" is the "<<mapItr->materialSurfaceNumber().value()
+                  <<"-th. Upstream surface: "<<prevStateItr->geometryId());
+          
+          mapItr->setGx2fSystemIndex(prevStateItr->gx2fSystemIndex() + prevStateItr->nDim());
+      } else {
+        mapItr->setMaterialSurfaceNumber(0u);
+        mapItr->setGx2fSystemIndex(eBoundSize);
+      }
+      /// Apply a sort
+      std::ranges::sort(result.materialMap, std::less<>{});
 
       return Result<void>::success();
     }
@@ -1266,7 +1130,7 @@ class Gx2Fitter {
 
     // The materialMap stores for each visited surface their scattering
     // properties
-    std::unordered_map<GeometryIdentifier, Gx2fMaterialProperties> materialMap;
+    Gx2fMaterialMap_t materialMap;
 
     // This will be filled during the updates with the final covariance of the
     // track parameters.
@@ -1358,19 +1222,21 @@ class Gx2Fitter {
                    << nUpdate + 1 << "/" << gx2fOptions.nUpdateMax);
         return GlobalChiSquareFitterError::FitAbortedByChecker;
       }
-
+      // Erase the invalid material states
+      {
+        auto [begin, end] = std::ranges::remove_if(materialMap,[](const Gx2fMaterialProperties& mat) {
+                                                      return !mat.isValid();
+                                                  });
+        materialMap.erase(begin,end);
+      }
       // System that we fill with the information gathered by the actor and
       // evaluate later
-      Gx2fSystem extendedSystem{gx2fResult.materialParamIndices.back()};
-
-      // This vector stores the IDs for each visited material in order. We use
-      // it later for updating the scattering angles. We cannot use
-      // materialMap directly, since we cannot guarantee, that we will visit
-      // all stored material in each propagation.
-      std::vector<GeometryIdentifier> geoIdVector;
-
-      fillGx2fSystem(track, extendedSystem, materialMap,
-                     gx2fResult.materialParamIndices, geoIdVector, logger());
+      Gx2fSystem extendedSystem{materialMap.empty() ?
+                                static_cast<std::size_t>(eBoundSize) : materialMap.back().gx2fSystemIndex() +
+                                                                       materialMap.back().nDim()};
+      
+      fillGx2fSystem(extendedSystem, track, materialMap,
+                     gx2fOptions.extensions.outlierFinder, logger());
 
       chi2sum = extendedSystem.chi2();
 
@@ -1439,16 +1305,20 @@ class Gx2Fitter {
         break;
       }
 
-      updateGx2fParams(params, deltaParamsExtended, materialMap, geoIdVector);
+      updateGx2fParams(params, materialMap, deltaParamsExtended);
       ACTS_VERBOSE("Updated parameters: " << params.parameters().transpose());
+
+      for (Gx2fMaterialProperties& material: materialMap){
+        material.resetMaterialSurfaceNumber();
+      }
 
       oldChi2sum = extendedSystem.chi2();
     }
     ACTS_DEBUG("Iterations finished");
     ACTS_VERBOSE("Final parameters: " << params.parameters().transpose());
     ACTS_VERBOSE("Final scattering angles and energy loss:");
-    for (const auto& [key, value] : materialMap) {
-      if (!value.materialIsValid()) {
+    for (const auto& value : materialMap) {
+      if (!value.isValid()) {
         continue;
       }
       ACTS_VERBOSE("    ( " << value.deltaTheta() << " | " << value.deltaPhi()
@@ -1523,16 +1393,12 @@ class Gx2Fitter {
 
       // System that we fill with the information gathered by the actor and
       // evaluate later
-      Gx2fSystem extendedSystem{gx2fResult.materialParamIndices.back()};
+      Gx2fSystem extendedSystem{materialMap.empty() ?
+                                static_cast<std::size_t>(eBoundSize) : materialMap.back().gx2fSystemIndex() +
+                                                                   materialMap.back().nDim()};
 
-      // This vector stores the IDs for each visited material in order. We use
-      // it later for updating the scattering angles. We cannot use
-      // materialMap directly, since we cannot guarantee, that we will visit
-      // all stored material in each propagation.
-      std::vector<GeometryIdentifier> geoIdVector;
-
-      fillGx2fSystem(track, extendedSystem, materialMap,
-                     gx2fResult.materialParamIndices, geoIdVector, logger());
+      fillGx2fSystem(extendedSystem, track, materialMap,
+                     gx2fOptions.extensions.outlierFinder, logger());
 
       chi2sum = extendedSystem.chi2();
 
@@ -1566,7 +1432,7 @@ class Gx2Fitter {
 
       chi2sum = extendedSystem.chi2();
 
-      updateGx2fParams(params, deltaParamsExtended, materialMap, geoIdVector);
+      updateGx2fParams(params, materialMap, deltaParamsExtended);
       ACTS_VERBOSE("Updated parameters: " << params.parameters().transpose());
 
       updateGx2fCovarianceParams(fullCovariancePredicted, extendedSystem);
@@ -1578,8 +1444,8 @@ class Gx2Fitter {
       /// ////////////////////////////////////////////////
 
       ACTS_VERBOSE("Final scattering angles and energy loss:");
-      for (const auto& [key, value] : materialMap) {
-        if (!value.materialIsValid()) {
+      for (const auto&  value : materialMap) {
+        if (!value.isValid()) {
           continue;
         }
         ACTS_VERBOSE("    ( " << value.deltaTheta() << " | " << value.deltaPhi()
