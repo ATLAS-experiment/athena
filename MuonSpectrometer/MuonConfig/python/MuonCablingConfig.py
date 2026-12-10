@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -60,18 +60,42 @@ def RPCLegacyCablingConfigCfg(flags):
 
     return acc
 
-
 def TGCCablingConfigCfg(flags, name="TgcCablingCondAlg", **kwargs):
     acc = ComponentAccumulator()
-    if not flags.Detector.GeometryTGC: return acc
-
+    if not flags.Detector.GeometryTGC:
+        return acc
     from AthenaConfiguration.Enums import LHCPeriod
-    kwargs.setdefault("isRun4", flags.GeoModel.Run > LHCPeriod.Run3)
-    kwargs.setdefault("databaseASDtoPPdiff", 'ASD2PP_diff_12_OFL.db' if flags.Input.isMC else 'ASD2PP_diff_12_ONL.db')
+    isRun4 = flags.GeoModel.Run > LHCPeriod.Run3
+    jsonFile = kwargs.pop("JSONFile", "")
+    cablingFolder = kwargs.pop("MapFolders", "/TGC/CABLING/MAP_SCHEMA_JSON")
+    cablingTag = kwargs.pop("DatabaseTag", "TGCCablingMapSchemaJson_Run4_v1")
+    kwargs.setdefault("isRun4", isRun4)
+    kwargs.setdefault("databaseASDtoPPdiff", "ASD2PP_diff_12_OFL.db" if flags.Input.isMC else "ASD2PP_diff_12_ONL.db")
     the_alg = CompFactory.Muon.TgcCablingCondAlg(name, **kwargs)
-    acc.addCondAlgo(the_alg, primary = True)
+    acc.addCondAlgo(the_alg, primary=True)
+    if isRun4 and flags.Muon.usePhaseIIGeoSetup:
+        r4Kwargs = {}
+        if jsonFile:
+            from PathResolver import PathResolver
+            jsonPath = PathResolver.FindCalibFile(jsonFile)
+            if not jsonPath:
+                raise RuntimeError(f"Cannot resolve Run-4 TGC cabling JSON file: {jsonFile}")
+            r4Kwargs["JSONFile"] = jsonPath
+        else:
+            if not cablingFolder:
+                raise RuntimeError("Run-4 TGC database mode requires MapFolders")
+            from IOVDbSvc.IOVDbSvcConfig import addFolders
+            databaseName = "TGC_OFL" if flags.Input.isMC else "TGC"
+            folderKwargs = {"detDb": databaseName, "className": "CondAttrListCollection"}
+            if cablingTag:
+                folderKwargs["tag"] = cablingTag
+            crestDevDb = "https://atlas-crest-dev.cern.ch/api-v6.0"
+            acc.merge(addFolders(flags, f"/TGC/CABLING/MAP_SCHEMA_JSON<db>{crestDevDb}</db>", className="CondAttrListCollection", tag="TGC.CABLING.MAPSCHEMAJSON_Run4-v1"))
+            r4Kwargs["JSONFile"] = ""
+            r4Kwargs["MapFolders"] = cablingFolder
+        r4Alg = CompFactory.MuonR4.TgcCablingAlg("TgcCablingAlg", **r4Kwargs)
+        acc.addCondAlgo(r4Alg)
     return acc
-
 # This should be checked by experts since I just wrote it based on 
 # athena/MuonSpectrometer/MuonCnv/MuonCnvExample/python/MuonCablingConfig.py
 def MDTCablingConfigCfg(flags, name = "MuonMDT_CablingAlg", **kwargs):
