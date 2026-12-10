@@ -24,6 +24,8 @@
 #include <vector>
 
 #include "CxxUtils/checker_macros.h"
+#include "CxxUtils/ubsan_suppress.h"
+#include "TInterpreter.h"
 
 // Single-threaded by construction.
 ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
@@ -55,6 +57,9 @@ std::unique_ptr<TNamed> makeSubject() {
 }  // anonymous namespace
 
 int main() {
+  // To suppress "runtime error: load of misaligned address ... for type 'UInt_t', which requires 4 byte alignment"
+  CxxUtils::ubsan_suppress([]() { TInterpreter::Instance(); });
+
   // -- canStream
   check(canStream("TNamed").has_value(), "canStream() accepts a dictionary-backed type");
   check(canStream("std::vector<double>").has_value(), "canStream() accepts an STL types with a dictionary");
