@@ -91,9 +91,7 @@ namespace MuonGMR4{
     const Amg::Vector3D MdtTubeLayer::tubePosInLayer(const unsigned int tube) const {
         return  layerTransform().inverse() * tubeTransform(tube).translation();
     }
-    unsigned int MdtTubeLayer::nTubes() const {
-        return m_layerNode->getNChildVols();
-    }
+    unsigned int MdtTubeLayer::nTubes() const { return m_nTubes;}
     double MdtTubeLayer::tubeHalfLength(const unsigned int tube) const {
         TubePositionerSet::const_iterator tube_itr = m_tubePos.find(tube);
         if (tube_itr == m_tubePos.end()) {

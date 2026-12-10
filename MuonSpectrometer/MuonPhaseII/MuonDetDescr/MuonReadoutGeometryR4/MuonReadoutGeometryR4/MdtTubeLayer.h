@@ -96,6 +96,8 @@ namespace MuonGMR4{
         CutTubeSet m_cutTubes{};
         TubePositionerSet m_tubePos{};
         Amg::Vector3D m_tubePitch{Amg::Vector3D::Zero()};
+
+        unsigned int m_nTubes{m_layerNode->getNChildVols()};
     };
 
     bool operator<(const MdtTubeLayer::CutTubes& a, const unsigned int tube);
