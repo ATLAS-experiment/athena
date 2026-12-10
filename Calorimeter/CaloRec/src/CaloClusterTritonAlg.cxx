@@ -21,10 +21,6 @@ StatusCode CaloClusterTritonAlg::initialize()
     ATH_CHECK(m_cellContainerKey.initialize());
     ATH_CHECK(m_clusterGNNCalibEnergyDecorKey.initialize());
 
-    if (m_rapidityRange.size() == 2) {
-        ATH_MSG_INFO("GNN calibration will be applied for clusters within ["
-                     << m_rapidityRange[0] << "," << m_rapidityRange[1] << "]");
-    }
     ATH_MSG_INFO("GNN calibration will be applied to clusters with energy >= " << m_minClusterEnergy << " MeV");
 
     return StatusCode::SUCCESS;
@@ -61,10 +57,6 @@ StatusCode CaloClusterTritonAlg::execute(const EventContext &ctx) const
     ConstDataVector<xAOD::CaloClusterContainer> selectedClusters(SG::VIEW_ELEMENTS);
     std::vector<bool> clusterMask(clusterReadHandle->size(), false);
     for (const xAOD::CaloCluster *cluster : *clusterReadHandle) {
-        if (m_rapidityRange.size() == 2) {
-            const double eta = cluster->eta(xAOD::CaloCluster::UNCALIBRATED);
-            if (eta < m_rapidityRange[0] || eta > m_rapidityRange[1]) continue;
-        }
         // minimum cluster energy cut; in MeV
         if (cluster->rawE() < m_minClusterEnergy) continue;
 

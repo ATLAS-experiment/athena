@@ -89,6 +89,9 @@ def PFCfg(inputFlags,**kwargs):
     result.addEventAlgo(getChargedFlowElementCreatorAlgorithm(inputFlags,""))
     result.addEventAlgo(getNeutralFlowElementCreatorAlgorithm(inputFlags,""))
     result.addEventAlgo(getLCNeutralFlowElementCreatorAlgorithm(inputFlags,""))
+    if inputFlags.PF.useGNNCalib:
+      from eflowRec.PFCfg import getGNNNeutralFlowElementCreatorAlgorithmCfg
+      result.merge(getGNNNeutralFlowElementCreatorAlgorithmCfg(inputFlags))
 
     #Only do linking if not in eoverp mode
     if not inputFlags.PF.EOverPMode:
@@ -109,6 +112,8 @@ def PFCfg(inputFlags,**kwargs):
       toESDAndAOD = ["xAOD::FlowElementContainer#JetETMissChargedParticleFlowObjects", "xAOD::FlowElementAuxContainer#JetETMissChargedParticleFlowObjectsAux."]
       toESDAndAOD += ["xAOD::FlowElementContainer#JetETMissNeutralParticleFlowObjects","xAOD::FlowElementAuxContainer#JetETMissNeutralParticleFlowObjectsAux.-FEShowerSubtractedClusterLink"]
       toESDAndAOD += ["xAOD::FlowElementContainer#JetETMissLCNeutralParticleFlowObjects","xAOD::ShallowAuxContainer#JetETMissLCNeutralParticleFlowObjectsAux."]
+      if inputFlags.PF.useGNNCalib:
+        toESDAndAOD += ["xAOD::FlowElementContainer#JetETMissGNNNeutralParticleFlowObjects","xAOD::ShallowAuxContainer#JetETMissGNNNeutralParticleFlowObjectsAux."]
 
     if inputFlags.PF.addCPData:
       #if CPData mode, then add PFCaloCluster to ESD and AOD

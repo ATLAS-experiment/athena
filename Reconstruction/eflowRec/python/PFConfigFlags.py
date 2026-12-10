@@ -33,4 +33,7 @@ def createPFConfigFlags():
     #Toggle usage of ACTS extrapolation for track propagation to calorimeter
     pfConfigFlags.addFlag("PF.useActsExtrapolation",False)
 
+    #Toggle creation of GNN (Triton served) calibrated neutral FlowElements - requires a Triton server, configured via the Calo.Triton flags
+    pfConfigFlags.addFlag("PF.useGNNCalib",False)
+
     return pfConfigFlags
