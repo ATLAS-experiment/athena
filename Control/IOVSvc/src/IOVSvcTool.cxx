@@ -216,15 +216,10 @@ IOVSvcTool::handle(const Incident &inc) {
   if ( inc.type() == m_checkTrigger || inc.type() == IncidentType::BeginRun ) {
 
     const EventIDBase& eventID = inc.context().eventID();
-    const uint32_t event = eventID.lumi_block();
-    const uint32_t run   = eventID.run_number();
-    
-    ATH_MSG_DEBUG("Got event info: " << "run="<< run << ", event=" << event);
+    IOVTime curTime(eventID);
 
-    IOVTime curTime;
-    curTime.setRunEvent(run,event);
-    // get ns timestamp from event
-    curTime.setTimestamp(1000000000L*(uint64_t)eventID.time_stamp() + eventID.time_stamp_ns_offset());
+    ATH_MSG_DEBUG("Got event info: " << "run=" << eventID.run_number() <<
+                  ", lumiblock=" << eventID.lumi_block());
 
     if (msgLvl(MSG::DEBUG)) {
       msg().setColor(MSG::YELLOW,MSG::RED);
