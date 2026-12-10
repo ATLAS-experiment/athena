@@ -268,7 +268,11 @@ std::unique_ptr<LogicalElement> L1Emu::parseDefinition(const std::string& def) {
     if(it==maxit) {
         throw std::runtime_error( "Reached iteration cap, breaking" );
     }
-    ATH_MSG_DEBUG( "Parsed definition into: " << *out );
+    if (out) {
+      ATH_MSG_DEBUG( "Parsed definition into: " << *out );
+    } else {
+      ATH_MSG_DEBUG( "'out' is nullptr");
+    }
     return out;
 }
 
