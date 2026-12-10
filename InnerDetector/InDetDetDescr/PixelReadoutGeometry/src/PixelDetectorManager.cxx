@@ -348,7 +348,7 @@ namespace InDetDD {
     Matthias D. (Oct. 2016):
     The idea of this first implementation is to get the AlignTransforms for IBL modules from their folder;
     Calculate from the new DB entries the Tx displacement for this module;
-    Make a simple transfrom in local frame;
+    Make a simple transform in local frame;
     Add the Tx to the aligntransform;
     Apply this new transform with the setAlignableTransformDelta() function;
     This is non-optimal as it simply overrides the previous Delta (these are included in total Delta);

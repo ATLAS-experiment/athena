@@ -13,6 +13,7 @@ find_package( GeoModelCore )
 atlas_add_library( PixelReadoutGeometryLib
   src/PixelDetectorManager.cxx
   src/PixelModuleDesign.cxx
+  src/PixelCircuitCoordinateTransforms.cxx
   PUBLIC_HEADERS PixelReadoutGeometry
   LINK_LIBRARIES GeoModelCore::GeoModelKernel AthenaKernel CxxUtils GaudiKernel GeoPrimitives InDetIdentifier 
                  InDetReadoutGeometry PixelReadoutDefinitionsLib ReadoutGeometryBase TrkDetElementBase TrkSurfaces
@@ -38,6 +39,12 @@ atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 # Test(s) in the package:
 atlas_add_test( PixelReadoutGeometryConfig_test
                 SCRIPT test/PixelReadoutGeometryConfig_test.py
+                POST_EXEC_SCRIPT noerror.sh )
+
+atlas_add_test( PixelCircuitCoordinateTransforms_test
+                SOURCES test/PixelCircuitCoordinateTransforms_test.cxx
+                INCLUDE_DIRS
+                LINK_LIBRARIES PixelReadoutGeometryLib
                 POST_EXEC_SCRIPT noerror.sh )
 
 if( NOT SIMULATIONBASE )

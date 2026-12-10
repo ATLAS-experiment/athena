@@ -11,6 +11,7 @@
 #include "ReadoutGeometryBase/InDetDD_Defs.h"
 #include "PixelReadoutGeometry/PixelDetectorManager.h"
 #include "PixelReadoutGeometry/PixelModuleDesign.h"
+#include "PixelReadoutGeometry/PixelCircuitCoordinateTransforms.h"
 #include "ReadoutGeometryBase/SiCommonItems.h"
 #include "InDetReadoutGeometry/SiDetectorElement.h"
 #include "InDetIdentifier/PixelID.h"
@@ -1196,7 +1197,17 @@ GeoPixelSiCrystal::GeoPixelSiCrystal(InDetDD::PixelDetectorManager* ddmgr,
   double pitchPhi = m_gmt_mgr->DesignPitchRP(isBLayer);
   double pitchEta = m_gmt_mgr->DesignPitchZ(isBLayer);
 
-  InDetDD::detail::FENumbering fe_numbering = InDetDD::detail::FENumbering::kRegular; // also mirrored FE numbering for even-phi endcap modules ?
+  constexpr auto readoutTechnology = InDetDD::PixelReadoutTechnology::FEI3;
+
+  auto moduleLayout = InDetDD::getPixelModuleLayout(readoutTechnology,
+                                                    circuitsPerEta, columnsPerCircuit,
+                                                    false);
+  auto diodeToCircuitTransform = createPixelDiodeToCircuitCoordinateTransform(moduleLayout);
+  auto circuitToDiodeTransform = createPixelCircuitToDiodeCoordinateTransform(moduleLayout);
+
+  InDetDD::PixelReadoutScheme readoutScheme(circuitsPerPhi,     circuitsPerEta,
+                                             CellColPerCirc,    CellRowPerCirc,
+                                             columnsPerCircuit, rowsPerCircuit);
 
   // assumed layout
   // circuit :
@@ -1210,18 +1221,16 @@ GeoPixelSiCrystal::GeoPixelSiCrystal(InDetDD::PixelDetectorManager* ddmgr,
   //                with 2 rows             ----------------
   //                                        0 | ...  | N/2-1  
 
-  constexpr auto readoutTechnology = InDetDD::PixelReadoutTechnology::FEI3;
   constexpr auto kNDirections = InDetDD::detail::kNDirections;
   constexpr auto kNPixelLocations = InDetDD::detail::kNPixelLocations;
   PixelDiodeTree diode_tree = InDetDD::detail::makePixelDiodeTree(m_gmt_mgr,
                                                     readoutTechnology,
-                                                    std::array<int,kNDirections>{circuitsPerPhi,circuitsPerEta},    // [0]=phi/row, [1]=eta/column
-                                                    std::array<int,kNDirections>{rowsPerCircuit,columnsPerCircuit}, // [0]=phi/row, [1]=eta/column
+                                                    readoutScheme,
                                                     std::array<std::array<double,kNDirections>,kNPixelLocations>{   // regular/central,longEnd/outer,long/inner
                                                        std::array<double,kNDirections>{pitchPhi,pitchEta},
                                                        std::array<double,kNDirections>{0.,pitchEtaBig},
                                                        std::array<double,kNDirections>{0.,pitchEtaBig}},
-                                                    fe_numbering);
+                                                    diodeToCircuitTransform);
 
   std::unique_ptr<PixelModuleDesign> p_barrelDesign2 = std::make_unique<PixelModuleDesign>(thickness,
 							     circuitsPerEta,
@@ -1235,7 +1244,10 @@ GeoPixelSiCrystal::GeoPixelSiCrystal(InDetDD::PixelDetectorManager* ddmgr,
 							     -1,                 /* readout side */
 							     false,              /* 3D */
 							     InDetDD::Undefined, /* detector type */
-							     readoutTechnology);
+                                                             readoutTechnology,
+                                                             std::move(circuitToDiodeTransform),
+                                                             std::move(diodeToCircuitTransform)
+                                                             );
 
   // Multiple connections (ganged pixels)
   if (m_gmt_mgr->NumberOfEmptyRows() > 0) {

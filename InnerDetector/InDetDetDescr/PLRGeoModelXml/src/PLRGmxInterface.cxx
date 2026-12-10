@@ -10,6 +10,7 @@
 #include <InDetSimEvent/SiHitIdHelper.h>
 #include <PixelReadoutGeometry/PixelDetectorManager.h>
 #include <PixelReadoutGeometry/PixelModuleDesign.h>
+#include "PixelReadoutGeometry/PixelCircuitCoordinateTransforms.h"
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include "ReadoutGeometryBase/PixelDiodeTree.h"
 #include "ReadoutGeometryBase/PixelDiodeTreeBuilder.h"
@@ -21,8 +22,6 @@
 #include <RDBAccessSvc/IRDBRecordset.h>
 #include <GeoModelRead/ReadGeoModel.h>
 #include <GeoModelKernel/GeoFullPhysVol.h>
-
-
 
 namespace InDetDD
 {
@@ -267,8 +266,22 @@ void PLRGmxInterface::makePLRModule(const std::string &typeName,
 
   constexpr InDetDD::PixelReadoutTechnology readoutTechnology = InDetDD::PixelReadoutTechnology::RD53;
 
+  assert( rowsPerCircuit==768 );
+  auto moduleLayout = InDetDD::getPixelModuleLayout(readoutTechnology,
+                                                     circuitsPerEta, columnsPerCircuit,
+                                                     false /* Mirrored module */);
+
+  auto diodeToCircuitTransform = createPixelDiodeToCircuitCoordinateTransform(moduleLayout);
+  auto circuitToDiodeTransform = createPixelCircuitToDiodeCoordinateTransform(moduleLayout);
+
+  InDetDD::PixelReadoutScheme readoutScheme(circuitsPerPhi,    circuitsPerEta,
+                                            columnsPerCircuit, rowsPerCircuit,
+                                            columnsPerCircuit, rowsPerCircuit);
+
   // helper function to associate attributes to sub-matrices and diodes.
-  auto computeAttribute = [pitchPhi,
+  auto computeAttribute = [&diodeToCircuitTransform,
+                           &readoutScheme,
+                           pitchPhi,
                            pitchEta,
                            rowsPerCircuit,
                            columnsPerCircuit
@@ -300,7 +313,6 @@ void PLRGmxInterface::makePLRModule(const std::string &typeName,
         // if the pixel is significantly wider in one direction consider the pixel to be long
         // or if wider in both directions large
         assert(split_idx[0]>=0 && split_idx[1]>=0);
-        std::array<int,2> chip_idx{split_idx[0]/rowsPerCircuit, split_idx[1]/columnsPerCircuit};
 
         unsigned int n_large_dimensions = (  (std::abs(diode_width[0]-pitchPhi)>pitchPhi*.25)
                                              +(std::abs(diode_width[1]-pitchEta)>pitchEta*.25));
@@ -315,7 +327,8 @@ void PLRGmxInterface::makePLRModule(const std::string &typeName,
            current_diode_attribute=InDetDD::detail::makeAttributeType(InDetDD::PixelDiodeType::NORMAL);
         }
 
-        current_matrix_attribute = InDetDD::detail::makeAttributeType(chip_idx[1] + chip_idx[0]*2);
+        current_matrix_attribute = InDetDD::detail::makeAttributeType(diodeToCircuitTransform(readoutScheme,
+                                                                                              split_idx)[std::to_underlying(InDetDD::PixelCircuitCoordinates::kCircuit)]);
         return std::make_tuple(current_matrix_attribute, current_diode_attribute);
      };
 
@@ -340,13 +353,16 @@ void PLRGmxInterface::makePLRModule(const std::string &typeName,
   // (so far) primarily useful to avoid orientation warnings
   InDetDD::DetectorType detectorType{InDetDD::PLR};
 
+
   auto design = std::make_unique<PixelModuleDesign>(thickness,
                                                     circuitsPerPhi, circuitsPerEta,
                                                     columnsPerCircuit, rowsPerCircuit,
                                                     columnsPerCircuit, rowsPerCircuit,
                                                     std::move(diode_tree), carrier,
                                                     readoutSide, is3D, detectorType,
-                                                    readoutTechnology);
+                                                    readoutTechnology,
+                                                    std::move(circuitToDiodeTransform),
+                                                    std::move(diodeToCircuitTransform));
 
   ATH_MSG_DEBUG("readout geo - design " << typeName << " " << design->width() << "x" << design->length() << "x" << design->thickness()
                 << " " << design->rows() << "x" << design->columns()

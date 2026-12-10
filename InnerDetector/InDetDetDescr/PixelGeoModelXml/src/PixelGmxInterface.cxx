@@ -9,6 +9,7 @@
 #include <InDetSimEvent/SiHitIdHelper.h>
 #include <PixelReadoutGeometry/PixelDetectorManager.h>
 #include <PixelReadoutGeometry/PixelModuleDesign.h>
+#include "PixelReadoutGeometry/PixelCircuitCoordinateTransforms.h"
 #include <ReadoutGeometryBase/PixelDiodeMatrix.h>
 #include "ReadoutGeometryBase/PixelDiodeTree.h"
 #include "ReadoutGeometryBase/PixelDiodeTreeBuilder.h"
@@ -214,20 +215,24 @@ void PixelGmxInterface::makePixelModule(const std::string &typeName,
      throw std::runtime_error(amsg.str());
   }
 
-  // @TODO remove once all endcap modules are oriented consistently i.e. there is
-  // one relation between local "hardware" coordinates and local offline coordinates
-  bool flipFE=(typeName.find("_even") !=std::string::npos);
+  auto moduleLayout = InDetDD::getPixelModuleLayout(readoutTechnology,
+                                                     circuitsPerEta, columnsPerCircuit,
+                                                     false /* Mirrored module */);
+
+  auto diodeToCircuitTransform = createPixelDiodeToCircuitCoordinateTransform(moduleLayout);
+  auto circuitToDiodeTransform = createPixelCircuitToDiodeCoordinateTransform(moduleLayout);
+
+  InDetDD::PixelReadoutScheme readoutScheme(circuitsPerPhi,    circuitsPerEta,
+                                            columnsPerCircuit, rowsPerCircuit,
+                                            columnsPerCircuit, rowsPerCircuit);
 
   // helper function to associate correct  diode type and front-end number to sub-matrices and diodes
   // in the diode tree as attributes.
-  auto computeAttribute = [readoutTechnology,
+  auto computeAttribute = [&diodeToCircuitTransform,
+                           &readoutScheme,
+                           readoutTechnology,
                            pitchPhi,
-                           pitchEta,
-                           circuitsPerPhi,
-                           circuitsPerEta,
-                           rowsPerCircuit,
-                           columnsPerCircuit,
-                           flipFE
+                           pitchEta
                            ](const std::array<PixelDiodeTree::IndexType,2> &split_idx,
                              const PixelDiodeTree::Vector2D &diode_width,
                              [[maybe_unused]] const std::array<bool,4> &ganged,
@@ -255,7 +260,6 @@ void PixelGmxInterface::makePixelModule(const std::string &typeName,
         // if the pixel is significantly wider in one direction consider the pixel to be long
         // or if wider in both directions large
         assert(split_idx[0]>=0 && split_idx[1]>=0);
-        std::array<int,2> chip_idx{split_idx[0]/rowsPerCircuit, split_idx[1]/columnsPerCircuit};
 
         unsigned int n_large_dimensions = (  (std::abs(diode_width[0]-pitchPhi)>pitchPhi*.25)
                                             +(std::abs(diode_width[1]-pitchEta)>pitchEta*.25));
@@ -269,43 +273,9 @@ void PixelGmxInterface::makePixelModule(const std::string &typeName,
         default:
            current_diode_attribute=InDetDD::detail::makeAttributeType(InDetDD::PixelDiodeType::NORMAL);
         }
+        current_matrix_attribute = InDetDD::detail::makeAttributeType(diodeToCircuitTransform(readoutScheme,
+                                                                                              split_idx)[std::to_underlying(InDetDD::PixelCircuitCoordinates::kCircuit)]);
 
-        if (readoutTechnology==InDetDD::PixelReadoutTechnology::RD53) {
-           // The matrix attribute is used to store the front-end number, this works because
-           // the matrices are first split by circuit and then by inner edge.
-
-           // @TODO Is the numbering-scheme something that should be specified by the DB ?
-           //
-           //  The front-ends are numbered like ^   0 | 1       2 | 3
-           //                                   |   -----      ------
-           //                           local-x |   2 | 3       0 \ 1
-           //                           row/phi |   (even)      (odd)
-           //                                   + ---> local-y (chip-column/eta)
-           //
-           // (the sensor facing side of even modules points towards the IP)
-
-           // Numbering scheme taken from the ITkPixelReadoutManager:
-           if (flipFE) {
-              current_matrix_attribute = InDetDD::detail::makeAttributeType(chip_idx[1] + (circuitsPerPhi-chip_idx[0]-1)*2);
-           }
-           else {
-              current_matrix_attribute = InDetDD::detail::makeAttributeType(chip_idx[1] + chip_idx[0]*2);
-           }
-
-        }
-        else {
-           // @TODO compute front-end number correctly
-           // just do something simple:
-           // if there is a single row just  the chip-column (local-y, eta)
-           // if there are two rows: top row chip-column starting from the opposite end; bottom row: chip column + chips per top row
-           //         ^    0   |..  |n/2-1
-           // local-x |    ---------------         [swapped axis direction to fit into fewer lines]
-           // /eta    |    n-1 |... |n/2
-           //         --> local-y (chip-rows, phi)
-           current_matrix_attribute = InDetDD::detail::makeAttributeType( chip_idx[0] > 0
-                                                                          ? circuitsPerEta - chip_idx[1] - 1
-                                                                          : (circuitsPerPhi-1) * circuitsPerEta + chip_idx[1]);
-        }
         return std::make_tuple(current_matrix_attribute, current_diode_attribute);
      };
 
@@ -332,7 +302,9 @@ void PixelGmxInterface::makePixelModule(const std::string &typeName,
                                                     columnsPerCircuit, rowsPerCircuit,
                                                     columnsPerCircuit, rowsPerCircuit,
                                                     std::move(diode_tree), carrier,
-                                                    readoutSide, is3D, detectorType, readoutTechnology);
+                                                    readoutSide, is3D, detectorType, readoutTechnology,
+                                                    std::move(circuitToDiodeTransform),
+                                                    std::move(diodeToCircuitTransform));
 
   ATH_MSG_DEBUG("readout geo - design : " << typeName
                 << " " << design->width() << "x" << design->length() << "x" << design->thickness()

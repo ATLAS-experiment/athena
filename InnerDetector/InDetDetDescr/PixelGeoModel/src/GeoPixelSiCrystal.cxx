@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //
@@ -20,6 +20,7 @@
 #include "Identifier/Identifier.h"
 #include "InDetIdentifier/PixelID.h"
 #include "PixelReadoutGeometry/PixelDetectorManager.h"
+#include "PixelReadoutGeometry/PixelCircuitCoordinateTransforms.h"
 
 #include "InDetReadoutGeometry/SiDetectorElement.h"
 #include "PixelReadoutGeometry/PixelModuleDesign.h"
@@ -73,15 +74,6 @@ GeoPixelSiCrystal::GeoPixelSiCrystal(InDetDD::PixelDetectorManager* ddmgr,
   double pitchEta = m_gmt_mgr->DesignPitchZ(m_isModule3D);
 
   auto  readoutTechnology = getPixelReadoutTechnology(rowsPerCircuit,columnsPerCircuit );
-  auto circuitsPerPhi_corr = circuitsPerPhi;
-  auto rowsPerCircuit_corr = rowsPerCircuit;
-  if (readoutTechnology==InDetDD::PixelReadoutTechnology::FEI3 && circuitsPerPhi==1 && rowsPerCircuit==328) {
-     // FEI3 has 2x8 circuits and 160 + 4 rows per circuit not 1x8 circuits with 328 rows
-     // without this correction it is not possible to use the attribute associated to sub-matrices
-     // to assign FE numbers to sub-matrices.
-     circuitsPerPhi_corr*=2;
-     rowsPerCircuit_corr/=2;
-  }
 
   // optionally create different module design for even and odd phi modules, because
   // the front-ends are numbered differently
@@ -90,20 +82,30 @@ GeoPixelSiCrystal::GeoPixelSiCrystal(InDetDD::PixelDetectorManager* ddmgr,
   // for endcap modules the design for even-phi indices uses a "mirrored" front-end numbering scheme.
   // instead of from top left  0..7 to top right, then bottom right to bottom left 8..15 , the front
   // ends are numbered from bottom left to top left i.e. bottom and top are swapped.
-  InDetDD::detail::FENumbering fe_numbering = (even_odd_phi_design && design_i==0 ? InDetDD::detail::FENumbering::kMirror : InDetDD::detail::FENumbering::kRegular);
+  bool mirror_fe_numbering = (even_odd_phi_design && design_i==0);
+  auto moduleLayout = InDetDD::getPixelModuleLayout(readoutTechnology,
+                                                    circuitsPerEta, columnsPerCircuit,
+                                                    mirror_fe_numbering);
+
+  auto diodeToCircuitTransform = createPixelDiodeToCircuitCoordinateTransform(moduleLayout);
+  auto circuitToDiodeTransform = createPixelCircuitToDiodeCoordinateTransform(moduleLayout);
+
+  InDetDD::PixelReadoutScheme readoutScheme(circuitsPerPhi,    circuitsPerEta,
+                                            cellColPerCirc,    cellRowPerCirc,
+                                            columnsPerCircuit, rowsPerCircuit);
 
   constexpr auto kNDirections = InDetDD::detail::kNDirections;
   constexpr auto kNPixelLocations = InDetDD::detail::kNPixelLocations;
   PixelDiodeTree diode_tree = InDetDD::detail::makePixelDiodeTree(m_gmt_mgr,
                                                     readoutTechnology,
-                                                    std::array<int,kNDirections>{circuitsPerPhi_corr,circuitsPerEta},    // [0]=phi/row, [1]=eta/column
-                                                    std::array<int,kNDirections>{rowsPerCircuit_corr,columnsPerCircuit}, // [0]=phi/row, [1]=eta/column
+                                                    readoutScheme,
                                                     std::array<std::array<double,kNDirections>,kNPixelLocations>{        // regular/central,longEnd/outer,long/inner
                                                        std::array<double,kNDirections>{pitchPhi,pitchEta},
                                                        std::array<double,kNDirections>{0.,pitchEtaLongEnd},
                                                        std::array<double,kNDirections>{0.,pitchEtaLong}},
-                                                    fe_numbering);
+                                                    diodeToCircuitTransform);
 
+  // @TODO would be good if readout scheme could be passed directly to PixelModuleDesign ctor.
   std::unique_ptr<PixelModuleDesign> p_barrelDesign2 = std::make_unique<PixelModuleDesign>(thickness,
 							     circuitsPerPhi,
 							     circuitsPerEta,
@@ -116,8 +118,9 @@ GeoPixelSiCrystal::GeoPixelSiCrystal(InDetDD::PixelDetectorManager* ddmgr,
 							     readoutSide,
 							     false,              /* 3D */
 							     InDetDD::Undefined, /* detector type */
-							     readoutTechnology);
-
+                                                             readoutTechnology,
+                                                             std::move(circuitToDiodeTransform),
+                                                             std::move(diodeToCircuitTransform));
   // Multiple connections (ganged pixels)
   if (m_gmt_mgr->NumberOfEmptyRows() > 0) {
     int minRow = m_gmt_mgr->EmptyRows(0);
