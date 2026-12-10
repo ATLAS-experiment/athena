@@ -1,5 +1,5 @@
 #
-#  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #
 
 '''@file PFlowPhysVal.py
@@ -38,3 +38,28 @@ def PhysValPFOCfg(flags, useGlobalContainers=False):
     tools += [ acc.popToolsAndMerge(PhysValPFOToolCfg("PhysValFE_neutral", neutralName)) ]
     acc.setPrivateTools(tools)
     return acc
+
+
+def PhysValPFOAlgGMCfg(flags, name="PhysValFEGM", **kwargs):
+    acc = ComponentAccumulator()
+    kwargs.setdefault("FlowElementContainerName", "JetETMissChargedFlowElements")
+    kwargs.setdefault("useNeutralFE", "Neutral" in kwargs["FlowElementContainerName"])
+    acc.addEventAlgo(CompFactory.PhysValFEGM(name, **kwargs))
+    return acc
+
+def PhysValPFOGMCfg(flags, useGlobalContainers=False):
+    acc = ComponentAccumulator()
+
+    if useGlobalContainers:
+        chargedName="GlobalChargedParticleFlowObjects"
+        neutralName="GlobalNeutralParticleFlowObjects"
+    else:
+        chargedName="JetETMissChargedParticleFlowObjects"
+        neutralName="JetETMissNeutralParticleFlowObjects"
+
+    acc.merge(PhysValPFOAlgGMCfg(flags, name="PhysValFEGM_charged",
+                                 FlowElementContainerName=chargedName))
+    acc.merge(PhysValPFOAlgGMCfg(flags, name="PhysValFEGM_neutral",
+                                 FlowElementContainerName=neutralName))
+    return acc
+
