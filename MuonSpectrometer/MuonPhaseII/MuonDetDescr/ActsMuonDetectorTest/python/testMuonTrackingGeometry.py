@@ -17,6 +17,7 @@ def MuonTrackingGeometryTestCfg(flags, name = "TrackingGeometryTest", **kwargs):
 
     from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
     result.merge(ActsTrackingGeometrySvcCfg(flags))
+    # result.getService("")
 
     from MuonTrackFindingAlgs.TrackFindingConfig import MSExtrapolatorCfg
     kwargs.setdefault("ExtrapolationTool", result.popToolsAndMerge(MSExtrapolatorCfg(flags)))
@@ -34,22 +35,29 @@ if __name__ == "__main__":
     parser.set_defaults(inputFile=MuonPhaseIITestDefaults.HITS_PG_R4)  
     parser.set_defaults(nEvents=10)
     parser.set_defaults(defaultGeoFile="RUN4")
-    parser.add_argument("--gen3", action="store_true", help="Use Gen3 geometry + construction")
     parser.add_argument("--objout", action="store_true", help="Obj output of the tracking geometry")
+    parser.add_argument("--useFrustrum", action="store_true", help="Toggle on whether to use the frustrum navigation")
+    parser.add_argument("--noGridNavigation", action="store_true", help="Switch off the multilayer grid navigation")
+    parser.add_argument("--startFromFirstHit", action="store_true", help="Let the propagation start from the first recorded muon hit instead of the perigee")
+    parser.add_argument("--noMaterial", action="store_true", help="Switch off the material surfaces")
     args = parser.parse_args()
 
     from AthenaConfiguration.AllConfigFlags import initConfigFlags
     flags = initConfigFlags()
 
-    flags.PerfMon.doFullMonMT = True
-    flags.Acts.TrackingGeometry.UseBlueprint = args.gen3
-    flags.Acts.TrackingGeometry.ObjDebugOutput = args.objout
 
+    flags.PerfMon.doFullMonMT = True
+    flags.Acts.TrackingGeometry.ObjDebugOutput = args.objout
+    flags.Acts.TrackingGeometry.FrustumNav= args.useFrustrum
+    flags.Acts.TrackingGeometry.MuonActiveMaterial = not args.noMaterial
+    flags.Acts.TrackingGeometry.MuonPassiveMaterial = not args.noMaterial    
     flags, cfg = setupGeoR4TestCfg(args,flags)
     cfg.merge(setupHistSvcCfg(flags, outFile=args.outRootFile, outStream="MuonNavigationTestGen3R4"))
     from MagFieldServices.MagFieldServicesConfig import AtlasFieldCacheCondAlgCfg
     cfg.merge(AtlasFieldCacheCondAlgCfg(flags))
 
-    cfg.merge(MuonTrackingGeometryTestCfg(flags))
+    cfg.merge(MuonTrackingGeometryTestCfg(flags, StartFromFirstHit=args.startFromFirstHit))
 
+    cfg.getService("ActsTrackingGeometrySvc").BlueprintNodeBuilders["MuonBlueprintNodeBuilder"].UseGridNavigation = not args.noGridNavigation
+    print(f"Run tracking geomtry test with Frustrum: {'yay' if args.useFrustrum else 'nay'} and grid navigation {'nay' if args.noGridNavigation else 'yay'}")
     executeTest(cfg)

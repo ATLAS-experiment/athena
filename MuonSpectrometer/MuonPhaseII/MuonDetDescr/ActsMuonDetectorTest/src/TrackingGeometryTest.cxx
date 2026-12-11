@@ -87,6 +87,8 @@ namespace MuonValR4 {
 
     StatusCode TrackingGeometryTest::finalize() {
         ATH_CHECK(m_tree.write());
+        ATH_MSG_INFO("Executed propagations "<<m_propCounter
+                    <<", average time: "<<(m_summedPropTime / std::max(m_propCounter , 1ul))<<" [ms].");
         return StatusCode::SUCCESS;
     }
 
@@ -253,7 +255,8 @@ namespace MuonValR4 {
                 continue;
             }
             m_propTime = (std::chrono::duration<double>(propagationEnd - propagationStart).count()) * 1000;
-           
+            m_summedPropTime += m_propTime.getVariable();
+            ++m_propCounter;
             ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - [clock time]: "<< m_propTime<<" ms");
             std::vector<PropagatorRecorder> propagatedHits;
 
@@ -315,7 +318,7 @@ namespace MuonValR4 {
                                              [&](const PropagatorRecorder& a,
                                                  const PropagatorRecorder& b){
                              return (a.extpPars.localPosition() - boundHitPars->localPosition()).mag2() < 
-                                    (b.extpPars.localPosition() - boundHitPars->localPosition()).mag();
+                                    (b.extpPars.localPosition() - boundHitPars->localPosition()).mag2();
                         }); 
                         if (it != it_begin) {
                             ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Updated the matched track parameters from\n "
@@ -341,8 +344,10 @@ namespace MuonValR4 {
             }
             m_tree.fill(ctx); 
         }
-
-
+        if ( (++m_eventCounter) % m_propPrompt.value() == 0u) {
+            ATH_MSG_INFO(" Executed "<<m_eventCounter<<" events. Executed propagations "<<m_propCounter
+                            <<", average time: "<<(m_summedPropTime / std::max(m_propCounter , 1ul))<<" [ms].");
+        }
         return StatusCode::SUCCESS;
     }
 
