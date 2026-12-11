@@ -1,4 +1,4 @@
-#  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  
 def TrigMuonTruthMonConfig(helper, isPhaseII=False, **kwargs):
 
@@ -6,15 +6,13 @@ def TrigMuonTruthMonConfig(helper, isPhaseII=False, **kwargs):
 
     GroupName = 'TruthMon'
     
-    from MuonSelectorTools.MuonSelectorToolsConfig import MuonLoosenedNonCalibratedSelectionToolCfg
     from .MuonMatchingToolConfig import MuonMatchingToolConfig
 
-    # Set the offline muon container
-    kwargs.setdefault("MuonContainerName", "Muons")
-
+    # Set the offline muon container - empty because we don't need offline muons for this monitoring tool
+    kwargs.setdefault("MuonContainerName", "")
+    
     monAlg = helper.addAlgorithm(CompFactory.TrigMuonTruthMon,'TrigMuonTruthMon',
-                                 MuonSelectionTool = helper.result().popToolsAndMerge(MuonLoosenedNonCalibratedSelectionToolCfg(helper.flags, 
-                                                                                                                                MuQuality=1)), 
+                                 MuonSelectionTool = "",
                                  MuonMatchingTool = helper.result().popToolsAndMerge(MuonMatchingToolConfig(helper.flags, 
                                                                                                             isPhaseII=isPhaseII, 
                                                                                                             MuonContainerName = kwargs["MuonContainerName"])),
