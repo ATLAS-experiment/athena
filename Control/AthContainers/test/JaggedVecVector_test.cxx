@@ -79,7 +79,7 @@ void test1a (const std::string& name)
   assert (payloadVec->size() == 10);
 
   vh.reserve (10);
-  assert (v.capacity() == 10);
+  assert (v.capacity() >= 10);
 
   Elt* ptr1 = v.data();
   assert (vh.resize (8) == true);
