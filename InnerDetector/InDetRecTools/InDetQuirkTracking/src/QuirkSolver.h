@@ -3,8 +3,8 @@
 */
 /// @author Jackson Carl Burzynski <jackson.carl.burzynski@cern.ch>
 // Levenberg-Marquardt for a small dense problem, with a robust loss and
-// Marquardt's diagonal scaling. Seven or eight parameters, so the normal
-// equations are an 8x8 Cholesky decomposition.
+// Marquardt's diagonal scaling. At most NPMAX parameters, so the normal
+// equations are a small dense Cholesky decomposition.
 #ifndef INDETQUIRKTRACKING_QUIRKSOLVER_H
 #define INDETQUIRKTRACKING_QUIRKSOLVER_H
 

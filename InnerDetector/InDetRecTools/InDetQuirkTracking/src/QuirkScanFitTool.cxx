@@ -11,8 +11,8 @@
 
 namespace {
 
-  /// Map one space point onto the fit's hit record. varR and varZ are
-  /// already the (r-phi, z) split the fit works in.
+  /// Map one space point onto the fit's hit record. varR and varZ are the
+  /// transverse and longitudinal variances the fit expects.
   InDet::QuirkFit::Hit toHit(const InDet::QuirkSpacePoint& sp,
                       double minSigmaMm, double stripInflateMm) {
     InDet::QuirkFit::Hit h;
@@ -33,24 +33,11 @@ namespace {
 namespace InDet {
 
   StatusCode QuirkScanFitTool::initialize() {
-    ATH_MSG_INFO("Quirk scan fit: the space points and the vertex are the only "
-                 "inputs. Momenta are seeded from an SVD of the hits and "
-                 "log10(sigma) is scanned over ["
-                 << m_logSigmaLo << ", " << m_logSigmaHi << "] in "
-                 << m_nSigma << " rungs, so Lambda^2/m is fitted, not assumed.");
-    ATH_MSG_INFO("The vertex is an input and is not fitted.");
-    ATH_MSG_INFO("Starting mass " << m_massGeV << " GeV, fitted as an eighth "
-                 "parameter");
     if (m_bz == 0.) {
       ATH_MSG_ERROR("SolenoidTesla is zero. The mass is then degenerate with "
-                    "the momenta and the tension, and the trajectory departs "
-                    "from a 2 T one by more than the hit resolution.");
+                    "the momenta and the tension.");
       return StatusCode::FAILURE;
     }
-    ATH_MSG_INFO("Constant " << m_bz << " T for the final fit"
-                 << (m_coarseFieldFree
-                     ? ", with the multistart search on the closed form"
-                     : ", including the multistart search"));
     return StatusCode::SUCCESS;
   }
 
@@ -116,8 +103,8 @@ namespace InDet {
       return StatusCode::SUCCESS;
     }
 
-    // par is (p1[3], p2[3], log10 sigma, [log10 m]), momenta in GeV at the
-    // unit mass; the EDM wants MeV.
+    // par is (p1[3], p2[3], log10 sigma, log10 m) with momenta in GeV; the
+    // EDM wants MeV.
     result.converged = true;
     result.p1 = Amg::Vector3D(r.x[0] * 1.0e3, r.x[1] * 1.0e3, r.x[2] * 1.0e3);
     result.p2 = Amg::Vector3D(r.x[3] * 1.0e3, r.x[4] * 1.0e3, r.x[5] * 1.0e3);

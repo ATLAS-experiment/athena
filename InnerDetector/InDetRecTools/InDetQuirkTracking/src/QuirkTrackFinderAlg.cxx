@@ -22,7 +22,6 @@ namespace InDet {
     ATH_CHECK(m_decNsp.initialize());
     ATH_CHECK(m_decNstart.initialize());
     ATH_CHECK(m_decPartner.initialize());
-    ATH_MSG_INFO("Writing quirk tracks to '" << m_outKey.key() << "'");
     return StatusCode::SUCCESS;
   }
 
