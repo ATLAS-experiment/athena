@@ -5,8 +5,7 @@
   <class name="BJetCorrectionTool" />
   <class name="MuonInJetCorrectionTool" />
 
-  <class name="Pileup1DResidualCalibStep" />
-  <class name="PileupAreaResidualCalibStep" />
+  <class name="PileupCalibStep" />
   <class name="EtaJESCalibStep" />
   <class name="JMSCalibStep" />
   <class name="SmearingCalibStep" />

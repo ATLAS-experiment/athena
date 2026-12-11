@@ -49,15 +49,6 @@ def configureSmearingCalibStep(flags, **configDict):
 
     return [step]
 
-def configurePileup1DResidualCalibStep(flags, **configDict):
-    """
-    Residual step: rho * area subtraction and 1D residual pileup correction with parameters given in the YAML.
-    """
-    configDict.setdefault('OutScale', 'JetPileupScaleMomentum')
-    configDict.setdefault('IsData', not flags.Input.isMC)
-    step = CompFactory.Pileup1DResidualCalibStep("Pileup1DResidualCalibStep", **configDict)
-    return [step]
-
 def configurePileupCalibStep(flags, **configDict):
     """
     Pileup step: rho * area subtraction and histogram based residual pileup correction in mu and NPV.
@@ -373,7 +364,6 @@ def configureJetDNNCalibStep(flags, **configDict):
 #####################
     
 calibStepDict = dict(
-    Residual = configurePileup1DResidualCalibStep,
     Pileup = configurePileupCalibStep,
     EtaJES = configureEtaJESCalibStep,
     JMS = configureJMSCalibStep,

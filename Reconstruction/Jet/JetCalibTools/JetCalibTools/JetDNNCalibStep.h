@@ -49,7 +49,7 @@ class JetDNNCalibStep
 
         //For accessing mu and NPV (from jet context)
         //Note: JetCalibrationTool.cxx uses "actualInteractionsPerCrossing" (not "average...") specifically
-        //for the DNN calibration path (m_doDNNCal), so we match that here rather than Pileup1DResidualCalibStep's default.
+        //for the DNN calibration path (m_doDNNCal), so we match that here
         SG::ReadDecorHandleKey<xAOD::EventInfo> m_muKey {this, "ActualInteractionsPerCrossingKey", "EventInfo.actualInteractionsPerCrossing", "Decoration for Actual Number of Interactions Per Crossing"};
         SG::ReadHandleKey<xAOD::VertexContainer> m_vertexContainerKey {this, "VertexContainerKey", "PrimaryVertices", "Primary vertex container used to count NPV"};
         

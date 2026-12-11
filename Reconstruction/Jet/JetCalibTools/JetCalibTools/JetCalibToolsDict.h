@@ -18,7 +18,6 @@
 #include "JetCalibTools/JetCalibTool.h"
 #include "JetCalibTools/MuonInJetCorrectionTool.h"
 #include "JetCalibTools/BJetCorrectionTool.h"
-#include "JetCalibTools/Pileup1DResidualCalibStep.h"
 #include "JetCalibTools/PileupCalibStep.h"
 #include "JetCalibTools/EtaJESCalibStep.h"
 #include "JetCalibTools/SmearingCalibStep.h"
