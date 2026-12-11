@@ -102,13 +102,11 @@ std::unique_ptr<xAOD::Vertex> Prompt::VertexFittingTool::fitVertexWithPrimarySee
     return nullptr;
   }
 
-  m_secondaryVertexIndex++;
-
   // Decorate the newly created vertex
   static const SG::Accessor<int> indexAcc("SecondaryVertexIndex");
   static const SG::Accessor<int> typeAcc("SVType");
 
-  indexAcc(*secondaryVtx) = m_secondaryVertexIndex;
+  indexAcc(*secondaryVtx) = nextSecondaryVertexIndex(input);
   typeAcc(*secondaryVtx) = static_cast<int>(vtxType);
 
   decorateNewSecondaryVertex(input, secondaryVtx.get());
@@ -149,18 +147,27 @@ std::unique_ptr<xAOD::Vertex> Prompt::VertexFittingTool::fitVertexWithSeed(
     return nullptr;
   }
 
-  m_secondaryVertexIndex++;
-
   // Decorate the newly created vertex
   static const SG::Accessor<int> indexAcc("SecondaryVertexIndex");
   static const SG::Accessor<int> typeAcc("SVType");
 
-  indexAcc(*secondaryVtx) = m_secondaryVertexIndex;
+  indexAcc(*secondaryVtx) = nextSecondaryVertexIndex(input);
   typeAcc(*secondaryVtx) = static_cast<int>(vtxType);
 
   decorateNewSecondaryVertex(input, secondaryVtx.get());
 
   return secondaryVtx;
+}
+
+//=============================================================================
+int Prompt::VertexFittingTool::nextSecondaryVertexIndex(const FittingInput &input) const
+{
+  if(!input.secondaryVertexIndex) {
+    ATH_MSG_WARNING("nextSecondaryVertexIndex - no vertex counter in the fitting input, SecondaryVertexIndex set to -1");
+    return -1;
+  }
+
+  return ++(*input.secondaryVertexIndex);
 }
 
 //=============================================================================

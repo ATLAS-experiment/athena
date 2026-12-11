@@ -141,6 +141,10 @@ StatusCode PrimaryVertexReFitter::execute(const EventContext& ctx)
 
     Prompt::FittingInput fittingInput(&inDetTracks, 0, 0);
 
+    // SecondaryVertexIndex of the vertices fitted in this event: 1, 2, ...
+    int secondaryVertexIndex = 0;
+    fittingInput.secondaryVertexIndex = &secondaryVertexIndex;
+
     for(const xAOD::Vertex *vertex: vertices) {
         if(vertex->vertexType() == 1) {
             fittingInput.priVtx = dynamic_cast<const xAOD::Vertex*>(vertex);
