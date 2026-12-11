@@ -3,8 +3,6 @@
 */
 #include "InDetQuirkTracking/QuirkScanFitTool.h"
 
-#include "xAODTracking/TrackParticle.h"
-#include "xAODTracking/TrackParticleContainer.h"
 
 #include "QuirkScan.h"
 
@@ -60,8 +58,6 @@ namespace InDet {
       const std::vector<QuirkSpacePoint>& sp1,
       const std::vector<QuirkSpacePoint>& sp2,
       const Amg::Vector3D& vertexMm,
-      int pdgId1, int pdgId2,
-      xAOD::TrackParticleContainer& container,
       QuirkFitResult& result) const {
 
     result = QuirkFitResult{};
@@ -121,34 +117,40 @@ namespace InDet {
     }
 
     // par is (p1[3], p2[3], log10 sigma, [log10 m]), momenta in GeV at the
-    // unit mass. The xAOD wants MeV.
+    // unit mass; the EDM wants MeV.
     result.converged = true;
     result.p1 = Amg::Vector3D(r.x[0] * 1.0e3, r.x[1] * 1.0e3, r.x[2] * 1.0e3);
     result.p2 = Amg::Vector3D(r.x[3] * 1.0e3, r.x[4] * 1.0e3, r.x[5] * 1.0e3);
     result.chi2 = r.chi2;
     result.ndof = r.ndof;
-    result.nIterations = r.n_start;
+    result.logSigma = r.x[6];
+    result.massGeV = std::pow(10., r.x[7]) * 1.0e-3;
+    result.nStartingPoints = r.n_start;
     result.status = 0;
 
-    const double sigmaMeVmm = std::pow(10., r.x[6]);
-    ATH_MSG_INFO("Quirk scan fit: chi2/ndof " << r.chi2ndof
-                 << " from " << r.n_start << " starting points, "
-                 << sp1.size() << "+" << sp2.size() << " space points, "
-                 << seconds << " s. log10(sigma) = " << r.x[6]
-                 << " i.e. Lambda = "
-                 << std::sqrt(sigmaMeVmm * QuirkFit::HBARC_MEV_MM) * 1.0e6
-                 << " eV at m = " << m_massGeV << " GeV");
-
-    for (int i = 0; i < 2; ++i) {
-      const Amg::Vector3D& p = (i == 0) ? result.p1 : result.p2;
-      auto* tp = new xAOD::TrackParticle();
-      container.push_back(tp);
-      const double pt = p.perp();
-      const double q = ((i == 0) ? pdgId1 : pdgId2) > 0 ? 1. : -1.;
-      tp->setDefiningParameters(0., 0., p.phi(), p.theta(),
-                                (pt > 0.) ? q / p.mag() : 0.);
-      tp->setFitQuality(result.chi2, result.ndof);
+    // Split the chi2 between the two quirks. The residual vector holds two
+    // entries per hit, quirk one first.
+    std::vector<double> res(ev.nres(), 0.);
+    if (QuirkFit::evaluate(r.x, 8, ev, m0MeV, 1.0, opts, res.data(), nullptr)) {
+      const std::size_t n1 = 2*sp1.size();
+      double c1 = 0., c2 = 0.;
+      for (std::size_t k = 0; k < res.size(); ++k) {
+        (k < n1 ? c1 : c2) += res[k]*res[k];
+      }
+      result.chi2Quirk1 = c1;
+      result.chi2Quirk2 = c2;
     }
+
+    // sigma = Lambda^2 / hbar c, with sqrt(sigma hbar c) in MeV.
+    const double sigmaMeVmm = std::pow(10., r.x[6]);
+    result.lambdaEv =
+        std::sqrt(sigmaMeVmm * QuirkFit::HBARC_MEV_MM) * 1.0e6;
+
+    ATH_MSG_DEBUG("Quirk scan fit: chi2/ndof " << r.chi2ndof
+                  << " from " << r.n_start << " starting points, "
+                  << sp1.size() << "+" << sp2.size() << " space points, "
+                  << seconds << " s. Lambda = " << result.lambdaEv
+                  << " eV, m = " << result.massGeV << " GeV");
     return StatusCode::SUCCESS;
   }
 

@@ -8,7 +8,6 @@
 #include <vector>
 #include "GaudiKernel/IAlgTool.h"
 #include "GeoPrimitives/GeoPrimitives.h"
-#include "xAODTracking/TrackParticleContainer.h"
 
 namespace InDet {
 
@@ -36,31 +35,27 @@ namespace InDet {
     Amg::Vector3D p2{0., 0., 0.};
     double chi2{-1.};
     int ndof{0};
-    double meanResidual1{-1.};               ///< mm, plain distance to the curve
-    double meanResidual2{-1.};
-    unsigned int nTrajectorySamples{0};
+    double massGeV{-1.};                     ///< fitted mass
+    double lambdaEv{-1.};                    ///< confinement scale
+    double logSigma{0.};                     ///< log10(sigma / MeV per mm)
+    double chi2Quirk1{-1.};                  ///< this quirk's share of the chi2
+    double chi2Quirk2{-1.};
+    unsigned int nStartingPoints{0};
     unsigned int nIterations{0};
-    int status{-1};                          ///< Minuit2 status code
+    int status{-1};
   };
 
-  /**
-   * Fit the quirk pair trajectory to two sets of space points and emit the
-   * pair as TrackParticles.
-   */
+  /// Fit the quirk pair trajectory to two sets of space points.
   class IQuirkTrackFinderTool : virtual public IAlgTool {
   public:
     DeclareInterfaceID(IQuirkTrackFinderTool, 1, 0);
 
-    /// Fit one pair and append two TrackParticles to @p container. Returns
-    /// SUCCESS even when the fit does not converge; inspect
-    /// @p result.converged.
+    /// Fit one pair. Returns SUCCESS even when the fit does not converge;
+    /// inspect @p result.converged.
     virtual StatusCode findQuirkTracks(const std::vector<QuirkSpacePoint>& sp1,
                                        const std::vector<QuirkSpacePoint>& sp2,
                                        const Amg::Vector3D& vertexMm,
-                                       int pdgId1, int pdgId2,
-                                       xAOD::TrackParticleContainer& container,
                                        QuirkFitResult& result) const = 0;
-
   };
 
 }  // namespace InDet

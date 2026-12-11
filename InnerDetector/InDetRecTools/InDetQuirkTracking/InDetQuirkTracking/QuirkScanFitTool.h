@@ -29,8 +29,6 @@ namespace InDet {
     virtual StatusCode findQuirkTracks(const std::vector<QuirkSpacePoint>& sp1,
                                        const std::vector<QuirkSpacePoint>& sp2,
                                        const Amg::Vector3D& vertexMm,
-                                       int pdgId1, int pdgId2,
-                                       xAOD::TrackParticleContainer& container,
                                        QuirkFitResult& result) const override;
 
 

@@ -7,6 +7,7 @@
 
 #include "AthenaBaseComps/AthReentrantAlgorithm.h"
 #include "GaudiKernel/ToolHandle.h"
+#include "StoreGate/WriteDecorHandleKey.h"
 #include "StoreGate/WriteHandleKey.h"
 
 #include "xAODTracking/TrackParticleContainer.h"
@@ -46,6 +47,35 @@ namespace InDet {
     SG::WriteHandleKey<xAOD::TrackParticleContainer> m_outKey{this,
         "OutputTracks", "InDetQuirkTrackParticles",
         "output quirk TrackParticle container"};
+
+    // The defining parameters of a TrackParticle describe a helix and are not
+    // meaningful for this trajectory, so what the fit determines is written as
+    // decorations. A quirkPair prefix marks a property of the pair, written
+    // identically on both tracks, which must not be summed over them.
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decLambda{this,
+        "LambdaDecoration", m_outKey, "quirkPairLambda",
+        "confinement scale, eV"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decMass{this,
+        "MassDecoration", m_outKey, "quirkPairMass", "fitted mass, GeV"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decLogSigma{this,
+        "LogSigmaDecoration", m_outKey, "quirkPairLogSigma",
+        "log10 of the string tension in MeV per mm"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decChi2{this,
+        "Chi2Decoration", m_outKey, "quirkPairChi2", "chi2 of the pair fit"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNdof{this,
+        "NdofDecoration", m_outKey, "quirkPairNdof", "degrees of freedom"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decChi2Own{this,
+        "Chi2QuirkDecoration", m_outKey, "quirkChi2Own",
+        "this quirk's share of the pair chi2"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNsp{this,
+        "NSpacePointsDecoration", m_outKey, "quirkNSpacePoints",
+        "space points assigned to this quirk"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNstart{this,
+        "NStartingPointsDecoration", m_outKey, "quirkPairNStartingPoints",
+        "starting points the multistart search used"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decPartner{this,
+        "PartnerDecoration", m_outKey, "quirkPartnerIndex",
+        "index of the other quirk of the pair in this container"};
   };
 
 }  // namespace InDet
