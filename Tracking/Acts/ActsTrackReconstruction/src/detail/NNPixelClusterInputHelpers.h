@@ -4,14 +4,9 @@
 #ifndef ACTSTRACKRECONSTRUCTION_NNPIXELCLUSTERINPUTHELPERS_H
 #define ACTSTRACKRECONSTRUCTION_NNPIXELCLUSTERINPUTHELPERS_H
 
-#include <onnxruntime_cxx_api.h>
-
 #include <algorithm>
-#include <array>
-#include <cstdint>
 #include <limits>
 #include <tuple>
-#include <vector>
 
 #include "Acts/Utilities/Zip.hpp"
 #include "Identifier/Identifier.h"
@@ -22,9 +17,7 @@
 #include "src/detail/NNPixelClusterCalibratorHelpers.h"
 #include "xAODInDetMeasurement/PixelCluster.h"
 
-/// Helpers to fill the NN input from a pixel cluster and to run the number
-/// network, outside the NN cluster calibrator so that other components can
-/// use them.
+/// Helpers to fill NN inputs from pixel clusters.
 namespace ActsTrk::detail::NNPixelCluster {
 
 /// @brief returns spans of the cluster
@@ -133,41 +126,6 @@ inline void fillClusterData(const PixelID& pixelID, NNinput& nn,
       nn.setPixelYPitch(i, width[1]);
     }
   }
-}
-
-/// @brief obtain probabilities of number of particles using numbers NN
-/// @return array with probabilities for 1, 2 and 3 or more particles
-inline std::array<float, 3> predictNumberOfClusters(Ort::Session& session,
-                                                    NNinput& nn) {
-  auto inputTypeInfo = session.GetInputTypeInfo(0);
-  auto tensorInfo = inputTypeInfo.GetTensorTypeAndShapeInfo();
-  const int64_t expectedDim = tensorInfo.GetShape()[1];
-
-  // TODO investigate streamlining this
-  // this is copy paste from NnClusterizationFactory
-  // seems to be a lot of preps to be repeated for each invocation
-  // maybe it can be spared?
-  Ort::MemoryInfo memInfo =
-      Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
-
-  std::vector<int64_t> inputShape = {1, expectedDim};
-  Ort::Value inputTensor = Ort::Value::CreateTensor<float>(
-      memInfo, nn.payload().data(), nn.payload().size(), inputShape.data(),
-      inputShape.size());
-
-  Ort::AllocatorWithDefaultOptions allocator;
-  auto inputName = session.GetInputNameAllocated(0, allocator);
-  auto outputName = session.GetOutputNameAllocated(0, allocator);
-  std::array<const char*, 1> inputNames({inputName.get()});
-  std::array<const char*, 1> outputNames({outputName.get()});
-
-  // Run inference
-  auto outputTensors = session.Run(Ort::RunOptions{nullptr}, inputNames.data(),
-                                   &inputTensor, 1, outputNames.data(), 1);
-
-  // Extract output
-  const float* outputData = outputTensors[0].GetTensorData<float>();
-  return std::array<float, 3>({*outputData, *(outputData+1),  *(outputData+2)});
 }
 
 }  // namespace ActsTrk::detail::NNPixelCluster

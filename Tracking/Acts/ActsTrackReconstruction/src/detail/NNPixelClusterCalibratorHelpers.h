@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "SiClusterizationTool/PixelClusterNNLayout.h"
 #include "ReadoutGeometryBase/SiCellId.h"
 #include "ReadoutGeometryBase/SiLocalPosition.h"
 
@@ -21,20 +22,7 @@ class NNinput {
  public:
   using payload_t = float;
   using index_t = int;
-  enum class Index : index_t {
-    chargeOffset = 0,
-    windowSize = 7,
-    center = (windowSize - 1) / 2,  // this should be index of center point
-    halfSize = center,
-    chargeEnd = windowSize * windowSize,
-    pitchYOffset = chargeEnd,
-    pitchXOffset = pitchYOffset + windowSize,
-    layer = pitchXOffset + windowSize,
-    bec = layer + 1,
-    phi = bec + 1,
-    theta = phi + 1,
-    totalSize = theta + 1
-  };
+  using Index = InDet::PixelClusterNN::InputIndex;
   NNinput() : m_payload(static_cast<index_t>(Index::totalSize), {}) {}
 
   std::vector<payload_t>& payload() { return m_payload; }
@@ -189,6 +177,7 @@ class NNinput {
 };
 
 struct NumberNNoutput {
+  using Index = InDet::PixelClusterNN::NumberOutputIndex;
   using payload_t = NNinput::payload_t;  ///! payload from NN
 
   /***
@@ -199,7 +188,7 @@ struct NumberNNoutput {
    * TODO check if in case of small differences in prob, we should not preffer
    * smaller number of clusters
    */
-  static unsigned int maxProbIndex(const std::array<payload_t, 3>& prob) {
+  static unsigned int maxProbIndex(const std::array<payload_t, static_cast<unsigned>(Index::totalSize)>& prob) {
     return std::ranges::distance(std::begin(prob),
                                  std::ranges::max_element(prob));
   }
@@ -216,49 +205,43 @@ class PositionNNoutput {
  public:
   using payload_t = NNinput::payload_t;
   using index_t = NNinput::index_t;
-  enum class Index : index_t {
-    outputUnitSize = 5,
-    xOffset = 1,
-    yOffset = 2,
-    xPrecOffset = 3,
-    yPrecOffset = 4
-  };
+  using Index = InDet::PixelClusterNN::PositionOutputIndex;
 
   PositionNNoutput(const float* begin, const float* end)
       : m_payload(begin, end) {}
   PositionNNoutput(int /*nPos*/)
-      : m_payload(static_cast<index_t>(Index::outputUnitSize)) {}
+      : m_payload(static_cast<index_t>(Index::stride)) {}
 
   std::vector<payload_t>& payload() { return m_payload; }
 
   /// @brief returns number of (sub)clusters
   /// Effectively it depends on the position network used
   inline index_t numberOfSubClusters() {
-    return m_payload.size() / static_cast<index_t>(Index::outputUnitSize);
+    return m_payload.size() / static_cast<index_t>(Index::stride);
   }
 
   /// @brief x position (in nn coordinates)
   /// @param cluster index of cluster (not checked for validity)
   /// @return position
   payload_t x(index_t cluster) {
-    return m_payload[cluster * static_cast<index_t>(Index::outputUnitSize) +
+    return m_payload[cluster * static_cast<index_t>(Index::stride) +
                      static_cast<index_t>(Index::xOffset)];
   }
 
   /// @see x
   payload_t y(index_t cluster) {
-    return m_payload[cluster * static_cast<index_t>(Index::outputUnitSize) +
+    return m_payload[cluster * static_cast<index_t>(Index::stride) +
                      static_cast<index_t>(Index::yOffset)];
   }
 
   /// @brief precision in nn coordinates
   payload_t xprec(index_t cluster) {
-    return m_payload[cluster * static_cast<index_t>(Index::outputUnitSize) +
+    return m_payload[cluster * static_cast<index_t>(Index::stride) +
                      static_cast<index_t>(Index::xPrecOffset)];
   }
 
   payload_t yprec(index_t cluster) {
-    return m_payload[cluster * static_cast<index_t>(Index::outputUnitSize) +
+    return m_payload[cluster * static_cast<index_t>(Index::stride) +
                      static_cast<index_t>(Index::yPrecOffset)];
   }
 

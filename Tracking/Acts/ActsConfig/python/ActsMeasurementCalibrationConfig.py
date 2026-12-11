@@ -43,12 +43,12 @@ def ActsNNClusteringToolCfg(flags,
                             name: str='ActsNNClusteringTool',
                             **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
-    from InDetConfig.SiClusterizationToolConfig import OnnxNNCondAlgCfg
-    acc.merge(OnnxNNCondAlgCfg(flags,
-                               NumberNetworkPath=flags.Acts.PixelNNCalibrationModelsFolder+'number.onnx',
-                               PositionNetwork1Path=flags.Acts.PixelNNCalibrationModelsFolder+'pos1.onnx',
-                               PositionNetwork2Path=flags.Acts.PixelNNCalibrationModelsFolder+'pos2.onnx',
-                               PositionNetwork3Path=flags.Acts.PixelNNCalibrationModelsFolder+'pos3.onnx'))
+    from AthOnnxComps.OnnxRuntimeSvcConfig import OnnxRuntimeSvcCfg
+    acc.merge(OnnxRuntimeSvcCfg(flags))
+    acc.addCondAlgo(CompFactory.InDet.PixelClusterNNCondAlg(
+        Version=flags.Acts.PixelNNCalibrationVersion,
+        ModelPaths=[flags.Acts.PixelNNCalibrationModelsFolder + model + '.onnx'
+                    for model in ('number', 'pos1', 'pos2', 'pos3')]))
     kwargs.setdefault("minClusterChargeForNN", 15000.0)
     tools = acc.popToolsAndMerge(ActsAnalogueClusteringToolBaseCfg(flags,
                                                                    name,

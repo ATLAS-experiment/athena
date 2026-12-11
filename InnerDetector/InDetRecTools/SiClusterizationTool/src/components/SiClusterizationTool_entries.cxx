@@ -15,6 +15,7 @@
 #include "../TTrainedNetworkCondAlg.h"
 #include "../HitsToxAODCopier.h"
 #include "../OnnxNNCondAlg.h"
+#include "../PixelClusterNNCondAlg.h"
 
 DECLARE_COMPONENT( InDet::PixelRDOTool )
 DECLARE_COMPONENT( InDet::MergedPixelsTool )
@@ -32,3 +33,4 @@ DECLARE_COMPONENT( InDet::TruthClusterizationFactory )
 DECLARE_COMPONENT( InDet::TruthPixelClusterSplitProbTool )
 DECLARE_COMPONENT( InDet::HitsToxAODCopier )
 DECLARE_COMPONENT( InDet::OnnxNNCondAlg )
+DECLARE_COMPONENT( InDet::PixelClusterNNCondAlg )

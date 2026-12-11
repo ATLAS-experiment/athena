@@ -13,7 +13,7 @@
 #include "InDetReadoutGeometry/SiDetectorElement.h"
 #include "PixelClusterCalibrationToolBase.h"
 #include "PixelConditionsData/ITkPixelOfflineCalibData.h"
-#include "SiClusterizationTool/OnnxNNCollection.h"
+#include "SiClusterizationTool/PixelClusterNNCollection.h"
 #include "StoreGate/ReadCondHandleKey.h"
 #include "src/detail/NNPixelClusterCalibratorHelpers.h"
 #include "src/detail/NNPixelClusterInputHelpers.h"
@@ -29,11 +29,11 @@ template <typename calib_data_t, typename traj_t>
 struct NNClusterCalibratorOptions {
   std::size_t m_minClusterSizeForNN = 0;  ///! minimum number of hits to run NN
   double m_minClusterChargeForNN = 15000.;
-  const OnnxNNCollection* m_models =
+  const InDet::PixelClusterNNCollection* m_models =
       nullptr;  ///! set of models for inference (non owning pointer)
   std::unique_ptr<AnalogueClusteringCalibrator<calib_data_t, traj_t>>
       m_fallback;
-  bool isValid() const { return m_models != nullptr and m_fallback; }
+  bool isValid() const { return (m_models != nullptr) && m_fallback; }
 };
 
 /// @brief the NN clustering calibrator
@@ -67,9 +67,6 @@ class NNClusterCalibrator
  private:
   /// @brief run position inference
   PositionNNoutput predictPositions(NNinput& nn, int number) const;
-
-  /// @brief returns network appropriate for the number of sub-clusters
-  Ort::Session& selectPositionNetwork(int number) const;
 
   NNClusterCalibratorOptions<calib_data_t, traj_t> m_options;
 };
@@ -119,11 +116,9 @@ class NNClusterCalibratorToolImpl
       this, "minClusterChargeForNN", 0,
       "Minimum total charge to enable NN clustering"};
 
-  SG::ReadCondHandleKey<OnnxNNCollection> m_readKeyONNX {
-      this, "NnCollectionONNXReadKey", "PixelClusterNNONNX",
-      "The conditions key for ONNX-based pixel cluster NNs"};
-
-  // to bo added here is tool to interface with NN inference
+  SG::ReadCondHandleKey<InDet::PixelClusterNNCollection> m_readKey{
+      this, "NnCollectionReadKey", "PixelClusterNN",
+      "The conditions key for pixel cluster NN inference"};
 };
 
 }  // namespace ActsTrk::detail
