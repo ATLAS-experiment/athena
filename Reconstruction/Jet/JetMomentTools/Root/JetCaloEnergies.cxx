@@ -186,10 +186,14 @@ void JetCaloEnergies::fillEperSamplingCluster(const xAOD::Jet& jet, std::vector<
   SG::WriteDecorHandle<xAOD::JetContainer, float> emFracHandle(m_emFracKey);
   SG::WriteDecorHandle<xAOD::JetContainer, float> hecFracHandle(m_hecFracKey);
   SG::WriteDecorHandle<xAOD::JetContainer, float> psFracHandle(m_psFracKey);
+  SG::WriteDecorHandle<xAOD::JetContainer, float> em3FracHandle(m_em3FracKey);
+  SG::WriteDecorHandle<xAOD::JetContainer, float> tile0FracHandle(m_tile0FracKey);
   
   emFracHandle(jet) = jet::JetCaloQualityUtils::emFraction( ePerSampling );
   hecFracHandle(jet) = jet::JetCaloQualityUtils::hecF( &jet );
   psFracHandle(jet) = jet::JetCaloQualityUtils::presamplerFraction( &jet );
+  em3FracHandle(jet) = jet::JetCaloQualityUtils::em3F( &jet );
+  tile0FracHandle(jet) = jet::JetCaloQualityUtils::tile0F( &jet );
 
   if(m_doFracSamplingMax){
     SG::WriteDecorHandle<xAOD::JetContainer, float> fracSamplingMaxHandle(m_fracSamplingMaxKey);

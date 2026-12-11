@@ -44,7 +44,13 @@ namespace jet {
 
     /* @brief Compute the jet energy fraction in HEC*/
     static double hecF(const Jet* jet);
+    
+    /* @brief Compute the jet energy fraction in EM3*/
+    static double em3F(const Jet* jet);
 
+    /* @brief Compute the jet energy fraction in Tile0*/
+    static double tile0F(const Jet* jet);
+    
     /* @brief Compute the jet energy fraction in presampler*/
     static double presamplerFraction(const Jet* jet);
 

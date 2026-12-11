@@ -80,6 +80,34 @@ namespace jet {
     else return -999;
   }
 
+  double JetCaloQualityUtils::em3F(const Jet* jet)
+  {
+    
+    const std::vector<float> & einsampling = eperSamplAcc(*jet);
+    
+    double e_em3 = einsampling[CaloSampling::EMB3]+einsampling[CaloSampling::EME3];
+    
+    double e_jet = 0;
+    for (float e : einsampling) e_jet += e;
+
+    if(e_jet!=0) return  e_em3/e_jet;
+    else return -999;
+  }
+  
+  double JetCaloQualityUtils::tile0F(const Jet* jet)
+  {
+    
+    const std::vector<float> & einsampling = eperSamplAcc(*jet);
+    
+    double e_tile0 = einsampling[CaloSampling::TileBar0]+einsampling[CaloSampling::TileExt0];
+    
+    double e_jet = 0;
+    for (float e : einsampling) e_jet += e;
+
+    if(e_jet!=0) return  e_tile0/e_jet;
+    else return -999;
+  }
+
   double JetCaloQualityUtils::presamplerFraction(const Jet* jet)
   {
     const std::vector<float>& einsampling = eperSamplAcc(*jet);

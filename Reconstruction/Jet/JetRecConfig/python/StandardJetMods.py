@@ -128,7 +128,7 @@ try:
         # More complex cases here
         CaloEnergies =    JetModifier("JetCaloEnergies", "jetens", 
                                       prereqs=["mod:EMScaleMom"], 
-                                      Calculations=["EMFrac", "HECFrac", "PSFrac", "FracSamplingMax"], JetContainer = _jetname,
+                                      Calculations=["EMFrac", "HECFrac", "PSFrac", "EM3Frac", "Tile0Frac", "FracSamplingMax"], JetContainer = _jetname,
                                       ),
         
         CaloEnergiesLargeR =    JetModifier("JetCaloEnergies", "jetenslargeR", 
