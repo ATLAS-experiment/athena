@@ -269,22 +269,62 @@ class MGControl:
         Using the config card location, we copy over th settings to the dictionary.
         Note: This function is works in the same way as self.getRunCardDict() however with small changes based on how the card is written.
         """
-        card = open(card_loc)
         #define the configCardDict object
-        self.configCardDict = {}
-        for line in iter(card):
-            if not line.strip().startswith('#'): # Ignore lines that are commented out
-                command = line.split('!', 1)[0]
-                if '=' in command:
-                    # Here is where we differ from self.getRunCardDict(), the config card has the setting to the left of the '=' and value to the right
-                    value = command.split('=')[-1].strip()
-                    setting = '='.join(command.split('=')[:-1]).strip()
-                    
-                    if lowercase:
-                        value = value.lower()
-                        setting = setting.lower()
-                    self.configCardDict[setting] = value # adds setting to the configCardDict
-        card.close()
+        self.configCardDict = self.parseConfigCard(card_loc, lowercase=lowercase)
+        # Remember the card as it was read: write_configCard rebuilds the card from configCardDict,
+        # so it uses this to warn about settings that were edited on disk in the meantime
+        self.configCardAsRead = dict(self.configCardDict)
+        self.configCardLowercase = lowercase
+
+    @staticmethod
+    def parseConfigCard(card_loc, lowercase=False):
+        """Return the settings of a config card as a dictionary {setting: value}."""
+        settings = {}
+        with open(card_loc) as card:
+            for line in card:
+                if not line.strip().startswith('#'): # Ignore lines that are commented out
+                    command = line.split('!', 1)[0]
+                    if '=' in command:
+                        # Here is where we differ from self.getRunCardDict(), the config card has the setting to the left of the '=' and value to the right
+                        value = command.split('=')[-1].strip()
+                        setting = '='.join(command.split('=')[:-1]).strip()
+
+                        if lowercase:
+                            value = value.lower()
+                            setting = setting.lower()
+                        settings[setting] = value
+        return settings
+
+    def warn_configCard_edits(self):
+        """Warn about config card settings that were changed on disk after the card was read.
+        write_configCard rebuilds the card from configCardDict, so such edits are lost.
+        Returns the list of affected settings.
+        """
+        if not hasattr(self, 'configCardAsRead') or not os.access(self.config_path, os.R_OK):
+            return []
+        lost = []
+        on_disk = self.parseConfigCard(self.config_path, lowercase=getattr(self, 'configCardLowercase', False))
+        for setting in list(on_disk) + [s for s in self.configCardAsRead if s not in on_disk]:
+            value = on_disk.get(setting) # None: removed or commented out on disk
+            if self.configCardAsRead.get(setting) == value:
+                continue # not changed on disk
+            planned = self.configCardDict.get(setting)
+            if planned is not None:
+                planned = str(planned).lower() if getattr(self, 'configCardLowercase', False) else str(planned)
+            if planned == value:
+                continue # the dictionary has the same value (or also no value)
+            lost.append(setting)
+            if value is None:
+                what = 'was removed on disk'
+            else:
+                what = 'was changed on disk to "'+value+'"'
+            if planned is None:
+                result = 'it will be dropped'
+            else:
+                result = 'it will be written as "'+str(planned)+'"'
+            mglog.warning('Config card setting "'+setting+'" '+what+' after the card was read; '+result+'.'
+                          ' Use modify_config_card(settings={...}) to change config card settings.')
+        return lost
 
 
     def get_runArgs_info(self,runArgs):
@@ -451,6 +491,9 @@ class MGControl:
         """
         mglog.info('Writing config card in '+self.process_dir)
 
+        # Direct edits of the card on disk are lost below: say so
+        self.warn_configCard_edits()
+
         #change name of old config card to avoid writing over
         config_pathOLD = self.config_path+'.old_to_be_deleted'
         os.rename(self.config_path, config_pathOLD) # change name of original card
@@ -469,6 +512,8 @@ class MGControl:
         mglog.info('Finished writing to config card.')
 
         os.unlink(config_pathOLD) # delete old file
+        # The card on disk now matches configCardDict: remember it as it reads back
+        self.configCardAsRead = self.parseConfigCard(self.config_path, lowercase=getattr(self, 'configCardLowercase', False))
 
 
 
