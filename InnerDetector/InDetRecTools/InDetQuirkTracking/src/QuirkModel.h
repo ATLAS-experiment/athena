@@ -19,24 +19,45 @@ struct Event {
   int nres() const { return 2*int(hits1.size() + hits2.size()); }
 };
 
-inline void buildIndex(Event& ev) {
-  auto key = [](const Hit& h) {
-    return std::make_pair(h.endcap, h.surf());
-  };
-  std::vector<std::pair<bool, double>> k;
-  for (const Hit& h : ev.hits1) k.push_back(key(h));
-  for (const Hit& h : ev.hits2) k.push_back(key(h));
-  std::sort(k.begin(), k.end());
-  k.erase(std::unique(k.begin(), k.end()), k.end());
+// Modules are planar and tilted, so hits on one layer do not share a radius.
+// Grouping them within a tolerance keeps one surface per layer: using each
+// hit's own radius would create near duplicate surfaces, which both
+// misdescribes the geometry and multiplies the crossings to solve for.
+constexpr double SURFACE_MERGE_MM = 8.0;
 
+inline void buildIndex(Event& ev) {
+  std::vector<std::pair<bool, double>> k;
+  for (const Hit& h : ev.hits1) k.emplace_back(h.endcap, h.surf());
+  for (const Hit& h : ev.hits2) k.emplace_back(h.endcap, h.surf());
+  std::sort(k.begin(), k.end());
+
+  // one surface per group, placed at the mean of the group
   ev.surfaces.clear();
-  for (const auto& e : k) ev.surfaces.push_back(Surface{e.second, e.first});
+  std::size_t i = 0;
+  while (i < k.size()) {
+    std::size_t j = i;
+    double sum = 0.0;
+    while (j < k.size() && k[j].first == k[i].first &&
+           k[j].second - k[i].second < SURFACE_MERGE_MM) {
+      sum += k[j].second;
+      ++j;
+    }
+    ev.surfaces.push_back(Surface{sum/double(j - i), k[i].first});
+    i = j;
+  }
 
   auto idx = [&](const std::vector<Hit>& hs, std::vector<int>& out) {
     out.clear();
-    for (const Hit& h : hs)
-      out.push_back(int(std::lower_bound(k.begin(), k.end(), key(h))
-                        - k.begin()));
+    for (const Hit& h : hs) {
+      int best = 0;
+      double bd = std::numeric_limits<double>::max();
+      for (std::size_t s = 0; s < ev.surfaces.size(); ++s) {
+        if (ev.surfaces[s].disc != h.endcap) continue;
+        const double d = std::fabs(ev.surfaces[s].c - h.surf());
+        if (d < bd) { bd = d; best = int(s); }
+      }
+      out.push_back(best);
+    }
   };
   idx(ev.hits1, ev.idx1);
   idx(ev.hits2, ev.idx2);

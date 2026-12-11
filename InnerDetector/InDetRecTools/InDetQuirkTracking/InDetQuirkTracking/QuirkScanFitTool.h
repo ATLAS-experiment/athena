@@ -44,7 +44,11 @@ namespace InDet {
         "High end of the tension bracket"};
     Gaudi::Property<int> m_nSigma{this, "NSigmaRungs", 8,
         "Tension rungs, walked warm started"};
-    Gaudi::Property<int> m_nSigmaEscalate{this, "NSigmaEscalate", 48,
+    // Off by default. The second pass assumes a large chi2 means a poor
+    // starting point, which holds on clean simulation but not on real space
+    // points, where the chi2 is large for other reasons. It then fires on
+    // every event and costs three times the runtime for no improvement.
+    Gaudi::Property<int> m_nSigmaEscalate{this, "NSigmaEscalate", 0,
         "Rungs for a second pass, run only above EscalateChi2. 0 disables it"};
     Gaudi::Property<double> m_escalateChi2{this, "EscalateChi2", 2.0,
         "First pass chi2/ndof above which the second pass runs"};
@@ -71,7 +75,7 @@ namespace InDet {
         "Bracketing step for the coarse crossing solver"};
     Gaudi::Property<double> m_fineBracketMm{this, "FineBracketMm", 2.0,
         "Bracketing step for the fine crossing solver"};
-    Gaudi::Property<int> m_maxNfev{this, "MaxNfevCoarse", 40,
+    Gaudi::Property<int> m_maxNfev{this, "MaxNfevCoarse", 10,
         "Iteration budget per coarse starting point"};
     Gaudi::Property<int> m_maxNfevFine{this, "MaxNfevFine", 400,
         "Iteration budget for the fine fit"};
