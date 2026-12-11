@@ -332,6 +332,11 @@ namespace MuonValR4 {
             trkColl->addVariable(std::make_unique<TrackChi2Branch>(*trkColl));
             if (type != TrkType::InnerDetectorTrackParticle) {
                 trkColl->addVariable(std::make_unique<TrackFitIterBranch>(*trkColl));
+                using StIndex = Muon::MuonStationIndex::StIndex;
+                for (const auto stIdx :{StIndex::BI, StIndex::BM, StIndex::BO,
+                                        StIndex::EI, StIndex::EM, StIndex::EO}) {
+                    trkColl->addVariable(std::make_unique<StationPullBranch>(*trkColl, stIdx));
+                }
             }
             trkColl->addVariable(std::make_unique<MaterialRecorderBranch>(*trkColl));
             trkColl->addVariable(std::make_unique<EnergyLossBranch>(*trkColl));

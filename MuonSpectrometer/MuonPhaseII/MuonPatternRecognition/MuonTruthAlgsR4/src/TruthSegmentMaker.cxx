@@ -94,11 +94,7 @@ namespace MuonR4{
         return 0.;
     }
     float TruthSegmentMaker::muonPt(const xAOD::MuonSimHit& hit, const Amg::Vector3D& globDir) const{
-        const auto& link = hit.genParticleLink();
-        if (link.isValid()) {
-            return link->momentum().perp();
-        }
-        const float e{hit.kineticEnergy()},m{hit.mass()};
+        const float e{hit.kineticEnergy()}, m{hit.mass()};
         return std::sqrt(std::max(e*e - m*m, 0.f)) * std::sin(globDir.theta());
     }
     Acts::Transform3 TruthSegmentMaker::toChamber(const ActsTrk::GeometryContext& gctx,

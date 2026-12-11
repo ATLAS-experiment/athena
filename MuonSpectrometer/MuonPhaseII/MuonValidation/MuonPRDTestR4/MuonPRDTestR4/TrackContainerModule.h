@@ -55,7 +55,28 @@ namespace MuonValR4{
             virtual void push_back(const xAOD::IParticle& p) override;
             virtual void operator+=(const xAOD::IParticle* p) override;
             virtual void operator+=(const xAOD::IParticle& p) override;  
-    };                
+    };
+    /** @brief Store the largest pulls per station */
+    class StationPullBranch : public MuonVal::VectorBranch<float>,
+                              virtual public MuonVal::IParticleDecorationBranch {
+    
+        public:
+            using StIndex = Muon::MuonStationIndex::StIndex;
+            StationPullBranch(MuonVal::IParticleFourMomBranch& parent,
+                              const StIndex stIdx);
+            using MuonVal::VectorBranch<float>::push_back;
+            virtual void push_back(const xAOD::IParticle* p) override;
+            virtual void push_back(const xAOD::IParticle& p) override;
+            virtual void operator+=(const xAOD::IParticle* p) override;
+            virtual void operator+=(const xAOD::IParticle& p) override; 
+        private:
+            /** @brief The station index */
+            StIndex m_stIdx{StIndex::StIndexMax};
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_precMinChi2{};
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigMinChi2{};
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigMaxChi2{};
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_precAvgChi2{};
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigAvgChi2{};
+    };
 }
-
 #endif
