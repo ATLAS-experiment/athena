@@ -93,6 +93,10 @@ inline LmResult lmFit(const double* seed, int np, const Event& ev, double m0,
   if (!good) cost = lossCost(loss, f_scale, n, r);
 
   double lambda = 1.0e-3;
+  // Gradient scale of this problem, set on the first iteration. The gradient
+  // goes as one over the hit variance, so testing it against a fixed number
+  // would call a fit converged purely because the errors were widened.
+  double gref = 0.0;
   for (int iter = 0; iter < 500 && R.nfev < max_nfev; ++iter) {
     for (int a = 0; a < np; ++a) {
       g[a] = 0.0;
@@ -105,7 +109,8 @@ inline LmResult lmFit(const double* seed, int np, const Event& ev, double m0,
     }
     double gmax = 0.0;
     for (int a = 0; a < np; ++a) gmax = std::max(gmax, std::fabs(g[a]));
-    if (gmax < 1.0e-12) { R.status = 3; break; }
+    if (gref <= 0.0) gref = gmax;
+    if (gmax < 1.0e-12*std::max(gref, 1.0e-300)) { R.status = 3; break; }
     // Marquardt scaling, equivalent to scipy's x_scale="jac".
     for (int a = 0; a < np; ++a)
       diag[a] = std::max(diag[a], std::max(A[a*np + a], 1.0e-12));
