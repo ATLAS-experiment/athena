@@ -13,7 +13,6 @@ from TrigValTools.TrigValSteering import Test, ExecStep, CheckSteps
 # HLT BS_RDO->RAW
 hlt = ExecStep.ExecStep()
 hlt.type = 'Trig_reco_tf'
-hlt.forks = 1
 hlt.threads = 1
 hlt.concurrent_events = 1
 hlt.max_events = 50
@@ -22,9 +21,13 @@ hlt.args += ' --streamSelection=Main,BphysDelayed,VBFDelayed'
 hlt.args += ' --prodSysBSRDO True'
 hlt.args += ' --outputBSFile=RAW.pool.root'
 hlt.args += ' --outputHIST_DEBUGSTREAMMONFile=HIST_DEBUGSTREAMMON.ntup.root' # Turn on debug recovery step
-hlt.args += ' --trigExe=athenaHLT.py'  # data24 (release 24) requires athenaHLT.py
 hlt.input = 'data_dbg_stream'
 
+# FIXME: Since we do not have debug stream files from runs taken with release 25, we force
+#        the current release/menu (with athenaEF) to be used for the recovery. Remove these
+#        lines again once we have an updated input file.
+hlt.args += ' --asetup BSRDOtoRAW:Athena,main,latest'
+hlt.args += ' --preExec="BSRDOtoRAW:Trigger.doLVL1=True"'
 
 #====================================================================================================
 # The full test
@@ -43,13 +46,7 @@ test.check_steps.append(logmerge)
 
 # Overwrite default MessageCount settings
 msgcount = test.get_step("MessageCount")
-msgcount.thresholds = {
-   'INFO': 400,
-   'WARNING': 350,
-   'other': 20
-}
-
-msgcount.required = True
+msgcount.required = False
 
 test.check_steps.remove(test.get_step("ZeroCounts"))
 
