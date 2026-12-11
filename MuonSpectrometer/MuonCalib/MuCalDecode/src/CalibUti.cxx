@@ -30,9 +30,12 @@
 
 
 void LVL2_MUON_CALIBRATION::printWord(std::ostream& stream, uint32_t word) {
-
+    auto fill = stream.fill();
+    auto width = stream.width();
     stream << "[ " << std::hex << std::setw(8) << std::setfill('0') 
                    << word << std::dec << " ]  |--> ";
+    stream.fill(fill);
+    stream.width(width);
 }
 
 std::string LVL2_MUON_CALIBRATION::hexDump(const uint8_t* data, uint16_t len)

@@ -784,7 +784,7 @@ StatusCode MlMsTrackSeeder::findTrackSeeds(
                 // the main seed triggers it and MsTrackFindingAlg skips the variant.
                 auto marker = std::make_shared<std::uint8_t>(0);
                 outSeeds.back().prepareOverlap(marker);
-                variantSeed.prepareOverlap(marker);
+                variantSeed.prepareOverlap(std::move(marker));
                 ++variantsLinked;
                 if (truthDiag) ++m_variant.linked[std::min<std::size_t>(classifySegments(variantSeed.segments()), 2)];
               }

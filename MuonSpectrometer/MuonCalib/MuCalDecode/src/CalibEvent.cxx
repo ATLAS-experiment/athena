@@ -726,7 +726,7 @@ std::ostream  &LVL2_MUON_CALIBRATION::operator<< (std::ostream& stream,
     if(tgc) stream << *tgc;
     if(csc) stream << *csc;
     
-    
+    //coverity[FORWARD_NULL:FALSE]
     LVL2_MUON_CALIBRATION::printWord(stream,wordFromLitEndChars(trailer));
     stream << "Trailer tag" << std::endl;
     LVL2_MUON_CALIBRATION::printWord(stream,wordFromLitEndChars(lastword));

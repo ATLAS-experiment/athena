@@ -7,6 +7,7 @@
 
 #include <bit>
 #include <cstring>
+#include <cstdint>
 
 namespace LVL2_MUON_CALIBRATION {
 

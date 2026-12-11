@@ -71,7 +71,7 @@ class CalibDataLoader {
     public:
     CalibDataLoader();
     
-    CalibDataLoader(std::string filename, 
+    CalibDataLoader(const std::string & filename, 
                     bool debug = false,
 		    uint32_t events = 0xffffffff,
 		    uint32_t toSkip = 0x0,

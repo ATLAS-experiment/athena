@@ -274,7 +274,7 @@ MuonBlueprintNodeBuilder::buildMuonNode(const Acts::GeometryContext& tgContext,
         std::make_shared<Acts::NavigationPolicyFactory>(Acts::NavigationPolicyFactory{}.add<Acts::Experimental::FrustumNavigationPolicy>(frustumConfig)
                                        .add<Acts::TryAllNavigationPolicy>(tryAllConfig));
 
-      muonNode->setNavigationPolicyFactory(navFactory);
+      muonNode->setNavigationPolicyFactory(std::move(navFactory));
     }
 
     //loop through the nodes-material pairs to add the nodes to the muon node and assign the material to the faces 
