@@ -236,13 +236,14 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doMuon and
         not flags.PhysVal.Muon.useLegacy):
-            from MuonPhysValMonitoringR4.MuonPhysValConfigR4 import PhysValMuonR4Cfg
-            acc.merge(PhysValMuonR4Cfg(flags), sequenceName="PhysValSequence")
+        from MuonPhysValMonitoringR4.MuonPhysValConfigR4 import PhysValMuonR4Cfg
+        acc.merge(PhysValMuonR4Cfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doLRTMuon and
         not flags.PhysVal.LRTMuon.useLegacy):
-        logger.warning("LRTMuon PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from MuonPhysValMonitoringR4.MuonPhysValConfigR4 import PhysValMuonR4Cfg
+        acc.merge(PhysValMuonR4Cfg(flags, MuonContainerName="MuonsLRT"),
+                  sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doLLPSecVtx and
         not flags.PhysVal.LLPSecVtx.useLegacy):
