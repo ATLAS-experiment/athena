@@ -28,55 +28,13 @@
 #include "AthExThinning/AthExParticles.h"
 #include "AthExThinning/AthExDecay.h"
 #include "AthExThinning/AthExElephantino.h"
-#include "AthExThinning/CreateData.h"
+#include "CreateData.h"
 
 /////////////////////////////////////////////////////////////////// 
 // Public methods: 
 /////////////////////////////////////////////////////////////////// 
 
 using namespace AthExThinning;
-
-// Constructors
-////////////////
-CreateData::CreateData( const std::string& name, 
-			  ISvcLocator* pSvcLocator ) : 
-  AthAlgorithm( name, pSvcLocator )
-{
-  //
-  // Property declaration
-  // 
-  //declareProperty( "Property", m_nProperty );
-
-  declareProperty( "ParticlesOutput", 
-		   m_particlesOutputName = "Particles",
-		   "Output location of the particles" );
-
-  declareProperty( "NbrOfParticles",
-		   m_nbrParticles = 10,
-		   "Number of particles to create" );
-
-  declareProperty( "DecayOutput",
-		   m_decayOutputName = "TwoBodyDecay",
-		   "Output location of a 2-body decay" );
-
-  declareProperty( "ElephantinoOutput",
-		   m_elephantinoOutputName = "PinkElephantino",
-		   "Output location of an Elephantino with 4 legs" );
-
-  declareProperty( "TestNames",
-		   m_testNames,
-		   "list of test-names to create data for "
-		   "(default: test1,test2,test3)" );
-  m_testNames = std::vector<std::string>(3);
-  m_testNames[0] = "test1";
-  m_testNames[1] = "test2";
-  m_testNames[2] = "test3";
-}
-
-// Destructor
-///////////////
-CreateData::~CreateData()
-{}
 
 // Athena Algorithm's Hooks
 ////////////////////////////
@@ -97,8 +55,8 @@ StatusCode CreateData::execute(const EventContext& /*ctx*/)
   ATH_MSG_DEBUG ("Executing {}...", name());
 
   for ( std::vector<std::string>::const_iterator 
-	  itr  = m_testNames.begin(),
-	  iEnd = m_testNames.end();
+	  itr  = m_testNames.value().begin(),
+	  iEnd = m_testNames.value().end();
 	itr != iEnd;
 	++itr ) {
     ATH_MSG_INFO("Generating data for [{}]...", *itr);

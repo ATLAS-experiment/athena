@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2019 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // WriteThinnedData.h 
@@ -29,11 +29,13 @@
 
 // STL includes
 #include <string>
+#include <vector>
 
 
 // FrameWork includes
 #include "GaudiKernel/ServiceHandle.h"
 #include "AthenaBaseComps/AthAlgorithm.h"
+#include "Gaudi/Property.h"
 #include "StoreGate/ReadHandleKey.h"
 #include "StoreGate/ReadHandleKeyArray.h"
 #include "StoreGate/ThinningHandleKey.h"
@@ -58,14 +60,8 @@ namespace AthExThinning {
 class WriteThinnedData : public ::AthAlgorithm
 { 
 public: 
-  /// Constructor with parameters: 
-  WriteThinnedData( const std::string& name, ISvcLocator* pSvcLocator );
-
-  /// Destructor: 
-  virtual ~WriteThinnedData(); 
-
-  // Assignment operator: 
-  //WriteThinnedData &operator=(const WriteThinnedData &alg); 
+  /// Constructor
+  using AthAlgorithm::AthAlgorithm;
 
   // Athena algorithm's Hooks
   virtual StatusCode  initialize() override;
@@ -74,9 +70,6 @@ public:
 
 
 protected: 
-
-  /// Default constructor: 
-  WriteThinnedData();
 
   /// Exercise the following thinning tests:
   ///  [testName = "test1"]
@@ -108,7 +101,8 @@ protected:
   // Containers
   
   /// Particles input location
-  StringProperty m_particlesName;
+  StringProperty m_particlesName
+  { this, "Particles", "Particles", "Input location of particles (to be thinned)" };
 
   SG::ThinningHandleKey<AthExParticles> m_particlesKey1
   { this, "ParticlesKey1", "", "" };
@@ -137,7 +131,9 @@ protected:
 
   /// Filter to apply on the Particles. For each element of the filter being 
   /// @c true the corresponding particle will be kept.
-  BooleanArrayProperty m_filter;
+  BooleanArrayProperty m_filter
+  { this, "Filter", std::vector<bool>(10, false),
+    "Filter to apply on Particles (true == keep element)" };
 
 }; 
 

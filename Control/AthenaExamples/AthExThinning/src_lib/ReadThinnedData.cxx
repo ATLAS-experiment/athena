@@ -24,48 +24,13 @@
 #include "AthExThinning/AthExParticles.h"
 #include "AthExThinning/AthExDecay.h"
 #include "AthExThinning/AthExElephantino.h"
-#include "AthExThinning/ReadThinnedData.h"
+#include "ReadThinnedData.h"
 
 /////////////////////////////////////////////////////////////////// 
 // Public methods: 
 /////////////////////////////////////////////////////////////////// 
 
 using namespace AthExThinning;
-
-// Constructors
-////////////////
-ReadThinnedData::ReadThinnedData( const std::string& name, 
-			  ISvcLocator* pSvcLocator ) : 
-  AthAlgorithm( name, pSvcLocator )
-{
-  //
-  // Property declaration
-  // 
-  //declareProperty( "Property", m_nProperty );
-
-  declareProperty( "Particles", 
-		   m_particlesName = "Particles",
-		   "Input location of particles" );
-
-  declareProperty( "Decay", 
-		   m_decayName = "TwoBodyDecay",
-		   "Input location of Decay" );
-
-  declareProperty( "Elephantino", 
-		   m_elephantinoName = "PinkElephantino",
-		   "Input location of Elephantino" );
-
-  declareProperty( "TestNames",
-		   m_testNames = {"test1", "test2", "test3"},
-		   "List of tests to proceed with" );
-
-}
-
-// Destructor
-///////////////
-ReadThinnedData::~ReadThinnedData()
-{ 
-}
 
 // Athena Algorithm's Hooks
 ////////////////////////////
@@ -86,8 +51,8 @@ StatusCode ReadThinnedData::execute(const EventContext& /*ctx*/)
   ATH_MSG_DEBUG("Executing {}...", name());
 
   for ( std::vector<std::string>::const_iterator 
-	  itr  = m_testNames.begin(),
-	  iEnd = m_testNames.end();
+	  itr  = m_testNames.value().begin(),
+	  iEnd = m_testNames.value().end();
 	itr != iEnd;
 	++itr ) {
     ATH_MSG_INFO("Reading data for [{}]...", *itr);
