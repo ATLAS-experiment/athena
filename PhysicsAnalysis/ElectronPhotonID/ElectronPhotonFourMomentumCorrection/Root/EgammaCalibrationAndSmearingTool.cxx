@@ -1381,7 +1381,22 @@ CP::SystematicSet EgammaCalibrationAndSmearingTool::affectingSystematics()
 }
 
 void EgammaCalibrationAndSmearingTool::setupSystematics() {
+  setupScaleSystematics();
+  setupResolutionSystematics();
+  setupEPCombinationSystematics();
+}
+
+void EgammaCalibrationAndSmearingTool::setupScaleSystematics() {
   const EgammaPredicate always = [](const EgammaCalibrationAndSmearingTool&, columnar::EgammaId) { return true; };
+
+  const auto addScaleSystematic =
+    [this](const auto& name, const auto& predicate,
+           const auto up, const auto down) {
+      m_syst_description[CP::SystematicVariation(name, +1)] =
+          SysInfo{predicate, up};
+      m_syst_description[CP::SystematicVariation(name, -1)] =
+          SysInfo{predicate, down};
+    };
 
   // Try to simplify a bit for the ones that are fully correlate in eta,
   // whatever the model and that are not included in the macros including
@@ -1404,59 +1419,48 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
       // systematic related to ADC non linearity correction. Before 2022, there
       // was not correction, nor related systematic
       if (m_doADCLinearityCorrection) {
-        m_syst_description[CP::SystematicVariation("EG_SCALE_ADCLIN", +1)] =
-            SysInfo{always, egEnergyCorr::Scale::ADCLinUp};
-        m_syst_description[CP::SystematicVariation("EG_SCALE_ADCLIN", -1)] =
-            SysInfo{always, egEnergyCorr::Scale::ADCLinDown};
+        addScaleSystematic("EG_SCALE_ADCLIN", always,
+                           egEnergyCorr::Scale::ADCLinUp,
+                           egEnergyCorr::Scale::ADCLinDown);
       }
       // Gain splitted uncertainty
-      m_syst_description[CP::SystematicVariation("EG_SCALE_L2MEDIUMGAIN", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::L2MediumGainUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_L2MEDIUMGAIN", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::L2MediumGainDown};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_L2LOWGAIN", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::L2LowGainUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_L2LOWGAIN", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::L2LowGainDown};
+      addScaleSystematic("EG_SCALE_L2MEDIUMGAIN", always,
+                         egEnergyCorr::Scale::L2MediumGainUp,
+                         egEnergyCorr::Scale::L2MediumGainDown);
+      addScaleSystematic("EG_SCALE_L2LOWGAIN", always,
+                         egEnergyCorr::Scale::L2LowGainUp,
+                         egEnergyCorr::Scale::L2LowGainDown);
 
       // Electron leakage
-      m_syst_description[CP::SystematicVariation("EG_SCALE_LEAKAGEELEC", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::LeakageElecUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_LEAKAGEELEC", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::LeakageElecDown};
+      addScaleSystematic("EG_SCALE_LEAKAGEELEC", always,
+                         egEnergyCorr::Scale::LeakageElecUp,
+                         egEnergyCorr::Scale::LeakageElecDown);
 
       // Conversion related
-      m_syst_description[CP::SystematicVariation("PH_SCALE_CONVRECO", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::ConvRecoUp};
-      m_syst_description[CP::SystematicVariation("PH_SCALE_CONVRECO", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::ConvRecoDown};
+      addScaleSystematic("PH_SCALE_CONVRECO", always,
+                         egEnergyCorr::Scale::ConvRecoUp,
+                         egEnergyCorr::Scale::ConvRecoDown);
     }
     // The equivalent of convReco (convefficiency and convfakerate) for other
     // models
     else {
-      m_syst_description[CP::SystematicVariation("PH_SCALE_CONVEFFICIENCY",
-                                                 +1)] =
-          SysInfo{always, egEnergyCorr::Scale::ConvEfficiencyUp};
-      m_syst_description[CP::SystematicVariation("PH_SCALE_CONVEFFICIENCY",
-                                                 -1)] =
-          SysInfo{always, egEnergyCorr::Scale::ConvEfficiencyDown};
-      m_syst_description[CP::SystematicVariation("PH_SCALE_CONVFAKERATE", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::ConvFakeRateUp};
-      m_syst_description[CP::SystematicVariation("PH_SCALE_CONVFAKERATE", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::ConvFakeRateDown};
+      addScaleSystematic("PH_SCALE_CONVEFFICIENCY", always,
+                         egEnergyCorr::Scale::ConvEfficiencyUp,
+                         egEnergyCorr::Scale::ConvEfficiencyDown);
+      addScaleSystematic("PH_SCALE_CONVFAKERATE", always,
+                         egEnergyCorr::Scale::ConvFakeRateUp,
+                         egEnergyCorr::Scale::ConvFakeRateDown);
     }
 
     // additional systematics for R22 OFC and MC21 pre and bulk
     if (m_TESModel == egEnergyCorr::es2022_R22_PRE) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_OFC", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::OFCUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_OFC", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::OFCDown};
+      addScaleSystematic("EG_SCALE_OFC", always,
+                         egEnergyCorr::Scale::OFCUp,
+                         egEnergyCorr::Scale::OFCDown);
 
-      m_syst_description[CP::SystematicVariation("EG_SCALE_EXTRARUN3PRE", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::EXTRARUN3PREUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_EXTRARUN3PRE", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::EXTRARUN3PREDown};
+      addScaleSystematic("EG_SCALE_EXTRARUN3PRE", always,
+                         egEnergyCorr::Scale::EXTRARUN3PREUp,
+                         egEnergyCorr::Scale::EXTRARUN3PREDown);
     }
 
     if (m_TESModel == egEnergyCorr::es2017_R21_v0 or
@@ -1471,30 +1475,25 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
 
       // topo clustr threshold systematics aded to release 21 recommendations
-      m_syst_description[CP::SystematicVariation("EG_SCALE_TOPOCLUSTER_THRES",
-                                                 +1)] =
-          SysInfo{always, egEnergyCorr::Scale::topoClusterThresUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_TOPOCLUSTER_THRES",
-                                                 -1)] =
-          SysInfo{always, egEnergyCorr::Scale::topoClusterThresDown};
+      addScaleSystematic("EG_SCALE_TOPOCLUSTER_THRES", always,
+                         egEnergyCorr::Scale::topoClusterThresUp,
+                         egEnergyCorr::Scale::topoClusterThresDown);
 
       // AF3 for run3 models: es2022_R22_PRE and esmodel >= es2023_R22_Run2_v1
       // although we prevent AF for es2022_R22_PRE and es2024_Run3_ofc0_v0
       // AF3 are still technically added in the tool
       // but normally uncertainty will be 0
       if (m_TESModel >= egEnergyCorr::es2022_R22_PRE) {
-        m_syst_description[CP::SystematicVariation("EG_SCALE_AF3", +1)] =
-            SysInfo{always, egEnergyCorr::Scale::afUp};
-        m_syst_description[CP::SystematicVariation("EG_SCALE_AF3", -1)] =
-            SysInfo{always, egEnergyCorr::Scale::afDown};
+        addScaleSystematic("EG_SCALE_AF3", always,
+                           egEnergyCorr::Scale::afUp,
+                           egEnergyCorr::Scale::afDown);
       }
       else {
       // and extra AF2 systematics for release 21 recommendations - Moriond 2018
       // - pending proper AF2 to FullSim correction with release 21
-      m_syst_description[CP::SystematicVariation("EG_SCALE_AF2", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::afUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_AF2", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::afDown};
+      addScaleSystematic("EG_SCALE_AF2", always,
+                         egEnergyCorr::Scale::afUp,
+                         egEnergyCorr::Scale::afDown);
       }
     }
 
@@ -1507,12 +1506,9 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2018_R21_v0 or
         m_TESModel == egEnergyCorr::es2018_R21_v1 or
         m_TESModel == egEnergyCorr::es2022_R22_PRE) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_PS_BARREL_B12",
-                                                 +1)] =
-          SysInfo{always, egEnergyCorr::Scale::PSb12Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_PS_BARREL_B12",
-                                                 -1)] =
-          SysInfo{always, egEnergyCorr::Scale::PSb12Down};
+      addScaleSystematic("EG_SCALE_PS_BARREL_B12", always,
+                         egEnergyCorr::Scale::PSb12Up,
+                         egEnergyCorr::Scale::PSb12Down);
     }
 
     // additional systematic for S12 last eta bin run2
@@ -1520,12 +1516,9 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2017_summer or
         m_TESModel == egEnergyCorr::es2017_summer_improved or
         m_TESModel == egEnergyCorr::es2015_5TeV) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_S12EXTRALASTETABINRUN2", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Up};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_S12EXTRALASTETABINRUN2", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Down};
+      addScaleSystematic("EG_SCALE_S12EXTRALASTETABINRUN2", always,
+			 egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Up,
+			 egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Down);
     }
 
     // Zee stat, if for FULL we do not ask for m_use_full_statistical_error
@@ -1535,18 +1528,16 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
       // return 1 variation only, fully correlated in eta, equal to the correct
       // value but scaled by sqrt(number of bins) the scaling is done by the old
       // tool
-      m_syst_description[CP::SystematicVariation("EG_SCALE_ZEESTAT", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::ZeeStatUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_ZEESTAT", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::ZeeStatDown};
+      addScaleSystematic("EG_SCALE_ZEESTAT", always,
+                         egEnergyCorr::Scale::ZeeStatUp,
+                         egEnergyCorr::Scale::ZeeStatDown);
     }
   }
   if (m_decorrelation_model_scale == ScaleDecorrelation::ONENP) {
     // TODO: independet implementation of ALL UP looping on all the variations
-    m_syst_description[CP::SystematicVariation("EG_SCALE_ALL", +1)] =
-        SysInfo{always, egEnergyCorr::Scale::AllUp};
-    m_syst_description[CP::SystematicVariation("EG_SCALE_ALL", -1)] =
-        SysInfo{always, egEnergyCorr::Scale::AllDown};
+    addScaleSystematic("EG_SCALE_ALL", always,
+                       egEnergyCorr::Scale::AllUp,
+                       egEnergyCorr::Scale::AllDown);
 
     // to be consistent with other schemes, we add
     // extra AF systematics in addition to the 1NP
@@ -1556,52 +1547,38 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2024_Run3_ofc0_v0 ||
         m_TESModel == egEnergyCorr::es2018_R21_v0 ||
         m_TESModel == egEnergyCorr::es2018_R21_v1) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_AF2", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::afUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_AF2", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::afDown};
+      addScaleSystematic("EG_SCALE_AF2", always,
+                         egEnergyCorr::Scale::afUp,
+                         egEnergyCorr::Scale::afDown);
     }
     else if (m_TESModel >= egEnergyCorr::es2022_R22_PRE) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_AF3", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::afUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_AF3", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::afDown};
+      addScaleSystematic("EG_SCALE_AF3", always,
+                         egEnergyCorr::Scale::afUp,
+                         egEnergyCorr::Scale::afDown);
     }
   }
   else if (m_decorrelation_model_scale ==
              ScaleDecorrelation::FULL_ETA_CORRELATED) {
-// all the physical effects separately, considered as fully correlated in eta
-  if (m_TESModel == egEnergyCorr::es2024_Run3_v0) {
+    // All physical effects separately, considered as fully correlated in eta
 #define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown) \
-  m_syst_description[CP::SystematicVariation(#name, +1)] =              \
-      SysInfo{always, flagup};                                          \
-  m_syst_description[CP::SystematicVariation(#name, -1)] =              \
-      SysInfo{always, flagdown};
+    addScaleSystematic(#name, always, flagup, flagdown);
+
+    if (m_TESModel == egEnergyCorr::es2024_Run3_v0) {
 #include "ElectronPhotonFourMomentumCorrection/systematics_es2024_Run3_v0.def"
-#undef SYSMACRO
-  }
-  else {
-// common systematics for all the esmodels
-#define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown) \
-  m_syst_description[CP::SystematicVariation(#name, +1)] =              \
-      SysInfo{always, flagup};                                          \
-  m_syst_description[CP::SystematicVariation(#name, -1)] =              \
-      SysInfo{always, flagdown};
+    } else {
+      // Common systematics for all the ES models
 #include "ElectronPhotonFourMomentumCorrection/systematics_S12_2022.def"
-#undef SYSMACRO
-  }
+    }
 
     if (m_TESModel != egEnergyCorr::es2023_R22_Run2_v0 &&
         m_TESModel != egEnergyCorr::es2023_R22_Run2_v1 &&
         m_TESModel != egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_LARCALIB", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArCalibUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_LARCALIB", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArCalibDown};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_L2GAIN", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::L2GainUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_L2GAIN", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::L2GainDown};
+      addScaleSystematic("EG_SCALE_LARCALIB", always,
+                         egEnergyCorr::Scale::LArCalibUp,
+                         egEnergyCorr::Scale::LArCalibDown);
+      addScaleSystematic("EG_SCALE_L2GAIN", always,
+                         egEnergyCorr::Scale::L2GainUp,
+                         egEnergyCorr::Scale::L2GainDown);
     }
 
     // additional systematics for S12 run2
@@ -1614,12 +1591,9 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2017_summer or
         m_TESModel == egEnergyCorr::es2017_summer_improved or
         m_TESModel == egEnergyCorr::es2015_5TeV) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArCalibExtra2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArCalibExtra2015PreDown};
+      addScaleSystematic("EG_SCALE_LARCALIB_EXTRA2015PRE", always,
+			 egEnergyCorr::Scale::LArCalibExtra2015PreUp,
+			 egEnergyCorr::Scale::LArCalibExtra2015PreDown);
     }
 
     // additional systematics for temperature run1->run2
@@ -1628,22 +1602,16 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2015cPRE or
         m_TESModel == egEnergyCorr::es2015c_summer or
         m_TESModel == egEnergyCorr::es2016PRE) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2015PRE", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArTemperature2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2015PRE", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArTemperature2015PreDown};
+      addScaleSystematic("EG_SCALE_LARTEMPERATURE_EXTRA2015PRE", always,
+			 egEnergyCorr::Scale::LArTemperature2015PreUp,
+			 egEnergyCorr::Scale::LArTemperature2015PreDown);
     }
 
     // additional systematic for temperature 2015->2016
     if (m_TESModel == egEnergyCorr::es2016PRE) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2016PRE", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArTemperature2016PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2016PRE", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::LArTemperature2016PreDown};
+      addScaleSystematic("EG_SCALE_LARTEMPERATURE_EXTRA2016PRE", always,
+			 egEnergyCorr::Scale::LArTemperature2016PreUp,
+			 egEnergyCorr::Scale::LArTemperature2016PreDown);
     }
 
     // additional systematic for PP0 region
@@ -1662,10 +1630,9 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_MATPP0", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::MatPP0Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_MATPP0", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::MatPP0Down};
+      addScaleSystematic("EG_SCALE_MATPP0", always,
+                         egEnergyCorr::Scale::MatPP0Up,
+                         egEnergyCorr::Scale::MatPP0Down);
     }
 
     // systematic related to wtots1
@@ -1684,10 +1651,9 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::Wtots1Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::Wtots1Down};
+      addScaleSystematic("EG_SCALE_WTOTS1", always,
+                         egEnergyCorr::Scale::Wtots1Up,
+                         egEnergyCorr::Scale::Wtots1Down);
     }
 
     // systematic for the scintillators
@@ -1710,12 +1676,9 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
       // scintillator systematics
-      m_syst_description[CP::SystematicVariation("EG_SCALE_E4SCINTILLATOR",
-                                                 +1)] =
-          SysInfo{always, egEnergyCorr::Scale::E4ScintillatorUp};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_E4SCINTILLATOR",
-                                                 -1)] =
-          SysInfo{always, egEnergyCorr::Scale::E4ScintillatorDown};
+      addScaleSystematic("EG_SCALE_E4SCINTILLATOR", always,
+                         egEnergyCorr::Scale::E4ScintillatorUp,
+                         egEnergyCorr::Scale::E4ScintillatorDown);
     }
 
   } else if (m_decorrelation_model_scale ==
@@ -1725,10 +1688,8 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
 // considered as fully correlated in eta
 // TODO: fix for es2017
 #define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown) \
-  m_syst_description[CP::SystematicVariation(#name, +1)] =              \
-      SysInfo{always, flagup};                                          \
-  m_syst_description[CP::SystematicVariation(#name, -1)] =              \
-      SysInfo{always, flagdown};
+  addScaleSystematic(#name, always, flagup, flagdown);
+
 #include "ElectronPhotonFourMomentumCorrection/systematics_1NPCOR_PLUS_UNCOR.def"
 #undef SYSMACRO
 
@@ -1738,12 +1699,10 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
     if (m_TESModel == egEnergyCorr::es2017 or
         m_TESModel == egEnergyCorr::es2017_summer or
         m_TESModel == egEnergyCorr::es2017_summer_improved) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_S12EXTRALASTETABINRUN2", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Up};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_S12EXTRALASTETABINRUN2", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Down};
+      addScaleSystematic("EG_SCALE_S12EXTRALASTETABINRUN2", always,
+                         egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Up,
+                         egEnergyCorr::Scale::S12ExtraLastEtaBinRun2Down);
+
     }
 
   } else if (m_decorrelation_model_scale == ScaleDecorrelation::FULL) {
@@ -1780,110 +1739,49 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
       decorrelation_edges_S12 = {0., 0.6, 1.4, 1.5, 2.4, 2.5};
     }
 
+#define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown) \
+    if (bool(fullcorrelated)) {						\
+      addScaleSystematic(#name, always, flagup, flagdown);		\
+    } else {								\
+      int i = 0;							\
+      for (const auto& p : AbsEtaCaloPredicatesFactory(decorrelation)) { \
+	addScaleSystematic(std::string(#name) + "__ETABIN" + std::to_string(i++), \
+			   p, flagup, flagdown);			\
+      }									\
+    }
+
     if (m_TESModel != egEnergyCorr::es2017_summer_final and
-        m_TESModel != egEnergyCorr::es2017_R21_v0 and
-        m_TESModel != egEnergyCorr::es2017_R21_v1 and
-        m_TESModel != egEnergyCorr::es2017_R21_ofc0_v1 and
-        m_TESModel != egEnergyCorr::es2024_Run3_ofc0_v0 and
-        m_TESModel != egEnergyCorr::es2018_R21_v0 and
-        m_TESModel != egEnergyCorr::es2018_R21_v1 and
-        m_TESModel != egEnergyCorr::es2022_R22_PRE and
-        m_TESModel != egEnergyCorr::es2023_R22_Run2_v0 and
-        m_TESModel != egEnergyCorr::es2023_R22_Run2_v1 and
-        m_TESModel != egEnergyCorr::es2024_Run3_v0) {
-#define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown)      \
-  if (bool(fullcorrelated)) {                                                \
-    m_syst_description[CP::SystematicVariation(#name, +1)] =                 \
-        SysInfo{always, flagup};                                             \
-    m_syst_description[CP::SystematicVariation(#name, -1)] =                 \
-        SysInfo{always, flagdown};                                           \
-  } else {                                                                   \
-    int i = 0;                                                               \
-    for (const auto& p : AbsEtaCaloPredicatesFactory(decorrelation)) {       \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), +1)] = SysInfo{p, flagup};   \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), -1)] = SysInfo{p, flagdown}; \
-      i += 1;                                                                \
-    }                                                                        \
-  }
+	m_TESModel != egEnergyCorr::es2017_R21_v0 and
+	m_TESModel != egEnergyCorr::es2017_R21_v1 and
+	m_TESModel != egEnergyCorr::es2017_R21_ofc0_v1 and
+	m_TESModel != egEnergyCorr::es2024_Run3_ofc0_v0 and
+	m_TESModel != egEnergyCorr::es2018_R21_v0 and
+	m_TESModel != egEnergyCorr::es2018_R21_v1 and
+	m_TESModel != egEnergyCorr::es2022_R22_PRE and
+	m_TESModel != egEnergyCorr::es2023_R22_Run2_v0 and
+	m_TESModel != egEnergyCorr::es2023_R22_Run2_v1 and
+	m_TESModel != egEnergyCorr::es2024_Run3_v0) {
 #include "ElectronPhotonFourMomentumCorrection/systematics.def"
-#undef SYSMACRO
     } else if (m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
-               m_TESModel == egEnergyCorr::es2023_R22_Run2_v1) {
-#define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown)      \
-  if (bool(fullcorrelated)) {                                                \
-    m_syst_description[CP::SystematicVariation(#name, +1)] =                 \
-        SysInfo{always, flagup};                                             \
-    m_syst_description[CP::SystematicVariation(#name, -1)] =                 \
-        SysInfo{always, flagdown};                                           \
-  } else {                                                                   \
-    int i = 0;                                                               \
-    for (const auto& p : AbsEtaCaloPredicatesFactory(decorrelation)) {       \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), +1)] = SysInfo{p, flagup};   \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), -1)] = SysInfo{p, flagdown}; \
-      i += 1;                                                                \
-    }                                                                        \
-  }
+	       m_TESModel == egEnergyCorr::es2023_R22_Run2_v1) {
 #include "ElectronPhotonFourMomentumCorrection/systematics_S12_2022.def"
-#undef SYSMACRO
     } else if (m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-#define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown)      \
-  if (bool(fullcorrelated)) {                                                \
-    m_syst_description[CP::SystematicVariation(#name, +1)] =                 \
-        SysInfo{always, flagup};                                             \
-    m_syst_description[CP::SystematicVariation(#name, -1)] =                 \
-        SysInfo{always, flagdown};                                           \
-  } else {                                                                   \
-    int i = 0;                                                               \
-    for (const auto& p : AbsEtaCaloPredicatesFactory(decorrelation)) {       \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), +1)] = SysInfo{p, flagup};   \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), -1)] = SysInfo{p, flagdown}; \
-      i += 1;                                                                \
-    }                                                                        \
-  }
 #include "ElectronPhotonFourMomentumCorrection/systematics_es2024_Run3_v0.def"
-#undef SYSMACRO
     } else {
-#define SYSMACRO(name, fullcorrelated, decorrelation, flagup, flagdown)      \
-  if (bool(fullcorrelated)) {                                                \
-    m_syst_description[CP::SystematicVariation(#name, +1)] =                 \
-        SysInfo{always, flagup};                                             \
-    m_syst_description[CP::SystematicVariation(#name, -1)] =                 \
-        SysInfo{always, flagdown};                                           \
-  } else {                                                                   \
-    int i = 0;                                                               \
-    for (const auto& p : AbsEtaCaloPredicatesFactory(decorrelation)) {       \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), +1)] = SysInfo{p, flagup};   \
-      m_syst_description[CP::SystematicVariation(                            \
-          #name "__ETABIN" + std::to_string(i), -1)] = SysInfo{p, flagdown}; \
-      i += 1;                                                                \
-    }                                                                        \
-  }
 #include "ElectronPhotonFourMomentumCorrection/systematics_S12.def"
+    }
 #undef SYSMACRO
-    }  // else
 
     if (m_use_full_statistical_error) {
       // statistical error, decorrelate in *all* the bins
-      int i = 0;
       const TAxis& axis_statistical_error(m_rootTool->get_ZeeStat_eta_axis());
       for (int ibin = 1; ibin <= axis_statistical_error.GetNbins(); ++ibin) {
         auto p = EtaCaloPredicateFactory(
             axis_statistical_error.GetBinLowEdge(ibin),
             axis_statistical_error.GetBinLowEdge(ibin + 1));
-        m_syst_description[CP::SystematicVariation(
-            "EG_SCALE_ZEESTAT__ETABIN" + std::to_string(i), +1)] =
-            SysInfo{p, egEnergyCorr::Scale::ZeeStatUp};
-        m_syst_description[CP::SystematicVariation(
-            "EG_SCALE_ZEESTAT__ETABIN" + std::to_string(i), -1)] =
-            SysInfo{p, egEnergyCorr::Scale::ZeeStatDown};
-        ++i;
+        addScaleSystematic("EG_SCALE_ZEESTAT__ETABIN" + std::to_string(ibin - 1), p,
+			   egEnergyCorr::Scale::ZeeStatUp,
+			   egEnergyCorr::Scale::ZeeStatDown);
       }
     }
 
@@ -1897,30 +1795,13 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2017_summer or
         m_TESModel == egEnergyCorr::es2017_summer_improved or
         m_TESModel == egEnergyCorr::es2015_5TeV) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN0", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({0, 1.45}),
-                  egEnergyCorr::Scale::LArCalibExtra2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN0", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({0, 1.45}),
-                  egEnergyCorr::Scale::LArCalibExtra2015PreDown};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN1", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({1.45, 2.47}),
-                  egEnergyCorr::Scale::LArCalibExtra2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN1", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({1.45, 2.47}),
-                  egEnergyCorr::Scale::LArCalibExtra2015PreDown};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN2", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({2.47, 3.2}),
-                  egEnergyCorr::Scale::LArCalibExtra2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN2", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({2.47, 3.2}),
-                  egEnergyCorr::Scale::LArCalibExtra2015PreDown};
+      constexpr std::array<double, 4> etaEdges{0., 1.45, 2.47, 3.2};
+      for (std::size_t i = 0; i + 1 < etaEdges.size(); ++i) {
+	addScaleSystematic("EG_SCALE_LARCALIB_EXTRA2015PRE__ETABIN" + std::to_string(i),
+			   AbsEtaCaloPredicateFactory({etaEdges[i], etaEdges[i + 1]}),
+			   egEnergyCorr::Scale::LArCalibExtra2015PreUp,
+			   egEnergyCorr::Scale::LArCalibExtra2015PreDown);
+      }
     }
 
     // additional systematics for temperature run1->run2
@@ -1929,42 +1810,22 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2015cPRE or
         m_TESModel == egEnergyCorr::es2015c_summer or
         m_TESModel == egEnergyCorr::es2016PRE) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2015PRE__ETABIN0", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[0]),
-                  egEnergyCorr::Scale::LArTemperature2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2015PRE__ETABIN0", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[0]),
-                  egEnergyCorr::Scale::LArTemperature2015PreDown};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2015PRE__ETABIN1", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[1]),
-                  egEnergyCorr::Scale::LArTemperature2015PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2015PRE__ETABIN1", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[1]),
-                  egEnergyCorr::Scale::LArTemperature2015PreDown};
+      for (std::size_t i = 0; i < decorrelation_bins_BE.size(); ++i) {
+	addScaleSystematic("EG_SCALE_LARTEMPERATURE_EXTRA2015PRE__ETABIN" + std::to_string(i),
+			   AbsEtaCaloPredicateFactory(decorrelation_bins_BE[i]),
+			   egEnergyCorr::Scale::LArTemperature2015PreUp,
+			   egEnergyCorr::Scale::LArTemperature2015PreDown);
+      }
     }
 
     // additional systematic for temperature 2015->2016
     if (m_TESModel == egEnergyCorr::es2016PRE) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2016PRE__ETABIN0", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[0]),
-                  egEnergyCorr::Scale::LArTemperature2016PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2016PRE__ETABIN1", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[1]),
-                  egEnergyCorr::Scale::LArTemperature2016PreUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2016PRE__ETABIN0", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[0]),
-                  egEnergyCorr::Scale::LArTemperature2016PreDown};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_LARTEMPERATURE_EXTRA2016PRE__ETABIN1", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(decorrelation_bins_BE[1]),
-                  egEnergyCorr::Scale::LArTemperature2016PreDown};
+      for (std::size_t i = 0; i < decorrelation_bins_BE.size(); ++i) {
+	addScaleSystematic("EG_SCALE_LARTEMPERATURE_EXTRA2016PRE__ETABIN" + std::to_string(i),
+			   AbsEtaCaloPredicateFactory(decorrelation_bins_BE[i]),
+			   egEnergyCorr::Scale::LArTemperature2016PreUp,
+			   egEnergyCorr::Scale::LArTemperature2016PreDown);
+      }
     }
 
     // additional systematic for PP0 region
@@ -1983,19 +1844,13 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_MATPP0__ETABIN0",
-                                                 +1)] = SysInfo{
-          AbsEtaCaloPredicateFactory(0, 1.5), egEnergyCorr::Scale::MatPP0Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_MATPP0__ETABIN1",
-                                                 +1)] = SysInfo{
-          AbsEtaCaloPredicateFactory(1.5, 2.5), egEnergyCorr::Scale::MatPP0Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_MATPP0__ETABIN0",
-                                                 -1)] = SysInfo{
-          AbsEtaCaloPredicateFactory(0, 1.5), egEnergyCorr::Scale::MatPP0Down};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_MATPP0__ETABIN1",
-                                                 -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.5, 2.5),
-                  egEnergyCorr::Scale::MatPP0Down};
+      constexpr std::array<double, 3> etaEdges{0., 1.5, 2.5};
+      for (std::size_t i = 0; i + 1 < etaEdges.size(); ++i) {
+	addScaleSystematic("EG_SCALE_MATPP0__ETABIN" + std::to_string(i),
+			   AbsEtaCaloPredicateFactory(etaEdges[i], etaEdges[i + 1]),
+			   egEnergyCorr::Scale::MatPP0Up,
+			   egEnergyCorr::Scale::MatPP0Down);
+      }
     }
 
     // systematic related to wtots1
@@ -2011,32 +1866,21 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2018_R21_v0 or
         m_TESModel == egEnergyCorr::es2018_R21_v1 or
         m_TESModel == egEnergyCorr::es2022_R22_PRE) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1", +1)] =
-          SysInfo{always, egEnergyCorr::Scale::Wtots1Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1", -1)] =
-          SysInfo{always, egEnergyCorr::Scale::Wtots1Down};
+      addScaleSystematic("EG_SCALE_WTOTS1", always,
+                         egEnergyCorr::Scale::Wtots1Up,
+                         egEnergyCorr::Scale::Wtots1Down);
     }
 
     // systematic related to wtots1, decorrelate eta bin [1.52,1.82] from rest
     if (m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1__ETABIN0",
-                                                 +1)] =
-          SysInfo{DoubleOrAbsEtaCaloPredicate(0, 1.52, 1.82, 2.47),
-                  egEnergyCorr::Scale::Wtots1Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1__ETABIN0",
-                                                 -1)] =
-          SysInfo{DoubleOrAbsEtaCaloPredicate(0, 1.52, 1.82, 2.47),
-                  egEnergyCorr::Scale::Wtots1Down};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1__ETABIN1",
-                                                 +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({1.52, 1.82}),
-                  egEnergyCorr::Scale::Wtots1Up};
-      m_syst_description[CP::SystematicVariation("EG_SCALE_WTOTS1__ETABIN1",
-                                                 -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory({1.52, 1.82}),
-                  egEnergyCorr::Scale::Wtots1Down};
+      addScaleSystematic("EG_SCALE_WTOTS1__ETABIN0", DoubleOrAbsEtaCaloPredicate(0, 1.52, 1.82, 2.47),
+                         egEnergyCorr::Scale::Wtots1Up,
+                         egEnergyCorr::Scale::Wtots1Down);
+      addScaleSystematic("EG_SCALE_WTOTS1__ETABIN1", AbsEtaCaloPredicateFactory({1.52, 1.82}),
+                         egEnergyCorr::Scale::Wtots1Up,
+                         egEnergyCorr::Scale::Wtots1Down);
     }
 
     // systematic for the scintillators
@@ -2058,95 +1902,60 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN0", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.4, 1.46),
-                  egEnergyCorr::Scale::E4ScintillatorUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN1", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.46, 1.52),
-                  egEnergyCorr::Scale::E4ScintillatorUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN2", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.52, 1.6),
-                  egEnergyCorr::Scale::E4ScintillatorUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN0", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.4, 1.46),
-                  egEnergyCorr::Scale::E4ScintillatorDown};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN1", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.46, 1.52),
-                  egEnergyCorr::Scale::E4ScintillatorDown};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN2", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.52, 1.6),
-                  egEnergyCorr::Scale::E4ScintillatorDown};
-      if (m_TESModel == egEnergyCorr::es2024_Run3_v0) { // extended E4 in Run 3
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN3", +1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.6, 1.72),
-                  egEnergyCorr::Scale::E4ScintillatorUp};
-      m_syst_description[CP::SystematicVariation(
-          "EG_SCALE_E4SCINTILLATOR__ETABIN3", -1)] =
-          SysInfo{AbsEtaCaloPredicateFactory(1.6, 1.72),
-                  egEnergyCorr::Scale::E4ScintillatorDown};
+      constexpr std::array<double, 5> etaEdges{1.4, 1.46, 1.52, 1.6, 1.72};
+      const std::size_t nBins = (m_TESModel == egEnergyCorr::es2024_Run3_v0) ? 4 : 3;
+      for (std::size_t i = 0; i < nBins; ++i) {
+	addScaleSystematic("EG_SCALE_E4SCINTILLATOR__ETABIN" + std::to_string(i),
+			   AbsEtaCaloPredicateFactory(etaEdges[i], etaEdges[i + 1]),
+			   egEnergyCorr::Scale::E4ScintillatorUp,
+			   egEnergyCorr::Scale::E4ScintillatorDown);
       }
     }
   } else {
     ATH_MSG_FATAL("scale decorrelation model invalid");
   }
 
+}
+
+
+void EgammaCalibrationAndSmearingTool::setupResolutionSystematics() {
+  const auto addResolutionSystematic =
+    [this](const auto& name, const auto up, const auto down) {
+      m_syst_description_resolution[CP::SystematicVariation(name, +1)] = up;
+      m_syst_description_resolution[CP::SystematicVariation(name, -1)] = down;
+    };
+
   // resolution systematics
   if (m_decorrelation_model_resolution == ResolutionDecorrelation::ONENP) {
     // ALL will not include AF2/AF3 systematic
     // individual AF NP is always provided
     // linghua.guo@cern.ch 2025-04-23
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_ALL", +1)] = egEnergyCorr::Resolution::AllUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_ALL", -1)] = egEnergyCorr::Resolution::AllDown;
+    addResolutionSystematic("EG_RESOLUTION_ALL",
+                            egEnergyCorr::Resolution::AllUp,
+                            egEnergyCorr::Resolution::AllDown);
   } else if (m_decorrelation_model_resolution ==
              ResolutionDecorrelation::FULL) {
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_ZSMEARING", +1)] = egEnergyCorr::Resolution::ZSmearingUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_ZSMEARING", -1)] =
-        egEnergyCorr::Resolution::ZSmearingDown;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_SAMPLINGTERM", +1)] =
-        egEnergyCorr::Resolution::SamplingTermUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_SAMPLINGTERM", -1)] =
-        egEnergyCorr::Resolution::SamplingTermDown;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALID", +1)] =
-        egEnergyCorr::Resolution::MaterialIDUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALID", -1)] =
-        egEnergyCorr::Resolution::MaterialIDDown;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALCALO", +1)] =
-        egEnergyCorr::Resolution::MaterialCaloUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALCALO", -1)] =
-        egEnergyCorr::Resolution::MaterialCaloDown;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALGAP", +1)] =
-        egEnergyCorr::Resolution::MaterialGapUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALGAP", -1)] =
-        egEnergyCorr::Resolution::MaterialGapDown;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALCRYO", +1)] =
-        egEnergyCorr::Resolution::MaterialCryoUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_MATERIALCRYO", -1)] =
-        egEnergyCorr::Resolution::MaterialCryoDown;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_PILEUP", +1)] = egEnergyCorr::Resolution::PileUpUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_PILEUP", -1)] = egEnergyCorr::Resolution::PileUpDown;
+    addResolutionSystematic("EG_RESOLUTION_ZSMEARING",
+                            egEnergyCorr::Resolution::ZSmearingUp,
+                            egEnergyCorr::Resolution::ZSmearingDown);
+    addResolutionSystematic("EG_RESOLUTION_SAMPLINGTERM",
+                            egEnergyCorr::Resolution::SamplingTermUp,
+                            egEnergyCorr::Resolution::SamplingTermDown);
+    addResolutionSystematic("EG_RESOLUTION_MATERIALID",
+                            egEnergyCorr::Resolution::MaterialIDUp,
+                            egEnergyCorr::Resolution::MaterialIDDown);
+    addResolutionSystematic("EG_RESOLUTION_MATERIALCALO",
+                            egEnergyCorr::Resolution::MaterialCaloUp,
+                            egEnergyCorr::Resolution::MaterialCaloDown);
+    addResolutionSystematic("EG_RESOLUTION_MATERIALGAP",
+                            egEnergyCorr::Resolution::MaterialGapUp,
+                            egEnergyCorr::Resolution::MaterialGapDown);
+    addResolutionSystematic("EG_RESOLUTION_MATERIALCRYO",
+                            egEnergyCorr::Resolution::MaterialCryoUp,
+                            egEnergyCorr::Resolution::MaterialCryoDown);
+    addResolutionSystematic("EG_RESOLUTION_PILEUP",
+                            egEnergyCorr::Resolution::PileUpUp,
+                            egEnergyCorr::Resolution::PileUpDown);
     if (m_TESModel == egEnergyCorr::es2017 or
         m_TESModel == egEnergyCorr::es2017_summer or
         m_TESModel == egEnergyCorr::es2017_summer_improved or
@@ -2162,25 +1971,18 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 or
         m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 or
         m_TESModel == egEnergyCorr::es2024_Run3_v0) {
-      m_syst_description_resolution[CP::SystematicVariation(
-          "EG_RESOLUTION_MATERIALIBL", +1)] =
-          egEnergyCorr::Resolution::MaterialIBLUp;
-      m_syst_description_resolution[CP::SystematicVariation(
-          "EG_RESOLUTION_MATERIALIBL", -1)] =
-          egEnergyCorr::Resolution::MaterialIBLDown;
-      m_syst_description_resolution[CP::SystematicVariation(
-          "EG_RESOLUTION_MATERIALPP0", +1)] =
-          egEnergyCorr::Resolution::MaterialPP0Up;
-      m_syst_description_resolution[CP::SystematicVariation(
-          "EG_RESOLUTION_MATERIALPP0", -1)] =
-          egEnergyCorr::Resolution::MaterialPP0Down;
+      addResolutionSystematic("EG_RESOLUTION_MATERIALIBL",
+                              egEnergyCorr::Resolution::MaterialIBLUp,
+                              egEnergyCorr::Resolution::MaterialIBLDown);
+      addResolutionSystematic("EG_RESOLUTION_MATERIALPP0",
+                              egEnergyCorr::Resolution::MaterialPP0Up,
+                              egEnergyCorr::Resolution::MaterialPP0Down);
 
       if (m_TESModel == egEnergyCorr::es2022_R22_PRE) {  // exta sys. for Run-3
                                                          // pre-recommendations
-        m_syst_description_resolution[CP::SystematicVariation(
-            "EG_RESOLUTION_OFC", +1)] = egEnergyCorr::Resolution::OFCUp;
-        m_syst_description_resolution[CP::SystematicVariation(
-            "EG_RESOLUTION_OFC", -1)] = egEnergyCorr::Resolution::OFCDown;
+        addResolutionSystematic("EG_RESOLUTION_OFC",
+                                egEnergyCorr::Resolution::OFCUp,
+                                egEnergyCorr::Resolution::OFCDown);
       }
     }
   } else {
@@ -2192,24 +1994,35 @@ void EgammaCalibrationAndSmearingTool::setupSystematics() {
       m_TESModel == egEnergyCorr::es2017_R21_ofc0_v1 ||
       m_TESModel == egEnergyCorr::es2018_R21_v0 ||
       m_TESModel == egEnergyCorr::es2018_R21_v1) {
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_AF2", +1)] = egEnergyCorr::Resolution::afUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_AF2", -1)] = egEnergyCorr::Resolution::afDown;
+    addResolutionSystematic("EG_RESOLUTION_AF2",
+                            egEnergyCorr::Resolution::afUp,
+                            egEnergyCorr::Resolution::afDown);
   }
   else if (m_TESModel >= egEnergyCorr::es2022_R22_PRE){
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_AF3", +1)] = egEnergyCorr::Resolution::afUp;
-    m_syst_description_resolution[CP::SystematicVariation(
-        "EG_RESOLUTION_AF3", -1)] = egEnergyCorr::Resolution::afDown;
+    addResolutionSystematic("EG_RESOLUTION_AF3",
+                            egEnergyCorr::Resolution::afUp,
+                            egEnergyCorr::Resolution::afDown);
   }
+}
+
+
+void EgammaCalibrationAndSmearingTool::setupEPCombinationSystematics() {
+  const EgammaPredicate always = [](const EgammaCalibrationAndSmearingTool&, columnar::EgammaId) { return true; };
+
+  const auto addScaleSystematic =
+    [this](const auto& name, const auto& predicate,
+           const auto up, const auto down) {
+      m_syst_description[CP::SystematicVariation(name, +1)] =
+          SysInfo{predicate, up};
+      m_syst_description[CP::SystematicVariation(name, -1)] =
+          SysInfo{predicate, down};
+    };
 
   // ep combination systematics
   if (m_use_ep_combination) {
-    m_syst_description[CP::SystematicVariation("EL_SCALE_MOMENTUM", +1)] =
-        SysInfo{always, egEnergyCorr::Scale::MomentumUp};
-    m_syst_description[CP::SystematicVariation("EL_SCALE_MOMENTUM", -1)] =
-        SysInfo{always, egEnergyCorr::Scale::MomentumDown};
+    addScaleSystematic("EL_SCALE_MOMENTUM", always,
+                       egEnergyCorr::Scale::MomentumUp,
+                       egEnergyCorr::Scale::MomentumDown);
   }
 }
 

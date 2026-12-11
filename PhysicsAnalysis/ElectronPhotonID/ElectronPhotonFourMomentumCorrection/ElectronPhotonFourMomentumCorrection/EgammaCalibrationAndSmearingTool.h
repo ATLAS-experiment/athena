@@ -312,6 +312,9 @@ class EgammaCalibrationAndSmearingTool
       "Name of the primary vertex container"};
 
   void setupSystematics();
+  void setupScaleSystematics();
+  void setupResolutionSystematics();
+  void setupEPCombinationSystematics();
 
   // if using eta not abs_eta
   struct EtaCaloPredicate
