@@ -125,11 +125,6 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
         from PFODQA.ClusterDQAConfig import PhysValClusterCfg
         tools += acc.popToolsAndMerge(PhysValClusterCfg(flags))
 
-    if (flags.PhysVal.doZee and
-        flags.PhysVal.Zee.useLegacy):
-        from ZeeValidation.ZeeValidationMonToolConfig import PhysValZeeCfg
-        tools.append(acc.popToolsAndMerge(PhysValZeeCfg(flags)))
-
     if (flags.PhysVal.doPFlow and
         flags.PhysVal.PFlow.useLegacy):
         from PFODQA.PFPhysValConfig import PhysValPFOCfg
@@ -233,11 +228,6 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
         not flags.PhysVal.TopoCluster.useLegacy):
         from PFODQA.ClusterDAQConfig import PhysValClusterGMCfg
         acc.merge(PhysValClusterGMCfg(flags))
-
-    if (flags.PhysVal.doZee and
-        not flags.PhysVal.Zee.useLegacy):
-        logger.warning("Zee PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
 
     if (flags.PhysVal.doPFlow and
         not flags.PhysVal.PFlow.useLegacy):
