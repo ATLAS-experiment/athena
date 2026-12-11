@@ -6,6 +6,22 @@ import unittest
 import copy
 import json
 
+# Gaudi component types of the EventLoop ones ('' is a standalone private tool)
+_gaudiComponentTypes = { 'AnaAlgorithm': 'Algorithm',
+                         'AnaReentrantAlgorithm': 'Algorithm',
+                         'AsgTool': 'AlgTool',
+                         'AsgService': 'Service',
+                         '': 'AlgTool' }
+
+class CallableStr( str ):
+    """A string that returns itself when called
+
+    Lets the name be read both as a Gaudi configurable attribute (`c.name`)
+    and with the C++ method that AnalysisBase code calls (`c.name()`).
+    """
+    def __call__( self ):
+        return str( self )
+
 class PythonConfig( ROOT.EL.PythonConfigBase ):
     """Standalone Analysis Component Configuration
 
@@ -50,7 +66,13 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         # Call the base class's constructor. Use the default constructor instead
         # of the one receiving the type and name, to avoid ROOT-10872.
         super().__init__()
-        self.setTypeAndName( typeAndName )
+
+        # Gaudi names can contain '::' (it names components in a namespace
+        # after their type by default) but EventLoop names can't, so C++ gets
+        # '__' instead while python keeps the Gaudi name
+        typeName, _, name = typeAndName.partition( '/' )
+        self._name = name or typeName
+        self.setTypeAndName( f"{typeName}/{self._name.replace( '::', '__' )}" )
 
         # Initialise the properties of the algorihm:
         self._props = {}
@@ -79,6 +101,36 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         """
 
         return self.type()
+
+    # The rest of the Gaudi configurable interface used by ComponentAccumulator
+
+    @property
+    def name( self ):
+        """The instance name, as a string that can also be called
+
+        This is the Gaudi name, in C++ any '::' is replaced by '__'.
+        """
+        return CallableStr( self._name )
+
+    @property
+    def __cpp_type__( self ):
+        """The C++ type name"""
+        return self.type()
+
+    @property
+    def __component_type__( self ):
+        """The Gaudi component type (Algorithm, AlgTool or Service)"""
+        return _gaudiComponentTypes.get( self.componentType(),
+                                         self.componentType() )
+
+    @property
+    def _properties( self ):
+        """The properties set so far"""
+        return self._props
+
+    def getFullJobOptName( self ):
+        """The "type/name" string, also when they are the same"""
+        return f'{self.type()}/{self.name}'
 
     def addSelfToJob( self, job ):
         """add a copy of this config to the EventLoop job object
@@ -181,6 +233,11 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         # Now check whether the type and the name of the algorithms agree:
         return ( ( self.type() == other.type() ) and
                  ( self.name() == other.name() ) )
+
+    def __hash__( self ):
+        """Hash consistent with __eq__, so that configurations can be put
+        in sets (like ComponentAccumulator does with sequence members)"""
+        return hash( ( self.type(), self._name ) )
 
     def __str__( self ):
         """Print the algorithm configuration in a user friendly way
@@ -654,3 +711,55 @@ class TestStandalonePrivateTool( unittest.TestCase ):
         self.config.Tools = [ PythonConfig( "ToolType2/Other" ) ]
         with self.assertRaises( TypeError ):
             self.config.Tools += [ PythonConfig( "ToolType3/Third" ) ]
+
+## Test case for the Gaudi configurable interface used by ComponentAccumulator
+class TestConfigurableInterface( unittest.TestCase ):
+
+    ## Test that the name works as an attribute and as a method
+    def test_name( self ):
+        config = PythonConfig( "NS::Type/Name" )
+        self.assertEqual( config.name, "Name" )
+        self.assertEqual( config.name(), "Name" )
+        self.assertEqual( config.getName(), "Name" )
+        self.assertEqual( f"{config.name}", "Name" )
+
+    ## Test that Gaudi names with '::' stay in python, while C++ gets a
+    #  valid EventLoop name
+    def test_namespacedname( self ):
+        for typeAndName in [ "NS::Type/NS::Name", "NS::Type/NS::Type",
+                             "NS::Type" ]:
+            config = PythonConfig( typeAndName )
+            name = typeAndName.split( "/" )[ -1 ]
+            self.assertEqual( config.name, name )
+            self.assertEqual( config.getFullJobOptName(), f"NS::Type/{name}" )
+            self.assertEqual( config.typeAndName(),
+                              f"NS::Type/{name.replace( '::', '__' )}" )
+
+    ## Test the type accessors
+    def test_type( self ):
+        self.assertEqual( PythonConfig( "NS::Type/Name" ).__cpp_type__,
+                          "NS::Type" )
+        self.assertEqual( PythonConfig( "NS::Type/Name" ).getFullJobOptName(),
+                          "NS::Type/Name" )
+        self.assertEqual( PythonConfig( "NS::Type" ).getFullJobOptName(),
+                          "NS::Type/NS::Type" )
+
+    ## Test the mapping of the EventLoop component types to Gaudi ones
+    def test_componenttype( self ):
+        for elType, gaudiType in [ ( "AnaAlgorithm", "Algorithm" ),
+                                   ( "AnaReentrantAlgorithm", "Algorithm" ),
+                                   ( "AsgTool", "AlgTool" ),
+                                   ( "AsgService", "Service" ),
+                                   ( "", "AlgTool" ),
+                                   ( "Unknown", "Unknown" ) ]:
+            config = PythonConfig( "Type/Name" )
+            config.setComponentType( elType )
+            self.assertEqual( config.__component_type__, gaudiType )
+
+    ## Test that the set properties are visible, private tools included
+    def test_properties( self ):
+        tool = PythonConfig( "ToolType/ToolName" )
+        config = PythonConfig( "Type/Name", Prop1 = "Value1", Tool1 = tool )
+        self.assertEqual( config._properties.keys(), { "Prop1", "Tool1" } )
+        self.assertEqual( config._properties[ "Prop1" ], "Value1" )
+        self.assertIs( config._properties[ "Tool1" ], tool )
