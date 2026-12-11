@@ -58,6 +58,10 @@ namespace Prompt {
 
         bool decorateNewSecondaryVertex(const FittingInput &input, xAOD::Vertex *secVtx);
 
+        // index of the next secondary vertex, from the per-event counter of the
+        // caller in the fitting input (1, 2, ... in each event)
+        int nextSecondaryVertexIndex(const FittingInput &input) const;
+
         std::unique_ptr<xAOD::Vertex> getSecondaryVertexWithSeed(
             const EventContext& ctx,
             const std::vector<const xAOD::TrackParticle*> &tracks,
@@ -113,7 +117,6 @@ namespace Prompt {
         int                                                    m_countNumberOfFitsFailed{0};
         int                                                    m_countNumberOfFitsInvalid{0};
 
-        int                                                    m_secondaryVertexIndex{0};
 
         std::unique_ptr<SG::Decorator<float> >     m_distToPriVtx;
         std::unique_ptr<SG::Decorator<float> >     m_normDistToPriVtx;

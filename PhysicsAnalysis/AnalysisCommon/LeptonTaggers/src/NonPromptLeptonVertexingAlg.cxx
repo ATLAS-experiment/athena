@@ -62,6 +62,19 @@ StatusCode Prompt::NonPromptLeptonVertexingAlg::initialize()
   ATH_CHECK(m_decoratorNameSecVtxLinks.initialize());
   ATH_CHECK(m_decoratorNameDeepMergedSecVtxLinks.initialize());
 
+  //
+  // Input dependencies on the lepton decorations made by other algorithms
+  //
+  if(!m_linkNameRefittedPriVtxWithoutLepton.empty()) {
+    m_refittedPriVtxWithoutLepLinkKey = m_linkNameRefittedPriVtxWithoutLepton.value();
+  }
+  ATH_CHECK(m_refittedPriVtxWithoutLepLinkKey.initialize(!m_linkNameRefittedPriVtxWithoutLepton.empty()));
+
+  if(!SG::decorKeyFromKey(m_electronIDKey.key()).empty()) {
+    m_electronIDDecorName = SG::decorKeyFromKey(m_electronIDKey.key());
+  }
+  ATH_CHECK(m_electronIDKey.initialize(!SG::decorKeyFromKey(m_electronIDKey.key()).empty()));
+
   ATH_MSG_DEBUG("LeptonContainerName      = " << m_leptonContainerKey);
   ATH_MSG_DEBUG("ReFitPriVtxContainerName = " << m_refittedPriVtxContainerName);
   ATH_MSG_DEBUG("SVContainerName          = " << m_svContainerName);
@@ -149,6 +162,10 @@ StatusCode Prompt::NonPromptLeptonVertexingAlg::execute(const EventContext& ctx)
   // Find default Primary Vertex
   //
   Prompt::FittingInput fittingInput(&inDetTracks, 0, 0);
+
+  // SecondaryVertexIndex of the vertices fitted in this event: 1, 2, ...
+  int secondaryVertexIndex = 0;
+  fittingInput.secondaryVertexIndex = &secondaryVertexIndex;
 
   for(const xAOD::Vertex *vertex: *vertices) {
     if(vertex->vertexType() == xAOD::VxType::PriVtx) {
@@ -328,11 +345,11 @@ bool Prompt::NonPromptLeptonVertexingAlg::passElecCand(const xAOD::Electron &ele
   //
   char lh_loose  = -1;
 
-  Prompt::GetAuxVar(elec, lh_loose,  "DFCommonElectronsLHLoose");
+  Prompt::GetAuxVar(elec, lh_loose,  m_electronIDDecorName);
 
   ATH_MSG_DEBUG("NonPromptLeptonVertexingAlg::passElecCand - "
     << "pT=" << elec.pt() << ", eta=" << elec.eta() << ", phi=" << elec.phi() << std::endl
-    << "   DFCommonElectronsLHLoose  = " << int(lh_loose)  << std::endl
+    << "   " << m_electronIDDecorName << " = " << int(lh_loose)  << std::endl
     << "   " << truthAsStr(elec));
 
   if(!lh_loose) {

@@ -142,6 +142,10 @@ def DecorateNonPromptVertexCfg(flags, name="DecorateNonPromptVertex",
     kwargs.setdefault("DeepMergedSecVtxLinksName", "DeepMergedSecVtxLinks")
     kwargs.setdefault("NoLeptonPriVtxLinkName", f"RefittedPriVtxWithoutLepton_{lepton_name}")
     kwargs.setdefault("IndexVectorName", "PromptLeptonInput_SecondaryVertexIndexVector")
+    if lepton_name == 'Electrons':
+        # electron ID decoration used for the candidate selection: declared as
+        # input dependency so that in MT the vertexing runs after it is produced
+        kwargs.setdefault("ElectronIDDecorName", "DFCommonElectronsLHLoose")
 
     alg = CompFactory.Prompt.NonPromptLeptonVertexingAlg(
         name=f'NonPromptVtx_decorate_{lepton_name}',

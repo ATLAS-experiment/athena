@@ -29,6 +29,7 @@
 #include "AthenaBaseComps/AthAlgorithm.h"
 #include "GaudiKernel/ToolHandle.h"
 #include "StoreGate/WriteDecorHandleKeyArray.h"
+#include "StoreGate/ReadDecorHandleKeyArray.h"
 #include "AthContainers/ConstAccessor.h"
 
 // xAOD
@@ -224,6 +225,13 @@ namespace Prompt
       { this, "FloatDecorHandleKeys", {} };
     SG::WriteDecorHandleKeyArray<xAOD::IParticleContainer> m_shortDecorHandleKeys
       { this, "ShortDecorHandleKeys", {} };
+
+    // Decorations of the leptons produced by other algorithms in the same job
+    // (secondary vertex links, RNN scores, ...) and read via ConstAccessors:
+    // declared as input dependencies so that in MT this algorithm is scheduled
+    // only after the algorithms producing them (filled in initialize)
+    SG::ReadDecorHandleKeyArray<xAOD::IParticleContainer> m_readDecorHandleKeys
+      { this, "ReadDecorHandleKeys", {} };
 
     using DecorMap_t = std::unordered_map<Def::Var, size_t>;
     DecorMap_t                                           m_floatDecorMap;

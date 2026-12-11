@@ -370,6 +370,19 @@ StatusCode Prompt::DecoratePromptLeptonImproved::initializeDecorators()
 
   m_leptonPtBinHist = std::make_unique<TH1D>("PtBin", "PtBin", m_leptonPtBinsVector.size() - 1, PtBins.get());
 
+  //
+  // Declare the dependency on the lepton decorations produced by other
+  // algorithms in the same job and read here via ConstAccessors
+  //
+  m_readDecorHandleKeys.clear();
+  if(!m_vertexLinkName.empty()) {
+    m_readDecorHandleKeys.push_back (SG::makeContDecorKey (inputContName, m_vertexLinkName));
+  }
+  for(const std::string &name: m_accessorRNNVars) {
+    m_readDecorHandleKeys.push_back (SG::makeContDecorKey (inputContName, name));
+  }
+  ATH_CHECK(m_readDecorHandleKeys.initialize());
+
   return StatusCode::SUCCESS;
 }
 

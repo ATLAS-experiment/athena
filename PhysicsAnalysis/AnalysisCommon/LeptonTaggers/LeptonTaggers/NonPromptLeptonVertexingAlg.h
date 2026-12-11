@@ -26,6 +26,7 @@
 // Athena
 #include "AthenaBaseComps/AthAlgorithm.h"
 #include "StoreGate/WriteDecorHandleKey.h"
+#include "StoreGate/ReadDecorHandleKey.h"
 #include "GaudiKernel/ToolHandle.h"
 
 #include "xAODTracking/TrackParticleContainer.h"
@@ -158,7 +159,6 @@ namespace Prompt
     //
     // Decorators
     //
-
     SG::WriteDecorHandleKey<xAOD::IParticleContainer> m_decoratorNameSecVtxLinks
       { this, "SecVtxLinksName", m_leptonContainerKey, "default", };
     SG::WriteDecorHandleKey<xAOD::IParticleContainer> m_decoratorNameDeepMergedSecVtxLinks
@@ -167,6 +167,19 @@ namespace Prompt
       { this, "IndexVectorName", m_leptonContainerKey, "", };
     SG::WriteDecorHandleKey<xAOD::IParticleContainer> m_decoratorNameIndexVectorDeepMerge
       { this, "IndexVectorNameDeepMerge", m_leptonContainerKey, "", };
+
+    //
+    // Lepton decorations produced by other algorithms and read via accessors:
+    //
+    SG::ReadDecorHandleKey<xAOD::IParticleContainer> m_refittedPriVtxWithoutLepLinkKey
+      { this, "NoLeptonPriVtxLinkDecorKey", m_leptonContainerKey, "",
+        "set in initialize from NoLeptonPriVtxLinkName" };
+    SG::ReadDecorHandleKey<xAOD::IParticleContainer> m_electronIDKey
+      { this, "ElectronIDDecorName", m_leptonContainerKey, "",
+        "electron ID decoration used for the electron candidate selection (e.g. DFCommonElectronsLHLoose); "
+        "if empty, DFCommonElectronsLHLoose is read without declaring the dependency" };
+
+    std::string                                            m_electronIDDecorName {"DFCommonElectronsLHLoose"};
   };
 }
 

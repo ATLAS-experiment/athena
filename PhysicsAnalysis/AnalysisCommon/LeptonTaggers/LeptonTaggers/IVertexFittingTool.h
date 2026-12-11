@@ -62,6 +62,11 @@ namespace Prompt
     const xAOD::Vertex                 *refittedPriVtx{nullptr};
     const xAOD::Vertex                 *refittedPriVtxWithoutLep{nullptr};
 
+    // counter of the vertices fitted in the current event, used to set their
+    // SecondaryVertexIndex: owned by the calling algorithm and starting from 0
+    // in each event, so that the index does not depend on the other events
+    // (serial, AthenaMP workers, AthenaMT with concurrent events)
+    int                                *secondaryVertexIndex{nullptr};
   };
 
   //
