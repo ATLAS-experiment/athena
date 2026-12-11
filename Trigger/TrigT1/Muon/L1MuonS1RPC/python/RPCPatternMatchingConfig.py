@@ -1,4 +1,4 @@
-#Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+#Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 
@@ -28,22 +28,6 @@ def RPCPatternMatchingCfg(flags, name = "RPCPatternMatching", **kwargs):
     result.addEventAlgo(alg)
     from ActsAlignmentAlgs.AlignmentAlgsConfig import ActsGeometryContextAlgCfg
     result.merge(ActsGeometryContextAlgCfg(flags))
-
-    from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
-    items = [
-        "xAOD::L1RPCCandDataContainer#L1RPCCandData",
-        # Persist the aux store through its base type to avoid requiring a
-        # dedicated AthenaPool converter for xAOD::L1RPCCandDataAuxContainer_v1.
-        "xAOD::AuxContainerBase#L1RPCCandDataAux."
-    ]
-    result.merge(OutputStreamCfg(flags, 
-                                "RDO", 
-                                ItemList=items,
-                                takeItemsFromInput=True)
-    )
-
-    from PerfMonComps.PerfMonCompsConfig import PerfMonMTSvcCfg
-    result.merge(PerfMonMTSvcCfg(flags))
 
     return result
   
@@ -75,6 +59,21 @@ if __name__ == "__main__":
     acc.merge(RPCPatternMatchingCfg(flags,
                              name = "RPCPatternMatching",
                              OutputLevel = DEBUG))
+
+    from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
+    items = [
+        "xAOD::L1RPCCandDataContainer#L1RPCCandData",
+        # Persist the aux store through its base type to avoid requiring a
+        # dedicated AthenaPool converter for xAOD::L1RPCCandDataAuxContainer_v1.
+        "xAOD::AuxContainerBase#L1RPCCandDataAux."
+    ]
+    acc.merge(OutputStreamCfg(flags,
+                              "RDO",
+                              ItemList=items,
+                              takeItemsFromInput=True))
+
+    from PerfMonComps.PerfMonCompsConfig import PerfMonMTSvcCfg
+    acc.merge(PerfMonMTSvcCfg(flags))
 
     executeTest(acc)
 
