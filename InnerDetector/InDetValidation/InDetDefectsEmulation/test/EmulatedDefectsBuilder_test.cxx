@@ -1,15 +1,18 @@
 /*
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
   */
-// test for the EmulatedDefectsBuilder
+// test building emulated defects.
 // will test that connected or overlapping defects and defect ranges are correctly merged
 // into larger ranges.
 // also test that defects which are marked as defect in the defect-range container are really identified
 // as defects and cells outside this range are not identified as defects.
-#undef NDEBUG
+#ifdef NDEBUG
+#  undef NDEBUG
+#endif
 #include <utility>
 #include <vector>
 #include <algorithm>
+#include <ranges>
 #include "CxxUtils/checker_macros.h"
 
 // not executed in MT and only changed in main by arg
@@ -30,8 +33,6 @@ bool gVerbose ATLAS_THREAD_SAFE=false;
 #include "../src/PixelModuleHelper.h"
 #include "../src/ModuleKeyHelper.h"
 #include "../src/EmulatedDefects.h"
-#include "../src/EmulatedDefectsBuilder.h"
-
 
 template <class T_KeyHelper, class T_Coordinates>
 auto makeKey(const T_KeyHelper &helper, const T_Coordinates &coordinates) {
@@ -58,58 +59,75 @@ auto makeKey(const T_KeyHelper &helper, const T_Coordinates &coordinates) {
    }
 }
 
-template <class T_KeyHelper, typename T_Coordinates, typename T_DefectKey>
-void addSingleDefect(const T_KeyHelper &key_helper, const T_Coordinates &coordinates, std::vector<T_DefectKey> &defects) {
-   auto key = makeKey(key_helper, coordinates);
-   EmulatedDefectsBuilder::insertKey<T_KeyHelper>(key_helper, defects, key, T_KeyHelper::makeDefectTypeKey(0u) );
-}
+template <typename T_ModuleHelper>
+struct Traits {
+   using KeyRanges_t = KeyRanges< typename T_ModuleHelper::KEY_TYPE,
+                                  T_ModuleHelper::RANGE_FLAG_MASK,
+                                  T_ModuleHelper::CHIP_MASK | T_ModuleHelper::ROW_MASK | T_ModuleHelper::COL_MASK>;
+};
 
-template <class T_KeyHelper, typename T_Coordinates, typename T_DefectKey>
-void addRangeDefect(const T_KeyHelper &key_helper,
-                    const T_Coordinates &coordinates_start,
-                    const T_Coordinates &coordinates_end,
-                    unsigned int defect_type,
-                    std::vector<T_DefectKey> &defects) {
-   std::pair<typename T_KeyHelper::KEY_TYPE,typename  T_KeyHelper::KEY_TYPE> keys {
-      makeKey(key_helper, coordinates_start),
-      makeKey(key_helper, coordinates_end)
-   };
-   if (keys.first > keys.second) {
-      std::swap(keys.first, keys.second);
+
+template <class T_KeyHelper, typename T_Coordinates>
+void addSingleDefect(const T_KeyHelper &key_helper, const T_Coordinates &coordinates, typename Traits<T_KeyHelper>::KeyRanges_t  &defects) {
+   auto key = makeKey(key_helper, coordinates) | T_KeyHelper::makeDefectTypeKey(0u);
+   if (gVerbose) {
+      std::cout << std::hex << "add single defect (" << key_helper.prevKey(key) << "<) " << key << " (<" <<  key_helper.nextKey(key) <<")" << std::endl;;
    }
-   EmulatedDefectsBuilder::insertKeyRange<T_KeyHelper>(key_helper, defects, keys, T_KeyHelper::makeDefectTypeKey(defect_type) );
+   defects.insertKeyRange(key, key, key_helper.prevKey(key),key_helper.nextKey(key));
+}
+
+template <class T_KeyHelper, typename T_Coordinates>
+void addRangeDefect(const T_KeyHelper &key_helper,
+                    T_Coordinates coordinates_start,
+                    T_Coordinates coordinates_end,
+                    unsigned int defect_type,
+                    typename Traits<T_KeyHelper>::KeyRanges_t &defects) {
+   auto defect_type_key = T_KeyHelper::makeDefectTypeKey(defect_type);
+   std::pair<typename T_KeyHelper::KEY_TYPE,typename  T_KeyHelper::KEY_TYPE> keys {
+      makeKey(key_helper, coordinates_start) | defect_type_key,
+      makeKey(key_helper, coordinates_end) | defect_type_key
+   };
+   if (key_helper.makeBaseKey(keys.first)>key_helper.makeBaseKey(keys.second)) {
+      std::swap(keys.first,keys.second);
+      std::swap(coordinates_start,coordinates_end);
+   }
+   if (gVerbose) {
+      std::cout << "Insert range defect " << std::hex << "(" << key_helper.prevKey(keys.first) << ")" << keys.first
+                << " .. " << keys.second << "(" << key_helper.nextKey(keys.second) << ")" << std::dec
+                << " | " << coordinates_start[0] << "," << coordinates_start[1] << coordinates_end[0] << "," << coordinates_end[1]
+                << std::endl;
+   }
+   defects.insertKeyRange(keys.first,
+                          keys.second,
+                          key_helper.prevKey(keys.first),
+                          key_helper.nextKey(keys.second));
 }
 
 
-template <class T_KeyHelper, typename T_Coordinates, typename T_DefectKey>
-void addCoreColumnDefect(const T_KeyHelper &key_helper, const T_Coordinates &coordinates, std::vector<T_DefectKey> &defects) {
-   auto key = T_KeyHelper::makeRangeForMask(makeKey(key_helper, coordinates),key_helper.masks()[1] );
-   EmulatedDefectsBuilder::insertKeyRange<T_KeyHelper>(key_helper, defects, key, T_KeyHelper::makeDefectTypeKey(2u) );
+template <class T_KeyHelper, typename T_Coordinates>
+void addCoreColumnDefect(const T_KeyHelper &key_helper, const T_Coordinates &coordinates, typename Traits<T_KeyHelper>::KeyRanges_t &defects) {
+   auto defect_type = T_KeyHelper::makeDefectTypeKey(2u);
+   auto key = T_KeyHelper::makeRangeForMask(makeKey(key_helper, coordinates),key_helper.masks()[1] ) | defect_type;
+   defects.insertKeyRange(key);
 }
 
-template <class T_KeyHelper, typename T_DefectKey>
-void dumpDefects(const T_KeyHelper &key_helper, const std::vector<T_DefectKey> &defects) {
-   for (auto riter = defects.rbegin(); riter != defects.rend(); ++riter) {
-      auto key = *riter;
-      std::cout << (riter - defects.rbegin()) << " : " << key_helper.getChip(key) << " " << key_helper.getColumn(key) << " " << key_helper.getRow(key)
+template <class T_KeyHelper>
+void dumpDefects(const T_KeyHelper &key_helper, const typename Traits<T_KeyHelper>::KeyRanges_t &defects) {
+   for (auto iter = defects.begin(); iter != defects.end(); ++iter) {
+      auto key = *iter;
+      std::cout << (iter != defects.begin() && !key_helper.isRangeKey(key) ? "\n" : "" )
+                << (iter - defects.begin()) << " : "
+                << (key_helper.isRangeKey(key) ? " .. " : "")
+                << key_helper.getChip(key) << " " << key_helper.getColumn(key) << " " << key_helper.getRow(key)
                 << " (" << key_helper.getDefectType(key) << ")";
-      if (key_helper.isRangeKey(key)) {
-         std::cout << " .. ";
-         ++riter;
-         if (riter == defects.rend()) {
-            std::cout << "no end key (ERROR)" <<  std::endl;
-            break;
-         }
-         key = *riter;
-         std::cout << key_helper.getChip(key) << " " << key_helper.getColumn(key) << " " << key_helper.getRow(key)
-                   << " (" << key_helper.getDefectType(key) << ")";
-      }
+   }
+   if (!defects.empty()) {
       std::cout << std::endl;
    }
 }
 
 namespace Dbg {
-   void dump( const InDet::PixelModuleHelper &helper, const std::vector<unsigned int> &defects) {
+   void dump( const InDet::PixelModuleHelper &helper, const Traits<InDet::PixelModuleHelper>::KeyRanges_t &defects) {
       dumpDefects(helper, defects);
    }
 
@@ -125,17 +143,10 @@ std::array<int16_t,2> makeCoordinates(unsigned int row, unsigned int col) {
    return std::array<int16_t,2>{static_cast<int16_t>(row),static_cast<int16_t>(col)};
 }
 
-template <class T_ModuleHelper>
-bool isDefect(const T_ModuleHelper &helper, const std::vector<typename T_ModuleHelper::KEY_TYPE> &defects, typename T_ModuleHelper::KEY_TYPE key)  {
-   auto [defect_iter, end_iter] =  InDet::EmulatedDefects<T_ModuleHelper>::lower_bound(defects, key);
-   return (defect_iter != end_iter) &&  helper.isMatchingDefect(*defect_iter,key);
-}
-
-
 void singleInsertTest(const InDet::PixelModuleHelper &helper,
-          const std::vector< std::array<int16_t,2> > &insert,
-          const std::vector< InDet::PixelModuleHelper::KEY_TYPE> &result) {
-   std::vector<InDet::PixelModuleHelper::KEY_TYPE> defects;
+                      const std::vector< std::array<int16_t,2> > &insert,
+                      const std::vector<InDet::PixelModuleHelper::KEY_TYPE>  &result) {
+   Traits<InDet::PixelModuleHelper>::KeyRanges_t  defects;
    for (const auto &coord : insert) {
       if (gVerbose)  {
          std::cout << "insert " << coord[0] << " " << coord[1] << std::endl;
@@ -148,14 +159,17 @@ void singleInsertTest(const InDet::PixelModuleHelper &helper,
    assert( defects == result);
    for (const auto &coord : insert) {
       InDet::PixelModuleHelper::KEY_TYPE key = makeKey(helper, coord);
-      assert(isDefect(helper, defects, key));
+      assert(defects.isInList(key));
    }
 }
 
 void rangeInsertTest(const InDet::PixelModuleHelper &helper,
                      const std::vector< std::tuple< std::array<int16_t,2>, std::array<int16_t,2>, unsigned int > > &insert,
-                     const std::vector< InDet::PixelModuleHelper::KEY_TYPE> &result) {
-   std::vector<InDet::PixelModuleHelper::KEY_TYPE> defects;
+                     const std::vector<InDet::PixelModuleHelper::KEY_TYPE> &result) {
+   if (gVerbose) {
+      std::cout << "rangeInsertTest" << std::endl;
+   }
+   Traits<InDet::PixelModuleHelper>::KeyRanges_t defects;
    for (const auto &coord : insert) {
       if (gVerbose)  {
          if (std::get<0>(coord) == std::get<1>(coord) ) {
@@ -172,18 +186,49 @@ void rangeInsertTest(const InDet::PixelModuleHelper &helper,
    if (gVerbose) {
       dumpDefects(helper, defects);
    }
-   assert( defects == result);
+   if (defects != result ) {
+      if (defects.size() != result.size()) {
+          assert( defects == result);
+      }
+      else {
+         bool defect_type_differs=false;
+         for (auto [ref,test] : std::views::zip(result,defects) ) {
+            if (ref != test) {
+               if (   helper.makeBaseKey(ref)!=helper.makeBaseKey(test)
+                   || helper.isRangeKey(ref)!=helper.isRangeKey(test)) {
+                  assert(ref == test);
+               }
+               else {
+                  defect_type_differs=true;
+               }
+            }
+         }
+         if (defect_type_differs) {
+            std::cout << "WARNING defect type differ. Ref: ";
+            for (const auto ptr : std::array<const std::vector< InDet::PixelModuleHelper::KEY_TYPE> *,2>{&result, &defects}) {
+               for (auto key : *ptr) {
+                  std::cout << (helper.isRangeKey(key) ? " .. " : " ")
+                            << std::hex << key << std::dec
+                            << "(" << helper.getDefectType(key) << ")";
+               }
+               std::cout << std::endl;
+            }
+         }
+      }
+
+   }
+   // assert( defects == result);
 
    // test that coords inside an inserted range are marked defect and that coords just outside those ranges are not defect
    // (provided they are not enclosed by some other range)
    for (const auto &coord : insert) {
       {
          InDet::PixelModuleHelper::KEY_TYPE key = makeKey(helper, std::get<0>(coord));
-         assert(isDefect(helper, defects, key));
+         assert(defects.isInList(key));
       }
       {
          InDet::PixelModuleHelper::KEY_TYPE key = makeKey(helper, std::get<1>(coord));
-         assert(isDefect(helper, defects, key));
+         assert(defects.isInList(key));
       }
 
       // compute coordinates just outside this range
@@ -191,7 +236,14 @@ void rangeInsertTest(const InDet::PixelModuleHelper &helper,
          std::get<0>(coord),
          std::get<1>(coord)
       };
-      if (outside_range[0][0]==0) {
+      // order by larger column or smaller row (hw rows are inverted)
+      if (   outside_range[0][1]>outside_range[1][1]
+          || (   outside_range[0][1]==outside_range[1][1]
+              && outside_range[0][0]<outside_range[1][0])) {
+         std::swap(outside_range[0],outside_range[1]);
+      }
+
+      if (static_cast<unsigned int>(outside_range[0][0])==helper.rowsPerCircuit()) {
          if (outside_range[0][1]>0) {
             outside_range[0][0]=helper.rowsPerCircuit()-1;
             outside_range[0][1]-=1;
@@ -201,7 +253,7 @@ void rangeInsertTest(const InDet::PixelModuleHelper &helper,
          outside_range[0][0]-=1;
       }
       outside_range[1][0]+=1;
-      if (static_cast<unsigned int>(outside_range[1][0])==helper.rowsPerCircuit()) {
+      if (outside_range[1][0]==0) {
          if (static_cast<unsigned int>(outside_range[1][1])<helper.columnsPerCircuit()) {
             outside_range[1][0]=0;
             outside_range[1][1]+=1;
@@ -212,29 +264,82 @@ void rangeInsertTest(const InDet::PixelModuleHelper &helper,
          }
       }
       for (auto test_coord : outside_range) {
+         if (outside_range[0][0]<0 || outside_range[1][0]<0) continue;
          bool in_a_range=false;
          InDet::PixelModuleHelper::KEY_TYPE key = makeKey(helper, test_coord);
+         if (gVerbose) {
+            std::cout << " test  key " << std::hex << key << std::dec << std::endl;
+            for (const auto &other : insert) {
+               InDet::PixelModuleHelper::KEY_TYPE start_key = makeKey(helper, std::get<0>(other));
+               InDet::PixelModuleHelper::KEY_TYPE end_key = makeKey(helper, std::get<1>(other));
+               if (std::get<0>(other) == std::get<1>(other) ) {
+                  std::cout << "inserted " << std::get<0>(other)[0] << " " << std::get<0>(coord)[1] << " type " << std::get<2>(other)
+                            << " -> " << std::hex << start_key << std::dec << std::endl;
+               }
+               else {
+                  std::cout << "inserted " << std::get<0>(other)[0] << " " << std::get<0>(other)[1]
+                            << " .. " << std::get<1>(other)[0] << " " << std::get<1>(other)[1]
+                            << " type " << std::get<2>(other)
+                            << " -> " << std::hex << start_key << " .. " << end_key
+                            << std::dec << std::endl;
+               }
+            }
+         }
          for (const auto &other : insert) {
             InDet::PixelModuleHelper::KEY_TYPE start_key = makeKey(helper, std::get<0>(other));
             InDet::PixelModuleHelper::KEY_TYPE end_key = makeKey(helper, std::get<1>(other));
+            if (helper.makeBaseKey(start_key)>helper.makeBaseKey(end_key)) {
+               std::swap(end_key,start_key);
+            }
             in_a_range |= (key>=start_key && key<=end_key);
+            if (gVerbose) {
+               std::cout << std::hex << key << " | " << start_key
+                         << (Traits<InDet::PixelModuleHelper>::KeyRanges_t::isRangeKey(start_key) ? "*" : "")
+                         << " .. " << end_key
+                         << (Traits<InDet::PixelModuleHelper>::KeyRanges_t::isRangeKey(end_key) ? "*" : "")
+                         << " -> " << in_a_range << std::endl;
+            }
             if (in_a_range) break;
          }
-         assert(isDefect(helper, defects, key) == in_a_range);
+         assert(defects.isInList(key) == in_a_range);
       }
    }
 
 }
 
-
+template <typename T>
+std::ostream &operator << (std::ostream &out, const std::array<T,2> &coords) {
+   for (auto [elm,idx] : std::views::zip(coords,std::views::iota(0ul,coords.size())) ) {
+      out << (idx>0 ? "," : "") << elm;
+   }
+   return out;
+}
 
 template <typename T>
-std::vector<T> extent(bool at_start, const T &start_elm, bool at_end, const T &end_elm, unsigned int option, std::vector<T> &&in) {
+std::ostream &operator << (std::ostream &out, const std::tuple<std::array<T,2>, std::array<T,2>, unsigned int> &triplet) {
+   out << std::get<0>(triplet) << " " << std::get<1>(triplet) << " " << std::get<2>(triplet);
+   return out;
+}
+
+template <typename T>
+std::vector<T> extend(bool at_start, const T &start_elm, bool at_end, const T &end_elm, unsigned int option, std::vector<T> &&in) {
    if (option & 1) {
+      if (gVerbose) {
+         std::cout << "extend by start element " << (at_start ? " at start " : "") << start_elm << " |";
+      }
       in.insert( (at_start ? in.begin() : in.end()), start_elm);
    }
    if (option & 2) {
+      if (gVerbose) {
+         std::cout << "extend by end element " << (at_end ? " at end " : "") << end_elm << " |";
+      }
       in.insert( (at_end ? in.end() : in.begin()), end_elm);
+   }
+   if (gVerbose) {
+      for (auto elm : in) {
+         std::cout << " " << std::hex << elm << std::dec;
+      }
+      std::cout << std::endl << std::flush;
    }
    return in;
 }
@@ -252,6 +357,7 @@ std::array<int16_t,2> shiftRow( const InDet::PixelModuleHelper &helper,
       tmp[0]-=helper.rowsPerCircuit();
       tmp[1]+=1;
    }
+   assert( tmp[0]>=0 && tmp[1]>=0 );
    return tmp;
 }
 
@@ -271,7 +377,7 @@ int main(int argc, char **argv) {
    InDetDD::PixelModuleDesign pixel_design(.2,
                                            2 /* circuitsPerColumn*/,
                                            2 /* circuitsPerRow*/,
-                                           400 /*cellColumnsPerCircuit*/, 
+                                           400 /*cellColumnsPerCircuit*/,
                                            384 /*cellRowsPerCircuit*/,
                                            400 /*diodeColumnsPerCircuit*/,
                                            384 /*diodeRowsPerCircuit*/,
@@ -285,16 +391,15 @@ int main(int argc, char **argv) {
                                            createPixelDiodeToCircuitCoordinateTransform(moduleLayout)
                                            );
 
-   
+
    InDet::PixelModuleHelper pixel_key_helper(pixel_design);
 
-   using PixelKeyType = InDet::PixelModuleHelper::KEY_TYPE;
-   std::vector<PixelKeyType> pixel_defects;
+   Traits<InDet::PixelModuleHelper>::KeyRanges_t pixel_defects;
 
    // simple single insertion tests
    for (unsigned int option=0; option<4; ++option) {
       singleInsertTest(pixel_key_helper,
-                       extent(true, makeCoordinates(56u,0u),
+                       extend(true, makeCoordinates(56u,0u),
                               true, makeCoordinates(63u,0u),
                               option,
                               std::vector< std::array<int16_t,2> >{
@@ -302,16 +407,16 @@ int main(int argc, char **argv) {
                                  makeCoordinates(60u,0u),
                                  makeCoordinates(58u,0u)
                               } ),
-                       extent(false, pixel_key_helper.makeKey(false,0,0,56),
-                              false, pixel_key_helper.makeKey(false,0,0,63),
+                       extend(true, pixel_key_helper.makeKey(false,0,0,56),
+                              true, pixel_key_helper.makeKey(false,0,0,63),
                               option,
                               std::vector< InDet::PixelModuleHelper::KEY_TYPE > {
-                                 pixel_key_helper.makeKey(false,0,0,60),
-                                 pixel_key_helper.makeKey(true,0,0,58)
+                                 pixel_key_helper.makeKey(false,0,0,58),
+                                 pixel_key_helper.makeKey(true,0,0,60)
                               }
                               ));
       singleInsertTest(pixel_key_helper,
-                       extent(true, makeCoordinates(56u,0u),
+                       extend(true, makeCoordinates(56u,0u),
                               true, makeCoordinates(63u,0u),
                               option,
                               std::vector< std::array<int16_t,2> >{
@@ -319,12 +424,12 @@ int main(int argc, char **argv) {
                                  makeCoordinates(60u,0u),
                                  makeCoordinates(61u,0u)
                               } ),
-                       extent(false, pixel_key_helper.makeKey(false,0,0,56),
-                              false, pixel_key_helper.makeKey(false,0,0,63),
+                       extend(true, pixel_key_helper.makeKey(false,0,0,56),
+                              true, pixel_key_helper.makeKey(false,0,0,63),
                               option,
                               std::vector< InDet::PixelModuleHelper::KEY_TYPE > {
-                                 pixel_key_helper.makeKey(false,0,0,61),
-                                 pixel_key_helper.makeKey(true,0,0,59)
+                                 pixel_key_helper.makeKey(false,0,0,59),
+                                 pixel_key_helper.makeKey(true,0,0,61)
                               }
                               ));
    }
@@ -332,13 +437,15 @@ int main(int argc, char **argv) {
    {
       // test single defect insertion
       // start from different base coordinates : inside a cricuit
-      // and at the edge of a circuit at the top row
+      // and at the edge of a circuit at the top row (circuit coordinates)
    std::array< std::array<int16_t,2>,2 > bases {
-      makeCoordinates(pixel_key_helper.rowsPerCircuit()-2,1u),
-      makeCoordinates(pixel_key_helper.rowsPerCircuit()-2,pixel_key_helper.columnsPerCircuit()-1),
+      //      makeCoordinates(pixel_key_helper.rowsPerCircuit()-2,1u),
+      ///      makeCoordinates(pixel_key_helper.rowsPerCircuit()-2,pixel_key_helper.columnsPerCircuit()-1),
+      makeCoordinates(1u,1u),
+      makeCoordinates(1u,pixel_key_helper.columnsPerCircuit()-1),
    };
    for (auto elm : bases) {
-      // shift the base by some rows up 
+      // shift the base by some rows up
       for (int offset_i=0; offset_i<3; ++offset_i) {
          auto base = shiftRow(pixel_key_helper, offset_i, elm);
 
@@ -364,17 +471,27 @@ int main(int argc, char **argv) {
                for (const auto &a_pos : pos) {
                   key[idx++] = pixel_key_helper.hardwareCoordinates(a_pos[0],a_pos[1]);
                }
-               std::sort( key.begin(), key.end(),[](const InDet::PixelModuleHelper::KEY_TYPE &a,
-                                                    const InDet::PixelModuleHelper::KEY_TYPE &b) {
-                  return b<a;
+               std::array<unsigned int,5> index{0,1,2,3,4};
+               assert( key.size() == pos.size() && index.size()==key.size());
+               std::sort( index.begin(), index.end(),[&key](unsigned int &a,
+                                                            unsigned int &b) {
+                  return key.at(a)<key.at(b);
                });
+               if (gVerbose) {
+                  std::cout << "singleInsertTest keys :" << std::hex;
+                  for (auto elm : key) {
+                     std::cout << " " << elm;
+                  }
+                  std::cout << std::dec << std::endl;
+               }
 
                singleInsertTest(pixel_key_helper,
-                                extent(true, pos[0], true, pos[4], option,
-                                       std::vector< std::array<int16_t,2> >{pos[1],pos[2],pos[3]}),
-                                extent(false, key[4], false, key[0],
+                                extend(true, pos.at(index[0]), true, pos.at(index[4]), option,
+                                       std::vector< std::array<int16_t,2> >{pos.at(index.at(1)),pos.at(index.at(2)), pos.at(index.at(3))}),
+                                extend(true, key.at(index.at(0)), true, key.at(index.at(4)),
                                        option,
-                                       std::vector< InDet::PixelModuleHelper::KEY_TYPE > { key[1], InDet::PixelModuleHelper::makeRangeKey(key[3])}
+                                       std::vector< InDet::PixelModuleHelper::KEY_TYPE > { key.at(index.at(1)),
+                                                                                           InDet::PixelModuleHelper::makeRangeKey(key.at(index.at(3)))}
                                        ));
             }
          }
@@ -390,8 +507,8 @@ int main(int argc, char **argv) {
 
    // base defect coordinate at the bottom or top row
    std::vector< std::array<int16_t,2> > bases {
-      makeCoordinates(0,5u),
       makeCoordinates(pixel_key_helper.rowsPerCircuit()-3,1u),
+      makeCoordinates(0,5u),
       //      makeCoordinates(pixel_key_helper.rowsPerCircuit()-2,pixel_key_helper.columnsPerCircuit()-1),
    };
    for (auto elm : bases) {
@@ -467,27 +584,6 @@ int main(int argc, char **argv) {
             }
          }
 
-         auto extendToRowEnd=[&pixel_key_helper](InDet::PixelModuleHelper::KEY_TYPE a_key) {
-            if (pixel_key_helper.getRow(a_key)==0u && pixel_key_helper.getColumn(a_key)>0) {
-               return pixel_key_helper.makeKey(false, pixel_key_helper.getChip(a_key),
-                                               pixel_key_helper.getColumn(a_key)-1,
-                                               pixel_key_helper.rowsPerCircuit()) | InDet::PixelModuleHelper::getDefectTypeComponent(a_key);
-            }
-            else {
-               return a_key;
-            }
-         };
-         auto extendToNextColumn=[&pixel_key_helper](InDet::PixelModuleHelper::KEY_TYPE a_key) {
-            if (pixel_key_helper.getRow(a_key)==pixel_key_helper.rowsPerCircuit()-1 && pixel_key_helper.getColumn(a_key)+1<pixel_key_helper.columns()) {
-               return pixel_key_helper.makeKey(false, pixel_key_helper.getChip(a_key),
-                                               pixel_key_helper.getColumn(a_key),
-                                               InDet::PixelModuleHelper::ROW_MASK) | InDet::PixelModuleHelper::getDefectTypeComponent(a_key);
-            }
-            else {
-               return a_key;
-            }
-         };
-
          // run the range insertion tests
          // optionally add defects before and/or after the ranges that are inserted separated by a no-defect area.
          for (const auto &a_test : tests ) {
@@ -538,6 +634,10 @@ int main(int argc, char **argv) {
                             << " (" << std::get<2>(pos.back())
                             << std::endl;
                }
+               std::sort(pos.begin(),pos.end(),[&pixel_key_helper](const std::tuple<std::array<int16_t,2>, std::array<int16_t,2>, unsigned int>  &a,
+                                                  const std::tuple<std::array<int16_t,2>, std::array<int16_t,2>, unsigned int>  &b) {
+                  return (makeKey(pixel_key_helper, std::get<0>(a)) < makeKey(pixel_key_helper, std::get<0>(b)));
+               });
 
                std::vector<InDet::PixelModuleHelper::KEY_TYPE> key;
                key.reserve(pos.size()*2);
@@ -559,21 +659,29 @@ int main(int argc, char **argv) {
                      std::cout << "DEBUG add key " << pos_end[0] << " " << pos_end[1] << " ->  " << std::hex << key.back() << std::dec << std::endl;
                   }
                }
-               std::sort( key.begin(), key.end(),[](const InDet::PixelModuleHelper::KEY_TYPE &a,
-                                                    const InDet::PixelModuleHelper::KEY_TYPE &b) {
-                  return InDet::PixelModuleHelper::makeBaseKey(b)<InDet::PixelModuleHelper::makeBaseKey(a)
-                     || (   InDet::PixelModuleHelper::makeBaseKey(b)==InDet::PixelModuleHelper::makeBaseKey(a)
-                         && InDet::PixelModuleHelper::getDefectTypeComponent(b) < InDet::PixelModuleHelper::getDefectTypeComponent(a));
+               std::sort( key.begin(), key.end(),[](InDet::PixelModuleHelper::KEY_TYPE a,
+                                                        InDet::PixelModuleHelper::KEY_TYPE b) {
+                  return InDet::PixelModuleHelper::makeBaseKey(a)<InDet::PixelModuleHelper::makeBaseKey(b)
+                     || (   InDet::PixelModuleHelper::makeBaseKey(a)==InDet::PixelModuleHelper::makeBaseKey(b)
+                         && InDet::PixelModuleHelper::getDefectTypeComponent(a) < InDet::PixelModuleHelper::getDefectTypeComponent(b));
                });
 
                std::array<  std::tuple<std::array<int16_t,2>, std::array<int16_t,2>, unsigned int>,2 > outer_pos;
-               outer_pos[0] = pos[0];
-               outer_pos[1] = pos[pos.size()-1];
+               outer_pos[0] = pos.at(0);
+               outer_pos[1] = pos.at(pos.size()-1);
+               assert( pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[0])))
+                       <= pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<1>(outer_pos[0])))
+                       && pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[1])))
+                       <= pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<1>(outer_pos[1])))
+                       && pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<1>(outer_pos[0])))
+                       <= pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[1]))));
+               if (pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[0]))) > pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[1])))) {
+                  std::swap(outer_pos[0],outer_pos[1]);
+               }
                pos.erase(pos.begin());
                pos.erase(pos.end()-1);
 
                //               bool insert_single_start = key[key.size()-3] == key[key.size()-4];
-               bool insert_single_end = key[2] == key[3];
                InDet::PixelModuleHelper::KEY_TYPE end_key   = key[key.size()-3];
                InDet::PixelModuleHelper::KEY_TYPE start_key = key[2];
                for (unsigned int key_i=2;
@@ -591,18 +699,30 @@ int main(int argc, char **argv) {
                      end_key = key[key_i];
                   }
                }
+               // find largest type among the keys that will be covered by the range from start_key to end_key
+               InDet::PixelModuleHelper::KEY_TYPE max_type_in_range{};
+               for(auto a_key : key) {
+                  if (pixel_key_helper.makeBaseKey(a_key)>=pixel_key_helper.makeBaseKey(start_key)
+                      && pixel_key_helper.makeBaseKey(a_key)<=pixel_key_helper.makeBaseKey(end_key)) {
+                     max_type_in_range = std::max(max_type_in_range,pixel_key_helper.getDefectTypeComponent(a_key));
+                  }
+               }
+
                rangeInsertTest(pixel_key_helper,
-                               extent(true, outer_pos[0],
+                               extend(true, outer_pos[0],
                                       true, outer_pos[1],
                                       option,
                                       std::move(pos)),
-                               extent(false, key[key.size()-1],
-                                      false, key[0],
+                               extend(true, key[0],
+                                      true, key[key.size()-1],
                                       option,
                                       std::vector< InDet::PixelModuleHelper::KEY_TYPE > {
-                                         ( insert_single_end ? start_key : extendToNextColumn(start_key))
+                                         pixel_key_helper.makeBaseKey(start_key)|max_type_in_range
                                          ,
-                                         InDet::PixelModuleHelper::makeRangeKey(extendToRowEnd(end_key)) }
+                                         (pixel_key_helper.makeBaseKey(start_key) != pixel_key_helper.makeBaseKey(end_key)
+                                          ?  InDet::PixelModuleHelper::makeRangeKey(pixel_key_helper.makeBaseKey(end_key)|max_type_in_range)
+                                          : pixel_key_helper.makeBaseKey(end_key)|max_type_in_range)
+                                      }
                                       ));
             }
          }

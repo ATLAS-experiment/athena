@@ -104,7 +104,7 @@ namespace InDet {
 
       /** Get the maximum row value
        */
-      static constexpr T getLimitColumnMax()  { return COL_MASK; }
+      static constexpr T getLimitColumnMax()  { return COL_MASK >> COL_SHIFT; }
 
       /** Get the column index from a full key.
        */
@@ -177,16 +177,6 @@ namespace InDet {
       static constexpr std::pair<T, T> makeRangeForMask( T key, T mask) {
          return std::make_pair( key & mask, (key | ((~mask) & (CHIP_MASK|COL_MASK|ROW_MASK))) );
       }
-
-      /** Convenience method to check whether the key matches the defect.
-       * @param defect_key the key of the defect returned by lower_bound of the emulated defects.
-       * @param key the key to test
-       * @return true if key overlaps with the defect range or defect.
-       */
-      static constexpr bool isMatchingDefect(T defect_key, T key) {
-         return  (key == makeBaseKey(defect_key) || isRangeKey(defect_key));
-      }
-
    };
 
 }

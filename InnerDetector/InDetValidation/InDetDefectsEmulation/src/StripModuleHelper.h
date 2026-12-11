@@ -107,6 +107,70 @@ namespace InDet {
          return std::make_pair(row,column);
       }
 
+      // convenience functions to get the minimum or maximum column or row.
+      static constexpr unsigned int getMinColumn() { return 0u; }
+      unsigned int getMaxColumn() const { return columnsPerCircuit()-1u; }
+      static constexpr unsigned int getMinRow() { return 0u; }
+      unsigned int getMaxRow() const { return rowsPerCircuit()-1u; }
+      static constexpr unsigned int getMinCircuit() { return 0; }
+      static constexpr unsigned int getMaxCircuit() { return circuitsPerRow()*circuitsPerColumn()-1; }
+
+      /// get the previous key
+      /// @param key the key
+      /// @return the key before key if there is a valid key
+      unsigned int prevKey(unsigned int key) const {
+         auto col = getColumn(key);
+         auto row = getRow(key);
+         auto chip = getChip(key);
+         if (row<=getMinRow()) {
+            if (col>getMinColumn()) {
+               // go to end of previous column
+               --col;
+               row=getMaxRow();
+            }
+            else if (chip>getMinCircuit()) {
+               if constexpr(getMaxCircuit()>getMinCircuit()) {
+                  // go to end of previous chip
+                  --chip;
+                  row=getMaxRow();
+                  col=getMaxColumn();
+               }
+            }
+         }
+         else {
+            --row;
+         }
+         return makeKey(false, chip, col,row);
+      }
+      /// get the next key
+      /// @param key the key
+      /// @return the key after key if there is a valid key
+      unsigned int nextKey(unsigned int key) const {
+         auto col = getColumn(key);
+         auto row = getRow(key);
+         auto chip = getChip(key);
+         if (row>=getMaxRow()) {
+            if (col<getMaxColumn()) {
+               // go to start of next column
+               ++col;
+               row=getMinRow();
+            }
+            else if (chip<getMaxCircuit()) {
+               if constexpr(getMaxCircuit()>getMinCircuit()) {
+                  // go to start of next chip
+                  ++chip;
+                  row=getMinRow();
+                  col=getMinColumn();
+               }
+            }
+
+         }
+         else {
+            ++row;
+         }
+         return makeKey(false, chip, col,row);
+      }
+
       /** Return the total number strips of this module.
        */
       unsigned int nCells() const {
