@@ -32,6 +32,9 @@ def main():
 
     flags = initConfigFlags()
 
+    from AthenaConfiguration.Enums import LHCPeriod
+    flags.GeoModel.Run = LHCPeriod.Run4
+
     # set L1 menu
     flags.Input.Files = []
     flags.Trigger.triggerMenuSetup = args.menu

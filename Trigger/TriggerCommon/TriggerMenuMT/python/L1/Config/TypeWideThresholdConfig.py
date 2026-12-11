@@ -72,6 +72,20 @@ def validate_ordering(var, wpl, wpg, conf):
         )
         assert conf[wpl][0][var] <= conf[wpg][0][var], f"Working point ordering violated: {wpl}.{var} > {wpg}.{var}"
 
+
+def valueWithMuDependence(v: dict[tuple[float, float] | float, Any] | Any, collisions: float = 60) -> Any:
+    if isinstance(v, dict):
+        if collisions in v: return v[collisions]
+        
+        for key, val in v.items():
+            if isinstance(key, tuple) and key[0] <= collisions < key[1]: return val
+        
+        raise RuntimeError(f'Missing value for {collisions} collisions')
+            
+    # We'll assume the value has no mu dependence if it's not a dict
+    return v
+
+
 # eFEX conversions based on https://indico.cern.ch/event/1026972/contributions/4312070/attachments/2226175/3772176/Copy%20of%20Reta_Threshold_Setting.pdf
 # ATR-23596
 def eFEXfwToFloatConversion(fw,bitshift):
@@ -99,7 +113,7 @@ def cTAUfwToFlowConversion(fw):
     decimal = fw/1024
     return float("{:.2f}".format(decimal))
 
-def getTypeWideThresholdConfig(ttype, do_HI_tob_thresholds=False, do_eFex_BDT_Tau=True, collisions=60) -> dict[str, Any]:
+def getTypeWideThresholdConfig(ttype, do_HI_tob_thresholds=False, do_eFex_BDT_Tau=False, collisions=60) -> dict[str, Any]:
     if isinstance(ttype, str):
         ttype = ThrType[ttype]
 
@@ -110,9 +124,9 @@ def getTypeWideThresholdConfig(ttype, do_HI_tob_thresholds=False, do_eFex_BDT_Ta
     if ttype == ThrType.jEM:
         return getConfig_jEM()
     if ttype == ThrType.eTAU:
-        return getConfig_eTAU(do_eFex_BDT_Tau, do_HI_tob_thresholds)
+        return getConfig_eTAU(do_eFex_BDT_Tau, do_HI_tob_thresholds, collisions)
     if ttype == ThrType.cTAU:
-        return getConfig_cTAU(do_eFex_BDT_Tau)
+        return getConfig_cTAU(do_eFex_BDT_Tau, collisions)
     if ttype == ThrType.jTAU:
         return getConfig_jTAU(do_HI_tob_thresholds)
     if ttype == ThrType.jJ:
@@ -373,12 +387,12 @@ class L1Config_eTAU:
 
     # The eTAU TOB only has 2 WP bits, allowing None/Loose/Medium/Tight values
 
-    # Heuristic eTAU RCore cuts
+    # Heuristic eTAU RCore cuts (as a function of the number of collisions)
     # 8 bits (0 - 255), rCore > threshold -> pass
     # rCore = 1 - (3x2)/(9x2)
-    rCore_fw_loose = 2
-    rCore_fw_medium = 12
-    rCore_fw_tight = 32
+    rCore_fw_loose  = {(0, 130): 17, (130, 999): 18}
+    rCore_fw_medium = {(0, 130): 21, (130, 190): 32, (190, 999): 40}
+    rCore_fw_tight  = {(0, 130): 32, (130, 999): 255}
 
     # BDT eTAU score cuts
     # 8 bits (0 - 255)
@@ -401,11 +415,11 @@ class L1Config_eTAU:
     bitshift_rHad = 3
 
 
-    def __call__(self, do_eFex_BDT_Tau=True, do_HI_tob_thresholds=False) -> dict:
+    def __call__(self, do_eFex_BDT_Tau=True, do_HI_tob_thresholds=False, collisions: float = 60) -> dict:
         # Load either RCore or BDT cut thresholds
-        rCore_fw_loose = self.BDT_fw_loose if do_eFex_BDT_Tau else self.rCore_fw_loose
-        rCore_fw_medium = self.BDT_fw_medium if do_eFex_BDT_Tau else self.rCore_fw_medium
-        rCore_fw_tight = self.BDT_fw_tight if do_eFex_BDT_Tau else self.rCore_fw_tight
+        rCore_fw_loose = valueWithMuDependence(self.BDT_fw_loose if do_eFex_BDT_Tau else self.rCore_fw_loose, collisions)
+        rCore_fw_medium = valueWithMuDependence(self.BDT_fw_medium if do_eFex_BDT_Tau else self.rCore_fw_medium, collisions)
+        rCore_fw_tight = valueWithMuDependence(self.BDT_fw_tight if do_eFex_BDT_Tau else self.rCore_fw_tight, collisions)
 
         confObj = {
             "workingPoints": {
@@ -477,10 +491,10 @@ class L1Config_cTAU:
         Tight = 3
         # Same values as in the TrigConf::Selection::WP enum
 
-        def rCoreMinCut(self, do_eFex_BDT_Tau=True) -> float:
-            return 0.0 if self is self.NoSelection else getConfig_eTAU(do_eFex_BDT_Tau)['workingPoints'][self.name][0]['rCore']
-        def rHadMinCut(self, do_eFex_BDT_Tau=True) -> float:
-            return 0.0 if self is self.NoSelection else getConfig_eTAU(do_eFex_BDT_Tau)['workingPoints'][self.name][0]['rHad']
+        def rCoreMinCut(self, do_eFex_BDT_Tau=True, collisions: float = 60) -> float:
+            return 0.0 if self is self.NoSelection else getConfig_eTAU(do_eFex_BDT_Tau, collisions)['workingPoints'][self.name][0]['rCore']
+        def rHadMinCut(self, do_eFex_BDT_Tau=True, collisions: float = 60) -> float:
+            return 0.0 if self is self.NoSelection else getConfig_eTAU(do_eFex_BDT_Tau, collisions)['workingPoints'][self.name][0]['rHad']
 
     # Generic L, M and T WPs, for the cTAUSpare1/2
     isolation_fw_loose: int = 410
@@ -544,7 +558,7 @@ class L1Config_cTAU:
                 setattr(self, f'eTAU_rCoreMin_WP_fw_{wp.lower()}', getattr(self, f'eTAU_rCoreMin_WP_fw_{default_wp.lower()}'))
                 setattr(self, f'eTAU_rHadMin_WP_fw_{wp.lower()}', getattr(self, f'eTAU_rHadMin_WP_fw_{default_wp.lower()}'))
 
-    def __call__(self, do_eFex_BDT_Tau=True) -> dict:
+    def __call__(self, do_eFex_BDT_Tau=True, collisions: float = 60) -> dict:
         confObj = {}
         confObj['workingPoints'] = {}
 
@@ -554,9 +568,9 @@ class L1Config_cTAU:
                 'isolation_fw': getattr(self, f'isolation_fw_{wp.lower()}'),
                 'isolation_jTAUCoreScale': cTAUfwToFlowConversion(getattr(self, f'isolation_jTAUCoreScale_fw_{wp.lower()}')),
                 'isolation_jTAUCoreScale_fw': getattr(self, f'isolation_jTAUCoreScale_fw_{wp.lower()}'),
-                'eTAU_rCoreMin': getattr(self, f'eTAU_rCoreMin_WP_fw_{wp.lower()}').rCoreMinCut(do_eFex_BDT_Tau),
+                'eTAU_rCoreMin': getattr(self, f'eTAU_rCoreMin_WP_fw_{wp.lower()}').rCoreMinCut(do_eFex_BDT_Tau, collisions),
                 'eTAU_rCoreMin_WP_fw': getattr(self, f'eTAU_rCoreMin_WP_fw_{wp.lower()}').value,
-                'eTAU_rHadMin': getattr(self, f'eTAU_rHadMin_WP_fw_{wp.lower()}').rHadMinCut(do_eFex_BDT_Tau),
+                'eTAU_rHadMin': getattr(self, f'eTAU_rHadMin_WP_fw_{wp.lower()}').rHadMinCut(do_eFex_BDT_Tau, collisions),
                 'eTAU_rHadMin_WP_fw': getattr(self, f'eTAU_rHadMin_WP_fw_{wp.lower()}').value,
             }]
 
