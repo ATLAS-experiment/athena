@@ -5,7 +5,6 @@
 
 // System include(s):
 #include <iostream>
-#include <stdexcept>
 #include <bitset>
 #include <sstream>
 #include <iomanip>
@@ -287,9 +286,9 @@ namespace xAOD {
       return true;
     };
     if (wrongSize(tip, LVL1::CTPDataformat::TIP_WORDS, "tip")
-      | wrongSize(tbp, LVL1::CTPDataformat::TBP_WORDS, "tbp")
-      | wrongSize(tap, LVL1::CTPDataformat::TAP_WORDS, "tap")
-      | wrongSize(tav, LVL1::CTPDataformat::TAV_WORDS, "tav")) {
+      || wrongSize(tbp, LVL1::CTPDataformat::TBP_WORDS, "tbp")
+      || wrongSize(tap, LVL1::CTPDataformat::TAP_WORDS, "tap")
+      || wrongSize(tav, LVL1::CTPDataformat::TAV_WORDS, "tav")) {
       return errors.str();
     }
 
