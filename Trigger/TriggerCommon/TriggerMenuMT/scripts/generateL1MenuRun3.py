@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 import sys
 
@@ -10,6 +10,9 @@ def main():
 
     from AthenaConfiguration.AllConfigFlags import initConfigFlags
     flags = initConfigFlags()
+
+    from AthenaConfiguration.Enums import LHCPeriod
+    flags.GeoModel.Run = LHCPeriod.Run3
 
     parser = flags.getArgumentParser()
     parser.add_argument("menu", nargs="?", default='PhysicsP1_pp_run3_v1',

@@ -257,7 +257,7 @@ def createTriggerFlags(doTriggerRecoFlags):
                   prevFlags.Trigger.L1.doCalo and prevFlags.Trigger.enableL1CaloPhase1,
                   help='enable eFEX ByteStream conversion/simulation')
 
-    flags.addFlag('Trigger.L1.Menu.doeFexBDTTau', True,
+    flags.addFlag('Trigger.L1.Menu.doeFexBDTTau', lambda prevFlags: prevFlags.GeoModel.Run <= LHCPeriod.Run3,
                   help='set BDT tau algorithm as the active one for eFEX when constructing L1 menus')
 
     flags.addFlag('Trigger.L1.dojFex', lambda prevFlags:
