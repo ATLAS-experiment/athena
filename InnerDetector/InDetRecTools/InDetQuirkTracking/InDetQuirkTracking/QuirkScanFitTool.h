@@ -12,12 +12,12 @@ namespace InDet {
 
   /**
    * Fits the two momenta and log10 of the string tension to two sets of space
-   * points.
+   * points, with the mass held fixed.
    *
    * Starting points come from the principal axes of the space point positions
-   * and a scan of the tension over [LogSigmaLo, LogSigmaHi], so no momentum
-   * seed and no value of the tension are required. The vertex is an input and
-   * is not fitted.
+   * and a scan of sigma/m over [LogSigmaOverMassLo, LogSigmaOverMassHi], so
+   * no momentum seed and no value of the tension are required. The mass and
+   * the vertex are inputs and are not fitted.
    */
   class QuirkScanFitTool : public extends<AthAlgTool, IQuirkTrackFinderTool> {
   public:
@@ -36,12 +36,12 @@ namespace InDet {
     // The field is what makes the mass measurable: without it the trajectory
     // depends only on Lambda^2/m.
     Gaudi::Property<double> m_massGeV{this, "QuirkMassGeV", 100.,
-        "starting value of the fitted mass"};
+        "quirk mass the fit uses, held fixed; sets the scale of p and Lambda"};
 
-    Gaudi::Property<double> m_logSigmaLo{this, "LogSigmaLo", 1.8,
-        "Low end of the tension bracket, log10(sigma / MeV per mm)"};
-    Gaudi::Property<double> m_logSigmaHi{this, "LogSigmaHi", 4.2,
-        "High end of the tension bracket"};
+    Gaudi::Property<double> m_logSigmaOverMassLo{this, "LogSigmaOverMassLo", -3.2,
+        "lower end of the tension scan, log10(sigma/m) with sigma in MeV/mm and m in MeV"};
+    Gaudi::Property<double> m_logSigmaOverMassHi{this, "LogSigmaOverMassHi", -0.8,
+        "upper end of the tension scan, log10(sigma/m)"};
     Gaudi::Property<int> m_nSigma{this, "NSigmaRungs", 8,
         "Tension rungs, walked warm started"};
     // Off by default. The second pass assumes a large chi2 means a poor

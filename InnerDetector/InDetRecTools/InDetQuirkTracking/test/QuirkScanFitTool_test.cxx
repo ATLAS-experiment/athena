@@ -257,6 +257,25 @@ int main() {
           "off plane RMS over the drift RMS", r.geo.rms[2]/r.geo.rms[0], 0.05);
   }
 
+  std::printf("\n6. the result does not depend on the mass the fit is given\n");
+  {
+    Event e2 = makeEvent(par, 8, m, of, 1.0, 7);
+    ScanConfig cfg; cfg.n_sigma = 8; cfg.coarse_h = 2.0; cfg.fine_h = 1.0;
+    const ScanResult ref = scanFit(e2, 100.0e3, 7, cfg, of);
+    for (double m0 : {50.0e3, 300.0e3}) {
+      const ScanResult r = scanFit(e2, m0, 7, cfg, of);
+      const double dsm = std::fabs((r.x[6] - std::log10(m0))
+                                   - (ref.x[6] - std::log10(100.0e3)));
+      const double dchi = std::fabs(r.chi2ndof - ref.chi2ndof)
+                          /std::max(ref.chi2ndof, 1.0);
+      char lbl[96];
+      std::snprintf(lbl, sizeof lbl, "m0 = %3.0f GeV: |d log10(sigma/m)|", m0/1.0e3);
+      check(r.ok && ref.ok && dsm < 0.02, lbl, dsm, 0.02);
+      std::snprintf(lbl, sizeof lbl, "m0 = %3.0f GeV: relative change of chi2/ndof", m0/1.0e3);
+      check(r.ok && ref.ok && dchi < 0.05, lbl, dchi, 0.05);
+    }
+  }
+
   std::printf("\n%s  (%d failure%s)\n", failures ? "FAILED" : "all checks pass",
               failures, failures == 1 ? "" : "s");
   return failures ? 1 : 0;

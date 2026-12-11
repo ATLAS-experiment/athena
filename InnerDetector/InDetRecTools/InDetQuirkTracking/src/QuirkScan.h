@@ -19,7 +19,10 @@
 namespace InDet::QuirkFit {
 
 struct ScanConfig {
-  double log_sigma_lo = 1.8, log_sigma_hi = 4.2;
+  // Tension rungs in log10(sigma/m), sigma in MeV/mm and m in MeV. The hits
+  // fix sigma/m, so placing the rungs there makes the scan independent of the
+  // mass it is given.
+  double log_sigma_over_m_lo = -3.2, log_sigma_over_m_hi = -0.8;
   int n_sigma = 8;
   std::vector<double> gb_list{0.4, 0.8, 1.6};
   std::vector<double> phi_list{0.5, 1.1, 1.7, 2.3};
@@ -68,12 +71,12 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
   out.geo = geometry(ev);
   if (!out.geo.ok) return out;
 
+  const double lo = cfg.log_sigma_over_m_lo + std::log10(m0);
+  const double hi = cfg.log_sigma_over_m_hi + std::log10(m0);
   std::vector<double> ls(cfg.n_sigma);
   for (int i = 0; i < cfg.n_sigma; ++i)
-    ls[i] = (cfg.n_sigma == 1)
-            ? 0.5*(cfg.log_sigma_lo + cfg.log_sigma_hi)
-            : cfg.log_sigma_lo + (cfg.log_sigma_hi - cfg.log_sigma_lo)
-                                 *double(i)/double(cfg.n_sigma - 1);
+    ls[i] = (cfg.n_sigma == 1) ? 0.5*(lo + hi)
+                               : lo + (hi - lo)*double(i)/double(cfg.n_sigma - 1);
 
   struct Start { double ls, gb, phi; };
   std::vector<Start> starts;
