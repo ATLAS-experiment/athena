@@ -76,7 +76,7 @@ namespace InDet {
         out->push_back(tp);
         // The perigee is with respect to the production vertex, so d0 and z0
         // are zero by construction. The trajectory is not a helix, so these
-        // parameters carry the direction and the momentum and nothing more.
+        // parameters carry the direction and the momentum only.
         tp->setDefiningParameters(0., 0., p.phi(), p.theta(),
                                   (mag > 0.) ? q/mag : 0.);
         tp->setFitQuality(result.chi2, result.ndof);

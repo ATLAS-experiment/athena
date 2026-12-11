@@ -126,7 +126,6 @@ namespace InDet {
     result.logSigma = r.x[6];
     result.massGeV = std::pow(10., r.x[7]) * 1.0e-3;
     result.nStartingPoints = r.n_start;
-    result.status = 0;
 
     // Split the chi2 between the two quirks. The residual vector holds two
     // entries per hit, quirk one first.

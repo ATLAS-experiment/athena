@@ -41,8 +41,6 @@ namespace InDet {
     double chi2Quirk1{-1.};                  ///< this quirk's share of the chi2
     double chi2Quirk2{-1.};
     unsigned int nStartingPoints{0};
-    unsigned int nIterations{0};
-    int status{-1};
   };
 
   /// Fit the quirk pair trajectory to two sets of space points.

@@ -95,11 +95,7 @@ inline void rk4Step(State<T>& a, State<T>& b, const T& m, const T& sigma,
   rk4Raw(a, b, m, sigma, axis, dmin, bz, q1, q2, h);
 
   const T sep = (b.x - a.x).dot(axis);
-#ifdef QUIRKFIT_NO_LANDING
-  if (true) {
-#else
   if (value(sep) >= 0.0) {
-#endif
     const Eigen::Matrix<T, 3, 1> d = b.x - a.x;
     const T dn2 = d.squaredNorm();
     if (value(dn2) > dmin*dmin) {
@@ -136,10 +132,6 @@ inline void rk4Step(State<T>& a, State<T>& b, const T& m, const T& sigma,
   rk4Raw(a, b, m, sigma, axis, dmin, bz, q1, q2, h*(T(1.0) - frac));
 }
 
-
-// A crossing of one layer, as the position and velocity there.
-template <class T>
-struct FCross { T x, y, z; };
 
 // Cubic Hermite in the step, solved for r^2 = R^2. Fourth order accurate, so
 // the crossing is located to better than the integration step.
