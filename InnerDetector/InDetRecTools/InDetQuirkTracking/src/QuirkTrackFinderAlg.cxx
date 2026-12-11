@@ -12,25 +12,16 @@ namespace InDet {
   StatusCode QuirkTrackFinderAlg::initialize() {
     ATH_CHECK(m_selector.retrieve());
     ATH_CHECK(m_finder.retrieve());
+    // retrieved here so that its vertex input is declared to the scheduler
+    ATH_CHECK(m_hardScatter.retrieve());
     ATH_CHECK(m_outKey.initialize());
-    ATH_CHECK(m_decLambda.initialize());
-    ATH_CHECK(m_decMass.initialize());
-    ATH_CHECK(m_decLogSigma.initialize());
-    ATH_CHECK(m_decChi2.initialize());
-    ATH_CHECK(m_decNdof.initialize());
-    ATH_CHECK(m_decChi2Own.initialize());
-    ATH_CHECK(m_decNsp.initialize());
-    ATH_CHECK(m_decNstart.initialize());
-    ATH_CHECK(m_decPartner.initialize());
-    ATH_CHECK(m_decDriftPhi.initialize());
-    ATH_CHECK(m_decDriftEta.initialize());
-    ATH_CHECK(m_decNormalX.initialize());
-    ATH_CHECK(m_decNormalY.initialize());
-    ATH_CHECK(m_decNormalZ.initialize());
-    ATH_CHECK(m_decAmplitude.initialize());
-    ATH_CHECK(m_decRmsDrift.initialize());
-    ATH_CHECK(m_decRmsTransverse.initialize());
-    ATH_CHECK(m_decRmsNormal.initialize());
+    for (auto* key : {&m_decLambda, &m_decMass, &m_decLogSigma, &m_decChi2,
+                      &m_decNdof, &m_decChi2Own, &m_decNsp, &m_decNstart,
+                      &m_decPartner, &m_decDriftPhi, &m_decDriftEta,
+                      &m_decNormalX, &m_decNormalY, &m_decNormalZ,
+                      &m_decAmplitude, &m_decRmsDrift, &m_decRmsTransverse,
+                      &m_decRmsNormal})
+      ATH_CHECK(key->initialize());
     return StatusCode::SUCCESS;
   }
 
@@ -81,8 +72,12 @@ namespace InDet {
       const std::size_t first = out->size();
       for (int i = 0; i < 2; ++i) {
         const Amg::Vector3D& p = (i == 0) ? result.p1 : result.p2;
+        // The fit has no field and cannot measure the charges. They come from
+        // the candidate if it has them; otherwise the first set of space
+        // points is labelled positive and the second negative.
         const int pdgId = (i == 0) ? c.pdgId1 : c.pdgId2;
-        const double q = (pdgId > 0) ? 1. : -1.;
+        const double q = (pdgId != 0) ? ((pdgId > 0) ? 1. : -1.)
+                                      : ((i == 0) ? 1. : -1.);
         const double mag = p.mag();
 
         xAOD::TrackParticle* tp = new xAOD::TrackParticle();
@@ -90,6 +85,7 @@ namespace InDet {
         // The perigee is with respect to the production vertex, so d0 and z0
         // are zero by construction. The trajectory is not a helix, so these
         // parameters carry the direction and the momentum only.
+        tp->setParametersOrigin(vertex.x(), vertex.y(), vertex.z());
         tp->setDefiningParameters(0., 0., p.phi(), p.theta(),
                                   (mag > 0.) ? q/mag : 0.);
         tp->setFitQuality(result.chi2, result.ndof);
