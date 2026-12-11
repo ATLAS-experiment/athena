@@ -2,7 +2,7 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentFactory import CompFactory
-
+from IOVDbSvc.IOVDbSvcConfig import addFolders
 
 if __name__=='__main__':
 
@@ -21,11 +21,12 @@ if __name__=='__main__':
   parser.add_argument('-m','--isMC', dest='isMC', action='store_true', default=False, help='is MC?')
 
   parser.add_argument("--objects",dest="objects",default="PEDESTAL,RAMP",help="List of conditions types to be dumped",type=str)
-  parser.add_argument("--folders",dest="folders",default="/LAR/ElecCalibFlat/Pedestal,/LAR/ElecCalibFlat/Ramp",help="List of folders to be taken from sqlite",type=str)
+  parser.add_argument("--folders",dest="folders",default=None,help="List of folders to be taken from sqlite",type=str)
   parser.add_argument('--offline',dest="offline", action='store_true', default=False, help='is offline folder?')
   parser.add_argument('--poolcat',dest="poolcat", default="", type=str, help='is offline folder?')
   parser.add_argument('-n', '--ntuple', dest='ntname', default='', help='output ntuple name (if different from default)', type=str)
   parser.add_argument('--oLevel', dest='olevel', default=3, help='OutputLevel of the job', type=int)
+  parser.add_argument('--crest', dest='crest',default=False,  action='store_true', help="Use CREST instead of COOL")
    
   args = parser.parse_args()
   if help in args and args.help is not None and args.help:
@@ -70,6 +71,7 @@ if __name__=='__main__':
     objU=obj.upper()
     if objU not in objTable:
       print("ERROR: Unknown conditions type",obj)
+      print("Known objects are:",set(objTable.values()))
       sys.exit(0)
 
     objects.add(objTable[objU])
@@ -77,8 +79,9 @@ if __name__=='__main__':
        objectsOnl.add(objTable[objU])
     
   flds=set()
-  for fld in args.folders.split(","):
-     flds.add(fld)
+  if args.folders:
+      for fld in args.folders.split(","):
+         flds.add(fld)
  
   from AthenaConfiguration.AllConfigFlags import initConfigFlags
   flags=initConfigFlags()
@@ -93,6 +96,7 @@ if __name__=='__main__':
 
   flags.Input.isMC=args.isMC
   flags.LArCalib.isSC=args.isSC
+  flags.IOVDb.UseCREST=args.crest
 
   flags.LAr.doAlign=False
 
@@ -109,6 +113,8 @@ if __name__=='__main__':
 
   if args.dbtag:
     flags.IOVDb.GlobalTag=args.dbtag
+  elif args.crest:
+    flags.IOVDb.GlobalTag="COND-MC21-SDR-RUN4-06"
   elif flags.Input.isMC:
     flags.IOVDb.GlobalTag="OFLCOND-MC23-SDR-RUN3-11"
   elif flags.IOVDb.DatabaseInstance == "COMP200":
@@ -117,6 +123,7 @@ if __name__=='__main__':
     flags.IOVDb.GlobalTag="CONDBR2-BLKPA-2026-01"
   else: 
     flags.IOVDb.GlobalTag="CONDBR2-ES1PA-2026-01"
+    
 
   flags.Exec.OutputLevel=args.olevel
   flags.Debug.DumpCondStore=True
@@ -147,7 +154,6 @@ if __name__=='__main__':
 
 
   if "fSampl" in objects:
-     from IOVDbSvc.IOVDbSvcConfig import addOverride
      cfg.merge(addOverride(flags,"/LAR/ElecCalibMC/fSampl","LARElecCalibMCfSampl-G496-19213-FTFP_BERT_BIRK"))
 
   #Get LAr basic services and cond-algos
@@ -189,7 +195,6 @@ if __name__=='__main__':
                                                       ))
                       
   if "AutoCorr" in objects:
-    from IOVDbSvc.IOVDbSvcConfig import addFolders
     if flags.LArCalib.isSC:
        if flags.Input.isMC:
           cfg.merge(addFolders(flags,'/LAR/ElecCalibMCSC/AutoCorr',detDb="LAR_OFL",className='CondAttrListCollection'))
@@ -214,7 +219,6 @@ if __name__=='__main__':
                                                   ))
 
   if "PhysAutoCorr" in objects:
-    from IOVDbSvc.IOVDbSvcConfig import addFolders
     if flags.LArCalib.isSC:
        cfg.merge(addFolders(flags,'/LAR/ElecCalibOflSC/AutoCorrs/PhysicsAutoCorr',modifiers='<key>LArAutoCorrSC</key>',className='LArAutoCorrComplete'))
     else:   
@@ -236,7 +240,6 @@ if __name__=='__main__':
   if "Ramp" in objects:
     ckey = "LArRampSC" if flags.LArCalib.isSC else "LArRamp"
     if args.offline:
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        if flags.LArCalib.isSC:
           cfg.merge(addFolders(flags,'/LAR/ElecCalibOflSC/Ramps/RampLinea',modifiers='<key>LArRampSC</key>',className='LArRampComplete'))
        else:   
@@ -252,7 +255,6 @@ if __name__=='__main__':
   
   if "OFC" in objects:
     if args.offline: 
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        for fld in flds:
           if 'OFC' in fld:
              if args.ftag:
@@ -274,11 +276,10 @@ if __name__=='__main__':
 
   if "OFCCali" in objects:
     if args.offline: 
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        for fld in flds:
           if 'OFC' in fld:
              if args.ftag:
-                cfg.merge(addFolders(flags,fld,tag="".join(foldername.split('/')) + args.ftag))
+                cfg.merge(addFolders(flags,fld,tag="".join(fld.split('/')) + args.ftag))
              else:
                 cfg.merge(addFolders(flags,fld))
              ckey= 'LArOFC' if '1phase' in fld else 'LArOFC'
@@ -287,7 +288,6 @@ if __name__=='__main__':
        ckey = "LArOFCSCCali" if flags.LArCalib.isSC else "LArOFCCali"
        fldr = "/LAR/ElecCalibFlatSC/OFCCali" if flags.LArCalib.isSC else "/LAR/ElecCalibFlat/OFCCali"
        dbString = "<db>sqlite://;schema="+args.sqlite+";dbname=CONDBR2" if args.sqlite else  "<db>COOLONL_LAR/CONDBR2</db>"
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        cfg.merge(addFolders(flags,fldr,detDb=dbString,className="CondAttrListCollection"))
        LArOFCSCCondAlg  =  CompFactory.getComp("LArFlatConditionsAlg<LArOFC>")("LArOFCSCCaliCondAlg")
        LArOFCSCCondAlg.isSC=True
@@ -307,7 +307,6 @@ if __name__=='__main__':
   if "Shape" in objects:
     print("DBinstance Shape: ",cfg.getService("IOVDbSvc").DBInstance)   
     if args.offline: 
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        for fld in flds:
           if 'Shape' in fld:
              if args.ftag:
@@ -323,15 +322,19 @@ if __name__=='__main__':
     if flags.Input.isMC:
        fld="/LAR/ElecCalibMCSC/Shape" if flags.LArCalib.isSC else "/LAR/ElecCalibMC/Shape"
        if args.ftag:
-          cfg.merge(addFolders(flags,fld,'LAR_OFL','CondAttrListCollection',tag="".join(fld.split('/')) + args.ftag, db="OFLP200"))
-       else:
-          cfg.merge(addFolders(flags,fld, 'LAR_OFL', 'CondAttrListCollection',db="OFLP200"))
+          tagval="".join(fld.split('/')) + args.ftag
+       else: 
+          tagval=None
+         
+      
        if flags.LArCalib.isSC:
+          cfg.merge(addFolders(flags,fld, 'LAR_OFL', 'CondAttrListCollection',db="OFLP200",tag=tagval))
           ckey="LArShapeSC"
           LArShapeSCCondAlg =  CompFactory.getComp("LArFlatConditionsAlg<LArShapeSC>")
           LArShapeSCCondAlg.isSC=True
           cfg.addCondAlgo(LArShapeSCCondAlg(ReadKey=fld,WriteKey=ckey))
-       else:   
+       else:
+          cfg.merge(addFolders(flags,fld, 'LAR_OFL',db="OFLP200",tag=tagval))
           ckey="LArShapeSym"
 
     print("Folders Shape: ",cfg.getService("IOVDbSvc").Folders)   
@@ -341,10 +344,9 @@ if __name__=='__main__':
                                                  isSC = flags.LArCalib.isSC,
                                                  BadChanKey = bcKey
                
-                                               ))
+                                               ))  
   if "MphysOverMcal" in objects:
     if args.offline:
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        if flags.LArCalib.isSC:
           print('offline, adding /LAR/ElecCalibOflSC/MphysOverMcal/RTM folder')
           cfg.merge(addFolders(flags,'/LAR/ElecCalibOflSC/MphysOverMcal/RTM',modifiers='<key>LArMphysOverMcalSC</key>',className='LArMphysOverMcalComplete'))
@@ -395,7 +397,6 @@ if __name__=='__main__':
        print('No CaliWave in MC')
     else:   
        fld = "/LAR/ElecCalibOflSC/CaliWaves/CaliWave" if flags.LArCalib.isSC else "/LAR/ElecCalibOfl/CaliWaves/CaliWave"   
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        cfg.merge(addFolders(flags,fld,modifiers='<key>LArCaliWave</key><typeName>LArCaliWaveContainer</typeName>'))
        cfg.addEventAlgo(CompFactory.LArCaliWaves2Ntuple(KeyList = ["LArCaliWave"],
                                                  NtupleName = "CALIWAVE",
@@ -420,9 +421,7 @@ if __name__=='__main__':
                 break
                 
        if args.ftag:
-            from IOVDbSvc.IOVDbSvcConfig import addOverride
             cfg.merge(addOverride(flags,fld,args.ftag))
-       from IOVDbSvc.IOVDbSvcConfig import addFolders
        cfg.merge(addFolders(flags,fld,modifiers='<key>LArPhysWave</key>'))
        cfg.addEventAlgo(CompFactory.LArPhysWaves2Ntuple(KeyList = ["LArPhysWave"],
                                                  NtupleName = "PHYSWAVE",
@@ -435,19 +434,16 @@ if __name__=='__main__':
                                                ))
 
   if "DSPThr" in objects:
-     from IOVDbSvc.IOVDbSvcConfig import addFoldersSplitOnline
      f1 = "/LAR/Configuration/DSPThresholdFlat/Thresholds"
      f2 = "/LAR/NoiseOfl/DSPThresholds"
      cfg.merge(addFoldersSplitOnline(flags,"LAR",f1,f2,splitMC=True))
      cfg.addEventAlgo(CompFactory.LArDSPThresholds2Ntuple(DumpFlat=True,FlatFolder=f2 if flags.Input.isMC else f1))
 
   if "DSPTemp" in objects:
-     from IOVDbSvc.IOVDbSvcConfig import addFolders
      cfg.merge(addFolders(flags,"/LAR/Configuration/DSPThresholdFlat/Templates",tag=args.ftag,detDb="LAR_ONL"))  
      cfg.addEventAlgo(CompFactory.LArDSPThresholds2Ntuple(DumpFlat=True,FlatFolder="/LAR/Configuration/DSPThresholdFlat/Templates",OffId=True,RealGeometry=True))
 
   if "PileupAverage" in objects:
-     from IOVDbSvc.IOVDbSvcConfig import addFolders
      if flags.Input.isMC:
            myfld="/LAR/ElecCalibMC/LArPileupAverage"
            mydb="LAR_OFL"
@@ -470,7 +466,6 @@ if __name__=='__main__':
   
   if "MinBias" in objects:
      # onlyfor MC
-     from IOVDbSvc.IOVDbSvcConfig import addFolders
      if not flags.Input.isMC:
         print("MinBias available only for MC")
      elif flags.LArCalib.isSC:
@@ -510,7 +505,6 @@ if __name__=='__main__':
   
   if "Noise" in objects:
      # onlyfor MC
-     from IOVDbSvc.IOVDbSvcConfig import addFolders
      mydb="LAR_OFL"
      if not flags.Input.isMC:
         print("Noise available only for MC")
