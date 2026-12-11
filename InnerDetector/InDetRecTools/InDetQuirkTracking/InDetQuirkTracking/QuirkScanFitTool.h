@@ -57,7 +57,7 @@ namespace InDet {
         {0.4, 0.8, 1.6}, "gamma*beta values used to build starting points"};
     Gaudi::Property<std::vector<double>> m_phiList{this, "PhaseSeeds",
         {0.5, 1.1, 1.7, 2.3}, "Oscillation phases used to build starting points"};
-    Gaudi::Property<int> m_nKeep{this, "NKeep", 4,
+    Gaudi::Property<int> m_nKeep{this, "NKeep", 2,
         "Starting points carried from the coarse scan into the fine fit"};
 
     Gaudi::Property<double> m_bz{this, "SolenoidTesla", 2.0,
@@ -67,7 +67,7 @@ namespace InDet {
         "Run the multistart field free and switch the field on for the fine fit"};
     Gaudi::Property<double> m_coarseDtField{this, "CoarseFieldStepMm", 1.0,
         "Integration step for the coarse scan when the field is on"};
-    Gaudi::Property<double> m_fineDtField{this, "FineFieldStepMm", 0.2,
+    Gaudi::Property<double> m_fineDtField{this, "FineFieldStepMm", 0.3,
         "Integration step for the fine fit when the field is on"};
 
     // Crossings are solved for, so the chi2 does not depend on these.
@@ -77,7 +77,7 @@ namespace InDet {
         "Bracketing step for the fine crossing solver"};
     Gaudi::Property<int> m_maxNfev{this, "MaxNfevCoarse", 10,
         "Iteration budget per coarse starting point"};
-    Gaudi::Property<int> m_maxNfevFine{this, "MaxNfevFine", 400,
+    Gaudi::Property<int> m_maxNfevFine{this, "MaxNfevFine", 200,
         "Iteration budget for the fine fit"};
 
     Gaudi::Property<double> m_rMaxMm{this, "VolumeRMaxMm", 1150.,
