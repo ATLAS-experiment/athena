@@ -14,16 +14,24 @@ namespace {
   /// Map one space point onto the fit's hit record. varR and varZ are the
   /// transverse and longitudinal variances the fit expects.
   InDet::QuirkFit::Hit toHit(const InDet::QuirkSpacePoint& sp,
-                      double minSigmaMm, double stripInflateMm) {
+                             double minSigmaMm, double stripInflateMm) {
     InDet::QuirkFit::Hit h;
     h.x = sp.position.x();
     h.y = sp.position.y();
     h.z = sp.position.z();
     h.rlay = std::hypot(h.x, h.y);
     h.sig_rphi = std::max(std::sqrt(std::max(sp.varR, 0.)), minSigmaMm);
+
+    // varZ gives the precision of the stereo intersection for a track from the
+    // beamspot. A quirk does not come from the beamspot, so along a barrel
+    // strip the uncertainty is the half strip length.
     double sz = std::max(std::sqrt(std::max(sp.varZ, 0.)), minSigmaMm);
-    if (sp.isStrip && stripInflateMm > 0.)
+    if (sp.isStrip && sp.halfStripLength > 0.) {
+      sz = std::max(sz, sp.halfStripLength);
+    }
+    if (sp.isStrip && stripInflateMm > 0.) {
       sz = std::hypot(sz, stripInflateMm);
+    }
     h.sig_z = sz;
     return h;
   }

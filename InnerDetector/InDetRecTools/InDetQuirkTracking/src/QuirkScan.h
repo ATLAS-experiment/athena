@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <vector>
 #include "QuirkSeed.h"
 #include "QuirkSolver.h"
@@ -44,6 +45,10 @@ struct ScanConfig {
   int n_sigma_escalate = 48;  // rungs on the second pass, 0 turns it off
   double escalate_chi2 = 2.0; // first pass chi2/ndof above this escalates
 };
+
+// A starting point whose fit failed. Only ever compared and sorted, never
+// used in arithmetic.
+constexpr double CHI2_FAILED = std::numeric_limits<double>::infinity();
 
 const double SHORT_SCHEDULE[3] = {1000.0, 100.0, 10.0};
 const double FULL_SCHEDULE[8] = {3000.0, 1000.0, 300.0, 100.0, 30.0, 10.0,
@@ -88,7 +93,7 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
   // field free coarse pass and released again for the fine fit.
   const int np_coarse = (oc.bz == 0.0) ? std::min(np, 7) : np;
 
-  std::vector<double> chi(ns, 1.0e300);
+  std::vector<double> chi(ns, CHI2_FAILED);
   std::vector<std::array<double, NPMAX>> xs(ns);
 
   if (!cfg.ladder) {
@@ -98,7 +103,7 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
       if (np > 7) p[7] = std::log10(m0);
       LmResult r = annealFit(p, np_coarse, ev, m0, SHORT_SCHEDULE, 3, oc,
                              cfg.max_nfev);
-      chi[i] = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : 1.0e300;
+      chi[i] = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : CHI2_FAILED;
       for (int k = 0; k < np; ++k) xs[i][k] = (k < np_coarse) ? r.x[k] : p[k];
     }
   } else {
@@ -119,7 +124,7 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
         for (int k = 0; k < np; ++k) cold[k] = p[k];
         LmResult r = annealFit(cold, np_coarse, ev, m0, SHORT_SCHEDULE, 3, oc,
                                cfg.max_nfev);
-        double best = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : 1.0e300;
+        double best = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : CHI2_FAILED;
         std::array<double, NPMAX> bx{};
         for (int k = 0; k < np; ++k) bx[k] = (k < np_coarse) ? r.x[k] : p[k];
         if (have) {
@@ -129,7 +134,7 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
           LmResult rw = annealFit(w, np_coarse, ev, m0, SHORT_SCHEDULE, 3, oc,
                                   cfg.max_nfev);
           const double cw = (rw.ok && std::isfinite(rw.chi2ndof))
-                            ? rw.chi2ndof : 1.0e300;
+                            ? rw.chi2ndof : CHI2_FAILED;
           if (cw < best) {
             best = cw;
             for (int k = 0; k < np; ++k) bx[k] = rw.x[k];
@@ -138,7 +143,7 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
         chi[idx] = best;
         xs[idx] = bx;
         for (int k = 0; k < np; ++k) warm[k] = bx[k];
-        have = best < 1.0e299;
+        have = std::isfinite(best);
       }
     }
   }
@@ -149,17 +154,17 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
             [&](int a, int b) { return chi[a] < chi[b]; });
 
   const int nk = std::min(cfg.n_keep, ns);
-  std::vector<double> fchi(nk, 1.0e300);
+  std::vector<double> fchi(nk, CHI2_FAILED);
   std::vector<std::array<double, NPMAX>> fx(nk);
   for (int i = 0; i < nk; ++i) {
     LmResult r = annealFit(xs[ord[i]].data(), np, ev, m0, FULL_SCHEDULE, 8, of,
                            cfg.max_nfev_fine);
-    fchi[i] = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : 1.0e300;
+    fchi[i] = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : CHI2_FAILED;
     for (int k = 0; k < np; ++k) fx[i][k] = r.x[k];
   }
   int best = 0;
   for (int i = 1; i < nk; ++i) if (fchi[i] < fchi[best]) best = i;
-  if (fchi[best] >= 1.0e299) return out;
+  if (!std::isfinite(fchi[best])) return out;
   for (int k = 0; k < np; ++k) out.x[k] = fx[best][k];
   out.ndof = std::max(ev.nres() - np, 1);
   out.chi2ndof = fchi[best];

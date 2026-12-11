@@ -37,6 +37,8 @@ struct FitOpts {
   int n_per_osc = 40;
 };
 
+// Residual used when the trajectory does not reach a hit. Kept finite because
+// it enters the chi2, where an infinity would make the whole fit unusable.
 constexpr double BIGRES = 1.0e6;
 
 // One matched crossing, or a closest approach if the layer is never reached.
