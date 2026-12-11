@@ -185,10 +185,14 @@ StatusCode HistoInput3D::cacheProjections()
     }
 
     // Ensure that ROOT doesn't try to take posession
-    for (auto& hist : m_cachedProj)
+    for (auto& projVec : m_cachedProj2)
     {
-        hist->SetDirectory(nullptr);
+        for (auto& hist : projVec)
+        {
+            hist->SetDirectory(nullptr);
+        }
     }
+
 
     // All done
     return StatusCode::SUCCESS;
