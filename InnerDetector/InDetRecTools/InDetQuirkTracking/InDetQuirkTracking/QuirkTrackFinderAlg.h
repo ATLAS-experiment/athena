@@ -76,6 +76,33 @@ namespace InDet {
     SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decPartner{this,
         "PartnerDecoration", m_outKey, "quirkPartnerIndex",
         "index of the other quirk of the pair in this container"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decDriftPhi{this,
+        "DriftPhiDecoration", m_outKey, "quirkPairDriftPhi",
+        "phi of the pair drift axis from the space points"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decDriftEta{this,
+        "DriftEtaDecoration", m_outKey, "quirkPairDriftEta",
+        "eta of the pair drift axis from the space points"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNormalX{this,
+        "NormalXDecoration", m_outKey, "quirkPairNormalX",
+        "x of the unit normal to the pair plane"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNormalY{this,
+        "NormalYDecoration", m_outKey, "quirkPairNormalY",
+        "y of the unit normal to the pair plane"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNormalZ{this,
+        "NormalZDecoration", m_outKey, "quirkPairNormalZ",
+        "z of the unit normal to the pair plane"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decAmplitude{this,
+        "AmplitudeDecoration", m_outKey, "quirkPairAmplitude",
+        "90% quantile of the excursion from the drift axis, mm"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decRmsDrift{this,
+        "RmsDriftDecoration", m_outKey, "quirkPairRmsDrift",
+        "RMS from the vertex along the drift axis, mm"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decRmsTransverse{this,
+        "RmsTransverseDecoration", m_outKey, "quirkPairRmsTransverse",
+        "RMS from the vertex across the drift axis in the plane, mm"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decRmsNormal{this,
+        "RmsNormalDecoration", m_outKey, "quirkPairRmsNormal",
+        "RMS from the vertex along the plane normal, mm"};
   };
 
 }  // namespace InDet

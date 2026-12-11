@@ -123,6 +123,11 @@ namespace InDet {
     result.logSigma = r.x[6];
     result.massGeV = std::pow(10., r.x[7]) * 1.0e-3;
     result.nStartingPoints = r.n_start;
+    result.driftAxis = Amg::Vector3D(r.geo.bhat[0], r.geo.bhat[1], r.geo.bhat[2]);
+    result.planeNormal =
+        Amg::Vector3D(r.geo.nplane[0], r.geo.nplane[1], r.geo.nplane[2]);
+    result.amplitudeMm = r.geo.a_perp;
+    for (int i = 0; i < 3; ++i) result.rmsMm[i] = r.geo.rms[i];
 
     // Split the chi2 between the two quirks. The residual vector holds two
     // entries per hit, quirk one first.

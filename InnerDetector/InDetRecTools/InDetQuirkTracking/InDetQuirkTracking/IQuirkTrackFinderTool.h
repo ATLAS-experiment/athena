@@ -5,6 +5,7 @@
 #ifndef INDETQUIRKTRACKING_IQUIRKTRACKFINDERTOOL_H
 #define INDETQUIRKTRACKING_IQUIRKTRACKFINDERTOOL_H
 
+#include <array>
 #include <vector>
 #include "GaudiKernel/IAlgTool.h"
 #include "GeoPrimitives/GeoPrimitives.h"
@@ -42,6 +43,12 @@ namespace InDet {
     double chi2Quirk1{-1.};                  ///< this quirk's share of the chi2
     double chi2Quirk2{-1.};
     unsigned int nStartingPoints{0};
+    // Principal axes of the space points of both quirks about the vertex.
+    // These come from the positions alone, before any fit.
+    Amg::Vector3D driftAxis{0., 0., 0.};     ///< pair direction, unit
+    Amg::Vector3D planeNormal{0., 0., 0.};   ///< normal of the pair plane, unit
+    double amplitudeMm{-1.};                 ///< 90% quantile of the excursion
+    std::array<double, 3> rmsMm{-1., -1., -1.};  ///< along drift, transverse, normal
   };
 
   /// Fit the quirk pair trajectory to two sets of space points.

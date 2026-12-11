@@ -22,6 +22,15 @@ namespace InDet {
     ATH_CHECK(m_decNsp.initialize());
     ATH_CHECK(m_decNstart.initialize());
     ATH_CHECK(m_decPartner.initialize());
+    ATH_CHECK(m_decDriftPhi.initialize());
+    ATH_CHECK(m_decDriftEta.initialize());
+    ATH_CHECK(m_decNormalX.initialize());
+    ATH_CHECK(m_decNormalY.initialize());
+    ATH_CHECK(m_decNormalZ.initialize());
+    ATH_CHECK(m_decAmplitude.initialize());
+    ATH_CHECK(m_decRmsDrift.initialize());
+    ATH_CHECK(m_decRmsTransverse.initialize());
+    ATH_CHECK(m_decRmsNormal.initialize());
     return StatusCode::SUCCESS;
   }
 
@@ -34,7 +43,12 @@ namespace InDet {
     SG::WriteDecorHandle<xAOD::TrackParticleContainer, float>
         decLambda(m_decLambda, ctx), decMass(m_decMass, ctx),
         decLogSigma(m_decLogSigma, ctx), decChi2(m_decChi2, ctx),
-        decChi2Own(m_decChi2Own, ctx);
+        decChi2Own(m_decChi2Own, ctx),
+        decDriftPhi(m_decDriftPhi, ctx), decDriftEta(m_decDriftEta, ctx),
+        decNormalX(m_decNormalX, ctx), decNormalY(m_decNormalY, ctx),
+        decNormalZ(m_decNormalZ, ctx), decAmplitude(m_decAmplitude, ctx),
+        decRmsDrift(m_decRmsDrift, ctx), decRmsTransverse(m_decRmsTransverse, ctx),
+        decRmsNormal(m_decRmsNormal, ctx);
     SG::WriteDecorHandle<xAOD::TrackParticleContainer, int>
         decNdof(m_decNdof, ctx), decNsp(m_decNsp, ctx),
         decNstart(m_decNstart, ctx), decPartner(m_decPartner, ctx);
@@ -90,6 +104,15 @@ namespace InDet {
         decNsp(*tp) = int((i == 0) ? c.spacePoints1.size()
                                    : c.spacePoints2.size());
         decNstart(*tp) = int(result.nStartingPoints);
+        decDriftPhi(*tp) = result.driftAxis.phi();
+        decDriftEta(*tp) = result.driftAxis.eta();
+        decNormalX(*tp) = result.planeNormal.x();
+        decNormalY(*tp) = result.planeNormal.y();
+        decNormalZ(*tp) = result.planeNormal.z();
+        decAmplitude(*tp) = result.amplitudeMm;
+        decRmsDrift(*tp) = result.rmsMm[0];
+        decRmsTransverse(*tp) = result.rmsMm[1];
+        decRmsNormal(*tp) = result.rmsMm[2];
       }
       decPartner(*(*out)[first]) = int(first + 1);
       decPartner(*(*out)[first + 1]) = int(first);

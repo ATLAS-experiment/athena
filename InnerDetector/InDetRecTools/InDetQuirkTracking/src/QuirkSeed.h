@@ -21,6 +21,9 @@ namespace InDet::QuirkFit {
 
 struct Geometry {
   double bhat[3], that[3], nplane[3];
+  // RMS distance from the vertex along the drift axis, the transverse axis in
+  // the plane and the plane normal: the singular values over sqrt(N).
+  double rms[3]{};
   double a_perp{0.0};
   double s1{1.0};
   bool ok{false};
@@ -71,6 +74,8 @@ inline Geometry geometry(const Event& ev) {
   const Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> es(M);
   if (es.info() != Eigen::Success) return G;
   const Eigen::Matrix3d& V = es.eigenvectors();
+  for (int i = 0; i < 3; ++i)
+    G.rms[i] = std::sqrt(std::max(es.eigenvalues()(2 - i), 0.0)/double(N));
   const double e1[3] = {V(0, 2), V(1, 2), V(2, 2)};
   const double e2[3] = {V(0, 1), V(1, 1), V(2, 1)};
   for (int i = 0; i < 3; ++i) G.nplane[i] = V(i, 0);

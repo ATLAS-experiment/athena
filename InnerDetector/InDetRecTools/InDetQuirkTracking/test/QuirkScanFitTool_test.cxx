@@ -241,6 +241,20 @@ int main() {
     check(r.ok && std::fabs(r.x[6] - want) < 0.10,
           "|log10 sigma recovered  -  truth|",
           r.ok ? std::fabs(r.x[6] - want) : 1.0e30, 0.10);
+
+    // The principal axes of the space points: the drift axis is the pair
+    // direction and the plane normal is perpendicular to it.
+    const Eigen::Vector3d ptot(par[0] + par[3], par[1] + par[4], par[2] + par[5]);
+    const Eigen::Vector3d b(r.geo.bhat[0], r.geo.bhat[1], r.geo.bhat[2]);
+    const Eigen::Vector3d nrm(r.geo.nplane[0], r.geo.nplane[1], r.geo.nplane[2]);
+    const double ang = std::acos(std::min(1.0, b.dot(ptot.normalized())))*180.0/M_PI;
+    check(r.geo.ok && ang < 2.0, "angle of the drift axis to the pair, deg",
+          ang, 2.0);
+    check(std::fabs(nrm.dot(ptot.normalized())) < 0.03,
+          "|plane normal . pair direction|", std::fabs(nrm.dot(ptot.normalized())), 0.03);
+    check(r.geo.rms[0] >= r.geo.rms[1] && r.geo.rms[1] >= r.geo.rms[2] &&
+          r.geo.rms[2] < 0.05*r.geo.rms[0],
+          "off plane RMS over the drift RMS", r.geo.rms[2]/r.geo.rms[0], 0.05);
   }
 
   std::printf("\n%s  (%d failure%s)\n", failures ? "FAILED" : "all checks pass",
