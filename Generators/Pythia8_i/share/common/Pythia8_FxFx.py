@@ -24,7 +24,11 @@ genSeq.Pythia8.Commands += ["JetMatching:merge            = on",
                             "JetMatching:etaJetMax        = 10.0",
                             "JetMatching:doFxFx        = on",
                             "JetMatching:qCutME        = 8.0",
-                            "JetMatching:nJetMax       = %i"%PYTHIA8_nJetMax ]
+                            "JetMatching:nJetMax       = %i"%PYTHIA8_nJetMax,
+                            # Read the per-parton production scales from the LHE <scales> block. FxFx
+                            # (JetMatching.h) identifies the partons MadGraph marks as not to be matched
+                            # (scale 1 MeV below SCALUP) only with this on. MG5_aMC's own FxFx driver sets it.
+                            "Beams:setProductionScalesFromLHEF = on" ]
 
 
    

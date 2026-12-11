@@ -36,6 +36,10 @@ genSeq.Pythia8.Commands += ["JetMatching:merge            = on",
                             "JetMatching:eTjetMin = %f"%PYTHIA8_qCut, #This is 20 in the Pythia default, it should be <= qCut 
                             "SpaceShower:rapidityOrder  = off", # FxFx + A14 prescription
                             "SpaceShower:pTmaxFudge     = 1.0", # FxFx + A14 prescription
+                            # Read the per-parton production scales from the LHE <scales> block. FxFx
+                            # (JetMatching.h) identifies the partons MadGraph marks as not to be matched
+                            # (scale 1 MeV below SCALUP) only with this on. MG5_aMC's own FxFx driver sets it.
+                            "Beams:setProductionScalesFromLHEF = on",
 ]
 
    
