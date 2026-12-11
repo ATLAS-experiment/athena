@@ -207,17 +207,17 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
         not flags.PhysVal.Egamma.useLegacy):
         from EgammaPhysValMonitoring.EgammaPhysValMonitoringConfig import (
             EgammaPhysValMonitoringGMCfg)
-        acc.merge(EgammaPhysValMonitoringGMCfg(flags))
+        acc.merge(EgammaPhysValMonitoringGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doTau and
         not flags.PhysVal.Tau.useLegacy):
         from TauDQA.TauDQAConfig import PhysValTauGMCfg
-        acc.merge(PhysValTauGMCfg(flags))
+        acc.merge(PhysValTauGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doDiTau and
         not flags.PhysVal.DiTau.useLegacy):
         from DiTauDQA.DiTauDQAConfig import PhysValDiTauGMCfg
-        acc.merge(PhysValDiTauGMCfg(flags))
+        acc.merge(PhysValDiTauGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doJet and
         not flags.PhysVal.Jet.useLegacy):
@@ -227,12 +227,12 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
     if (flags.PhysVal.doTopoCluster and
         not flags.PhysVal.TopoCluster.useLegacy):
         from PFODQA.ClusterDAQConfig import PhysValClusterGMCfg
-        acc.merge(PhysValClusterGMCfg(flags))
+        acc.merge(PhysValClusterGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doPFlow and
         not flags.PhysVal.PFlow.useLegacy):
         from PFODQA.PFPhysValConfig import PhysValPFOGMCfg
-        acc.merge(PhysValPFOGMCfg(flags))
+        acc.merge(PhysValPFOGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doMuon and
         not flags.PhysVal.Muon.useLegacy):
