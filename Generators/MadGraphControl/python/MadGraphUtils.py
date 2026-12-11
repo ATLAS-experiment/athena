@@ -599,15 +599,21 @@ def setupFastjet(process_dir=None):
     oldcard = open(config_card,'r')
     newcard = open(config_card+'.tmp','w')
 
+    replaced = False
     for line in oldcard:
         if 'fastjet = ' in line:
             newcard.write('fastjet = '+fastjetconfig+'\n')
             mglog.info('Setting fastjet = '+fastjetconfig+' in '+config_card)
+            replaced = True
         else:
             newcard.write(line)
     oldcard.close()
     newcard.close()
     shutil.move(config_card+'.tmp',config_card)
+
+    # write_configCard() rebuilds the card from configCardDict, which would drop the edit above
+    if replaced and os.path.realpath(config_card) == os.path.realpath(my_MGC_instance.config_path):
+        my_MGC_instance.configCardDict['fastjet'] = fastjetconfig
 
     return
 
