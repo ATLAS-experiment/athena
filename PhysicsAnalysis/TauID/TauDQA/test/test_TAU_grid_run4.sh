@@ -46,4 +46,13 @@ echo "Download results from previous nightly"
 art.py download --user=artprod --dst="$lastref_dir" "$ArtPackage" "$ArtJobName"
 ls -la "$lastref_dir"
 
+run "DCUBE_LAST" \
+  $ATLAS_LOCAL_ROOT/dcube/current/DCubeClient/python/dcube.py \
+  -p -x dcube_wrt_last_nightly \
+  -c ${dcube_xml} \
+  -r ${lastref_dir}/NTUP_MERGE_PHYSVAL.root \
+  NTUP_MERGE_PHYSVAL.root
+
+checkstep "DCUBECREATION"
+exit "Everything done $?"
 
