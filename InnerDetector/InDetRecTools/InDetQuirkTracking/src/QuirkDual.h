@@ -68,8 +68,18 @@ inline Dual sqrt(const Dual& a) {
   for (int i = 0; i < NPMAX; ++i) r.d[i] = a.d[i] * c;
   return r;
 }
+// The minimiser can walk the exponent far outside any sensible range, where
+// pow would overflow. Saturating keeps the value finite; such a point is
+// rejected downstream on its chi2.
+constexpr double POW10_MAX = 150.0;
+
+inline double clampExp(double a) {
+  if (!(a == a)) return 0.0;               // NaN
+  return (a > POW10_MAX) ? POW10_MAX : ((a < -POW10_MAX) ? -POW10_MAX : a);
+}
+
 inline Dual pow10(const Dual& a) {
-  const double e = std::pow(10.0, a.v);
+  const double e = std::pow(10.0, clampExp(a.v));
   const double c = e * 2.302585092994046;          // ln 10
   Dual r(e);
   for (int i = 0; i < NPMAX; ++i) r.d[i] = a.d[i] * c;
@@ -81,7 +91,7 @@ inline double abs(double a) { return std::fabs(a); }
 inline double value(const Dual& a) { return a.v; }
 inline double value(double a) { return a; }
 
-inline double pow10(double a) { return std::pow(10.0, a); }
+inline double pow10(double a) { return std::pow(10.0, clampExp(a)); }
 
 inline bool operator<(const Dual& a, const Dual& b) { return a.v < b.v; }
 inline bool operator>(const Dual& a, const Dual& b) { return a.v > b.v; }

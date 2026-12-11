@@ -20,19 +20,21 @@ namespace {
     h.y = sp.position.y();
     h.z = sp.position.z();
     h.rlay = std::hypot(h.x, h.y);
+    h.endcap = sp.isEndcap;
     h.sig_rphi = std::max(std::sqrt(std::max(sp.varR, 0.)), minSigmaMm);
 
-    // varZ gives the precision of the stereo intersection for a track from the
-    // beamspot. A quirk does not come from the beamspot, so along a barrel
-    // strip the uncertainty is the half strip length.
-    double sz = std::max(std::sqrt(std::max(sp.varZ, 0.)), minSigmaMm);
+    // The second coordinate is z on a barrel cylinder and r on an endcap disc.
+    // Both are along the strip, where the position comes from assuming a track
+    // from the beamspot. A quirk does not come from the beamspot, so the
+    // uncertainty there is the half strip length.
+    double sl = std::max(std::sqrt(std::max(sp.varZ, 0.)), minSigmaMm);
     if (sp.isStrip && sp.halfStripLength > 0.) {
-      sz = std::max(sz, sp.halfStripLength);
+      sl = std::max(sl, sp.halfStripLength);
     }
     if (sp.isStrip && stripInflateMm > 0.) {
-      sz = std::hypot(sz, stripInflateMm);
+      sl = std::hypot(sl, stripInflateMm);
     }
-    h.sig_z = sz;
+    h.sig_long = sl;
     return h;
   }
 

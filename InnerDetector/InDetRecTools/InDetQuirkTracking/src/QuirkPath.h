@@ -41,6 +41,11 @@ template <class T>
 inline PairKin<T> buildKin(const T* par, int np, double massFixed) {
   using std::sqrt;
   PairKin<T> K;
+  // A non finite parameter makes everything downstream non finite, so stop
+  // here and leave K.ok false.
+  for (int i = 0; i < np; ++i)
+    if (!std::isfinite(value(par[i]))) return K;
+
   Eigen::Matrix<T, 3, 1> p1, p2;
   p1 << par[0]*T(1000.0), par[1]*T(1000.0), par[2]*T(1000.0);
   p2 << par[3]*T(1000.0), par[4]*T(1000.0), par[5]*T(1000.0);

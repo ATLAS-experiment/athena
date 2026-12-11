@@ -14,35 +14,43 @@ namespace InDet::QuirkFit {
 struct Event {
   std::vector<Hit> hits1, hits2;
   Eigen::Vector3d vertex{Eigen::Vector3d::Zero()};
-  std::vector<double> radii;              // distinct layer radii, sorted
-  std::vector<int> idx1, idx2;            // radius index per hit
+  std::vector<Surface> surfaces;          // distinct surfaces the hits lie on
+  std::vector<int> idx1, idx2;            // surface index per hit
   int nres() const { return 2*int(hits1.size() + hits2.size()); }
 };
 
 inline void buildIndex(Event& ev) {
-  std::vector<double> r;
-  for (const Hit& h : ev.hits1) r.push_back(h.rlay);
-  for (const Hit& h : ev.hits2) r.push_back(h.rlay);
-  std::sort(r.begin(), r.end());
-  r.erase(std::unique(r.begin(), r.end()), r.end());
-  ev.radii = r;
+  auto key = [](const Hit& h) {
+    return std::make_pair(h.endcap, h.surf());
+  };
+  std::vector<std::pair<bool, double>> k;
+  for (const Hit& h : ev.hits1) k.push_back(key(h));
+  for (const Hit& h : ev.hits2) k.push_back(key(h));
+  std::sort(k.begin(), k.end());
+  k.erase(std::unique(k.begin(), k.end()), k.end());
+
+  ev.surfaces.clear();
+  for (const auto& e : k) ev.surfaces.push_back(Surface{e.second, e.first});
+
   auto idx = [&](const std::vector<Hit>& hs, std::vector<int>& out) {
     out.clear();
     for (const Hit& h : hs)
-      out.push_back(int(std::lower_bound(r.begin(), r.end(), h.rlay) - r.begin()));
+      out.push_back(int(std::lower_bound(k.begin(), k.end(), key(h))
+                        - k.begin()));
   };
   idx(ev.hits1, ev.idx1);
   idx(ev.hits2, ev.idx2);
 }
 
 // Gradient of the two residuals of one hit, at a crossing already located.
-inline void hitJacobian(const PairKin<Dual>& KD, const Eigen::Vector3d& vtx, double s,
-                        const Hit& H, const Match& M, double R, double scale,
+inline void hitJacobian(const PairKin<Dual>& KD, const Eigen::Vector3d& vtx,
+                        double s, const Hit& H, const Match& M,
+                        const Surface& surf, double scale,
                         int np, double* jrow0, double* jrow1) {
   using namespace detail;
   const double rh = std::hypot(H.x, H.y);
   const double pxh = -H.y/rh, pyh = H.x/rh;
-  const Dual srp = Dual(H.sig_rphi*scale), sz = Dual(H.sig_z*scale);
+  const Dual srp = Dual(H.sig_rphi*scale), slg = Dual(H.sig_long*scale);
 
   Dual t(M.t);
   if (M.crossed) {
@@ -52,25 +60,35 @@ inline void hitJacobian(const PairKin<Dual>& KD, const Eigen::Vector3d& vtx, dou
     posAt(KD, vtx, s, t, M.ph, x, y, z);
     Dual u, ud;
     waveform(KD, t, M.ph, u, ud);
-    const Dual vx = KD.d[0] + Dual(s)*ud*KD.w[0];
-    const Dual vy = KD.d[1] + Dual(s)*ud*KD.w[1];
-    const Dual g = x*x + y*y - Dual(R*R);
-    const Dual dg = Dual(2.0)*(x*vx + y*vy);
+    Dual g, dg;
+    if (surf.disc) {
+      g = z - Dual(surf.c);
+      dg = KD.d[2] + Dual(s)*ud*KD.w[2];
+    } else {
+      const Dual vx = KD.d[0] + Dual(s)*ud*KD.w[0];
+      const Dual vy = KD.d[1] + Dual(s)*ud*KD.w[1];
+      g = x*x + y*y - Dual(surf.c*surf.c);
+      dg = Dual(2.0)*(x*vx + y*vy);
+    }
     if (std::fabs(dg.v) > 1.0e-30) t = t - g/dg;
   }
   Dual x, y, z;
   posAt(KD, vtx, s, t, M.ph, x, y, z);
+
+  const Dual fr = ((x - Dual(H.x))*Dual(pxh) + (y - Dual(H.y))*Dual(pyh))/srp;
+  const Dual flg = surf.disc ? (sqrt(x*x + y*y) - Dual(rh))/slg
+                             : (z - Dual(H.z))/slg;
   Dual r0, r1;
   if (M.crossed) {
-    r0 = ((x - Dual(H.x))*Dual(pxh) + (y - Dual(H.y))*Dual(pyh))/srp;
-    r1 = (z - Dual(H.z))/sz;
+    r0 = fr;
+    r1 = flg;
   } else {
-    const Dual fr = ((x - Dual(H.x))*Dual(pxh) + (y - Dual(H.y))*Dual(pyh))/srp;
-    const Dual fz = (z - Dual(H.z))/sz;
-    const Dual fd = abs(sqrt(x*x + y*y) - Dual(R))/Dual(scale);
+    const Dual fd = surf.disc
+        ? abs(z - Dual(surf.c))/Dual(scale)
+        : abs(sqrt(x*x + y*y) - Dual(surf.c))/Dual(scale);
     const Dual q = sqrt(fr*fr + fd*fd);
     r0 = (fr.v >= 0.0) ? q : -q;
-    r1 = fz;
+    r1 = flg;
   }
   for (int i = 0; i < np; ++i) { jrow0[i] = r0.d[i]; jrow1[i] = r1.d[i]; }
 }
@@ -85,8 +103,8 @@ inline bool evaluate(const double* par, int np, const Event& ev, double m0,
 
   bool ok = K.ok;
   if (ok && o.bz == 0.0) {
-    CrossTable c1 = findCrossings(K, ev.vertex, +1.0, ev.radii, o);
-    CrossTable c2 = findCrossings(K, ev.vertex, -1.0, ev.radii, o);
+    CrossTable c1 = findCrossings(K, ev.vertex, +1.0, ev.surfaces, o);
+    CrossTable c2 = findCrossings(K, ev.vertex, -1.0, ev.surfaces, o);
     ok = c1.ok && c2.ok;
     if (ok) {
       matchHits(K, ev.vertex, +1.0, ev.hits1, ev.idx1, c1, scale, m1, res, 0);
@@ -96,13 +114,13 @@ inline bool evaluate(const double* par, int np, const Event& ev, double m0,
   } else if (ok) {
     if (!jac) {
       ok = fieldPass<double>(par, np, m0, ev.hits1, ev.hits2, ev.idx1, ev.idx2,
-                             ev.radii, ev.vertex, scale, o, res);
+                             ev.surfaces, ev.vertex, scale, o, res);
     } else {
       Dual pd[NPMAX], rd[2*256];
       if (nr > 2*256) return false;
       for (int i = 0; i < np; ++i) pd[i] = Dual::var(par[i], i);
       ok = fieldPass<Dual>(pd, np, m0, ev.hits1, ev.hits2, ev.idx1, ev.idx2,
-                           ev.radii, ev.vertex, scale, o, rd);
+                           ev.surfaces, ev.vertex, scale, o, rd);
       for (int k = 0; k < nr; ++k) {
         res[k] = std::isfinite(rd[k].v) ? rd[k].v : BIGRES;
         for (int i = 0; i < np; ++i)
@@ -136,7 +154,7 @@ inline bool evaluate(const double* par, int np, const Event& ev, double m0,
   for (int h = 0; h < n1; ++h) {
     if (!m1[h].valid) continue;
     hitJacobian(KD, ev.vertex, +1.0, ev.hits1[h], m1[h],
-                ev.radii[ev.idx1[h]], scale, np,
+                ev.surfaces[ev.idx1[h]], scale, np,
                 &jac[(2*h)*np], &jac[(2*h + 1)*np]);
   }
   const int off = 2*n1;
@@ -144,7 +162,7 @@ inline bool evaluate(const double* par, int np, const Event& ev, double m0,
   for (int h = 0; h < n2; ++h) {
     if (!m2[h].valid) continue;
     hitJacobian(KD, ev.vertex, -1.0, ev.hits2[h], m2[h],
-                ev.radii[ev.idx2[h]], scale, np,
+                ev.surfaces[ev.idx2[h]], scale, np,
                 &jac[(off + 2*h)*np], &jac[(off + 2*h + 1)*np]);
   }
   for (int k = 0; k < nr*np; ++k)

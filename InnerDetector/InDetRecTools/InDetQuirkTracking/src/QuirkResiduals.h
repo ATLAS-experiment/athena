@@ -19,10 +19,22 @@
 
 namespace InDet::QuirkFit {
 
+// A module sits either on a barrel cylinder of radius rlay or on an endcap
+// disc at z. The fit measures r-phi on both; the second coordinate is z on a
+// cylinder and r on a disc, which is what sig_long describes.
 struct Hit {
   double x, y, z;        // global position, mm
-  double rlay;           // nominal radius of the module, mm
-  double sig_rphi, sig_z;
+  double rlay;           // cylinder radius, mm, barrel only
+  double sig_rphi, sig_long;
+  bool endcap{false};
+  double surf() const { return endcap ? z : rlay; }
+};
+
+// A surface the trajectory can cross: a cylinder of radius c, or a disc at
+// z = c.
+struct Surface {
+  double c{0.0};
+  bool disc{false};
 };
 
 struct FitOpts {
@@ -50,6 +62,16 @@ struct Match {
 };
 
 namespace detail {
+
+// z and its slope at a rest frame time
+inline void zAndSlope(const PairKin<double>& K, const Eigen::Vector3d& vtx,
+                      double s, double t, const Phase& ph,
+                      double& z, double& dz) {
+  double u, ud;
+  waveform(K, t, ph, u, ud);
+  z = vtx.z() + K.d[2]*t + s*u*K.w[2];
+  dz = K.d[2] + s*ud*K.w[2];
+}
 
 // transverse radius squared at a rest frame time
 inline void r2AndSlope(const PairKin<double>& K, const Eigen::Vector3d& vtx, double s,
@@ -97,94 +119,145 @@ inline double timeToLeave(const PairKin<double>& K, const Eigen::Vector3d& vtx,
 
 // Crossing times of one quirk with each distinct layer radius.
 struct CrossTable {
-  std::vector<double> r2;                     // squared layer radii, sorted
-  std::vector<std::vector<double>> t;         // crossing times per radius
-  std::vector<double> t_near;                 // closest approach per radius
-  std::vector<double> d_near;                 // |r - R| there
+  std::vector<Surface> surf;                  // the surfaces, in input order
+  std::vector<std::vector<double>> t;         // crossing times per surface
+  std::vector<double> t_near;                 // closest approach per surface
+  std::vector<double> d_near;                 // distance to the surface there
   bool ok{false};
 };
 
-inline CrossTable findCrossings(const PairKin<double>& K, const Eigen::Vector3d& vtx,
-                                double s, const std::vector<double>& radii,
+inline CrossTable findCrossings(const PairKin<double>& K,
+                                const Eigen::Vector3d& vtx, double s,
+                                const std::vector<Surface>& surfaces,
                                 const FitOpts& o) {
   using namespace detail;
   CrossTable C;
-  const std::size_t nr = radii.size();
-  C.r2.resize(nr);
-  for (std::size_t j = 0; j < nr; ++j) C.r2[j] = radii[j]*radii[j];
-  C.t.assign(nr, {});
-  C.t_near.assign(nr, 0.0);
-  C.d_near.assign(nr, std::numeric_limits<double>::infinity());
-  if (!K.ok || nr == 0) return C;
+  const std::size_t ns = surfaces.size();
+  C.surf = surfaces;
+  C.t.assign(ns, {});
+  C.t_near.assign(ns, 0.0);
+  C.d_near.assign(ns, std::numeric_limits<double>::infinity());
+  if (!K.ok || ns == 0) return C;
 
   const double tmax = timeToLeave(K, vtx, o);
   if (!(tmax > 0.0) || !std::isfinite(tmax)) return C;
 
-  // A single step moves the track at most h_brack in the transverse plane.
-  // The speed includes the oscillation, so that is resolved by the same
-  // bound.
+  // Cylinders ordered by r^2 and discs by z, so the surfaces a step can reach
+  // are a contiguous block and in the common case the block is empty.
+  std::vector<std::size_t> cyl, disc;
+  for (std::size_t j = 0; j < ns; ++j)
+    (surfaces[j].disc ? disc : cyl).push_back(j);
+  std::sort(cyl.begin(), cyl.end(), [&](std::size_t a, std::size_t b) {
+    return surfaces[a].c < surfaces[b].c; });
+  std::sort(disc.begin(), disc.end(), [&](std::size_t a, std::size_t b) {
+    return surfaces[a].c < surfaces[b].c; });
+  std::vector<double> cylR2(cyl.size()), discZ(disc.size());
+  for (std::size_t k = 0; k < cyl.size(); ++k)
+    cylR2[k] = surfaces[cyl[k]].c*surfaces[cyl[k]].c;
+  for (std::size_t k = 0; k < disc.size(); ++k)
+    discZ[k] = surfaces[disc[k]].c;
+
+  // A single step moves the track at most h_brack. The speed includes the
+  // oscillation, so that is resolved by the same bound.
   const double wT = std::hypot(K.w[0], K.w[1]);
-  const double speed = std::hypot(K.d[0], K.d[1]) + wT*(K.p0/K.E0);
+  const double speedT = std::hypot(K.d[0], K.d[1]) + wT*(K.p0/K.E0);
+  const double speedZ = std::fabs(K.d[2]) + std::fabs(K.w[2])*(K.p0/K.E0);
+  const double speed = std::max(speedT, speedZ);
   double dt = (speed > 1.0e-12) ? o.h_brack/speed : tmax;
   long n = (long)std::ceil(tmax/dt);
   if (n < 8) n = 8;
   if (n > o.max_steps) n = o.max_steps;
   dt = tmax/double(n);
 
+  // Refine one crossing of surface j, bracketed by [a, b].
+  auto refine = [&](std::size_t j, double a, double b, double fa, double fb) {
+    const bool d = surfaces[j].disc;
+    const double T = d ? surfaces[j].c : surfaces[j].c*surfaces[j].c;
+    double t = 0.5*(a + b);
+    for (int it = 0; it < 40; ++it) {
+      double v, dv;
+      if (d) zAndSlope(K, vtx, s, t, phaseOf(t, K), v, dv);
+      else   r2AndSlope(K, vtx, s, t, phaseOf(t, K), v, dv);
+      const double f = v - T;
+      if (f == 0.0) break;
+      if (fa*f < 0.0) { b = t; fb = f; } else { a = t; fa = f; }
+      double tn = (std::fabs(dv) > 1.0e-30) ? t - f/dv : 0.5*(a + b);
+      if (!(tn > a && tn < b)) tn = 0.5*(a + b);
+      if (std::fabs(tn - t) <= 1.0e-14*std::fabs(tn) + 1.0e-18) { t = tn; break; }
+      t = tn;
+    }
+    return t;
+  };
+
   double tp = 0.0;
-  double r2p, dr2p;
+  double r2p, dr2p, zp, dzp;
   r2AndSlope(K, vtx, s, tp, phaseOf(0.0, K), r2p, dr2p);
-  if (!std::isfinite(r2p)) return C;
+  zAndSlope(K, vtx, s, tp, phaseOf(0.0, K), zp, dzp);
+  if (!std::isfinite(r2p) || !std::isfinite(zp)) return C;
 
   for (long i = 1; i <= n; ++i) {
     const double tc = double(i)*dt;
     const Phase phc = phaseOf(tc, K);
-    double r2c, dr2c;
+    double r2c, dr2c, zc, dzc;
     r2AndSlope(K, vtx, s, tc, phc, r2c, dr2c);
-    if (!std::isfinite(r2c)) return C;
+    zAndSlope(K, vtx, s, tc, phc, zc, dzc);
+    if (!std::isfinite(r2c) || !std::isfinite(zc)) return C;
 
-    const double lo = (r2p < r2c) ? r2p : r2c;
-    const double hi = (r2p < r2c) ? r2c : r2p;
-    std::size_t j0 = std::size_t(std::lower_bound(C.r2.begin(), C.r2.end(), lo)
-                                 - C.r2.begin());
-    for (std::size_t j = j0; j < nr && C.r2[j] <= hi; ++j) {
-      if ((long)C.t[j].size() >= o.max_cross) continue;
-      const double R2 = C.r2[j];
-      double a = tp, b = tc, fa = r2p - R2, fb = r2c - R2;
-      if (fa == 0.0) { C.t[j].push_back(a); continue; }
-      if (fa*fb > 0.0) continue;
-      double t = 0.5*(a + b);
-      for (int it = 0; it < 40; ++it) {
-        double r2t, dr2t;
-        r2AndSlope(K, vtx, s, t, phaseOf(t, K), r2t, dr2t);
-        const double f = r2t - R2;
-        if (f == 0.0) break;
-        if (fa*f < 0.0) { b = t; fb = f; } else { a = t; fa = f; }
-        double tn = (std::fabs(dr2t) > 1.0e-30) ? t - f/dr2t : 0.5*(a + b);
-        if (!(tn > a && tn < b)) tn = 0.5*(a + b);
-        if (std::fabs(tn - t) <= 1.0e-14*std::fabs(tn) + 1.0e-18) { t = tn; break; }
-        t = tn;
+    // cylinders
+    {
+      const double lo = std::min(r2p, r2c), hi = std::max(r2p, r2c);
+      const double rp = std::sqrt(std::max(r2p, 0.0));
+      std::size_t k0 = std::size_t(
+          std::lower_bound(cylR2.begin(), cylR2.end(), lo) - cylR2.begin());
+      for (std::size_t k = k0; k < cylR2.size() && cylR2[k] <= hi; ++k) {
+        const std::size_t j = cyl[k];
+        const double d = std::fabs(rp - surfaces[j].c);
+        if (d < C.d_near[j]) { C.d_near[j] = d; C.t_near[j] = tp; }
+        if ((long)C.t[j].size() >= o.max_cross) continue;
+        const double fa = r2p - cylR2[k], fb = r2c - cylR2[k];
+        if (fa == 0.0) { C.t[j].push_back(tp); continue; }
+        if (fa*fb > 0.0) continue;
+        C.t[j].push_back(refine(j, tp, tc, fa, fb));
       }
-      C.t[j].push_back(t);
     }
-    tp = tc; r2p = r2c;
+    // discs
+    {
+      const double lo = std::min(zp, zc), hi = std::max(zp, zc);
+      std::size_t k0 = std::size_t(
+          std::lower_bound(discZ.begin(), discZ.end(), lo) - discZ.begin());
+      for (std::size_t k = k0; k < discZ.size() && discZ[k] <= hi; ++k) {
+        const std::size_t j = disc[k];
+        const double d = std::fabs(zp - surfaces[j].c);
+        if (d < C.d_near[j]) { C.d_near[j] = d; C.t_near[j] = tp; }
+        if ((long)C.t[j].size() >= o.max_cross) continue;
+        const double fa = zp - discZ[k], fb = zc - discZ[k];
+        if (fa == 0.0) { C.t[j].push_back(tp); continue; }
+        if (fa*fb > 0.0) continue;
+        C.t[j].push_back(refine(j, tp, tc, fa, fb));
+      }
+    }
+    r2p = r2c; dr2p = dr2c; zp = zc; dzp = dzc;
+    tp = tc;
   }
 
-  // Layers the pair does not reach need a closest approach, so that the cost
-  // function stays differentiable there.
+  // Surfaces the pair does not reach need a closest approach, so that the cost
+  // function stays differentiable there. A coarse sweep over those is enough.
   std::vector<std::size_t> miss;
-  for (std::size_t j = 0; j < nr; ++j) if (C.t[j].empty()) miss.push_back(j);
+  for (std::size_t j = 0; j < ns; ++j) if (C.t[j].empty()) miss.push_back(j);
   if (!miss.empty()) {
     long nc = n/8; if (nc < 8) nc = 8;
     const double dtc = tmax/double(nc);
     for (long i = 0; i <= nc; ++i) {
       const double t = double(i)*dtc;
-      double r2t, dr2t;
-      r2AndSlope(K, vtx, s, t, phaseOf(t, K), r2t, dr2t);
-      if (!std::isfinite(r2t)) break;
-      const double rt = std::sqrt(r2t);
+      const Phase ph = phaseOf(t, K);
+      double r2t, dr2t, zt, dzt;
+      r2AndSlope(K, vtx, s, t, ph, r2t, dr2t);
+      zAndSlope(K, vtx, s, t, ph, zt, dzt);
+      if (!std::isfinite(r2t) || !std::isfinite(zt)) break;
+      const double rt = std::sqrt(std::max(r2t, 0.0));
       for (std::size_t j : miss) {
-        const double d = std::fabs(rt - radii[j]);
+        const double d = surfaces[j].disc ? std::fabs(zt - surfaces[j].c)
+                                          : std::fabs(rt - surfaces[j].c);
         if (d < C.d_near[j]) { C.d_near[j] = d; C.t_near[j] = t; }
       }
     }
@@ -194,9 +267,9 @@ inline CrossTable findCrossings(const PairKin<double>& K, const Eigen::Vector3d&
 }
 
 // Pick, for each hit, the crossing of its own layer that fits it best.
-inline void matchHits(const PairKin<double>& K, const Eigen::Vector3d& vtx, double s,
-                      const std::vector<Hit>& hits,
-                      const std::vector<int>& radIdx, const CrossTable& C,
+inline void matchHits(const PairKin<double>& K, const Eigen::Vector3d& vtx,
+                      double s, const std::vector<Hit>& hits,
+                      const std::vector<int>& surfIdx, const CrossTable& C,
                       double scale, std::vector<Match>& out,
                       double* res, int off) {
   using namespace detail;
@@ -208,39 +281,49 @@ inline void matchHits(const PairKin<double>& K, const Eigen::Vector3d& vtx, doub
   }
   for (std::size_t h = 0; h < nh; ++h) {
     const Hit& H = hits[h];
-    const int j = radIdx[h];
+    const int j = surfIdx[h];
     const double rh = std::hypot(H.x, H.y);
     const double pxh = -H.y/rh, pyh = H.x/rh;
-    const double srp = H.sig_rphi*scale, sz = H.sig_z*scale;
+    const double srp = H.sig_rphi*scale, slg = H.sig_long*scale;
+
+    // Within the surface the second coordinate is z on a cylinder and r on a
+    // disc.
+    auto residual = [&](double cx, double cy, double cz,
+                        double& drp, double& dlg) {
+      drp = ((cx - H.x)*pxh + (cy - H.y)*pyh)/srp;
+      dlg = H.endcap ? (std::hypot(cx, cy) - rh)/slg
+                     : (cz - H.z)/slg;
+    };
 
     double best = std::numeric_limits<double>::infinity();
-    double brp = 0.0, bz = 0.0;
+    double brp = 0.0, blg = 0.0;
     Match M;
     for (double t : C.t[j]) {
       const Phase ph = phaseOf(t, K);
       double cx, cy, cz;
       posAt(K, vtx, s, t, ph, cx, cy, cz);
-      const double drp = ((cx - H.x)*pxh + (cy - H.y)*pyh)/srp;
-      const double dz = (cz - H.z)/sz;
-      const double d = drp*drp + dz*dz;
+      double drp, dlg;
+      residual(cx, cy, cz, drp, dlg);
+      const double d = drp*drp + dlg*dlg;
       if (d < best) {
-        best = d; brp = drp; bz = dz;
+        best = d; brp = drp; blg = dlg;
         M.t = t; M.ph = ph; M.crossed = true; M.valid = true;
       }
     }
     if (M.valid) {
       res[off + 2*(int)h]     = brp;
-      res[off + 2*(int)h + 1] = bz;
+      res[off + 2*(int)h + 1] = blg;
     } else if (std::isfinite(C.d_near[j])) {
       const double t = C.t_near[j];
       const Phase ph = phaseOf(t, K);
       double cx, cy, cz;
       posAt(K, vtx, s, t, ph, cx, cy, cz);
-      const double fr = ((cx - H.x)*pxh + (cy - H.y)*pyh)/srp;
-      const double fz = (cz - H.z)/sz;
+      double fr, flg;
+      residual(cx, cy, cz, fr, flg);
+      // the surface is not reached: the shortfall is added to the residual
       const double fd = C.d_near[j]/scale;
       res[off + 2*(int)h]     = std::copysign(std::sqrt(fr*fr + fd*fd), fr);
-      res[off + 2*(int)h + 1] = fz;
+      res[off + 2*(int)h + 1] = flg;
       M.t = t; M.ph = ph; M.crossed = false; M.valid = true;
     } else {
       res[off + 2*(int)h]     = BIGRES;

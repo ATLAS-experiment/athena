@@ -26,6 +26,7 @@ namespace InDet {
     double varZ{1.};                         ///< longitudinal variance, mm^2
     double halfStripLength{0.};              ///< mm, 0 for pixels
     bool isStrip{false};
+    bool isEndcap{false};                    ///< on a disc rather than a cylinder
   };
 
   /// Outcome of one pair fit. Momenta are MeV, to match the xAOD EDM.

@@ -158,10 +158,11 @@ template <class T>
 inline bool fieldPass(const T* par, int np, double massFixed,
                       const std::vector<Hit>& h1, const std::vector<Hit>& h2,
                       const std::vector<int>& i1, const std::vector<int>& i2,
-                      const std::vector<double>& radii, const Eigen::Vector3d& vtx,
+                      const std::vector<Surface>& surfaces,
+                      const Eigen::Vector3d& vtx,
                       double scale, const FitOpts& o, T* res) {
   using std::sqrt;
-  const std::size_t nr = radii.size();
+  const std::size_t nr = surfaces.size();
   const int n1 = int(h1.size()), n2 = int(h2.size());
   for (int k = 0; k < 2*(n1 + n2); ++k) res[k] = T(BIGRES);
 
@@ -246,25 +247,35 @@ inline bool fieldPass(const T* par, int np, double massFixed,
       const double ra = std::hypot(ax, ay), rb = std::hypot(bx, by);
       if (rb < o.r_reach && std::fabs(value(S[q].x[2])) < o.z_reach)
         all_out = false;
-      const double lo = std::min(ra, rb), hi = std::max(ra, rb);
+      const double az = value(x0[q][2]), bzc = value(S[q].x[2]);
       for (std::size_t j = 0; j < nr; ++j) {
-        const double R = radii[j];
-        const double da = std::fabs(ra - R);
+        const Surface& sf = surfaces[j];
+        // A cylinder is crossed in r, a disc in z.
+        const double va = sf.disc ? az : ra;
+        const double vb = sf.disc ? bzc : rb;
+        const double da = std::fabs(va - sf.c);
         if (da < dnear[q][j]) {
           dnear[q][j] = da;
           nx[q][j] = x0[q][0]; ny[q][j] = x0[q][1]; nz[q][j] = x0[q][2];
         }
-        if (R < lo || R > hi) continue;
+        const double lo = std::min(va, vb), hi = std::max(va, vb);
+        if (sf.c < lo || sf.c > hi) continue;
         if ((int)cx[q][j].size() >= o.max_cross) continue;
         double sl = 0.0, sh = 1.0, sm = 0.5;
         for (int it = 0; it < 50; ++it) {
           Eigen::Matrix<T, 3, 1> pp, dd;
           hermite(x0[q], v0[q], S[q].x, v1[q], h, T(sm), pp, dd);
-          const double f = value(pp[0])*value(pp[0]) + value(pp[1])*value(pp[1])
-                           - R*R;
-          const double df = 2.0*(value(pp[0])*value(dd[0])
-                                 + value(pp[1])*value(dd[1]));
-          if ((ra*ra - R*R)*f <= 0.0) sh = sm; else sl = sm;
+          double f, df;
+          if (sf.disc) {
+            f = value(pp[2]) - sf.c;
+            df = value(dd[2]);
+          } else {
+            f = value(pp[0])*value(pp[0]) + value(pp[1])*value(pp[1])
+                - sf.c*sf.c;
+            df = 2.0*(value(pp[0])*value(dd[0]) + value(pp[1])*value(dd[1]));
+          }
+          const double fa = sf.disc ? (az - sf.c) : (ra*ra - sf.c*sf.c);
+          if (fa*f <= 0.0) sh = sm; else sl = sm;
           double sn = (std::fabs(df) > 1.0e-30) ? sm - f/df : 0.5*(sl + sh);
           if (!(sn > sl && sn < sh)) sn = 0.5*(sl + sh);
           if (std::fabs(sn - sm) < 1.0e-14) { sm = sn; break; }
@@ -272,8 +283,9 @@ inline bool fieldPass(const T* par, int np, double massFixed,
         }
         Eigen::Matrix<T, 3, 1> pp, dd;
         hermite(x0[q], v0[q], S[q].x, v1[q], h, T(sm), pp, dd);
-        T g = pp[0]*pp[0] + pp[1]*pp[1] - T(R*R);
-        T dg = T(2.0)*(pp[0]*dd[0] + pp[1]*dd[1]);
+        T g = sf.disc ? (pp[2] - T(sf.c))
+                      : (pp[0]*pp[0] + pp[1]*pp[1] - T(sf.c*sf.c));
+        T dg = sf.disc ? dd[2] : T(2.0)*(pp[0]*dd[0] + pp[1]*dd[1]);
         T sfin = T(sm);
         if (std::fabs(value(dg)) > 1.0e-30) sfin = sfin - g/dg;
         hermite(x0[q], v0[q], S[q].x, v1[q], h, sfin, pp, dd);
@@ -295,29 +307,40 @@ inline bool fieldPass(const T* par, int np, double massFixed,
       const int j = ix[hh];
       const double rh = std::hypot(H.x, H.y);
       const T pxh(-H.y/rh), pyh(H.x/rh);
-      const T srp(H.sig_rphi*scale), szz(H.sig_z*scale);
+      const T srp(H.sig_rphi*scale), slg(H.sig_long*scale);
+      const double rhit = std::hypot(H.x, H.y);
+      // The second coordinate is z on a cylinder and r on a disc.
+      auto longOf = [&](const T& cxk, const T& cyk, const T& czk) {
+        return H.endcap ? (sqrt(cxk*cxk + cyk*cyk) - T(rhit))/slg
+                        : (czk - T(H.z))/slg;
+      };
       double best = std::numeric_limits<double>::infinity();
       int kbest = -1;
       for (std::size_t k = 0; k < cx[q][j].size(); ++k) {
         const double drp = ((value(cx[q][j][k]) - H.x)*value(pxh)
                             + (value(cy[q][j][k]) - H.y)*value(pyh))
                            /value(srp);
-        const double dz = (value(cz[q][j][k]) - H.z)/value(szz);
-        const double d = drp*drp + dz*dz;
+        const double dlg =
+            value(longOf(cx[q][j][k], cy[q][j][k], cz[q][j][k]));
+        const double d = drp*drp + dlg*dlg;
         if (d < best) { best = d; kbest = int(k); }
       }
       if (kbest >= 0) {
         res[off + 2*(int)hh] = ((cx[q][j][kbest] - T(H.x))*pxh
                                 + (cy[q][j][kbest] - T(H.y))*pyh)/srp;
-        res[off + 2*(int)hh + 1] = (cz[q][j][kbest] - T(H.z))/szz;
+        res[off + 2*(int)hh + 1] =
+            longOf(cx[q][j][kbest], cy[q][j][kbest], cz[q][j][kbest]);
       } else if (std::isfinite(dnear[q][j])) {
         const T fr = ((nx[q][j] - T(H.x))*pxh + (ny[q][j] - T(H.y))*pyh)/srp;
-        const T fz = (nz[q][j] - T(H.z))/szz;
-        const T fd = abs(sqrt(nx[q][j]*nx[q][j] + ny[q][j]*ny[q][j])
-                         - T(radii[j]))/T(scale);
+        const T flg = longOf(nx[q][j], ny[q][j], nz[q][j]);
+        const Surface& sf = surfaces[j];
+        const T fd = sf.disc
+            ? abs(nz[q][j] - T(sf.c))/T(scale)
+            : abs(sqrt(nx[q][j]*nx[q][j] + ny[q][j]*ny[q][j])
+                  - T(sf.c))/T(scale);
         const T qd = sqrt(fr*fr + fd*fd);
         res[off + 2*(int)hh] = (value(fr) >= 0.0) ? qd : -qd;
-        res[off + 2*(int)hh + 1] = fz;
+        res[off + 2*(int)hh + 1] = flg;
       }
     }
   }
