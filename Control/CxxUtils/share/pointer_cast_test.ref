@@ -1,0 +1,3 @@
+CxxUtils/pointer_cast_test
+test_static_ptr_cast
+test_dynamic_ptr_cast
