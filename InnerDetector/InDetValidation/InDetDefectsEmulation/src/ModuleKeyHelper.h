@@ -104,7 +104,7 @@ namespace InDet {
 
       /** Get the maximum row value
        */
-      static constexpr T getLimitColumnMax()  { return COL_MASK; }
+      static constexpr T getLimitColumnMax()  { return COL_MASK >> COL_SHIFT; }
 
       /** Get the column index from a full key.
        */

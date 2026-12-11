@@ -135,6 +135,9 @@ namespace InDet {
             column+=1u;
             row=0u;
          }
+         if (column == getLimitColumnMax()) {
+            column=columnsPerCircuit()-1;
+         }
 
          column+= columnsPerCircuit() * (chip%circuitsPerRow());
          if (chip>=circuitsPerRow()) {
