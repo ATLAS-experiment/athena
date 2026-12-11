@@ -59,6 +59,9 @@ private:
   /// Maximum allowed eta for particles in jets
   Gaudi::Property<float> m_maxAbsEta{this, "MaxAbsEta" , 5.};
 
+  // Matched against the particle itself, unlike VetoPDG_IDs below.
+  Gaudi::Property<std::vector<int>> m_excludePDG_IDs{this, "ExcludePDG_IDs", {},
+    "Absolute pdg ids of particles excluded from the jet inputs"};
   Gaudi::Property<std::vector<int>> m_vetoPDG_IDs{this, "VetoPDG_IDs", {},
     "List of PDG IDs (python list) to veto.  Will ignore these and all children of these."};
 

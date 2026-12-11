@@ -37,7 +37,7 @@ def CreatexAODSlimmedContainerCfg(flags, containerName, **kwargs):
     return cfg
 
 
-def CreateTruthJetsCfg(flags, jetR, mods=""):
+def CreateTruthJetsCfg(flags, jetR, mods="", truthJetKwargs=None):
     """ FIXME This syntax needs to be updated would probably better live in JetRecConfig.JetRecConfig
     """
     cfg = CreatexAODSlimmedContainerCfg(flags, containerName="TruthGen")  # algs in PreFilter sequence
@@ -66,15 +66,19 @@ def CreateTruthJetsCfg(flags, jetR, mods=""):
     algs, ca = reOrderAlgs( [a for a in algs if a is not None]) ## FIXME need to ensure that these are added to the prefiltSeq
     cfg.merge(ca)
     for a in algs:
+        if truthJetKwargs and a.getName().startswith("jetalg_truthpartcopy"):
+            for tool in a.Tools:
+                for k, v in truthJetKwargs.items():
+                    setattr(tool, k, v)
         cfg.addEventAlgo(a)
     return cfg
 
 
-def QCDTruthJetFilterCommonCfg(flags, jetR, mods="", **kwargs):
+def QCDTruthJetFilterCommonCfg(flags, jetR, mods="", truthJetKwargs=None, **kwargs):
     """Default truth jet filter setup
     """
     cfg = ComponentAccumulator(EvgenSequenceFactory(EvgenSequence.Filter))
-    cfg.merge(CreateTruthJetsCfg(flags, jetR, mods))  # algs in PreFilter sequence
+    cfg.merge(CreateTruthJetsCfg(flags, jetR, mods, truthJetKwargs))  # algs in PreFilter sequence
     kwargs.setdefault("TruthJetContainer", 'AntiKt{0}Truth{1}Jets'.format(int(jetR*10),mods))
     kwargs.setdefault("MaxPt", flags.Beam.Energy)
     # To modify cuts make a new Cfg method depending on this one, where you set the required kwargs

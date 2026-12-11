@@ -59,6 +59,10 @@ bool CopyTruthJetParticles::classifyJetInput(const xAOD::TruthParticle* tp,
   int pdgid = tp->pdgId();
   if (MC::isZeroEnergyPhoton(tp)) return false; // Work around for an old generator bug
 
+  if (!m_excludePDG_IDs.empty() &&
+      std::find(m_excludePDG_IDs.begin(), m_excludePDG_IDs.end(),
+                std::abs(pdgid)) != m_excludePDG_IDs.end()) return false;
+
   // -- changed for dark jet clustering -- //
   if ( !MC::isStable(tp) && !m_includeDark ) return false; // dark hadrons will not be status 1
   // ----------------------------------- //

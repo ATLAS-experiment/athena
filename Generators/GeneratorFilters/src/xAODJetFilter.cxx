@@ -5,6 +5,7 @@
 #include "GeneratorFilters/xAODJetFilter.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <functional>
 #include <vector>
 
@@ -71,6 +72,9 @@ StatusCode xAODJetFilter::filterEvent(const EventContext& ctx) {
 
   // Loop over all particles in the event and build up the grid
   for (const xAOD::TruthParticle* part : *xTruthParticleContainer) {
+      if (!m_vetoPDGIDs.empty() &&
+          std::find(m_vetoPDGIDs.begin(), m_vetoPDGIDs.end(),
+                    std::abs(part->pdgId())) != m_vetoPDGIDs.end()) continue;
       if (part->isGenStable()) {  // stables only
         if (!MC::isMuon(part) &&
             !MC::isSMNeutrino(part) &&
