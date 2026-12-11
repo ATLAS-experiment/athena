@@ -59,6 +59,36 @@ def IDInDetToXAODSpacePointConversionCfg(flags,
                                     stripSpacePointCollections=stripSpacePointCollections))
     return acc
 
+
+def IDXAODSpacePointsOutputCfg(flags) -> ComponentAccumulator:
+    """Converts the Run 3 pixel, strip and strip overlap space points to xAOD
+    and writes them to the AOD.
+    Scheduled by flags.Tracking.writeXAODSpacePoints."""
+    acc = IDInDetToXAODSpacePointConversionCfg(flags)
+
+    # Same content as PersistifySpacePoints, without the links to the InDet::
+    # space points and to xAOD clusters, which Run 3 does not have.
+    strip = ["topHalfStripLength", "bottomHalfStripLength", "topStripDirection",
+             "bottomStripDirection", "stripCenterDistance", "topStripCenter"]
+    if flags.Input.isMC:
+        from InDetConfig.InDetTruthAlgsConfig import (
+            InDetSpacePointTruthDecoratorAlgCfg)
+        acc.merge(InDetSpacePointTruthDecoratorAlgCfg(flags))
+        strip.append("truthUniqueIDs")
+
+    from OutputStreamAthenaPool.OutputStreamConfig import addToAOD
+    acc.merge(addToAOD(flags, [
+        "xAOD::SpacePointContainer#PixelSpacePoints",
+        "xAOD::SpacePointAuxContainer#PixelSpacePointsAux."
+        "-measurements.-pixelSpacePointLink",
+        "xAOD::SpacePointContainer#SCT_SpacePoints",
+        "xAOD::SpacePointAuxContainer#SCT_SpacePointsAux." + ".".join(strip),
+        "xAOD::SpacePointContainer#OverlapSpacePoints",
+        "xAOD::SpacePointAuxContainer#OverlapSpacePointsAux." + ".".join(strip),
+    ]))
+    return acc
+
+
 def InDetSiElementPropertiesTableCondAlgCfg(
         flags, name="InDetSiElementPropertiesTableCondAlg", **kwargs):
     # For SCT DetectorElementCollection used

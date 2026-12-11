@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # Declare the package name:
 atlas_subdir( InDetTruthAlgs )
@@ -7,4 +7,7 @@ atlas_subdir( InDetTruthAlgs )
 atlas_add_component( InDetTruthAlgs
                      src/*.cxx
                      src/components/*.cxx
-                     LINK_LIBRARIES AthenaBaseComps StoreGateLib GaudiKernel InDetSimData InDetPrepRawData InDetReadoutGeometry TrkTruthData TrkToolInterfaces TrkTrack InDetTruthInterfaces )
+                     LINK_LIBRARIES AthContainers AthLinks AthenaBaseComps StoreGateLib GaudiKernel GeneratorObjects
+                                    InDetSimData InDetPrepRawData InDetReadoutGeometry TrkSpacePoint
+                                    TrkTruthData TrkToolInterfaces TrkTrack InDetTruthInterfaces
+                                    xAODInDetMeasurement )
