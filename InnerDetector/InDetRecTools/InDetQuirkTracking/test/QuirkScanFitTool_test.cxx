@@ -202,9 +202,7 @@ int main() {
   }
 
   std::printf("\n5. the self seeded scan finds it with no starting point\n");
-  ScanConfig cfg;
-  cfg.coarse_step = 2.0;
-  cfg.fine_step = 1.0;
+  const ScanConfig cfg;   // the production settings
   const ScanResult ref = scanFit(ev, 100.0e3, cfg, of);
   {
     check(ref.ok && ref.chi2ndof < 3.0, "chi2/ndof of the scan",
