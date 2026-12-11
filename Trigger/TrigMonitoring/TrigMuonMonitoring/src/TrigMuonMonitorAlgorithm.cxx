@@ -12,8 +12,12 @@ TrigMuonMonitorAlgorithm ::  TrigMuonMonitorAlgorithm(const std::string& name, I
 
 StatusCode TrigMuonMonitorAlgorithm :: initialize(){
   StatusCode sc = AthMonitorAlgorithm::initialize();
-  ATH_CHECK( m_matchTool.retrieve() );
-  ATH_CHECK( m_muonSelectionTool.retrieve() );
+  if( m_matchTool.isEnabled()) {
+    ATH_CHECK( m_matchTool.retrieve() );
+  }
+  if( m_muonSelectionTool.isEnabled() ) {
+    ATH_CHECK( m_muonSelectionTool.retrieve() );
+  }
   ATH_CHECK( m_MuonContainerKey.initialize(!m_MuonContainerKey.empty()) );
   return sc;
 }
