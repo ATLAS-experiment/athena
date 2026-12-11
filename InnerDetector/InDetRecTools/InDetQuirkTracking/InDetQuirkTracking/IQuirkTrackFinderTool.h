@@ -37,7 +37,7 @@ namespace InDet {
     Amg::Vector3D p2{0., 0., 0.};
     double chi2{-1.};
     int ndof{0};
-    double massGeV{-1.};                     ///< fitted mass
+    double massGeV{-1.};                     ///< mass the fit used, held fixed
     double lambdaEv{-1.};                    ///< confinement scale
     double logSigma{0.};                     ///< log10(sigma / MeV per mm)
     double chi2Quirk1{-1.};                  ///< this quirk's share of the chi2

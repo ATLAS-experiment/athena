@@ -77,8 +77,8 @@ namespace InDet {
     InDet::QuirkFit::buildIndex(ev);
 
     InDet::QuirkFit::ScanConfig cfg;
-    cfg.log_sigma_lo = m_logSigmaLo;
-    cfg.log_sigma_hi = m_logSigmaHi;
+    cfg.log_sigma_over_m_lo = m_logSigmaOverMassLo;
+    cfg.log_sigma_over_m_hi = m_logSigmaOverMassHi;
     cfg.n_sigma = m_nSigma;
     cfg.n_sigma_escalate = m_nSigmaEscalate;
     cfg.escalate_chi2 = m_escalateChi2;
@@ -101,10 +101,14 @@ namespace InDet {
     opts.bz = m_bz;
     opts.dt_field = m_fineDtField;
 
+    // The mass is held fixed. The hits measure Lambda^2/m and p/m, so the
+    // trajectory and its chi2 do not depend on the value given here, while the
+    // momenta and Lambda scale with it.
+    constexpr int NPAR = 7;
     const double m0MeV = m_massGeV * 1.0e3;
 
     const auto t0 = std::chrono::steady_clock::now();
-    const InDet::QuirkFit::ScanResult r = InDet::QuirkFit::scanFit(ev, m0MeV, 8, cfg, opts);
+    const InDet::QuirkFit::ScanResult r = InDet::QuirkFit::scanFit(ev, m0MeV, NPAR, cfg, opts);
     const double seconds = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - t0).count();
 
@@ -113,7 +117,7 @@ namespace InDet {
       return StatusCode::SUCCESS;
     }
 
-    // par is (p1[3], p2[3], log10 sigma, log10 m) with momenta in GeV; the
+    // par is (p1[3], p2[3], log10 sigma) with momenta in GeV; the
     // EDM wants MeV.
     result.converged = true;
     result.p1 = Amg::Vector3D(r.x[0] * 1.0e3, r.x[1] * 1.0e3, r.x[2] * 1.0e3);
@@ -121,7 +125,7 @@ namespace InDet {
     result.chi2 = r.chi2;
     result.ndof = r.ndof;
     result.logSigma = r.x[6];
-    result.massGeV = std::pow(10., r.x[7]) * 1.0e-3;
+    result.massGeV = m_massGeV;
     result.nStartingPoints = r.n_start;
     result.driftAxis = Amg::Vector3D(r.geo.bhat[0], r.geo.bhat[1], r.geo.bhat[2]);
     result.planeNormal =
@@ -132,7 +136,7 @@ namespace InDet {
     // Split the chi2 between the two quirks. The residual vector holds two
     // entries per hit, quirk one first.
     std::vector<double> res(ev.nres(), 0.);
-    if (QuirkFit::evaluate(r.x, 8, ev, m0MeV, 1.0, opts, res.data(), nullptr)) {
+    if (QuirkFit::evaluate(r.x, NPAR, ev, m0MeV, 1.0, opts, res.data(), nullptr)) {
       const std::size_t n1 = 2*sp1.size();
       double c1 = 0., c2 = 0.;
       for (std::size_t k = 0; k < res.size(); ++k) {

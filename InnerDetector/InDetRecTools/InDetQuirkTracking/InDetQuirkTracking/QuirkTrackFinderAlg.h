@@ -56,7 +56,7 @@ namespace InDet {
         "LambdaDecoration", m_outKey, "quirkPairLambda",
         "confinement scale, eV"};
     SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decMass{this,
-        "MassDecoration", m_outKey, "quirkPairMass", "fitted mass, GeV"};
+        "MassDecoration", m_outKey, "quirkPairMass", "mass the fit used, GeV"};
     SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decLogSigma{this,
         "LogSigmaDecoration", m_outKey, "quirkPairLogSigma",
         "log10 of the string tension in MeV per mm"};
