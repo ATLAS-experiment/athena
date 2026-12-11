@@ -12,6 +12,18 @@
 #include <vector>
 #include <memory>
 
+struct WTAParallelConfig {
+    // Configure parallel blocks
+    // Take default values from WTASimTypes
+    eta_t m_ETA_MIN = ETA_MIN;
+    eta_t m_ETA_MAX = ETA_MAX;
+    tech_t m_ETA_LEN = ETA_LEN;
+    phi_t m_PHI_MIN = PHI_MIN;
+    phi_t m_PHI_MAX = PHI_MAX;
+    phi_t m_PHI_LEN = PHI_LEN;
+    tech_t m_CORE_DIST = CORE_DIST;
+};
+
 class WTAConeParallelHelper{
     public:
         WTAConeParallelHelper(unsigned int block_n = 1):
@@ -33,6 +45,9 @@ class WTAConeParallelHelper{
         // and extend the length of final jet list(m_JetN)
         // Storing all possible jets that can be found in the FW implementation
         // This is a temporary solution(jae.jin.hong@cern.ch)
+
+        void SetParallelConfig(const WTAParallelConfig& my_config){m_WTAParallelConfig = my_config;}
+        const WTAParallelConfig& GetParallelConfig() {return m_WTAParallelConfig;}
 
         template<typename T>
         T PhiWrap(T phi);
@@ -79,43 +94,17 @@ class WTAConeParallelHelper{
         std::vector<std::vector<WTATrigObj>> m_stage1_seedSortingListPerBlock;
         std::vector<std::vector<WTAJet>> m_stage2_coneSeedsPerBlock;
         std::vector<std::vector<WTAJet>> m_stage3_coneJetsPerBlock;
+
+        // Run-time parallel block configuration
+        WTAParallelConfig m_WTAParallelConfig;
 };
-
-inline void WTAConeParallelHelper::SetBlockN(unsigned int block_n)
-{
-    m_BlockN = block_n;
-    m_InputTowersPerBlock.clear(); m_OutputJetsPerBlock.clear();
-    for(unsigned int i = 0; i < m_BlockN; i++)
-    {
-        m_InputTowersPerBlock.emplace_back();
-        m_OutputJetsPerBlock.emplace_back();
-    }
-
-    m_stage1_constituentListPerBlock.clear();
-    m_stage1_seedSortingListPerBlock.clear();
-    m_stage2_coneSeedsPerBlock.clear();
-    m_stage3_coneJetsPerBlock.clear();
-}
-
-template<typename T>
-inline T WTAConeParallelHelper::PhiWrap(T phi) {
-#ifdef FLOATING_POINT_SIMULATION
-    while(phi >= PHI_MAX)phi -= 2*PI;
-    while(phi < PHI_MIN)phi += 2*PI;
-    return phi;
-#else
-    T wrapped = phi % PHI_LEN;
-    if (wrapped < 0) wrapped = wrapped + PHI_LEN;
-    return wrapped;
-#endif
-}
 
 template<typename T>
 bool WTAConeParallelHelper::CheckInsideRegionEta(T tower_pos, unsigned int iBlock, bool doWithOverlap) {
-    T block_half_width = ETA_LEN / T(m_BlockN *2);
-    T block_center = ETA_MIN + ETA_LEN / T(m_BlockN) * iBlock + block_half_width;
+    T block_half_width = m_WTAParallelConfig.m_ETA_LEN / T(m_BlockN *2);
+    T block_center = m_WTAParallelConfig.m_ETA_MIN + m_WTAParallelConfig.m_ETA_LEN / T(m_BlockN) * iBlock + block_half_width;
     if (doWithOverlap) {
-        block_half_width = block_half_width + T(CORE_DIST);
+        block_half_width = block_half_width + T(m_WTAParallelConfig.m_CORE_DIST);
     }
     // Compute min and max with potential wrap-around
     T block_min = block_center - block_half_width;
@@ -126,10 +115,10 @@ bool WTAConeParallelHelper::CheckInsideRegionEta(T tower_pos, unsigned int iBloc
 
 template<typename T>
 bool WTAConeParallelHelper::CheckInsideRegionPhi(T tower_pos, unsigned int iBlock, bool doWithOverlap) {
-    T block_center = PHI_MIN + PHI_LEN / T(m_BlockN) * iBlock;
-    T block_half_width = PHI_LEN / T(m_BlockN *2);
+    T block_center = m_WTAParallelConfig.m_PHI_MIN + m_WTAParallelConfig.m_PHI_LEN / T(m_BlockN) * iBlock;
+    T block_half_width = m_WTAParallelConfig.m_PHI_LEN / T(m_BlockN *2);
     if (doWithOverlap) {
-        block_half_width = block_half_width + T(CORE_DIST);
+        block_half_width = block_half_width + T(m_WTAParallelConfig.m_CORE_DIST);
     }
 
     // Compute min and max with potential wrap-around
@@ -145,107 +134,6 @@ bool WTAConeParallelHelper::CheckInsideRegionPhi(T tower_pos, unsigned int iBloc
     }
 }
 
-inline void WTAConeParallelHelper::CreateBlocks(const std::vector<WTATrigObj>& all_towers)
-{
-    const unsigned tower_n = all_towers.size();
-    for(unsigned int iBlock = 0; iBlock < m_BlockN; iBlock++)
-    {
-        if(m_DivideByEta)
-        {
-            for(unsigned int iTower = 0; iTower < tower_n; iTower++)
-            {
-                eta_t tower_pos = all_towers.at(iBlock).eta(); // Get tower's eta position
-                if(CheckInsideRegionEta(tower_pos, iBlock, true))
-                    m_InputTowersPerBlock.at(iBlock).push_back(all_towers.at(iTower));
-            }
-        }
-        else
-        {
-            for(unsigned int iTower = 0; iTower < tower_n; iTower++)
-            {
-                phi_t tower_pos = PhiWrap(all_towers.at(iTower).phi()); // Get tower's phi position
-                if(CheckInsideRegionPhi(tower_pos, iBlock, true))
-                    m_InputTowersPerBlock.at(iBlock).push_back(all_towers.at(iTower));
-            }
-        }
-    }
-}
-
-template<typename WTAClassType>
-inline void WTAConeParallelHelper::RunParallelWTA(std::unique_ptr<WTAClassType>& MyWTAMakerClass)
-{
-    for(unsigned int i = 0; i < m_BlockN; i++)
-    {
-        MyWTAMakerClass->InitiateInputs(m_InputTowersPerBlock.at(i));
-        m_stage1_constituentListPerBlock.push_back(MyWTAMakerClass->GetConstituentList());
-        m_stage1_seedSortingListPerBlock.push_back(MyWTAMakerClass->GetSeedSortingList());
-        MyWTAMakerClass->SeedCleaning();
-        m_stage2_coneSeedsPerBlock.push_back(MyWTAMakerClass->GetSeedList());
-        MyWTAMakerClass->MergeConstsToSeeds();
-        MyWTAMakerClass->CreateERingInfo();
-        m_stage3_coneJetsPerBlock.push_back(MyWTAMakerClass->GetSeedList());
-        m_OutputJetsPerBlock.at(i) = MyWTAMakerClass->GetSeedList(); // Define the ith vector, not push_back
-    }
-}
-
-inline void WTAConeParallelHelper::CheckJetInCore() // DON'T CALL THIS FOR SINGLE REGION!!
-{
-    std::vector<WTAJet> all_jets;
-    for(unsigned int iBlock = 0; iBlock < m_BlockN; iBlock++)
-    {
-        unsigned int this_block_jet_n = m_OutputJetsPerBlock.at(iBlock).size();
-        if(this_block_jet_n == 0) continue; // Only run if there are jets in the ith ROI
-
-        if (m_DivideByEta)
-        {
-            for (int j = this_block_jet_n - 1; j >= 0; j--)
-            {
-                WTAJet jet = m_OutputJetsPerBlock.at(iBlock).at(j);
-                eta_t jet_pos = jet.eta();
-                if (!CheckInsideRegionEta(jet_pos, iBlock, false))
-                    m_OutputJetsPerBlock.at(iBlock).erase(m_OutputJetsPerBlock.at(iBlock).begin() + j);
-            }
-        }
-        else
-        {
-            for (int j = this_block_jet_n - 1; j >= 0; j--) {
-                WTAJet jet = m_OutputJetsPerBlock.at(iBlock).at(j);
-                phi_t jet_pos = jet.phi();
-                if (!CheckInsideRegionPhi(jet_pos, iBlock, false))
-                    m_OutputJetsPerBlock.at(iBlock).erase(m_OutputJetsPerBlock.at(iBlock).begin() + j);
-            }
-        }
-    }
-}
-
-inline std::vector<WTAJet> WTAConeParallelHelper::GetAllJets()
-{
-    std::vector<WTAJet> all_jets;
-    for(unsigned int i = 0; i < m_BlockN; i++)
-    {
-        all_jets.insert(all_jets.end(), m_OutputJetsPerBlock.at(i).begin(), m_OutputJetsPerBlock.at(i).end());
-    }
-    if(all_jets.size() == 0)return all_jets; // If there's no jet, return empty std::vector
-    SortByPt(all_jets); // Maximum 40 jets here
-    if(m_StoreAmbiguousJets){
-        std::vector<pt_t> duplicated_pt_list;
-        unsigned int cnt = 0;
-        for(unsigned int i = 0; i < all_jets.size() - 1; i++){
-            pt_t i_pt = all_jets.at(i).pt();
-
-            if(std::find(duplicated_pt_list.begin(), duplicated_pt_list.end(),i_pt)!= duplicated_pt_list.end()) continue; // Skip counted pt_t
-            for(unsigned int j = i + 1; j < all_jets.size(); j++){
-                pt_t j_pt = all_jets.at(j).pt();
-                if(i_pt == j_pt){
-                    cnt++;
-                    if(std::find(duplicated_pt_list.begin(), duplicated_pt_list.end(),i_pt)!= duplicated_pt_list.end())duplicated_pt_list.push_back(i_pt);
-                }
-            }
-        }
-        m_JetN += cnt;
-    }
-    if(all_jets.size() > m_JetN)all_jets.resize(m_JetN); // Do finial truncation
-    return all_jets;
-}
-
+// Include inline functions
+#include "WTAConeParallelHelper.icc"
 #endif

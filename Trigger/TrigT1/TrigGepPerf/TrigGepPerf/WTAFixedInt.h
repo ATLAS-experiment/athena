@@ -2,11 +2,12 @@
     Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#ifndef FIXED_INT_HPP
-#define FIXED_INT_HPP
+#ifndef FIXED_INT_H
+#define FIXED_INT_H
 
 #include <cstdint>
 #include <cassert>
+
 #include <type_traits>
 
 template <int N>
@@ -18,45 +19,65 @@ class FixedInt {
     bool m_overflow_flag = false;
     bool m_underflow_flag = false;
 
-    constexpr static StorageType mask() {
-        return (N == 64) ? StorageType(-1) : ((StorageType(1) << N) - 1);
+    int m_bit_width = N;
+    StorageType m_bit_mask = (N == 64) ? StorageType(-1) : ((StorageType(1) << N) - 1);
+
+    StorageType mask() const {
+        return m_bit_mask;
     }
 
-    static FixedInt fromRaw(StorageType raw, bool overflow, bool underflow = false) {
+    FixedInt fromRaw(StorageType raw, bool overflow, bool underflow = false) const {
         FixedInt out;
-        out.m_value = raw & mask();
+        out.m_bit_width = m_bit_width;
+        out.m_bit_mask = m_bit_mask;
+        out.m_value = raw & out.m_bit_mask;
         out.m_overflow_flag = overflow;
         out.m_underflow_flag = underflow;
         return out;
     }
 
-    static bool detectOverflow(StorageType a, StorageType b) {
-        if constexpr (N < 64) {
-            return ((a + b) & ~mask()) != 0;
-        } else {
-            return (a + b) < a;
+    bool detectOverflow(StorageType a, StorageType b) const {
+        if (m_bit_width < 64) {
+            return ((a + b) & ~m_bit_mask) != 0;
         }
+        return (a + b) < a;
     }
 
-    static bool detectOverflowMul(StorageType a, StorageType b) {
-        if constexpr (N < 64) {
-            return ((a * b) & ~mask()) != 0;
-        } else {
-            return b != 0 && (a * b) / b != a;
+    bool detectOverflowMul(StorageType a, StorageType b) const {
+        if (m_bit_width < 64) {
+            return ((a * b) & ~m_bit_mask) != 0;
         }
+        return b != 0 && (a * b) / b != a;
     }
 
 public:
     FixedInt() = default;
 
+    void set_bit_width(int bit_n) {
+        if (!(bit_n > 0 && bit_n <= 64)){
+            throw std::runtime_error("Bit width must be between 1 and 64");
+        }
+        m_bit_width = bit_n;
+        m_bit_mask = (m_bit_width == 64) ? StorageType(-1) : ((StorageType(1) << m_bit_width) - 1);
+        m_value &= m_bit_mask;
+    }
+
+    int get_bit_width() const {
+        return m_bit_width;
+    }
+
     template <typename T, typename = std::enable_if_t<std::is_integral_v<T>>>
     FixedInt(T v) {
-        assert(v >= 0 && "Negative values are not allowed in FixedInt");
+        if (v < 0){
+            throw std::runtime_error("Negative values are not allowed in FixedInt");
+        }
         m_value = static_cast<StorageType>(v) & mask();
     }
 
     FixedInt& operator=(int64_t v) {
-        assert(v >= 0 && "Negative values are not allowed in FixedInt");
+        if (v < 0){
+            throw std::runtime_error("Negative values are not allowed in FixedInt");
+        }
         m_value = static_cast<StorageType>(v) & mask();
         m_overflow_flag = false;
         m_underflow_flag = false;
@@ -195,4 +216,4 @@ public:
     bool isOdd() const { return ((m_value & 1) == 1); }
 };
 
-#endif // FIXED_INT_HPP
+#endif // FIXED_INT_H
