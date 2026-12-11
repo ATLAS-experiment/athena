@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <cassert>
+#include <stdexcept>
 
 #include <type_traits>
 
@@ -20,7 +21,7 @@ class FixedInt {
     bool m_underflow_flag = false;
 
     int m_bit_width = N;
-    StorageType m_bit_mask = (N == 64) ? StorageType(-1) : ((StorageType(1) << N) - 1);
+    StorageType m_bit_mask = StorageType(-1) >> (64 - N);
 
     StorageType mask() const {
         return m_bit_mask;
