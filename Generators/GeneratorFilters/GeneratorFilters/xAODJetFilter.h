@@ -9,6 +9,7 @@
 #include "CLHEP/Vector/LorentzVector.h"
 #include "xAODTruth/TruthParticleContainer.h"
 #include <cmath>
+#include <vector>
 
 
 /// @brief Applies the generator level filter for jet candidates
@@ -60,6 +61,8 @@ private:
    Gaudi::Property<int> m_gridp{this, "GridSizePhi",2, " "}; //how many cells in phi
    Gaudi::Property<int> m_userNumber{this, "JetNumber",1, " "}; //how many are we looking for
    Gaudi::Property<bool> m_type{this, "JetType",true, " "}; // cone or grid to define jet
+   Gaudi::Property<std::vector<int>> m_vetoPDGIDs{this, "VetoPDGIDs", {},
+       "Absolute pdg ids excluded from jet finding"};
 
   static const int m_grphi = 105 ; // -CLHEP::pi to CLHEP::pi in units of 0.06 (approx)
   static const int m_greta = 200 ; // -6.0 to 6.0 in units 0.06 {approx}
