@@ -229,11 +229,7 @@ def createActsConfigFlags():
     # SpacePoint
     actscf.addFlag('Acts.SpacePoints.useBeamSpotConstraintStrips', True)
     actscf.addFlag('Acts.SpacePoints.doPixel', lambda pcf: pcf.Detector.EnableITkPixel)
-    actscf.addFlag('Acts.SpacePoints.doStrip', lambda pcf: (
-        pcf.Detector.EnableITkStrip and (
-            not pcf.Tracking.doITkFastTracking or
-            pcf.Acts.doLargeRadius or pcf.Acts.doLowPt or
-            pcf.Acts.doITkConversion)))
+    actscf.addFlag('Acts.SpacePoints.doStrip', lambda pcf: pcf.Detector.EnableITkStrip)
     actscf.addFlag('Acts.SpacePoints.doAnalysis', lambda pcf: pcf.Acts.doAnalysis)
 
     # Strip and pixel are chosen separately so that either can be validated on its own

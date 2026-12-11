@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from InDetConfig.ITkActsHelpers import isPrimaryPass
@@ -61,9 +61,7 @@ def ITkSiSPSeededTracksFinalCfg(flags) -> ComponentAccumulator:
         TrackContainerName = f"SiSPSeeded{extension}Tracks",
         xAODTrackParticlesFromTracksContainerName=(
             f"SiSPSeededTracks{extension}TrackParticles"),
-        AssociationMapName=
-        "" if flags.Tracking.doITkFastTracking else 
-        AssociationMapNameKey)
+        AssociationMapName = AssociationMapNameKey)
               )
     
     return acc

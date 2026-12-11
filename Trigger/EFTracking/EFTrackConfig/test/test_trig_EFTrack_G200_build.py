@@ -35,7 +35,6 @@ run.flags += [
     'Trigger.EFTrackPipeline="G200"',
     'Trigger.useActsTracking=True',
     'Detector.EnableHGTD=False',
-    'Tracking.doITkFastTracking=True',
     'Tracking.ITkActsPass.doAthenaToActsCluster=False',
     'Tracking.doPixelDigitalClustering=True',
     'Acts.Device.doClusterization=True',

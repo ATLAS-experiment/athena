@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 
 # ------------------------------------------------------------
@@ -120,9 +120,7 @@ def ITkTrackingSiPatternCfg(flags,
     #
     # ------------------------------------------------------------
 
-    runCopyAlg = ((flags.Tracking.doITkFastTracking and
-                   flags.Tracking.ActiveConfig.doAthenaTrack) or
-                  (flags.Tracking.ActiveConfig.doGNNTrack and
+    runCopyAlg = ((flags.Tracking.ActiveConfig.doGNNTrack and
                    not flags.Tracking.GNN.doAmbiResolution))
 
     if runCopyAlg:

@@ -428,8 +428,8 @@ def ActsPixelSeedingAlgCfg(flags,
     from PixelGeoModelXml.ITkPixelGeoModelConfig import ITkPixelReadoutGeometryCfg
     acc.merge(ITkPixelReadoutGeometryCfg(flags))
 
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
-    useFastTracking = kwargs.get("useFastTracking", isFastPrimaryPass(flags))
+    from InDetConfig.ITkActsHelpers import isPrimaryPass
+    useFastTracking = kwargs.get("useFastTracking", isPrimaryPass(flags))
 
     if "SeedTool" not in kwargs:
         if flags.Tracking.ActiveConfig.PixelSeedingStrategy is SeedingStrategy.Gbts:

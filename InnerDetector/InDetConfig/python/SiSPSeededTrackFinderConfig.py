@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 # Configuration of SiSPSeededTrackFinder package
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -154,17 +154,6 @@ def ITkSiSPSeededTrackFinderCfg(flags, name="ITkSiSpTrackFinder", **kwargs):
                       if flags.Tracking.ActiveConfig.useITkPixelSeeding else "")
     if flags.Common.ProductionStep in [ProductionStep.PileUpPretracking, ProductionStep.MinbiasPreprocessing]:
         kwargs.setdefault("EventInfoKey", flags.Overlay.BkgPrefix + "EventInfo")
-
-    if flags.Tracking.doITkFastTracking:
-        kwargs.setdefault("doFastTracking", True)
-        kwargs.setdefault("writeHolesFromPattern", True)
-
-        if 'InDetEtaDependentCutsSvc' not in kwargs:
-            from InDetConfig.InDetEtaDependentCutsConfig import (
-                ITkEtaDependentCutsSvcCfg)
-            acc.merge(ITkEtaDependentCutsSvcCfg(flags))
-            kwargs.setdefault("InDetEtaDependentCutsSvc", acc.getService(
-                "ITkEtaDependentCutsSvc"+flags.Tracking.ActiveConfig.extension))
 
     # Dump GBTS training data?
     if flags.Tracking.dumpGBTSTrainingData == 1:

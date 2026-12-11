@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # Configuration of TrkTrackSummaryTool package
 # In the current workflow, we need to add information
@@ -94,7 +94,7 @@ def InDetTrigFastTrackSummaryToolCfg(
 def ITkTrackSummaryToolCfg(flags, name='ITkTrackSummaryTool', **kwargs):
     acc = ComponentAccumulator()
 
-    kwargs.setdefault("doHolesInDet", not flags.Tracking.doITkFastTracking)
+    kwargs.setdefault("doHolesInDet", True)
 
     if 'InDetSummaryHelperTool' not in kwargs:
         if kwargs["doHolesInDet"]:

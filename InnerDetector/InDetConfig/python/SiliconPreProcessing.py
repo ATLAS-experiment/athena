@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.Enums import Format
 
@@ -166,14 +166,9 @@ def ITkRecPreProcessingSiliconCfg(flags,
     # ----------- form SpacePoints from clusters in SCT and Pixels
     #
     if flags.Tracking.ActiveConfig.doAthenaSpacePoint:
-        if flags.Tracking.doITkFastTracking:
-            from InDetConfig.SiSpacePointFormationConfig import (
-                ITkFastSiTrackerSpacePointFinderCfg)
-            acc.merge(ITkFastSiTrackerSpacePointFinderCfg(flags))
-        else:
-            from InDetConfig.SiSpacePointFormationConfig import (
-                ITkSiTrackerSpacePointFinderCfg)
-            acc.merge(ITkSiTrackerSpacePointFinderCfg(flags))
+        from InDetConfig.SiSpacePointFormationConfig import (
+            ITkSiTrackerSpacePointFinderCfg)
+        acc.merge(ITkSiTrackerSpacePointFinderCfg(flags))
 
     if flags.Tracking.ActiveConfig.doFPGASpacePoint:
         from EFTrackingFPGAIntegration.EFSpacePointFormationConfig import (

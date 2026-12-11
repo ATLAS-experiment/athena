@@ -53,7 +53,6 @@ Reco_tf.py \
     --preInclude 'InDetConfig.ConfigurationHelpers.OnlyTrackingPreInclude,ActsConfig.ActsCIFlags.athenaLegacyTrackingFlags' \
     --postInclude 'ActsConfig.ActsPostIncludes.ACTSClusterPostInclude' \
     --preExec "flags.Tracking.useITkFTF=True; \
-               flags.Tracking.doITkFastTracking=True; \
                flags.Tracking.ITkFTFPass.useTracklets=True; \
                flags.Detector.GeometryHGTD=False; \
 	           flags.Tracking.ITkFTFPass.useTrigRoadPredictor=True; \

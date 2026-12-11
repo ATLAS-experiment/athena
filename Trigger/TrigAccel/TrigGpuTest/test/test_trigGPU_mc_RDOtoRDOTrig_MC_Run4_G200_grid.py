@@ -39,7 +39,6 @@ preExec = ';'.join([
     'flags.Trigger.selectChains=[\'EF_mu6_idperf_L1MU5VF\']',
 
     'flags.Tracking.doTruth=False',
-    'flags.Tracking.doITkFastTracking=True',
     'flags.Tracking.ITkActsPass.doAthenaToActsCluster=False',
     'flags.Tracking.doPixelDigitalClustering=True',
 

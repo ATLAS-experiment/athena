@@ -13,7 +13,6 @@ def actsProductionFlags(flags) -> None:
     flags.Acts.doxAODToTrkConversion = True
     # Track reconstruction algorithms
     flags.Acts.doAmbiguityResolution = False
-    flags.Tracking.doITkFastTracking = True
     # Configurations
     # - calibration strategy is set centrally
     # - seeding strategy set by the user: default is GBTS
@@ -28,7 +27,6 @@ def athenaLegacyTrackingFlags(flags) -> None:
     """flags to revert to Athena legacy Run 4 tracking reconstruction, kept for testing purposes alone"""
     # Reco chain to ACTS flavour
     flags.Tracking.recoChain = [TrackingComponent.AthenaChain]
-    flags.Tracking.doITkFastTracking = False
     flags.Tracking.doPixelDigitalClustering = False
     flags.HGTD.doActs = False
     flags.Acts.GsfRefitActs = False
@@ -39,7 +37,6 @@ def actsInnerDetectorWorkflowFlags(flags) -> None:
         
 def actsHeavyIonFlags(flags) -> None:
     flags.Tracking.recoChain = [TrackingComponent.ActsHeavyIon]
-    flags.Tracking.doITkFastTracking = False
 
 
 # Validation workflows
