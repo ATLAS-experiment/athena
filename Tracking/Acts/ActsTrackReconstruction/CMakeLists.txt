@@ -71,6 +71,6 @@ atlas_add_test ( SharedHitCounterTest
 
 atlas_add_test ( NNHelpersTest
   SOURCES test/NNHelpersTest.cxx
-  LINK_LIBRARIES xAODInDetMeasurement InDetIdentifier Identifier TestTools InDetReadoutGeometry
+  LINK_LIBRARIES xAODInDetMeasurement InDetIdentifier Identifier TestTools InDetReadoutGeometry SiClusterizationToolLib
   POST_EXEC_SCRIPT noerror.sh)
 

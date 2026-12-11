@@ -277,6 +277,7 @@ def createActsConfigFlags():
             type=ParameterEstimationMode)  # SPs of a seed used in TrackParamsEstimationTool (the GNN chain uses its own flag)
     actscf.addFlag('Acts.minDeltaRParameterEstimation', 15.0)  # Minimum separation (mm) of the SPs used in TrackParamsEstimationTool for ParameterEstimationMode.MinDeltaR
     actscf.addFlag('Acts.forceTrackOnSeed', True) # only seed hits are candidates on seed surfaces, with the normal chi2 cuts
+    actscf.addFlag('Acts.PixelNNCalibrationVersion', 1) # model contract of the files in PixelNNCalibrationModelsFolder (InDet::PixelClusterNN::Version)
     actscf.addFlag('Acts.PixelNNCalibrationModelsFolder', 'ITkPixelClusterization/nn-01-01-01/') # location of models for pixel ONNX files, extpected content of the foder are: number.onnx, pos1.onnx, pos2.onnx, pos3.onnx
                                                                        # the files are located in /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/
                                                                        # this flag is used only if PixelCalibrationStrategy is one of the NN strategies
