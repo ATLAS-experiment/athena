@@ -1433,7 +1433,7 @@ StatusCode TrackingGeometrySvc::buildDetrayGeometry() {
   payloadConfig.convertSurfaceGrids = m_buildDetraySurfaceGrids;
   payloadConfig.convertMaterial = m_buildDetrayMaterial;
   const auto& subdetectors = m_buildSubdetectors.value();
-  const bool buildHgtd = std::ranges::find(subdetectors, "HGTD") != subdetectors.end();
+  const bool buildHgtd = std::ranges::find(subdetectors, std::string("HGTD")) != subdetectors.end();
   const auto replacementEnvelope = buildHgtd ? SystemEnvelope::HgtdExit : SystemEnvelope::ITkExit;
   payloadConfig.replacementWorld = getEnvelope(replacementEnvelope);
   if (payloadConfig.replacementWorld == nullptr) {
