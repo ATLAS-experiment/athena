@@ -144,12 +144,30 @@ def PreJetMCTruthAugmentationsCfg(flags, **kwargs):
         augmentationToolsList.append(acc.getPrimaryAndMerge(item(flags)))
     augmentationToolsList.append(acc.getPrimaryAndMerge(DFCommonTruthForwardProtonToolCfg(flags)))
 
-    if 'decorationDressing' in kwargs:
-        augmentationToolsList.append(acc.getPrimaryAndMerge(DFCommonTruthElectronDressingToolCfg(flags, decorationName=kwargs['decorationDressing'])))
-        augmentationToolsList.append(acc.getPrimaryAndMerge(DFCommonTruthMuonDressingToolCfg(flags, decorationName=kwargs['decorationDressing'])))
+    # The truth collection makers copy all the aux variables of the selected TruthParticles,
+    # including the decorations present at that moment. The dressing tools decorate
+    # TruthParticles (decorationDressing), so the collections built before the dressing do
+    # not have the dressing decorations: make the dressing depend on all the collections
+    # built here, so that in MT the content of the collections does not depend on the
+    # scheduling (same order as in serial). The electron and muon dressing need anyway
+    # TruthElectrons/TruthMuons in input.
+    collectionKeys = set()
+    for tool in augmentationToolsList:
+        try:
+            key = tool.OutputCollectionName
+        except AttributeError:
+            continue
+        if key:
+            collectionKeys.add(('xAOD::TruthParticleContainer', 'StoreGateSvc+' + str(key)))
 
-    for i, tool in enumerate(augmentationToolsList):
-        acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name="MCTruthCommonPreJetKernelNo{num}".format(num=i + 1), AugmentationTools=[tool]))
+    dressingToolsList = []
+    if 'decorationDressing' in kwargs:
+        dressingToolsList.append(acc.getPrimaryAndMerge(DFCommonTruthElectronDressingToolCfg(flags, decorationName=kwargs['decorationDressing'])))
+        dressingToolsList.append(acc.getPrimaryAndMerge(DFCommonTruthMuonDressingToolCfg(flags, decorationName=kwargs['decorationDressing'])))
+
+    for i, tool in enumerate(augmentationToolsList + dressingToolsList):
+        algKwargs = {'ExtraInputs': collectionKeys} if i >= len(augmentationToolsList) else {}
+        acc.addEventAlgo(CompFactory.DerivationFramework.CommonAugmentation(name="MCTruthCommonPreJetKernelNo{num}".format(num=i + 1), AugmentationTools=[tool], **algKwargs))
 
     return acc
 
