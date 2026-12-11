@@ -43,6 +43,11 @@ struct PairKin {
   Vec3<T> w{Vec3<T>::Zero()};   // oscillation direction, boost stretched
 };
 
+// Bounds on a trial point, far beyond any pair that reaches the detector and
+// small enough that positions and distances stay well inside double range.
+constexpr double MAX_GAMMA = 1.0e4;
+constexpr double MAX_AMPLITUDE_MM = 1.0e6;
+
 // par: p1 (GeV, 3), p2 (GeV, 3), log10 sigma (MeV/mm). mass in MeV.
 template <class T>
 inline PairKin<T> buildKin(const T* par, double mass) {
@@ -65,6 +70,7 @@ inline PairKin<T> buildKin(const T* par, double mass) {
   const T b2 = b.squaredNorm();
   if (!(value(b2) > 1.0e-12) || value(b2) >= 1.0) return K;
   const T gam = T(1.0)/sqrt(T(1.0) - b2);
+  if (!(value(gam) < MAX_GAMMA)) return K;
   const T k = (gam - T(1.0))/b2;
 
   // quirk 1 boosted into the pair rest frame
@@ -78,8 +84,8 @@ inline PairKin<T> buildKin(const T* par, double mass) {
   K.amp = (K.E0 - K.m)/K.sigma;
   K.d = gam*b;
   K.w = n + (k*n.dot(b))*b;
-  K.ok = std::isfinite(value(K.tau)) && std::isfinite(value(K.amp)) &&
-         value(K.tau) > 0.0;
+  K.ok = std::isfinite(value(K.tau)) && value(K.tau) > 0.0 &&
+         value(K.amp) < MAX_AMPLITUDE_MM;
   return K;
 }
 

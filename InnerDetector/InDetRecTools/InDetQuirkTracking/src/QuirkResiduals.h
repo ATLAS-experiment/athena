@@ -90,7 +90,10 @@ inline bool closestApproach(const PairKin<double>& K, const Eigen::Vector3d& vtx
   const double tmax = timeToLeave(K, vtx, o.r_reach, o.z_reach, o.n_period_max);
   const double speed = K.d.norm() + K.w.norm();   // bounds |dpos/dt|
   if (!(speed > 0.0) || !(tmax > 0.0) || !std::isfinite(tmax)) return false;
-  const long nstep = std::clamp(long(std::ceil(tmax*speed/o.step)), 1L, o.max_steps);
+  // Compared with the cap before multiplying: on a wild trial point the step
+  // count overflows a long, or a double.
+  const long nstep = (tmax >= o.step*double(o.max_steps)/speed)
+      ? o.max_steps : std::max(1L, long(std::ceil(tmax*speed/o.step)));
   const double dt = tmax/double(nstep);
   auto pos = [&](double t) { return posAt(K, vtx, s, t, phaseOf(t, K)); };
 
