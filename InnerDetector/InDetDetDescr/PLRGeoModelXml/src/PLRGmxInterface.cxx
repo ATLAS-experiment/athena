@@ -282,9 +282,7 @@ void PLRGmxInterface::makePLRModule(const std::string &typeName,
   auto computeAttribute = [&diodeToCircuitTransform,
                            &readoutScheme,
                            pitchPhi,
-                           pitchEta,
-                           rowsPerCircuit,
-                           columnsPerCircuit
+                           pitchEta
                            ](const std::array<PixelDiodeTree::IndexType,2> &split_idx,
                              const PixelDiodeTree::Vector2D &diode_width,
                              [[maybe_unused]] const std::array<bool,4> &ganged,

@@ -67,10 +67,7 @@ PixelDiodeTree PixelDiodeTreeMakerBase::make([[maybe_unused]] InDetDD::PixelRead
   // in the diode tree as attributes.
   auto computeAttribute = [&diodeToCircuitTransform,
                            &readoutScheme,
-                           &circuits,
-                           &dimPerCircuit,
-                           &pitch=pitch[InDetDD::detail::kCentral],
-                           readoutTechnology
+                           &pitch=pitch[InDetDD::detail::kCentral]
                            ](const std::array<PixelDiodeTree::IndexType,2> &split_idx,
                              const PixelDiodeTree::Vector2D &diode_width,
                              [[maybe_unused]] const std::array<bool,4> &ganged,
