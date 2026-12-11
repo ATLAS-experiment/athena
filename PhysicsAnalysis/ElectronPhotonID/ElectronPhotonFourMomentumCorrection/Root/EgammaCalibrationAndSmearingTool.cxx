@@ -2270,353 +2270,278 @@ StatusCode EgammaCalibrationAndSmearingTool::applySystematicVariation(
 double EgammaCalibrationAndSmearingTool::intermodule_correction(
     double Ecl, double phi, double eta) const {
 
-  // Intermodule Widening Correction: E_corr = E / (a' - b' * ((1 / (1 +
-  // exp((phi_mod - 2 * pi / 32) * c))) * (1 / (1 + exp((phi_mod - 2 * pi / 32)
-  // * (d)))))) (phi_min, phi_max) : [a' = a / a, b' = b / a, c, d]
+  constexpr double PI = M_PI;
+  constexpr double PHI_BIN = PI / 8.;
 
-  double Ecl_corr = 0.;
-  int DivInt = 0;
-  double pi = M_PI;
+  // Parameters describing the intermodule widening correction in a given
+  // phi sector:
+  //   phiMin, phiMax : phi-sector boundaries, in units of pi/8
+  //   b              : amplitude of the energy correction
+  //   c, d           : slopes controlling the two sigmoid transitions
+  //   wrapsAround    : sector crossing the -pi/pi boundary
+  struct Correction {
+    double phiMin;
+    double phiMax;
+    double b;
+    double c;
+    double d;
+    bool wrapsAround = false;
+  };
 
-  if (m_TESModel == egEnergyCorr::es2017_summer_improved ||
+  // Updated TES models: 16 phi sectors
+  static constexpr Correction updatedCorrections[] = {
+      // phiMin, phiMax, b,      c,        d
+      {-8., -7., 0.1086, 175.2759, -189.3612},
+      {-7., -6., 0.0596, 170.8305, -233.3782},
+      {-6., -5., 0.0596, 147.1451, -139.3386},
+      {-5., -4., 0.0583, 168.4644, -246.2897},
+      {-4., -3., 0.0530, 177.6703, -198.3227},
+      {-3., -2., 0.0672, 145.0693, -242.1771},
+      {-2., -1., 0.0871, 132.3303, -166.1833},
+      {-1.,  0., 0.0948, 127.6780, -150.0700},
+      { 0.,  1., 0.1166, 172.0679, -235.3293},
+      { 1.,  2., 0.1172, 190.3524, -198.9400},
+      { 2.,  3., 0.1292, 158.0540, -165.3893},
+      { 3.,  4., 0.1557, 162.2793, -133.5131},
+      { 4.,  5., 0.1659, 180.5270, -168.5074},
+      { 5.,  6., 0.1123, 128.2277, -154.4455},
+      { 6.,  7., 0.1394, 192.1216, -198.0727},
+      { 7.,  8., 0.1001, 199.1735, -176.4056},
+  };
+
+  // Legacy TES models: four phi quarters
+  static constexpr Correction legacyCorrections[] = {
+      // phiMin, phiMax, b,      c,      d
+      { 1.,  3., 0.1310, 199.08, -130.36},
+      {-1.,  1., 0.0879, 221.01, -149.51},
+      {-3., -1., 0.0605, 281.37, -170.29},
+      {-3.,  3., 0.1020, 235.37, -219.04, true},
+  };
+
+  // Identify TES models using the updated intermodule correction.
+  const bool useUpdatedCorrections =
+      m_TESModel == egEnergyCorr::es2017_summer_improved ||
       m_TESModel == egEnergyCorr::es2017_summer_final ||
       m_TESModel == egEnergyCorr::es2017_R21_v0 ||
       m_TESModel == egEnergyCorr::es2017_R21_v1 ||
       m_TESModel == egEnergyCorr::es2017_R21_ofc0_v1 ||
-      m_TESModel == egEnergyCorr::es2024_Run3_ofc0_v0 ||
       m_TESModel == egEnergyCorr::es2018_R21_v0 ||
       m_TESModel == egEnergyCorr::es2018_R21_v1 ||
       m_TESModel == egEnergyCorr::es2022_R22_PRE ||
       m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 ||
       m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 ||
       m_TESModel == egEnergyCorr::es2024_Run3_v0 ||
-      m_TESModel == egEnergyCorr::es2025_Run3_GNN_v0) {
+      m_TESModel == egEnergyCorr::es2024_Run3_ofc0_v0 ||
+      m_TESModel == egEnergyCorr::es2025_Run3_GNN_v0;
 
-    double phi_mod = 0;
-    if (phi < 0)
-      phi_mod = fmod(phi, 2 * pi / 16.) + pi / 8.;
-    else
-      phi_mod = fmod(phi, 2 * pi / 16.);
-
-    //  The correction concerns only the barrel
-    if (std::abs(eta) <= 1.37) {
-
-      if (phi < (-7 * pi / 8) && phi > (-1 * pi))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1086 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 175.2759))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-189.3612))))));
-      if (phi < (-6 * pi / 8) && phi > (-7 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0596 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 170.8305))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-233.3782))))));
-      if (phi < (-5 * pi / 8) && phi > (-6 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0596 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 147.1451))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-139.3386))))));
-      if (phi < (-4 * pi / 8) && phi > (-5 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0583 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 168.4644))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-246.2897))))));
-      if (phi < (-3 * pi / 8) && phi > (-4 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0530 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 177.6703))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-198.3227))))));
-      if (phi < (-2 * pi / 8) && phi > (-3 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0672 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 145.0693))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-242.1771))))));
-      if (phi < (-1 * pi / 8) && phi > (-2 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0871 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 132.3303))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-166.1833))))));
-      if (phi < (0 * pi / 8) && phi > (-1 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.0948 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 127.6780))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-150.0700))))));
-      if (phi < (1 * pi / 8) && phi > (0 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1166 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 172.0679))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-235.3293))))));
-      if (phi < (2 * pi / 8) && phi > (1 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1172 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 190.3524))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-198.9400))))));
-      if (phi < (3 * pi / 8) && phi > (2 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1292 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 158.0540))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-165.3893))))));
-      if (phi < (4 * pi / 8) && phi > (3 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1557 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 162.2793))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-133.5131))))));
-      if (phi < (5 * pi / 8) && phi > (4 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1659 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 180.5270))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-168.5074))))));
-      if (phi < (6 * pi / 8) && phi > (5 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1123 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 128.2277))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-154.4455))))));
-      if (phi < (7 * pi / 8) && phi > (6 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1394 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 192.1216))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-198.0727))))));
-      if (phi < (8 * pi / 8) && phi > (7 * pi / 8))
-        Ecl_corr =
-            Ecl /
-            (1 - 0.1001 *
-                     ((1 / (1 + exp((phi_mod - 2 * pi / 32.) * 199.1735))) *
-                      (1 / (1 + exp((phi_mod - 2 * pi / 32.) * (-176.4056))))));
-    }
-
-    //  No correction for the EC
-    else {
-      Ecl_corr = Ecl;
-    }
-
+  // The intermodule correction is applied only in the barrel.
+  // The barrel acceptance differs slightly between calibration schemes.
+  if (std::abs(eta) > (useUpdatedCorrections ? 1.37 : 1.4)) {
+    return Ecl;
   }
 
-  else {
+  double phi_mod = 0.;
 
-    //  Definitions of module folding into four quarters (top, left, bottom and
-    //  right)
+  if (useUpdatedCorrections) {
+    // Fold phi into one of the 16 detector modules.
+    // Negative phi values are shifted by pi/8 to centre the folding
+    // convention on the intermodule boundary.
+    phi_mod = std::fmod(phi, 2. * PI / 16.);
+    if (phi < 0.) {
+      phi_mod += PHI_BIN;
+    }
+  } else {
+    // Legacy folding convention: determine the module index and subtract
+    // the corresponding module angle to obtain the position within it.
+    const int divInt = static_cast<int>(phi / PHI_BIN);
+    phi_mod = phi - divInt * PHI_BIN;
 
-    DivInt = (int)(phi / ((2 * pi) / 16.));
-    double phi_mod = phi - DivInt * (2 * pi / 16.);
+    // Shift negative values into the [0, pi/8) interval.
+    if (phi_mod < 0.) {
+      phi_mod += PHI_BIN;
+    }
+  }
 
-    //  Centring on the intermodule --> phi_mod will now be in [0,0.4]
-    if (phi_mod < 0)
-      phi_mod += pi / 8.;
+  double Ecl_corr = 0.;
 
-    //  The correction concerns only the barrel
-    if (std::abs(eta) <= 1.4) {
+  // Evaluate the intermodule widening correction:
+  //
+  //   E_corr = E_cl / (1 - b * S1 * S2)
+  //
+  // where:
+  //
+  //   S1 = 1 / (1 + exp(c * x))
+  //   S2 = 1 / (1 + exp(d * x))
+  //   x  = phi_mod - phi_offset
+  //
+  // The product of the two sigmoid functions describes the local
+  // phi-dependent energy response around the intermodule boundary.
+  // The parameter b controls the correction amplitude, while c and d
+  // control the slopes of the two sigmoid transitions.
+  const auto applyCorrection = [&](const Correction& correction,
+                                   double offset) {
+    const double x = phi_mod - offset;
 
-      //  Top quarter
-      if (phi < (3 * pi) / 4. && phi >= pi / 4.) {
-        Ecl_corr =
-            Ecl / (1 - 0.131 * ((1 / (1 + exp((phi_mod - 0.2) * 199.08))) *
-                                (1 / (1 + exp((phi_mod - 0.2) * (-130.36))))));
-      }
+    const double sigmoid1 = 1. / (1. + std::exp(x * correction.c));
+    const double sigmoid2 = 1. / (1. + std::exp(x * correction.d));
 
-      //  Right quarter
-      if (phi < pi / 4. && phi >= -pi / 4.) {
-        Ecl_corr =
-            Ecl / (1 - 0.0879 * ((1 / (1 + exp((phi_mod - 0.2) * 221.01))) *
-                                 (1 / (1 + exp((phi_mod - 0.2) * (-149.51))))));
-      }
-      //  Bottom quarter
-      if (phi < -pi / 4. && phi >= (-3 * pi) / 4.) {
-        Ecl_corr =
-            Ecl / (1 - 0.0605 * ((1 / (1 + exp((phi_mod - 0.2) * 281.37))) *
-                                 (1 / (1 + exp((phi_mod - 0.2) * (-170.29))))));
-      }
-      //  Left quarter
-      if ((phi < (-3 * pi) / 4.) || (phi >= (3 * pi) / 4.)) {
-        Ecl_corr =
-            Ecl / (1 - 0.102 * ((1 / (1 + exp((phi_mod - 0.2) * 235.37))) *
-                                (1 / (1 + exp((phi_mod - 0.2) * (-219.04))))));
+    Ecl_corr = Ecl / (1. - correction.b * sigmoid1 * sigmoid2);
+  };
+
+  // Find the matching phi sector and apply its correction.
+  //
+  // Updated models use strict sector boundaries:
+  //   phiMin < phi < phiMax
+  //
+  // Legacy models include the lower boundary:
+  //   phiMin <= phi < phiMax
+  //
+  // The wrapping sector covers the region crossing the -pi/pi boundary.
+  const auto findCorrection = [&](const auto& corrections,
+                                  double phiScale,
+                                  double offset,
+                                  bool strictBounds) {
+    for (const auto& correction : corrections) {
+      const double phiMin = correction.phiMin * phiScale;
+      const double phiMax = correction.phiMax * phiScale;
+
+      const bool matchesPhi = correction.wrapsAround
+          ? (phi < phiMin || phi >= phiMax)
+          : (strictBounds
+                 ? (phi > phiMin && phi < phiMax)
+                 : (phi >= phiMin && phi < phiMax));
+
+      if (matchesPhi) {
+        applyCorrection(correction, offset);
+        return;
       }
     }
+  };
 
-    //  No correction for the EC
-    else {
-      Ecl_corr = Ecl;
-    }
+  if (useUpdatedCorrections) {
+    // Updated models: 16 sectors, with a sigmoid transition centred at
+    // phi_mod = pi/16.
+    findCorrection(updatedCorrections, PHI_BIN, PI / 16., true);
+  } else {
+    // Legacy models: four quarters, with a sigmoid transition centred at
+    // phi_mod = 0.2.
+    findCorrection(legacyCorrections, PI / 4., 0.2, false);
   }
 
   return Ecl_corr;
 }
 
-double EgammaCalibrationAndSmearingTool::correction_phi_unif(double eta,
-                                                             double phi) const {
+double EgammaCalibrationAndSmearingTool::correction_phi_unif(
+    double eta, double phi) const {
+
   constexpr double PI = M_PI;
+  constexpr double PHI_BIN = 2. * PI / 32.;
+
+  struct Correction {
+    double etaMin;
+    double etaMax;
+    double phiMin;
+    double phiMax;
+    double factor;
+  };
+
+  // Updated TES models
+  static constexpr Correction updatedCorrections[] = {
+      // etaMin, etaMax, phiMin, phiMax, factor
+      { 0.0,  0.2, -8., -7., 1.016314},
+
+      { 0.4,  0.6, -1.,  0., 1.041591},
+      { 0.4,  0.6, -5., -4., 1.067346},
+
+      { 0.6,  0.8,  6.,  7., 1.027980},
+
+      { 1.2,  1.4, -10., -9., 1.020299},
+      { 1.2,  1.4, -12., -11., 1.051426},
+
+      { 2.1,  2.3, -13., -12., 1.071695},
+
+      {-0.2,  0.0, -13., -12., 1.008227},
+      {-0.2,  0.0,  -9.,  -8., 1.013929},
+
+      {-0.4, -0.2, -10.,  -9., 1.015749},
+
+      {-1.4, -1.2,  -7.,  -6., 1.064954},
+
+      {-1.8, -1.6,   8.,   9., 1.027448},
+
+      {-2.5, -2.3,  -9.,  -8., 1.025882},
+      {-2.5, -2.3,   4.,   5., 1.036616},
+      {-2.5, -2.3,   8.,   9., 1.053838},
+      {-2.5, -2.3,   9.,  10., 1.026856},
+      {-2.5, -2.3,  10.,  11., 0.994382},
+  };
+
+  // Legacy TES models
+  static constexpr Correction legacyCorrections[] = {
+      // etaMin, etaMax, phiMin, phiMax, factor
+      { 0.4,  0.6,  -1.,  0., 1.028},
+      { 0.4,  0.6,  -5., -4., 1.044},
+
+      { 0.6,  0.8,   6.,  7., 1.022},
+
+      { 1.2,  1.4, -12., -11., 1.038},
+
+      { 1.9,  2.0,   9.,  10., 1.029},
+
+      {-1.4, -1.2,  -5.,  -4., 1.048},
+      {-1.4, -1.2,  -7.,  -6., 1.048},
+
+      {-1.8, -1.6,   8.,   9., 1.024},
+
+      {-2.5, -2.3,  -9.,  -8., 1.037},
+      {-2.5, -2.3,   4.,   5., 1.031},
+      {-2.5, -2.3,   8.,   9., 1.040},
+      {-2.5, -2.3,   9.,  10., 1.030},
+      {-2.5, -2.3,  10.,  11., 1.020},
+  };
+
   double Fcorr = 1.0;
 
-  if (m_use_mapping_correction) {
-    // wrong mapping HV -> sectors in run1
-    if (eta < -0.4 && eta > -0.6) {
-      if (phi < (14 * PI / 32.) && phi > (13 * PI / 32.)) {
-        Fcorr += 0.035;
-      } else if (phi < (13 * PI / 32.) && phi > (12 * PI / 32.)) {
-        Fcorr -= 0.035;
-      }
+  // Run-1 mapping correction
+  if (m_use_mapping_correction && eta > -0.6 && eta < -0.4) {
+    if (phi > 13. * PI / 32. && phi < 14. * PI / 32.) {
+      Fcorr += 0.035;
+    } else if (phi > 12. * PI / 32. && phi < 13. * PI / 32.) {
+      Fcorr -= 0.035;
     }
   }
 
-  if (m_TESModel == egEnergyCorr::es2017_summer_improved ||
+  // Identify TES model family
+  const bool useUpdatedCorrections =
+      m_TESModel == egEnergyCorr::es2017_summer_improved ||
       m_TESModel == egEnergyCorr::es2017_summer_final ||
       m_TESModel == egEnergyCorr::es2017_R21_v0 ||
-      m_TESModel == egEnergyCorr::es2017_R21_v1 or
+      m_TESModel == egEnergyCorr::es2017_R21_v1 ||
       m_TESModel == egEnergyCorr::es2017_R21_ofc0_v1 ||
-      m_TESModel == egEnergyCorr::es2024_Run3_ofc0_v0 ||
       m_TESModel == egEnergyCorr::es2018_R21_v0 ||
       m_TESModel == egEnergyCorr::es2018_R21_v1 ||
       m_TESModel == egEnergyCorr::es2022_R22_PRE ||
       m_TESModel == egEnergyCorr::es2023_R22_Run2_v0 ||
       m_TESModel == egEnergyCorr::es2023_R22_Run2_v1 ||
       m_TESModel == egEnergyCorr::es2024_Run3_v0 ||
-      m_TESModel == egEnergyCorr::es2025_Run3_GNN_v0) {
+      m_TESModel == egEnergyCorr::es2024_Run3_ofc0_v0 ||
+      m_TESModel == egEnergyCorr::es2025_Run3_GNN_v0;
 
-    if (eta < 0.2 && eta > 0.) {
-      if (phi < (-7 * 2 * PI / 32.) && phi > (-8 * 2 * PI / 32.)) {
-        Fcorr = 1.016314;
+  const auto applyCorrection = [&](const auto& table) {
+    for (const auto& correction : table) {
+      if (eta > correction.etaMin && eta < correction.etaMax &&
+	  phi > correction.phiMin * PHI_BIN &&
+	  phi < correction.phiMax * PHI_BIN) {
+	Fcorr = correction.factor;
+	break;
       }
     }
+  };
 
-    else if (eta < 0.6 && eta > 0.4) {
-      if (phi < 0 && phi > (-2 * PI / 32.)) {
-        Fcorr = 1.041591;
-      } else if (phi < (-4 * 2 * PI / 32.) && phi > (-5 * 2 * PI / 32.)) {
-        Fcorr = 1.067346;
-      }
-    }
-
-    else if (eta < 0.8 && eta > 0.6) {
-      if (phi < (7 * 2 * PI / 32.) && phi > (6 * 2 * PI / 32.)) {
-        Fcorr = 1.027980;
-      }
-    }
-
-    else if (eta < 1.4 && eta > 1.2) {
-      if (phi < (-9 * 2 * PI / 32.) && phi > (-10 * 2 * PI / 32.)) {
-        Fcorr = 1.020299;
-      } else if (phi < (-11 * 2 * PI / 32.) && phi > (-12 * 2 * PI / 32.)) {
-        Fcorr = 1.051426;
-      }
-    }
-
-    else if (eta < 2.3 && eta > 2.1) {
-      if (phi < (-12 * 2 * PI / 32.) && phi > (-13 * 2 * PI / 32.)) {
-        Fcorr = 1.071695;
-      }
-    }
-
-    else if (eta < 0. && eta > -0.2) {
-      if (phi < (-12 * 2 * PI / 32.) && phi > (-13 * 2 * PI / 32.)) {
-        Fcorr = 1.008227;
-      } else if (phi < (-8 * 2 * PI / 32.) && phi > (-9 * 2 * PI / 32.)) {
-        Fcorr = 1.013929;
-      }
-    }
-
-    else if (eta < -0.2 && eta > -0.4) {
-      if (phi < (-9 * 2 * PI / 32.) && phi > (-10 * 2 * PI / 32.)) {
-        Fcorr = 1.015749;
-      }
-    }
-
-    else if (eta < -1.2 && eta > -1.4) {
-      if (phi < (-6 * 2 * PI / 32.) && phi > (-7 * 2 * PI / 32.)) {
-        Fcorr = 1.064954;
-      }
-    }
-
-    else if (eta < -1.6 && eta > -1.8) {
-      if (phi < (9 * 2 * PI / 32.) && phi > (8 * 2 * PI / 32.)) {
-        Fcorr = 1.027448;
-      }
-    }
-
-    else if (eta < -2.3 && eta > -2.5) {
-      if (phi < (-8 * 2 * PI / 32.) && phi > (-9 * 2 * PI / 32.)) {
-        Fcorr = 1.025882;
-      } else if (phi < (5 * 2 * PI / 32.) && phi > (4 * 2 * PI / 32.)) {
-        Fcorr = 1.036616;
-      } else if (phi < (9 * 2 * PI / 32.) && phi > (8 * 2 * PI / 32.)) {
-        Fcorr = 1.053838;
-      } else if (phi < (10 * 2 * PI / 32.) && phi > (9 * 2 * PI / 32.)) {
-        Fcorr = 1.026856;
-      } else if (phi < (11 * 2 * PI / 32.) && phi > (10 * 2 * PI / 32.)) {
-        Fcorr = 0.994382;
-      }
-    }
-
-  }  // es2017_summer_improved end
-
-  else {
-    if (eta < 0.6 && eta > 0.4) {
-      if (phi < 0 && phi > (-2 * PI / 32.)) {
-        Fcorr = 1.028;
-      } else if (phi < (-4 * 2 * PI / 32.) && phi > (-5 * 2 * PI / 32.)) {
-        Fcorr = 1.044;
-      }
-    }
-
-    else if (eta < 0.8 && eta > 0.6) {
-      if (phi < (7 * 2 * PI / 32.) && phi > (6 * 2 * PI / 32.)) {
-        Fcorr = 1.022;
-      }
-    }
-
-    else if (eta < 1.4 && eta > 1.2) {
-      if (phi < (-11 * 2 * PI / 32.) && phi > (-12 * 2 * PI / 32.)) {
-        Fcorr = 1.038;
-      }
-    }
-
-    else if (eta < 2.0 && eta > 1.9) {
-      if (phi < (10 * 2 * PI / 32.) && phi > (9 * 2 * PI / 32.)) {
-        Fcorr = 1.029;
-      }
-    }
-
-    else if (eta < -1.2 && eta > -1.4) {
-      if (phi < (-4 * 2 * PI / 32.) && phi > (-5 * 2 * PI / 32.)) {
-        Fcorr = 1.048;
-      } else if (phi < (-6 * 2 * PI / 32.) && phi > (-7 * 2 * PI / 32.)) {
-        Fcorr = 1.048;
-      }
-    }
-
-    else if (eta < -1.6 && eta > -1.8) {
-      if (phi < (9 * 2 * PI / 32.) && phi > (8 * 2 * PI / 32.)) {
-        Fcorr = 1.024;
-      }
-    }
-
-    else if (eta < -2.3 && eta > -2.5) {
-      if (phi < (-8 * 2 * PI / 32.) && phi > (-9 * 2 * PI / 32.)) {
-        Fcorr = 1.037;
-      } else if (phi < (5 * 2 * PI / 32.) && phi > (4 * 2 * PI / 32.)) {
-        Fcorr = 1.031;
-      } else if (phi < (9 * 2 * PI / 32.) && phi > (8 * 2 * PI / 32.)) {
-        Fcorr = 1.040;
-      } else if (phi < (10 * 2 * PI / 32.) && phi > (9 * 2 * PI / 32.)) {
-        Fcorr = 1.030;
-      } else if (phi < (11 * 2 * PI / 32.) && phi > (10 * 2 * PI / 32.)) {
-        Fcorr = 1.020;
-      }
-    }
+  if (useUpdatedCorrections) {
+    applyCorrection(updatedCorrections);
+  } else {
+    applyCorrection(legacyCorrections);
   }
 
   return Fcorr;
