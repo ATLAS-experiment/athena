@@ -18,9 +18,8 @@ def QuirkTrackFinderCfg(flags, name="QuirkTrackFinderAlg", toolKwargs=None,
                         **kwargs):
     acc = ComponentAccumulator()
     if "QuirkTrackFinderTool" not in kwargs:
-        kwargs.setdefault("QuirkTrackFinderTool",
-                          acc.popToolsAndMerge(
-                              QuirkScanFitToolCfg(flags, **(toolKwargs or {}))))
+        tool = QuirkScanFitToolCfg(flags, **(toolKwargs or {}))
+        kwargs["QuirkTrackFinderTool"] = acc.popToolsAndMerge(tool)
     kwargs.setdefault("OutputTracks", "InDetQuirkTrackParticles")
     acc.addEventAlgo(CompFactory.InDet.QuirkTrackFinderAlg(name, **kwargs))
     return acc

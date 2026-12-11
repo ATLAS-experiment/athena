@@ -24,70 +24,44 @@ namespace InDet {
     using extends::extends;
     virtual ~QuirkScanFitTool() = default;
 
-    virtual StatusCode initialize() override;
-
     virtual StatusCode findQuirkTracks(const std::vector<QuirkSpacePoint>& sp1,
                                        const std::vector<QuirkSpacePoint>& sp2,
                                        const Amg::Vector3D& vertexMm,
                                        QuirkFitResult& result) const override;
 
-
   private:
-    // The field is what makes the mass measurable: without it the trajectory
-    // depends only on Lambda^2/m.
     Gaudi::Property<double> m_massGeV{this, "QuirkMassGeV", 100.,
-        "quirk mass the fit uses, held fixed; sets the scale of p and Lambda"};
+        "Quirk mass the fit uses, held fixed. Sets the scale of p and Lambda"};
 
     Gaudi::Property<double> m_logSigmaOverMassLo{this, "LogSigmaOverMassLo", -3.2,
-        "lower end of the tension scan, log10(sigma/m) with sigma in MeV/mm and m in MeV"};
+        "Lower end of the tension scan, log10(sigma/m) with sigma in MeV/mm and m in MeV"};
     Gaudi::Property<double> m_logSigmaOverMassHi{this, "LogSigmaOverMassHi", -0.8,
-        "upper end of the tension scan, log10(sigma/m)"};
+        "Upper end of the tension scan, log10(sigma/m)"};
     Gaudi::Property<int> m_nSigma{this, "NSigmaRungs", 8,
         "Tension rungs, walked warm started"};
-    // Off by default. The second pass assumes a large chi2 means a poor
-    // starting point, which holds on clean simulation but not on real space
-    // points, where the chi2 is large for other reasons. It then fires on
-    // every event and costs three times the runtime for no improvement.
-    Gaudi::Property<int> m_nSigmaEscalate{this, "NSigmaEscalate", 0,
-        "Rungs for a second pass, run only above EscalateChi2. 0 disables it"};
-    Gaudi::Property<double> m_escalateChi2{this, "EscalateChi2", 2.0,
-        "First pass chi2/ndof above which the second pass runs"};
-
     Gaudi::Property<std::vector<double>> m_gbList{this, "BoostSeeds",
         {0.4, 0.8, 1.6}, "gamma*beta values used to build starting points"};
     Gaudi::Property<std::vector<double>> m_phiList{this, "PhaseSeeds",
         {0.5, 1.1, 1.7, 2.3}, "Oscillation phases used to build starting points"};
     Gaudi::Property<int> m_nKeep{this, "NKeep", 2,
         "Starting points carried from the coarse scan into the fine fit"};
-
-    Gaudi::Property<double> m_bz{this, "SolenoidTesla", 2.0,
-        "Constant axial field over the tracking volume. Zero uses the field "
-        "free closed form"};
-    Gaudi::Property<bool> m_coarseFieldFree{this, "CoarseFieldFree", true,
-        "Run the multistart field free and switch the field on for the fine fit"};
-    Gaudi::Property<double> m_coarseDtField{this, "CoarseFieldStepMm", 1.0,
-        "Integration step for the coarse scan when the field is on"};
-    Gaudi::Property<double> m_fineDtField{this, "FineFieldStepMm", 0.3,
-        "Integration step for the fine fit when the field is on"};
-
-    // Crossings are solved for, so the chi2 does not depend on these.
-    Gaudi::Property<double> m_coarseBracketMm{this, "CoarseBracketMm", 10.0,
-        "Bracketing step for the coarse crossing solver"};
-    Gaudi::Property<double> m_fineBracketMm{this, "FineBracketMm", 2.0,
-        "Bracketing step for the fine crossing solver"};
     Gaudi::Property<int> m_maxNfev{this, "MaxNfevCoarse", 10,
-        "Iteration budget per coarse starting point"};
+        "Iteration budget per coarse annealing stage"};
     Gaudi::Property<int> m_maxNfevFine{this, "MaxNfevFine", 200,
-        "Iteration budget for the fine fit"};
+        "Iteration budget per fine annealing stage"};
+    Gaudi::Property<double> m_coarseStepMm{this, "CoarseStepMm", 10.0,
+        "Sampling step along the path in the coarse scan"};
+    Gaudi::Property<double> m_fineStepMm{this, "FineStepMm", 2.0,
+        "Sampling step along the path in the fine fit"};
 
     Gaudi::Property<double> m_rMaxMm{this, "VolumeRMaxMm", 1150.,
-        "Trace until the pair has left this radius"};
+        "Follow the pair until it has left this radius"};
     Gaudi::Property<double> m_zMaxMm{this, "VolumeZMaxMm", 3000.,
-        "Trace until the pair has left this |z|"};
+        "Follow the pair until it has left this |z|"};
+    Gaudi::Property<double> m_normalSigmaMm{this, "NormalSigmaMm", 1.0,
+        "Resolution along the sensor normal in the closest approach metric"};
     Gaudi::Property<double> m_minSigmaMm{this, "MinSigmaMm", 0.01,
         "Floor on a per hit sigma. Some pixel covariances are exactly zero"};
-    Gaudi::Property<double> m_stripSigmaInflate{this, "StripSigmaInflateMm", 0.,
-        "Extra sigma in quadrature on the z error of a strip space point"};
     Gaudi::Property<unsigned int> m_minHits{this, "MinHitsPerQuirk", 4,
         "Give up below this many space points on either quirk"};
   };

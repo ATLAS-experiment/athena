@@ -5,15 +5,14 @@ atlas_subdir( InDetQuirkTracking )
 
 # External dependencies:
 find_package( Eigen )
-find_package( ROOT COMPONENTS Core MathCore Minuit2 )
 
 # Component(s) in the package:
 atlas_add_library( InDetQuirkTrackingLib
                    src/*.cxx
                    PUBLIC_HEADERS InDetQuirkTracking
-                   INCLUDE_DIRS ${ROOT_INCLUDE_DIRS} ${EIGEN_INCLUDE_DIRS}
+                   INCLUDE_DIRS ${EIGEN_INCLUDE_DIRS}
                    PRIVATE_INCLUDE_DIRS src
-                   LINK_LIBRARIES ${ROOT_LIBRARIES} ${EIGEN_LIBRARIES} AthenaBaseComps GaudiKernel
+                   LINK_LIBRARIES ${EIGEN_LIBRARIES} AthenaBaseComps GaudiKernel
                                   GeoPrimitives InDetRecToolInterfaces StoreGateLib
                                   xAODTracking )
 

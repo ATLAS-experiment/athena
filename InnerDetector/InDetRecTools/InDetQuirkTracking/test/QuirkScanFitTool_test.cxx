@@ -7,13 +7,16 @@
 ATLAS_NO_CHECK_FILE_THREAD_SAFETY;
 // Self contained checks for the quirk fit. No input files.
 //
-//   1. at zero field the integrator reproduces the closed form, which shares
-//      no code with it
-//   2. the analytic Jacobian matches central differences, in both regimes
-//   3. the chi2 does not depend on the bracketing step
-//   4. a fit started away from a known answer returns to it
-#include <cstdio>
+//   1. the residuals vanish on hits laid on the trajectory itself
+//   2. the chi2 does not depend on the sampling step
+//   3. the analytic Jacobian matches central differences
+//   4. a fit started near a known answer returns to it
+//   5. the self seeded scan finds it with no starting point, and the space
+//      point geometry recovers the pair direction and plane
+//   6. the result does not depend on the mass the fit is given
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <random>
 #include "QuirkScan.h"
 
@@ -23,115 +26,114 @@ namespace {
 
 int failures = 0;
 
-void check(bool ok, const char* what, double got, double tol) {
+void check(bool ok, const char* what, double got) {
   std::printf("  %-58s %12.3e  %s\n", what, got, ok ? "ok" : "FAILED");
   if (!ok) ++failures;
-  (void)tol;
 }
 
 // Barrel cylinders and endcap discs, roughly the inner detector layout.
-const double LAYERS[10] = {34.0, 70.0, 116.0, 172.0, 260.0, 360.0, 500.0,
-                           660.0, 820.0, 1020.0};
-const double SIG_RPHI[10] = {0.015, 0.015, 0.015, 0.015, 0.025, 0.025, 0.025,
-                             0.025, 0.040, 0.040};
-const double SIG_LONG[10] = {0.08, 0.08, 0.08, 0.08, 0.80, 0.80, 0.80, 0.80,
-                             20.0, 20.0};
-const double DISCS[6] = {495.0, 580.0, 650.0, 750.0, 850.0, 1000.0};
-const double DISC_SIG_RPHI = 0.030;
-const double DISC_SIG_LONG = 1.5;      // along r on a disc
-
-std::vector<Surface> detectorSurfaces() {
-  std::vector<Surface> sf;
-  for (double R : LAYERS) sf.push_back(Surface{R, false});
-  for (double Z : DISCS) {
-    sf.push_back(Surface{Z, true});
-    sf.push_back(Surface{-Z, true});
+struct Layer { double c; bool disc; double sig_rphi, sig_long; };
+std::vector<Layer> detector() {
+  std::vector<Layer> l;
+  const double R[10] = {34, 70, 116, 172, 260, 360, 500, 660, 820, 1020};
+  const double SRP[10] = {0.015, 0.015, 0.015, 0.015, 0.025, 0.025, 0.025,
+                          0.025, 0.040, 0.040};
+  const double SLG[10] = {0.08, 0.08, 0.08, 0.08, 0.8, 0.8, 0.8, 0.8, 20, 20};
+  for (int i = 0; i < 10; ++i) l.push_back({R[i], false, SRP[i], SLG[i]});
+  for (double z : {495.0, 580.0, 650.0, 750.0, 850.0, 1000.0}) {
+    l.push_back({z, true, 0.030, 1.5});
+    l.push_back({-z, true, 0.030, 1.5});
   }
-  return sf;
+  return l;
 }
 
-// Build an event by laying hits on the model trajectory itself, so that the
-// truth parameters give a chi2 of exactly zero and any departure is the
-// fitter's.
-Event makeEvent(const double* par, int np, double m0, const FitOpts& o,
-                double smear, unsigned seed) {
-  Event ev;
-  ev.vertex = Eigen::Vector3d::Zero();
-  std::mt19937 rng(seed);
-  std::normal_distribution<double> g(0.0, 1.0);
-  const std::vector<Surface> sf = detectorSurfaces();
-  PairKin<double> K = buildKin<double>(par, np, m0);
-  for (int q = 0; q < 2; ++q) {
-    const double s = q ? -1.0 : 1.0;
-    CrossTable C = findCrossings(K, ev.vertex, s, sf, o);
-    std::vector<Hit>& out = q ? ev.hits2 : ev.hits1;
-    for (std::size_t j = 0; j < sf.size(); ++j) {
-      if (C.t[j].empty()) continue;
-      const double t = C.t[j][0];        // the first pass through the surface
-      double x, y, z;
-      detail::posAt(K, ev.vertex, s, t, phaseOf(t, K), x, y, z);
-      if (std::fabs(z) > 1500.0) continue;
-      const double r = std::hypot(x, y);
-      if (r < 1.0) continue;
-      const double px = -y/r, py = x/r;
-      const double srp = sf[j].disc ? DISC_SIG_RPHI : SIG_RPHI[j];
-      const double slg = sf[j].disc ? DISC_SIG_LONG : SIG_LONG[j];
-      // A disc only covers a range of radii.
-      if (sf[j].disc && (r < 120.0 || r > 1050.0)) continue;
-      const double drp = smear*srp*g(rng);
-      Hit h{x + drp*px, y + drp*py, z, sf[j].disc ? 0.0 : sf[j].c,
-            srp, slg, sf[j].disc};
-      if (sf[j].disc) {
-        // smear along r, the measured direction on a disc
-        const double dr = smear*slg*g(rng);
-        h.x += dr*x/r;
-        h.y += dr*y/r;
-      } else {
-        h.z += smear*slg*g(rng);
+// The first crossing of each layer by one quirk, located by bisection on the
+// closed form and smeared by smear times the layer resolution.
+std::vector<Hit> layHits(const PairKin<double>& K, double s, double smear,
+                         std::mt19937& rng) {
+  std::normal_distribution<double> gauss(0.0, 1.0);
+  const Eigen::Vector3d vtx = Eigen::Vector3d::Zero();
+  const double tmax = timeToLeave(K, vtx, 1150.0, 3000.0, 60.0);
+  const double dt = 0.5/(K.d.norm() + K.w.norm());
+  auto pos = [&](double t) { return posAt(K, vtx, s, t, phaseOf(t, K)); };
+  std::vector<Hit> hits;
+  for (const Layer& L : detector()) {
+    auto side = [&](double t) {
+      const Eigen::Vector3d p = pos(t);
+      return L.disc ? p.z() - L.c : p.head<2>().norm() - L.c;
+    };
+    double a = 0.0;
+    const bool fa = side(a) < 0.0;
+    for (double b = dt; b <= tmax; b += dt) {
+      if ((side(b) < 0.0) == fa) { a = b; continue; }
+      for (int it = 0; it < 60; ++it) {
+        const double mid = 0.5*(a + b);
+        ((side(mid) < 0.0) == fa ? a : b) = mid;
       }
-      out.push_back(h);
+      Eigen::Vector3d p = pos(0.5*(a + b));
+      const double r = p.head<2>().norm();
+      if (std::fabs(p.z()) > 1500.0 || (L.disc && (r < 120.0 || r > 1050.0))) break;
+      const Eigen::Vector3d ephi(-p.y()/r, p.x()/r, 0.0);
+      const Eigen::Vector3d elong = L.disc ? Eigen::Vector3d(p.x()/r, p.y()/r, 0.0)
+                                           : Eigen::Vector3d::UnitZ();
+      p += smear*(L.sig_rphi*gauss(rng)*ephi + L.sig_long*gauss(rng)*elong);
+      hits.push_back(Hit{p, L.sig_rphi, L.sig_long, L.disc});
+      break;
     }
   }
-  buildIndex(ev);
+  return hits;
+}
+
+Event makeEvent(const Par& par, double m, double smear, unsigned seed) {
+  std::mt19937 rng(seed);
+  const PairKin<double> K = buildKin<double>(par.data(), m);
+  Event ev;
+  ev.hits1 = layHits(K, +1.0, smear, rng);
+  ev.hits2 = layHits(K, -1.0, smear, rng);
   return ev;
 }
 
-double chi2ndof(const double* par, int np, const Event& ev, double m0,
-                const FitOpts& o) {
-  std::vector<double> r(ev.nres());
-  evaluate(par, np, ev, m0, 1.0, o, r.data(), nullptr);
-  double c = 0.0;
-  for (double v : r) c += v*v;
-  return c/std::max(ev.nres() - np, 1);
+double chi2ndof(const Par& par, const Event& ev, double m, const FitOpts& o) {
+  Eigen::VectorXd r(ev.nres());
+  evaluate(par, ev, m, 1.0, o, r.data(), nullptr);
+  return r.squaredNorm()/std::max(ev.nres() - NP, 1);
 }
 
-double jacError(const double* par, int np, const Event& ev, double m0,
-                const FitOpts& o, double rel) {
+// Median relative disagreement of the Jacobian with central differences,
+// worst over the parameters.
+double jacError(const Par& par, const Event& ev, double m, const FitOpts& o) {
   const int n = ev.nres();
-  std::vector<double> r(n), J(std::size_t(n)*np), rp(n), rm(n);
-  evaluate(par, np, ev, m0, 1.0, o, r.data(), J.data());
-  std::vector<double> p(par, par + np);
+  Eigen::VectorXd r(n), rp(n), rm(n);
+  Eigen::Matrix<double, Eigen::Dynamic, NP, Eigen::RowMajor> J(n, NP);
+  evaluate(par, ev, m, 1.0, o, r.data(), J.data());
   double worst = 0.0;
-  for (int k = 0; k < np; ++k) {
-    const double h = rel*std::max(1.0, std::fabs(par[k]));
-    p[k] = par[k] + h;
-    evaluate(p.data(), np, ev, m0, 1.0, o, rp.data(), nullptr);
+  for (int k = 0; k < NP; ++k) {
+    const double h = 1.0e-6*std::max(1.0, std::fabs(par[k]));
+    Par p = par;
+    p[k] += h;
+    evaluate(p, ev, m, 1.0, o, rp.data(), nullptr);
     p[k] = par[k] - h;
-    evaluate(p.data(), np, ev, m0, 1.0, o, rm.data(), nullptr);
-    p[k] = par[k];
-    // the median relative disagreement: individual entries can flip which
-    // crossing they match under a finite step, which is the difference
-    // quotient's problem and not the derivative's
-    std::vector<double> e;
+    evaluate(p, ev, m, 1.0, o, rm.data(), nullptr);
+    std::vector<double> e(n);
     for (int i = 0; i < n; ++i) {
       const double fd = (rp[i] - rm[i])/(2.0*h);
-      e.push_back(std::fabs(J[std::size_t(i)*np + k] - fd)
-                  /std::max(std::fabs(fd), 1.0));
+      e[i] = std::fabs(J(i, k) - fd)/std::max(std::fabs(fd), 1.0);
     }
-    std::sort(e.begin(), e.end());
-    worst = std::max(worst, e[e.size()/2]);
+    std::nth_element(e.begin(), e.begin() + n/2, e.end());
+    worst = std::max(worst, e[n/2]);
   }
   return worst;
+}
+
+// Uncertainty on log10 sigma from the Jacobian at a minimum, so that the
+// recovered tension can be judged by its pull.
+double sigmaLogSigma(const Par& par, const Event& ev, double m, const FitOpts& o) {
+  const int n = ev.nres();
+  Eigen::VectorXd r(n);
+  Eigen::Matrix<double, Eigen::Dynamic, NP, Eigen::RowMajor> J(n, NP);
+  evaluate(par, ev, m, 1.0, o, r.data(), J.data());
+  const Eigen::Matrix<double, NP, NP> cov = (J.transpose()*J).inverse();
+  return std::sqrt(cov(6, 6));
 }
 
 }  // namespace
@@ -140,140 +142,99 @@ int main() {
   // a definite, moderately boosted pair: 200 GeV quirks, 500 eV tension
   const double m = 200.0e3;
   const double sigma = 500.0*500.0*5.0677307e-3;   // Lambda^2 / hbar c
-  double par[8];
+  Par par;
   {
     const double pstar = 120.0e3;
-    double n[3] = {0.3015, 0.9045, 0.3015}, be[3] = {0.5, 0.1, 0.35};
-    const double b2 = be[0]*be[0] + be[1]*be[1] + be[2]*be[2];
+    const Eigen::Vector3d n(0.3015, 0.9045, 0.3015), be(0.5, 0.1, 0.35);
+    const double b2 = be.squaredNorm();
     const double gam = 1.0/std::sqrt(1.0 - b2), k = (gam - 1.0)/b2;
     const double E = std::hypot(pstar, m);
     for (int q = 0; q < 2; ++q) {
-      const double sg = q ? -1.0 : 1.0;
-      double pr[3], dot = 0.0;
-      for (int i = 0; i < 3; ++i) { pr[i] = sg*pstar*n[i]; dot += pr[i]*be[i]; }
-      for (int i = 0; i < 3; ++i)
-        par[3*q + i] = (pr[i] + (k*dot + gam*E)*be[i])/1000.0;
+      const Eigen::Vector3d pr = (q ? -pstar : pstar)*n;
+      par.segment<3>(3*q) = (pr + (k*pr.dot(be) + gam*E)*be)/1000.0;
     }
     par[6] = std::log10(sigma);
-    par[7] = std::log10(m);
   }
   std::printf("InDetQuirkTracking self test   sigma = %.4f MeV/mm\n\n", sigma);
 
-  FitOpts of; of.h_brack = 1.0;
-  Event ev = makeEvent(par, 8, m, of, 0.0, 12345);
-  std::printf("event: %d + %d hits\n\n", (int)ev.hits1.size(),
-              (int)ev.hits2.size());
+  FitOpts of;
+  of.step = 1.0;
+  const Event exact = makeEvent(par, m, 0.0, 12345);
+  const Event ev = makeEvent(par, m, 1.0, 999);
+  std::printf("event: %d + %d hits\n", int(ev.hits1.size()), int(ev.hits2.size()));
 
-  std::printf("1. the closed form is self consistent, and the integrator\n"
-              "   reproduces it at zero field\n");
-  const double c_closed = chi2ndof(par, 8, ev, m, of);
-  check(c_closed < 1.0e-12, "chi2/ndof of the closed form on its own hits",
-        c_closed, 1.0e-12);
-  double cint[2] = {0.0, 0.0};
-  {
-    const double hs[2] = {0.20, 0.05};
-    const double tol[2] = {0.10, 0.01};
-    for (int i = 0; i < 2; ++i) {
-      FitOpts ofi = of; ofi.bz = 1.0e-12; ofi.dt_field = hs[i];
-      ofi.max_steps = 8000000; ofi.max_cross = 128;
-      cint[i] = chi2ndof(par, 8, ev, m, ofi);
-      char lbl[80];
-      std::snprintf(lbl, sizeof lbl,
-                    "chi2/ndof of the integrator at h = %.2f mm", hs[i]);
-      check(cint[i] < tol[i], lbl, cint[i], tol[i]);
-    }
-    // a chi2 of 0.0024 on twenty unsmeared hits is a sub micron trajectory,
-    // which is what the step has to deliver against a 15 micron pixel
-    check(cint[1] < 0.3*cint[0], "and it shrinks with the step",
-          cint[1]/std::max(cint[0], 1.0e-300), 0.3);
-  }
+  std::printf("\n1. the residuals vanish on hits laid on the trajectory\n");
+  check(chi2ndof(par, exact, m, of) < 1.0e-12,
+        "chi2/ndof of the true parameters on unsmeared hits",
+        chi2ndof(par, exact, m, of));
 
-  std::printf("\n2. the chi2 does not depend on the bracketing step\n");
+  std::printf("\n2. the chi2 does not depend on the sampling step\n");
   {
-    FitOpts a = of; a.h_brack = 8.0;
-    FitOpts b = of; b.h_brack = 0.1;
-    Event e2 = makeEvent(par, 8, m, of, 1.0, 999);
-    const double ca = chi2ndof(par, 8, e2, m, a);
-    const double cb = chi2ndof(par, 8, e2, m, b);
+    FitOpts fine = of;
+    fine.step = 0.25;
+    const double ca = chi2ndof(par, ev, m, of), cb = chi2ndof(par, ev, m, fine);
     check(std::fabs(ca - cb) < 1.0e-6*std::max(1.0, ca),
-          "|chi2/ndof at 8 mm  -  chi2/ndof at 0.1 mm|",
-          std::fabs(ca - cb), 1.0e-6);
+          "|chi2 at 1 mm  -  chi2 at 0.25 mm|", std::fabs(ca - cb));
   }
 
   std::printf("\n3. the analytic Jacobian matches central differences\n");
   {
-    Event e2 = makeEvent(par, 8, m, of, 1.0, 999);
-    const double e0 = jacError(par, 7, e2, m, of, 1.0e-6);
-    check(e0 < 1.0e-5, "field free, median relative disagreement", e0, 1.0e-5);
-    FitOpts ofb = of; ofb.bz = 2.0; ofb.dt_field = 0.10;
-    ofb.max_steps = 8000000; ofb.max_cross = 128;
-    Event e3 = makeEvent(par, 8, m, ofb, 1.0, 999);
-    const double e1 = jacError(par, 8, e3, m, ofb, 1.0e-8);
-    check(e1 < 1.0e-4, "with a 2 T solenoid, median relative disagreement",
-          e1, 1.0e-4);
+    const double e0 = jacError(par, ev, m, of);
+    check(e0 < 1.0e-6, "at the true parameters", e0);
+    Par off = par;
+    off.head<6>() *= 1.02;
+    off[6] += 0.02;
+    const double e1 = jacError(off, ev, m, of);
+    check(e1 < 1.0e-6, "2 per cent away", e1);
   }
 
-  // The chi2 surface has deep false minima along the direction that scales the
-  // momenta and the tension together, so a single start only converges from
-  // close by. Global convergence is the multistart's job and is check 5.
-  std::printf("\n4. a fit started inside the basin returns to the answer\n");
+  // A single start only converges from close by. Global convergence is the
+  // multistart's job and is check 5.
+  std::printf("\n4. a fit started near the answer returns to it\n");
   {
-    Event e2 = makeEvent(par, 8, m, of, 1.0, 2024);
-    double seed[7];
-    for (int i = 0; i < 6; ++i) seed[i] = par[i]*1.01;   // 1 per cent out
-    seed[6] = par[6] + 0.03;                             // and 0.03 dex
-    LmResult r = annealFit(seed, 7, e2, m, FULL_SCHEDULE, 8, of, 400);
-    check(r.chi2ndof < 3.0, "chi2/ndof after the fit", r.chi2ndof, 3.0);
-    check(std::fabs(r.x[6] - par[6]) < 0.05,
-          "|log10 sigma recovered  -  truth|",
-          std::fabs(r.x[6] - par[6]), 0.05);
+    Par seed = par;
+    seed.head<6>() *= 1.01;
+    seed[6] += 0.03;
+    const LmResult r = annealFit(seed, ev, m, FULL_SCHEDULE, of, 400);
+    check(r.chi2ndof < 3.0, "chi2/ndof after the fit", r.chi2ndof);
+    const double pull = (r.x[6] - par[6])/sigmaLogSigma(r.x, ev, m, of);
+    check(std::fabs(pull) < 3.0, "pull of log10 sigma", pull);
   }
 
   std::printf("\n5. the self seeded scan finds it with no starting point\n");
+  ScanConfig cfg;
+  cfg.coarse_step = 2.0;
+  cfg.fine_step = 1.0;
+  const ScanResult ref = scanFit(ev, 100.0e3, cfg, of);
   {
-    Event e2 = makeEvent(par, 8, m, of, 1.0, 7);
-    ScanConfig cfg; cfg.n_sigma = 8; cfg.coarse_h = 2.0; cfg.fine_h = 1.0;
-    ScanResult r = scanFit(e2, 100.0e3, 7, cfg, of);
-    check(r.ok && r.chi2ndof < 3.0, "chi2/ndof of the scan",
-          r.ok ? r.chi2ndof : 1.0e30, 3.0);
-    // the scan works in units of m0, so the tension comes back scaled
-    const double want = par[6] + std::log10(100.0e3/m);
-    check(r.ok && std::fabs(r.x[6] - want) < 0.10,
-          "|log10 sigma recovered  -  truth|",
-          r.ok ? std::fabs(r.x[6] - want) : 1.0e30, 0.10);
+    check(ref.ok && ref.chi2ndof < 3.0, "chi2/ndof of the scan",
+          ref.ok ? ref.chi2ndof : 1.0e30);
+    // the fit is given 100 GeV, so sigma comes back scaled by 100 GeV / m
+    const double pull = (ref.x[6] - (par[6] + std::log10(100.0e3/m)))
+                        /sigmaLogSigma(ref.x, ev, 100.0e3, of);
+    check(ref.ok && std::fabs(pull) < 3.0, "pull of log10(sigma/m)", pull);
 
-    // The principal axes of the space points: the drift axis is the pair
-    // direction and the plane normal is perpendicular to it.
-    const Eigen::Vector3d ptot(par[0] + par[3], par[1] + par[4], par[2] + par[5]);
-    const Eigen::Vector3d b(r.geo.bhat[0], r.geo.bhat[1], r.geo.bhat[2]);
-    const Eigen::Vector3d nrm(r.geo.nplane[0], r.geo.nplane[1], r.geo.nplane[2]);
-    const double ang = std::acos(std::min(1.0, b.dot(ptot.normalized())))*180.0/M_PI;
-    check(r.geo.ok && ang < 2.0, "angle of the drift axis to the pair, deg",
-          ang, 2.0);
-    check(std::fabs(nrm.dot(ptot.normalized())) < 0.03,
-          "|plane normal . pair direction|", std::fabs(nrm.dot(ptot.normalized())), 0.03);
-    check(r.geo.rms[0] >= r.geo.rms[1] && r.geo.rms[1] >= r.geo.rms[2] &&
-          r.geo.rms[2] < 0.05*r.geo.rms[0],
-          "off plane RMS over the drift RMS", r.geo.rms[2]/r.geo.rms[0], 0.05);
+    const Eigen::Vector3d pair = (par.head<3>() + par.segment<3>(3)).normalized();
+    const Geometry& G = ref.geo;
+    const double ang = std::acos(std::min(1.0, G.drift.dot(pair)))*180.0/M_PI;
+    check(G.ok && ang < 2.0, "angle of the SVD drift axis to the pair, deg", ang);
+    check(std::fabs(G.normal.dot(pair)) < 0.03, "|SVD plane normal . pair direction|",
+          std::fabs(G.normal.dot(pair)));
+    check(G.rms[2] < 0.05*G.rms[0], "smallest over largest singular value",
+          G.rms[2]/G.rms[0]);
   }
 
   std::printf("\n6. the result does not depend on the mass the fit is given\n");
-  {
-    Event e2 = makeEvent(par, 8, m, of, 1.0, 7);
-    ScanConfig cfg; cfg.n_sigma = 8; cfg.coarse_h = 2.0; cfg.fine_h = 1.0;
-    const ScanResult ref = scanFit(e2, 100.0e3, 7, cfg, of);
-    for (double m0 : {50.0e3, 300.0e3}) {
-      const ScanResult r = scanFit(e2, m0, 7, cfg, of);
-      const double dsm = std::fabs((r.x[6] - std::log10(m0))
-                                   - (ref.x[6] - std::log10(100.0e3)));
-      const double dchi = std::fabs(r.chi2ndof - ref.chi2ndof)
-                          /std::max(ref.chi2ndof, 1.0);
-      char lbl[96];
-      std::snprintf(lbl, sizeof lbl, "m0 = %3.0f GeV: |d log10(sigma/m)|", m0/1.0e3);
-      check(r.ok && ref.ok && dsm < 0.02, lbl, dsm, 0.02);
-      std::snprintf(lbl, sizeof lbl, "m0 = %3.0f GeV: relative change of chi2/ndof", m0/1.0e3);
-      check(r.ok && ref.ok && dchi < 0.05, lbl, dchi, 0.05);
-    }
+  for (double m0 : {50.0e3, 300.0e3}) {
+    const ScanResult r = scanFit(ev, m0, cfg, of);
+    const double dsm = std::fabs((r.x[6] - std::log10(m0))
+                                 - (ref.x[6] - std::log10(100.0e3)));
+    const double dchi = std::fabs(r.chi2ndof - ref.chi2ndof)/std::max(ref.chi2ndof, 1.0);
+    char lbl[96];
+    std::snprintf(lbl, sizeof lbl, "m0 = %3.0f GeV: |d log10(sigma/m)|", m0/1.0e3);
+    check(r.ok && ref.ok && dsm < 0.02, lbl, dsm);
+    std::snprintf(lbl, sizeof lbl, "m0 = %3.0f GeV: relative change of chi2/ndof", m0/1.0e3);
+    check(r.ok && ref.ok && dchi < 0.05, lbl, dchi);
   }
 
   std::printf("\n%s  (%d failure%s)\n", failures ? "FAILED" : "all checks pass",

@@ -17,14 +17,12 @@ namespace InDet {
    *
    * For a strip space point the position along the strip is obtained by
    * assuming a helix originating at the beamspot, which does not hold for a
-   * quirk. halfStripLength is available as the uncertainty along
-   * stripDirection.
+   * quirk, so halfStripLength is used as the uncertainty along the strip.
    */
   struct QuirkSpacePoint {
     Amg::Vector3D position{0., 0., 0.};      ///< global position, mm
-    Amg::Vector3D stripDirection{0., 0., 0.};///< unit vector along the strip, strips only
-    double varR{1.};                         ///< transverse variance, mm^2
-    double varZ{1.};                         ///< longitudinal variance, mm^2
+    double varR{1.};                         ///< r-phi variance, mm^2
+    double varZ{1.};                         ///< variance along z (barrel) or r (endcap), mm^2
     double halfStripLength{0.};              ///< mm, 0 for pixels
     bool isStrip{false};
     bool isEndcap{false};                    ///< on a disc rather than a cylinder
