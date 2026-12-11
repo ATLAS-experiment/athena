@@ -448,12 +448,9 @@ def createTrackingConfigFlags():
 
     # The following flags are only used in ITk configurations
 
-    # Turn running of ITk FastTracking on and off
-    icf.addFlag("Tracking.doITkFastTracking", True)
-
     # Turn running of Conversion second tracking pass on and off
-    icf.addFlag("Tracking.doITkConversion", lambda prevFlags: (
-        not prevFlags.Tracking.doITkFastTracking and prevFlags.Detector.EnableCalo))
+    icf.addFlag("Tracking.doITkConversion", lambda prevFlags:
+                prevFlags.Detector.EnableCalo)
 
     # Allows TrigFastTrackFinder to be run as an offline algorithm by replacing
     # SiSPSeededTrackFinder
@@ -573,8 +570,6 @@ def createTrackingConfigFlags():
             return ITkPrimaryPassConfig.ActsLegacy
         elif TrackingComponent.ActsHeavyIon in flags.Tracking.recoChain:
             return ITkPrimaryPassConfig.ActsHeavyIon
-        elif flags.Tracking.doITkFastTracking:
-            return ITkPrimaryPassConfig.FastTracking
         elif flags.Reco.EnableHI:
             return ITkPrimaryPassConfig.HeavyIon
         else:

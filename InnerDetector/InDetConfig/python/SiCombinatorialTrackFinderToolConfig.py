@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 # Configuration of SiCombinatorialTrackFinderTool_xk package
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
@@ -222,8 +222,8 @@ def ITkSiCombinatorialTrackFinder_xkCfg(
     kwargs.setdefault("SCT_DetElementBoundaryLinks_xk",
                       "ITkStripDetElementBoundaryLinks_xk")
     kwargs.setdefault("ITkGeometry", True)
-    kwargs.setdefault("doFastTracking", flags.Tracking.doITkFastTracking)
-    kwargs.setdefault("writeHolesFromPattern", flags.Tracking.doITkFastTracking)
+    kwargs.setdefault("doFastTracking", False)
+    kwargs.setdefault("writeHolesFromPattern", False)
 
     #
     # --- Local track finding using sdCaloSeededSSSpace point seed

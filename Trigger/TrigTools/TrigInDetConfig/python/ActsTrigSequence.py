@@ -1,4 +1,4 @@
-#  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from TrigInDetConfig.InnerTrackerTrigSequence import InnerTrackerTrigSequence
 from AthenaConfiguration.AthConfigFlags import AthConfigFlags
@@ -12,10 +12,6 @@ class ActsTrigSequence(InnerTrackerTrigSequence):
     super().__init__(flags, signature,rois,inView)
     self.log = logging.getLogger("ActsTrigSequence")
     self.log.info(f"signature: {self.signature} rois: {self.rois} inview: {self.inView}")
-
-    # Check fast tracking flag
-    if not self.flags.Tracking.doITkFastTracking:
-        raise ValueError(f"Acts Trig Sequence needs to run in fast tracking mode but 'Tracking.doITkFastTracking' flag is set to {self.flags.Tracking.doITkFastTracking}")
 
   def useCache(self):
     return self.flags.Acts.useCache and not self.flags.Tracking.ActiveConfig.createTrkTracks

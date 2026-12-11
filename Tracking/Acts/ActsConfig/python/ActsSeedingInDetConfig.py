@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -278,11 +278,11 @@ def ActsInDetSeedingCfg(flags,**kwargs) -> ComponentAccumulator:
     kwargs.setdefault('processStrips', processStrips)
     kwargs.setdefault('estimateParameters', flags.Tracking.ActiveConfig.storeTrackSeeds or flags.Acts.Seeds.doAnalysis)
 
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
+    from InDetConfig.ITkActsHelpers import isPrimaryPass
     if processPixels:
         # Seeding algo
         kwargs.setdefault('PixelSeedingAlg.name', f'{flags.Tracking.ActiveConfig.extension}PixelSeedingAlg')
-        kwargs.setdefault('PixelSeedingAlg.useFastTracking', isFastPrimaryPass(flags))
+        kwargs.setdefault('PixelSeedingAlg.useFastTracking', isPrimaryPass(flags))
         kwargs.setdefault('PixelSeedingAlg.OutputSeeds', f'{flags.Tracking.ActiveConfig.extension}PixelSeeds')
 
         pixelSpacePoints = ['PixelSpacePoints']

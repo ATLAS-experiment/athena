@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 # Configuration of SiSpacePointsSeedTool_xk package
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
@@ -249,10 +249,6 @@ def ITkSiSpacePointsSeedMakerCfg(flags, name="ITkSpSeedsMaker", **kwargs):
         # not all classes have that property !!!
         kwargs.setdefault("PRDtoTrackMap", (
             'ITkPRDtoTrackMap' + flags.Tracking.ActiveConfig.extension))
-
-    if flags.Tracking.doITkFastTracking:
-        kwargs.setdefault("useFastTracking", True)
-        kwargs.setdefault("maxSeedsForSpacePoint", 3)
 
     if flags.Tracking.ActiveConfig.extension == "LargeD0":
         kwargs.setdefault("isLRT", True)

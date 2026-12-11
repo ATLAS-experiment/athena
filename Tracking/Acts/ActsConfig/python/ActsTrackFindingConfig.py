@@ -39,8 +39,8 @@ def ActsTrackStatePrinterToolCfg(flags,
                                  **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
 
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
-    kwargs.setdefault("InputSpacePoints", isdet(flags, noStrip=isFastPrimaryPass(flags),
+    from InDetConfig.ITkActsHelpers import isPrimaryPass
+    kwargs.setdefault("InputSpacePoints", isdet(flags, noStrip=isPrimaryPass(flags),
                                                 pixel=['ITkPixelSpacePoints_Cached'] if flags.Acts.useCache else ['ITkPixelSpacePoints'],
                                                 strip=['ITkStripSpacePoints_Cached', 'ITkStripOverlapSpacePoints_Cached'] if flags.Acts.useCache else ['ITkStripSpacePoints', 'ITkStripOverlapSpacePoints']))
 

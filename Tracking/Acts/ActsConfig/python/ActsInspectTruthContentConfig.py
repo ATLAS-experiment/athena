@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -42,8 +42,8 @@ def ActsInspectTruthContentAlgCfg(flags,
                                                         pixel=['ITkPixelClustersToTruthParticles'],
                                                         strip=['ITkStripClustersToTruthParticles']))
 
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
-    if isFastPrimaryPass(flags):
+    from InDetConfig.ITkActsHelpers import isPrimaryPass
+    if isPrimaryPass(flags):
         kwargs.setdefault('Seeds', ['ActsPixelSeeds'])
         kwargs.setdefault('Tracks', ['ActsTracks'] if not flags.Acts.doAmbiguityResolution else ['ActsResolvedTracks'])
     else:
