@@ -410,6 +410,7 @@ StatusCode MlMsTrackSeeder::regressSeeds(const EventContext& ctx,
 
 Acts::Result<Acts::BoundTrackParameters> MlMsTrackSeeder::applyRegressedMomentum(
     const EventContext& ctx, const MsTrackSeed& seed,
+    //coverity[PASS_BY_VALUE]
     Acts::Result<Acts::BoundTrackParameters> pars) const {
   if (!pars.ok()) return pars;
   const bool diag = msgLvl(MSG::DEBUG);

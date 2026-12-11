@@ -18,7 +18,7 @@ using namespace LVL2_MUON_CALIBRATION;
 CalibDataLoader::CalibDataLoader() = default;
 
 
-CalibDataLoader::CalibDataLoader(std::string filename, bool debug,
+CalibDataLoader::CalibDataLoader(const std::string & filename, bool debug,
     uint32_t events, uint32_t toSkip,uint32_t size, DataBuffer::WordType type ) 
                                    : m_filename(filename),
                                      m_debug(debug),

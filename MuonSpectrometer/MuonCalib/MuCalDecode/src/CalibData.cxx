@@ -8,6 +8,7 @@
 #include <math.h>
 #include <iomanip>
 #include <sstream>
+#include <iostream>
 #include <vector>
 
 using namespace LVL2_MUON_CALIBRATION;
@@ -257,36 +258,26 @@ RpcCalibData::giveHit (uint16_t  num, uint16_t& bcid, uint16_t&time,
     return true;
 }
 
-int RpcCalibData::dumpWords(uint8_t* buffer,uint16_t& length) const {
-
-    if ( length<this->size() ) return 0;
-
-    uint16_t data1 = (m_onlineId<<13) | m_fel1Id;
-    
-    uint8_t* word1 = buffer;
-    uint8_t* word2 = buffer + 1*WRDSIZE;
-    
-    charsFromLitEndWord(bit16IntoWord(m_febcId,data1),word1); 
-    charsFromLitEndWord(bit16IntoWord(hitNum(),m_crc),word2); 
-
-    uint8_t* dataword = buffer + 2*WRDSIZE;
-    uint16_t datasize = hitNum()/2 + hitNum()%2;
-
-    std::list<uint16_t>::const_iterator data = m_hits.begin();
-
-    for(uint16_t i=0;i<datasize;++i) {
-        uint16_t hit1 = *data;
-	++data;
-	uint16_t hit2 = 0x0;
-	if(data!=m_hits.end()) {
-	     hit2 = *data;
-	     ++data;
-	}
-	charsFromLitEndWord(bit16IntoWord(hit2,hit1),dataword+i*WRDSIZE); 
+int RpcCalibData::dumpWords(uint8_t* buffer, uint16_t& length) const {
+    const auto nHits = m_hits.size();
+    const auto nWords = 2 + nHits / 2 + nHits % 2;
+    if (!buffer || nWords > length / WRDSIZE) {
+        return 0;
     }
-    
-    length -= this->size();
-    return this->size();
+    const auto nBytes = static_cast<uint16_t>(nWords * WRDSIZE);
+    const auto data1 = static_cast<uint16_t>((m_onlineId << 13) | m_fel1Id);
+    charsFromLitEndWord(bit16IntoWord(m_febcId, data1), buffer);
+    charsFromLitEndWord(bit16IntoWord(static_cast<uint16_t>(nHits), m_crc),
+                        buffer + WRDSIZE);
+    buffer += 2 * WRDSIZE;
+    const auto end = m_hits.cend();
+    for (auto hit = m_hits.cbegin(); hit != end; buffer += WRDSIZE) {
+        const uint16_t first = *hit++;
+        const uint16_t second = hit != end ? *hit++ : uint16_t{0};
+        charsFromLitEndWord(bit16IntoWord(second, first), buffer);
+    }
+    length -= nBytes;
+    return nBytes;
 }
 
 std::ostream  &LVL2_MUON_CALIBRATION::operator<<(std::ostream& stream,const RpcCalibData& data) {
