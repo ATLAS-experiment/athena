@@ -9,6 +9,7 @@
 #define INDETQUIRKTRACKING_QUIRKSOLVER_H
 
 #include <cmath>
+#include <Eigen/Dense>
 #include <vector>
 #include "QuirkModel.h"
 
@@ -70,31 +71,6 @@ inline double lossCost(Loss loss, double f_scale, int n,
   return 0.5*c;
 }
 
-inline bool cholSolve(double* A, double* b, int n) {
-  for (int i = 0; i < n; ++i) {
-    for (int j = 0; j <= i; ++j) {
-      double s = A[i*n + j];
-      for (int k = 0; k < j; ++k) s -= A[i*n + k]*A[j*n + k];
-      if (i == j) {
-        if (s <= 0.0) return false;
-        A[i*n + j] = std::sqrt(s);
-      } else {
-        A[i*n + j] = s/A[j*n + j];
-      }
-    }
-  }
-  for (int i = 0; i < n; ++i) {
-    double s = b[i];
-    for (int k = 0; k < i; ++k) s -= A[i*n + k]*b[k];
-    b[i] = s/A[i*n + i];
-  }
-  for (int i = n - 1; i >= 0; --i) {
-    double s = b[i];
-    for (int k = i + 1; k < n; ++k) s -= A[k*n + i]*b[k];
-    b[i] = s/A[i*n + i];
-  }
-  return true;
-}
 
 }  // namespace detail
 
@@ -139,7 +115,14 @@ inline LmResult lmFit(const double* seed, int np, const Event& ev, double m0,
       std::vector<double> Ad(A);
       for (int a = 0; a < np; ++a) Ad[a*np + a] += lambda*diag[a];
       for (int a = 0; a < np; ++a) step[a] = -g[a];
-      if (!cholSolve(Ad.data(), step.data(), np)) { lambda *= 10.0; continue; }
+      Eigen::Map<Eigen::MatrixXd> Am(Ad.data(), np, np);
+      Eigen::Map<Eigen::VectorXd> bm(step.data(), np);
+      const Eigen::LDLT<Eigen::MatrixXd> ldlt(Am);
+      if (ldlt.info() != Eigen::Success || !ldlt.isPositive()) {
+        lambda *= 10.0;
+        continue;
+      }
+      bm = ldlt.solve(bm);
       double snorm = 0.0, xnorm = 0.0;
       for (int a = 0; a < np; ++a) {
         xt[a] = R.x[a] + step[a];

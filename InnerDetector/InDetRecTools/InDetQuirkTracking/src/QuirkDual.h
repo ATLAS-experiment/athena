@@ -10,6 +10,8 @@
 
 #include <cmath>
 #include <cstddef>
+#include <Eigen/Core>
+#include <Eigen/Geometry>
 
 namespace InDet::QuirkFit {
 
@@ -87,4 +89,24 @@ inline bool operator<=(const Dual& a, const Dual& b) { return a.v <= b.v; }
 inline bool operator>=(const Dual& a, const Dual& b) { return a.v >= b.v; }
 
 }  // namespace InDet::QuirkFit
+
+namespace Eigen {
+// Lets Eigen::Matrix carry Dual, so the trajectory can be written as vector
+// expressions and the gradient still propagates through dot, cross and norm.
+template <>
+struct NumTraits<InDet::QuirkFit::Dual> : NumTraits<double> {
+  using Real = InDet::QuirkFit::Dual;
+  using NonInteger = InDet::QuirkFit::Dual;
+  using Nested = InDet::QuirkFit::Dual;
+  enum {
+    IsComplex = 0,
+    IsInteger = 0,
+    IsSigned = 1,
+    RequireInitialization = 1,
+    ReadCost = 1,
+    AddCost = 2*InDet::QuirkFit::NPMAX,
+    MulCost = 4*InDet::QuirkFit::NPMAX
+  };
+};
+}  // namespace Eigen
 #endif

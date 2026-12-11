@@ -50,41 +50,41 @@ struct Match {
 namespace detail {
 
 // transverse radius squared at a rest frame time
-inline void r2AndSlope(const PairKin<double>& K, const Vec3& vtx, double s,
+inline void r2AndSlope(const PairKin<double>& K, const Eigen::Vector3d& vtx, double s,
                        double t, const Phase& ph, double& r2, double& dr2) {
   double u, ud;
   waveform(K, t, ph, u, ud);
-  const double qx = vtx.x + K.dx*t + s*u*K.wx;
-  const double qy = vtx.y + K.dy*t + s*u*K.wy;
-  const double vx = K.dx + s*ud*K.wx;
-  const double vy = K.dy + s*ud*K.wy;
+  const double qx = vtx.x() + K.d[0]*t + s*u*K.w[0];
+  const double qy = vtx.y() + K.d[1]*t + s*u*K.w[1];
+  const double vx = K.d[0] + s*ud*K.w[0];
+  const double vy = K.d[1] + s*ud*K.w[1];
   r2 = qx*qx + qy*qy;
   dr2 = 2.0*(qx*vx + qy*vy);
 }
 
 template <class T>
-inline void posAt(const PairKin<T>& K, const Vec3& vtx, double s, const T& t,
+inline void posAt(const PairKin<T>& K, const Eigen::Vector3d& vtx, double s, const T& t,
                   const Phase& ph, T& x, T& y, T& z) {
   T u, ud;
   waveform(K, t, ph, u, ud);
   const T su = T(s)*u;
-  x = T(vtx.x) + K.dx*t + su*K.wx;
-  y = T(vtx.y) + K.dy*t + su*K.wy;
-  z = T(vtx.z) + K.dz*t + su*K.wz;
+  x = T(vtx.x()) + K.d[0]*t + su*K.w[0];
+  y = T(vtx.y()) + K.d[1]*t + su*K.w[1];
+  z = T(vtx.z()) + K.d[2]*t + su*K.w[2];
 }
 
 // The rest frame time after which the quirk is certainly outside the tracker.
 // Exact, since the drift is monotonic and the oscillation is bounded.
-inline double timeToLeave(const PairKin<double>& K, const Vec3& vtx,
+inline double timeToLeave(const PairKin<double>& K, const Eigen::Vector3d& vtx,
                           const FitOpts& o) {
-  const double dT = std::hypot(K.dx, K.dy);
-  const double wT = std::hypot(K.wx, K.wy);
-  const double vT = std::hypot(vtx.x, vtx.y);
+  const double dT = std::hypot(K.d[0], K.d[1]);
+  const double wT = std::hypot(K.w[0], K.w[1]);
+  const double vT = std::hypot(vtx.x(), vtx.y());
   double tr = std::numeric_limits<double>::infinity();
   if (dT > 1.0e-12) tr = (o.r_reach + vT + K.amp*wT)/dT;
   double tz = std::numeric_limits<double>::infinity();
-  if (std::fabs(K.dz) > 1.0e-12)
-    tz = (o.z_reach + std::fabs(vtx.z) + K.amp*std::fabs(K.wz))/std::fabs(K.dz);
+  if (std::fabs(K.d[2]) > 1.0e-12)
+    tz = (o.z_reach + std::fabs(vtx.z()) + K.amp*std::fabs(K.w[2]))/std::fabs(K.d[2]);
   double t = std::min(tr, tz);
   const double cap = o.n_period_max*K.tau;
   if (!std::isfinite(t) || t > cap) t = cap;
@@ -102,7 +102,7 @@ struct CrossTable {
   bool ok{false};
 };
 
-inline CrossTable findCrossings(const PairKin<double>& K, const Vec3& vtx,
+inline CrossTable findCrossings(const PairKin<double>& K, const Eigen::Vector3d& vtx,
                                 double s, const std::vector<double>& radii,
                                 const FitOpts& o) {
   using namespace detail;
@@ -121,8 +121,8 @@ inline CrossTable findCrossings(const PairKin<double>& K, const Vec3& vtx,
   // A single step moves the track at most h_brack in the transverse plane.
   // The speed includes the oscillation, so that is resolved by the same
   // bound.
-  const double wT = std::hypot(K.wx, K.wy);
-  const double speed = std::hypot(K.dx, K.dy) + wT*(K.p0/K.E0);
+  const double wT = std::hypot(K.w[0], K.w[1]);
+  const double speed = std::hypot(K.d[0], K.d[1]) + wT*(K.p0/K.E0);
   double dt = (speed > 1.0e-12) ? o.h_brack/speed : tmax;
   long n = (long)std::ceil(tmax/dt);
   if (n < 8) n = 8;
@@ -192,7 +192,7 @@ inline CrossTable findCrossings(const PairKin<double>& K, const Vec3& vtx,
 }
 
 // Pick, for each hit, the crossing of its own layer that fits it best.
-inline void matchHits(const PairKin<double>& K, const Vec3& vtx, double s,
+inline void matchHits(const PairKin<double>& K, const Eigen::Vector3d& vtx, double s,
                       const std::vector<Hit>& hits,
                       const std::vector<int>& radIdx, const CrossTable& C,
                       double scale, std::vector<Match>& out,

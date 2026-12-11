@@ -13,7 +13,7 @@ namespace InDet::QuirkFit {
 
 struct Event {
   std::vector<Hit> hits1, hits2;
-  Vec3 vertex;
+  Eigen::Vector3d vertex{Eigen::Vector3d::Zero()};
   std::vector<double> radii;              // distinct layer radii, sorted
   std::vector<int> idx1, idx2;            // radius index per hit
   int nres() const { return 2*int(hits1.size() + hits2.size()); }
@@ -36,7 +36,7 @@ inline void buildIndex(Event& ev) {
 }
 
 // Gradient of the two residuals of one hit, at a crossing already located.
-inline void hitJacobian(const PairKin<Dual>& KD, const Vec3& vtx, double s,
+inline void hitJacobian(const PairKin<Dual>& KD, const Eigen::Vector3d& vtx, double s,
                         const Hit& H, const Match& M, double R, double scale,
                         int np, double* jrow0, double* jrow1) {
   using namespace detail;
@@ -52,8 +52,8 @@ inline void hitJacobian(const PairKin<Dual>& KD, const Vec3& vtx, double s,
     posAt(KD, vtx, s, t, M.ph, x, y, z);
     Dual u, ud;
     waveform(KD, t, M.ph, u, ud);
-    const Dual vx = KD.dx + Dual(s)*ud*KD.wx;
-    const Dual vy = KD.dy + Dual(s)*ud*KD.wy;
+    const Dual vx = KD.d[0] + Dual(s)*ud*KD.w[0];
+    const Dual vy = KD.d[1] + Dual(s)*ud*KD.w[1];
     const Dual g = x*x + y*y - Dual(R*R);
     const Dual dg = Dual(2.0)*(x*vx + y*vy);
     if (std::fabs(dg.v) > 1.0e-30) t = t - g/dg;

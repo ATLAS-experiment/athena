@@ -13,22 +13,24 @@
 
 namespace InDet::QuirkFit {
 
-constexpr double KAPPA = 0.299792458;   // MeV / (mm T)
+constexpr double KAPPA = 0.299792458;      // MeV / (mm T)
+constexpr double HBARC_MEV_MM = 1.9732705e-10;
 
 template <class T>
-struct State { T x[3], p[3]; };
+struct State {
+  Eigen::Matrix<T, 3, 1> x{Eigen::Matrix<T, 3, 1>::Zero()};
+  Eigen::Matrix<T, 3, 1> p{Eigen::Matrix<T, 3, 1>::Zero()};
+};
 
 template <class T>
-inline void stringForce(const T v[3], const T uh[3], const T& sigma, T f[3]) {
+inline Eigen::Matrix<T, 3, 1> stringForce(const Eigen::Matrix<T, 3, 1>& v, const Eigen::Matrix<T, 3, 1>& uh, const T& sigma) {
   using std::sqrt;
-  T vpar = v[0]*uh[0] + v[1]*uh[1] + v[2]*uh[2];
-  T vp[3] = {v[0] - vpar*uh[0], v[1] - vpar*uh[1], v[2] - vpar*uh[2]};
-  T vp2 = vp[0]*vp[0] + vp[1]*vp[1] + vp[2]*vp[2];
-  T arg = T(1.0) - vp2;
+  const T vpar = v.dot(uh);
+  const Eigen::Matrix<T, 3, 1> vp = v - vpar*uh;
+  T arg = T(1.0) - vp.squaredNorm();
   if (value(arg) < 1.0e-12) arg = T(1.0e-12);
-  T g = sqrt(arg);
-  T c = vpar/g;
-  for (int i = 0; i < 3; ++i) f[i] = sigma*(g*uh[i] + c*vp[i]);
+  const T g = sqrt(arg);
+  return sigma*(g*uh + (vpar/g)*vp);
 }
 
 // The string axis is carried as state rather than recomputed from r2 - r1.
@@ -37,64 +39,48 @@ inline void stringForce(const T v[3], const T uh[3], const T& sigma, T f[3]) {
 // between crossings, so carrying it is exact.
 template <class T>
 inline void deriv(const State<T>& a, const State<T>& b, const T& m,
-                  const T& sigma, const T ax[3], double dmin, double bz,
+                  const T& sigma, const Eigen::Matrix<T, 3, 1>& ax, double dmin, double bz,
                   double q1, double q2, State<T>& da, State<T>& db) {
   using std::sqrt;
-  T e1 = sqrt(a.p[0]*a.p[0] + a.p[1]*a.p[1] + a.p[2]*a.p[2] + m*m);
-  T e2 = sqrt(b.p[0]*b.p[0] + b.p[1]*b.p[1] + b.p[2]*b.p[2] + m*m);
-  T v1[3], v2[3];
-  for (int i = 0; i < 3; ++i) { v1[i] = a.p[i]/e1; v2[i] = b.p[i]/e2; }
+  const Eigen::Matrix<T, 3, 1> v1 = a.p/sqrt(a.p.squaredNorm() + m*m);
+  const Eigen::Matrix<T, 3, 1> v2 = b.p/sqrt(b.p.squaredNorm() + m*m);
 
-  T uh[3];
-  T d[3], dn2(0.0);
-  for (int i = 0; i < 3; ++i) { d[i] = b.x[i] - a.x[i]; dn2 += d[i]*d[i]; }
-  if (value(dn2) > dmin*dmin) {
-    T dn = sqrt(dn2);
-    for (int i = 0; i < 3; ++i) uh[i] = d[i]/dn;
-  } else {
-    for (int i = 0; i < 3; ++i) uh[i] = ax[i];
-  }
-  T mu[3] = {-uh[0], -uh[1], -uh[2]};
-  T f1[3], f2[3];
-  stringForce(v1, uh, sigma, f1);
-  stringForce(v2, mu, sigma, f2);
-  f1[0] += T(q1*KAPPA*bz)*v1[1];  f1[1] -= T(q1*KAPPA*bz)*v1[0];
-  f2[0] += T(q2*KAPPA*bz)*v2[1];  f2[1] -= T(q2*KAPPA*bz)*v2[0];
-  for (int i = 0; i < 3; ++i) {
-    da.x[i] = v1[i]; da.p[i] = f1[i];
-    db.x[i] = v2[i]; db.p[i] = f2[i];
-  }
+  const Eigen::Matrix<T, 3, 1> d = b.x - a.x;
+  const T dn2 = d.squaredNorm();
+  const Eigen::Matrix<T, 3, 1> uh = (value(dn2) > dmin*dmin) ? Eigen::Matrix<T, 3, 1>(d/sqrt(dn2)) : ax;
+
+  // q v x B with B along z
+  const Eigen::Matrix<T, 3, 1> B(T(0.0), T(0.0), T(bz));
+  da.x = v1;
+  db.x = v2;
+  da.p = stringForce(v1, uh, sigma) + T(q1*KAPPA)*v1.cross(B);
+  db.p = stringForce(v2, Eigen::Matrix<T, 3, 1>(-uh), sigma) + T(q2*KAPPA)*v2.cross(B);
 }
 
 template <class T>
 inline void rk4Raw(State<T>& a, State<T>& b, const T& m, const T& sigma,
-                   const T ax[3], double dmin, double bz, double q1, double q2,
-                   const T& h) {
+                   const Eigen::Matrix<T, 3, 1>& ax, double dmin, double bz, double q1,
+                   double q2, const T& h) {
   State<T> k1a, k1b, k2a, k2b, k3a, k3b, k4a, k4b, ta, tb;
+  const auto advance = [](const State<T>& s0, const State<T>& k, const T& step,
+                          State<T>& out) {
+    out.x = s0.x + step*k.x;
+    out.p = s0.p + step*k.p;
+  };
   const T h2 = h*T(0.5);
   deriv(a, b, m, sigma, ax, dmin, bz, q1, q2, k1a, k1b);
-  for (int i = 0; i < 3; ++i) {
-    ta.x[i] = a.x[i] + h2*k1a.x[i]; ta.p[i] = a.p[i] + h2*k1a.p[i];
-    tb.x[i] = b.x[i] + h2*k1b.x[i]; tb.p[i] = b.p[i] + h2*k1b.p[i];
-  }
+  advance(a, k1a, h2, ta); advance(b, k1b, h2, tb);
   deriv(ta, tb, m, sigma, ax, dmin, bz, q1, q2, k2a, k2b);
-  for (int i = 0; i < 3; ++i) {
-    ta.x[i] = a.x[i] + h2*k2a.x[i]; ta.p[i] = a.p[i] + h2*k2a.p[i];
-    tb.x[i] = b.x[i] + h2*k2b.x[i]; tb.p[i] = b.p[i] + h2*k2b.p[i];
-  }
+  advance(a, k2a, h2, ta); advance(b, k2b, h2, tb);
   deriv(ta, tb, m, sigma, ax, dmin, bz, q1, q2, k3a, k3b);
-  for (int i = 0; i < 3; ++i) {
-    ta.x[i] = a.x[i] + h*k3a.x[i]; ta.p[i] = a.p[i] + h*k3a.p[i];
-    tb.x[i] = b.x[i] + h*k3b.x[i]; tb.p[i] = b.p[i] + h*k3b.p[i];
-  }
+  advance(a, k3a, h, ta);  advance(b, k3b, h, tb);
   deriv(ta, tb, m, sigma, ax, dmin, bz, q1, q2, k4a, k4b);
+
   const T c = h/T(6.0);
-  for (int i = 0; i < 3; ++i) {
-    a.x[i] = a.x[i] + c*(k1a.x[i] + T(2.0)*k2a.x[i] + T(2.0)*k3a.x[i] + k4a.x[i]);
-    a.p[i] = a.p[i] + c*(k1a.p[i] + T(2.0)*k2a.p[i] + T(2.0)*k3a.p[i] + k4a.p[i]);
-    b.x[i] = b.x[i] + c*(k1b.x[i] + T(2.0)*k2b.x[i] + T(2.0)*k3b.x[i] + k4b.x[i]);
-    b.p[i] = b.p[i] + c*(k1b.p[i] + T(2.0)*k2b.p[i] + T(2.0)*k3b.p[i] + k4b.p[i]);
-  }
+  a.x += c*(k1a.x + T(2.0)*k2a.x + T(2.0)*k3a.x + k4a.x);
+  a.p += c*(k1a.p + T(2.0)*k2a.p + T(2.0)*k3a.p + k4a.p);
+  b.x += c*(k1b.x + T(2.0)*k2b.x + T(2.0)*k3b.x + k4b.x);
+  b.p += c*(k1b.p + T(2.0)*k2b.p + T(2.0)*k3b.p + k4b.p);
 }
 
 // A step containing a reversal of the string is only first order accurate.
@@ -102,52 +88,45 @@ inline void rk4Raw(State<T>& a, State<T>& b, const T& m, const T& sigma,
 // order.
 template <class T>
 inline void rk4Step(State<T>& a, State<T>& b, const T& m, const T& sigma,
-                    T axis[3], double bz, double q1, double q2, const T& h,
+                    Eigen::Matrix<T, 3, 1>& axis, double bz, double q1, double q2, const T& h,
                     double dmin) {
   using std::sqrt;
   const State<T> a0 = a, b0 = b;
   rk4Raw(a, b, m, sigma, axis, dmin, bz, q1, q2, h);
 
-  T sep(0.0);
-  for (int i = 0; i < 3; ++i) sep += (b.x[i] - a.x[i])*axis[i];
+  const T sep = (b.x - a.x).dot(axis);
 #ifdef QUIRKFIT_NO_LANDING
   if (true) {
 #else
   if (value(sep) >= 0.0) {
 #endif
-    T d[3], dn2(0.0);
-    for (int i = 0; i < 3; ++i) { d[i] = b.x[i] - a.x[i]; dn2 += d[i]*d[i]; }
+    const Eigen::Matrix<T, 3, 1> d = b.x - a.x;
+    const T dn2 = d.squaredNorm();
     if (value(dn2) > dmin*dmin) {
-      T dn = sqrt(dn2);
-      T sg = (value(sep) >= 0.0) ? T(1.0) : T(-1.0);
-      for (int i = 0; i < 3; ++i) axis[i] = sg*d[i]/dn;
+      const T sg = (value(sep) >= 0.0) ? T(1.0) : T(-1.0);
+      axis = sg*d/sqrt(dn2);
     }
     return;
   }
 
-  T s0(0.0);
-  for (int i = 0; i < 3; ++i) s0 += (b0.x[i] - a0.x[i])*axis[i];
+  const T s0 = (b0.x - a0.x).dot(axis);
   double lo = 0.0, hi = 1.0;
   double th = (value(s0) > 0.0 && value(s0) > value(sep))
               ? value(s0)/(value(s0) - value(sep)) : 0.5;
   for (int it = 0; it < 40; ++it) {
     State<T> ta = a0, tb = b0;
     rk4Raw(ta, tb, m, sigma, axis, dmin, bz, q1, q2, h*T(th));
-    T sx(0.0);
-    for (int i = 0; i < 3; ++i) sx += (tb.x[i] - ta.x[i])*axis[i];
+    const T sx = (tb.x - ta.x).dot(axis);
     if (value(sx) > 0.0) lo = th; else hi = th;
     if (hi - lo < 1.0e-13) break;
     th = 0.5*(lo + hi);
   }
   State<T> ta = a0, tb = b0;
   rk4Raw(ta, tb, m, sigma, axis, dmin, bz, q1, q2, h*T(lo));
-  T sx(0.0), vx(0.0);
-  T e1 = sqrt(ta.p[0]*ta.p[0] + ta.p[1]*ta.p[1] + ta.p[2]*ta.p[2] + m*m);
-  T e2 = sqrt(tb.p[0]*tb.p[0] + tb.p[1]*tb.p[1] + tb.p[2]*tb.p[2] + m*m);
-  for (int i = 0; i < 3; ++i) {
-    sx += (tb.x[i] - ta.x[i])*axis[i];
-    vx += (tb.p[i]/e2 - ta.p[i]/e1)*axis[i];
-  }
+  const T e1 = sqrt(ta.p.squaredNorm() + m*m);
+  const T e2 = sqrt(tb.p.squaredNorm() + m*m);
+  const T sx = (tb.x - ta.x).dot(axis);
+  const T vx = (tb.p/e2 - ta.p/e1).dot(axis);
   T frac(lo);
   if (std::fabs(value(vx)*value(h)) > 1.0e-30) frac = frac - sx/(vx*h);
 
@@ -165,8 +144,9 @@ struct FCross { T x, y, z; };
 // Cubic Hermite in the step, solved for r^2 = R^2. Fourth order accurate, so
 // the crossing is located to better than the integration step.
 template <class T>
-inline void hermite(const T x0[3], const T v0[3], const T x1[3], const T v1[3],
-                    double h, const T& s, T out[3], T dout[3]) {
+inline void hermite(const Eigen::Matrix<T, 3, 1>& x0, const Eigen::Matrix<T, 3, 1>& v0, const Eigen::Matrix<T, 3, 1>& x1,
+                    const Eigen::Matrix<T, 3, 1>& v1, double h, const T& s,
+                    Eigen::Matrix<T, 3, 1>& out, Eigen::Matrix<T, 3, 1>& dout) {
   const T s2 = s*s, s3 = s2*s;
   const T h00 = T(2.0)*s3 - T(3.0)*s2 + T(1.0);
   const T h10 = s3 - T(2.0)*s2 + s;
@@ -176,10 +156,8 @@ inline void hermite(const T x0[3], const T v0[3], const T x1[3], const T v1[3],
   const T g10 = T(3.0)*s2 - T(4.0)*s + T(1.0);
   const T g01 = T(-6.0)*s2 + T(6.0)*s;
   const T g11 = T(3.0)*s2 - T(2.0)*s;
-  for (int i = 0; i < 3; ++i) {
-    out[i]  = h00*x0[i] + T(h)*h10*v0[i] + h01*x1[i] + T(h)*h11*v1[i];
-    dout[i] = g00*x0[i] + T(h)*g10*v0[i] + g01*x1[i] + T(h)*g11*v1[i];
-  }
+  out  = h00*x0 + (T(h)*h10)*v0 + h01*x1 + (T(h)*h11)*v1;
+  dout = g00*x0 + (T(h)*g10)*v0 + g01*x1 + (T(h)*g11)*v1;
 }
 
 
@@ -188,7 +166,7 @@ template <class T>
 inline bool fieldPass(const T* par, int np, double massFixed,
                       const std::vector<Hit>& h1, const std::vector<Hit>& h2,
                       const std::vector<int>& i1, const std::vector<int>& i2,
-                      const std::vector<double>& radii, const Vec3& vtx,
+                      const std::vector<double>& radii, const Eigen::Vector3d& vtx,
                       double scale, const FitOpts& o, T* res) {
   using std::sqrt;
   const std::size_t nr = radii.size();
@@ -201,24 +179,24 @@ inline bool fieldPass(const T* par, int np, double massFixed,
 
   State<T> S[2];
   for (int q = 0; q < 2; ++q) {
-    S[q].x[0] = T(vtx.x); S[q].x[1] = T(vtx.y); S[q].x[2] = T(vtx.z);
-    for (int i = 0; i < 3; ++i) S[q].p[i] = par[3*q + i]*T(1000.0);
+    S[q].x << T(vtx.x()), T(vtx.y()), T(vtx.z());
+    S[q].p << par[3*q]*T(1000.0), par[3*q + 1]*T(1000.0),
+              par[3*q + 2]*T(1000.0);
   }
 
   double pm[2] = {0.0, 0.0}, en[2];
   for (int q = 0; q < 2; ++q) {
-    double s2 = 0.0;
-    for (int i = 0; i < 3; ++i) { double v = value(S[q].p[i]); s2 += v*v; }
-    pm[q] = std::sqrt(s2);
+    Eigen::Vector3d pv;
+    for (int i = 0; i < 3; ++i) pv[i] = value(S[q].p[i]);
+    pm[q] = pv.norm();
     en[q] = std::hypot(pm[q], value(m));
   }
   const double esum = en[0] + en[1];
-  double bb = 0.0;
-  for (int i = 0; i < 3; ++i) {
-    const double v = (value(S[0].p[i]) + value(S[1].p[i]))/esum;
-    bb += v*v;
-  }
-  const double bmag = std::sqrt(bb);
+  Eigen::Vector3d bvec;
+  for (int i = 0; i < 3; ++i)
+    bvec[i] = (value(S[0].p[i]) + value(S[1].p[i]))/esum;
+  const double bb = bvec.squaredNorm();
+  const double bmag = bvec.norm();
   if (!(bmag > 1.0e-9) || bmag >= 1.0) return false;
   const double gam = 1.0/std::sqrt(1.0 - bb);
   const double p0 = pm[0]*std::sqrt(std::max(1.0 - bb, 1.0e-12));
@@ -228,17 +206,13 @@ inline bool fieldPass(const T* par, int np, double massFixed,
 
   // At the vertex the quirks coincide, so the axis starts along the relative
   // momentum.
-  T axis[3];
+  Eigen::Matrix<T, 3, 1> axis;
   {
     using std::sqrt;
-    T u[3], un2(0.0);
-    for (int i = 0; i < 3; ++i) {
-      u[i] = S[1].p[i] - S[0].p[i];
-      un2 += u[i]*u[i];
-    }
+    const Eigen::Matrix<T, 3, 1> u = S[1].p - S[0].p;
+    const T un2 = u.squaredNorm();
     if (!(value(un2) > 0.0)) return false;
-    T un = sqrt(un2);
-    for (int i = 0; i < 3; ++i) axis[i] = u[i]/un;
+    axis = u/sqrt(un2);
   }
   // Window around a crossing, as a fraction of the oscillation amplitude.
   const double amp = (value(m) > 0.0)
@@ -256,10 +230,9 @@ inline bool fieldPass(const T* par, int np, double massFixed,
     nx[q].assign(nr, T(0.0)); ny[q].assign(nr, T(0.0)); nz[q].assign(nr, T(0.0));
   }
 
-  T x0[2][3], v0[2][3], v1[2][3];
-  auto vel = [&](const State<T>& st, T out[3]) {
-    T e = sqrt(st.p[0]*st.p[0] + st.p[1]*st.p[1] + st.p[2]*st.p[2] + m*m);
-    for (int i = 0; i < 3; ++i) out[i] = st.p[i]/e;
+  Eigen::Matrix<T, 3, 1> x0[2], v0[2], v1[2];
+  auto vel = [&](const State<T>& st, Eigen::Matrix<T, 3, 1>& out) {
+    out = st.p/sqrt(st.p.squaredNorm() + m*m);
   };
 
   const int nstep = o.max_steps;
@@ -293,7 +266,7 @@ inline bool fieldPass(const T* par, int np, double massFixed,
         if ((int)cx[q][j].size() >= o.max_cross) continue;
         double sl = 0.0, sh = 1.0, sm = 0.5;
         for (int it = 0; it < 50; ++it) {
-          T pp[3], dd[3];
+          Eigen::Matrix<T, 3, 1> pp, dd;
           hermite(x0[q], v0[q], S[q].x, v1[q], h, T(sm), pp, dd);
           const double f = value(pp[0])*value(pp[0]) + value(pp[1])*value(pp[1])
                            - R*R;
@@ -305,7 +278,7 @@ inline bool fieldPass(const T* par, int np, double massFixed,
           if (std::fabs(sn - sm) < 1.0e-14) { sm = sn; break; }
           sm = sn;
         }
-        T pp[3], dd[3];
+        Eigen::Matrix<T, 3, 1> pp, dd;
         hermite(x0[q], v0[q], S[q].x, v1[q], h, T(sm), pp, dd);
         T g = pp[0]*pp[0] + pp[1]*pp[1] - T(R*R);
         T dg = T(2.0)*(pp[0]*dd[0] + pp[1]*dd[1]);

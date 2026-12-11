@@ -84,6 +84,10 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
   if (cfg.fine_dt_field > 0.0) of.dt_field = cfg.fine_dt_field;
   if (cfg.coarse_bz >= 0.0) oc.bz = cfg.coarse_bz;
 
+  // Field free the mass is exactly degenerate, so it is held at m0 for a
+  // field free coarse pass and released again for the fine fit.
+  const int np_coarse = (oc.bz == 0.0) ? std::min(np, 7) : np;
+
   std::vector<double> chi(ns, 1.0e300);
   std::vector<std::array<double, NPMAX>> xs(ns);
 
@@ -92,10 +96,10 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
       double p[NPMAX] = {};
       parFromGeometry(out.geo, starts[i].ls, starts[i].gb, m0, starts[i].phi, p);
       if (np > 7) p[7] = std::log10(m0);
-      LmResult r = annealFit(p, np, ev, m0, SHORT_SCHEDULE, 3, oc,
+      LmResult r = annealFit(p, np_coarse, ev, m0, SHORT_SCHEDULE, 3, oc,
                              cfg.max_nfev);
       chi[i] = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : 1.0e300;
-      for (int k = 0; k < np; ++k) xs[i][k] = r.x[k];
+      for (int k = 0; k < np; ++k) xs[i][k] = (k < np_coarse) ? r.x[k] : p[k];
     }
   } else {
     const int nchain = int(cfg.gb_list.size()*cfg.phi_list.size());
@@ -113,16 +117,16 @@ inline ScanResult scanFitOnce(const Event& ev, double m0, int np,
         if (np > 7) p[7] = std::log10(m0);
         double cold[NPMAX] = {};
         for (int k = 0; k < np; ++k) cold[k] = p[k];
-        LmResult r = annealFit(cold, np, ev, m0, SHORT_SCHEDULE, 3, oc,
+        LmResult r = annealFit(cold, np_coarse, ev, m0, SHORT_SCHEDULE, 3, oc,
                                cfg.max_nfev);
         double best = (r.ok && std::isfinite(r.chi2ndof)) ? r.chi2ndof : 1.0e300;
         std::array<double, NPMAX> bx{};
-        for (int k = 0; k < np; ++k) bx[k] = r.x[k];
+        for (int k = 0; k < np; ++k) bx[k] = (k < np_coarse) ? r.x[k] : p[k];
         if (have) {
           double w[NPMAX];
           for (int k = 0; k < np; ++k) w[k] = warm[k];
           w[6] = ls[j];
-          LmResult rw = annealFit(w, np, ev, m0, SHORT_SCHEDULE, 3, oc,
+          LmResult rw = annealFit(w, np_coarse, ev, m0, SHORT_SCHEDULE, 3, oc,
                                   cfg.max_nfev);
           const double cw = (rw.ok && std::isfinite(rw.chi2ndof))
                             ? rw.chi2ndof : 1.0e300;

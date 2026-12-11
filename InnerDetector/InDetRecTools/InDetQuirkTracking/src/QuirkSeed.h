@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <Eigen/Dense>
 #include <vector>
 #include "QuirkModel.h"
 
@@ -27,51 +28,6 @@ struct Geometry {
 
 namespace detail {
 
-// Eigenvectors of a symmetric 3x3 matrix by cyclic Jacobi, sorted by
-// decreasing eigenvalue.
-inline void eig3(double A[3][3], double V[3][3], double w[3]) {
-  for (int i = 0; i < 3; ++i)
-    for (int j = 0; j < 3; ++j) V[i][j] = (i == j) ? 1.0 : 0.0;
-  for (int sweep = 0; sweep < 50; ++sweep) {
-    double off = 0.0;
-    for (int i = 0; i < 3; ++i)
-      for (int j = i + 1; j < 3; ++j) off += A[i][j]*A[i][j];
-    if (off < 1.0e-24) break;
-    for (int p = 0; p < 2; ++p) {
-      for (int q = p + 1; q < 3; ++q) {
-        if (std::fabs(A[p][q]) < 1.0e-300) continue;
-        const double theta = 0.5*(A[q][q] - A[p][p])/A[p][q];
-        const double t = (theta >= 0.0 ? 1.0 : -1.0)
-                         /(std::fabs(theta) + std::sqrt(theta*theta + 1.0));
-        const double c = 1.0/std::sqrt(t*t + 1.0), s = t*c;
-        for (int k = 0; k < 3; ++k) {
-          const double akp = A[k][p], akq = A[k][q];
-          A[k][p] = c*akp - s*akq;  A[k][q] = s*akp + c*akq;
-        }
-        for (int k = 0; k < 3; ++k) {
-          const double apk = A[p][k], aqk = A[q][k];
-          A[p][k] = c*apk - s*aqk;  A[q][k] = s*apk + c*aqk;
-        }
-        for (int k = 0; k < 3; ++k) {
-          const double vkp = V[k][p], vkq = V[k][q];
-          V[k][p] = c*vkp - s*vkq;  V[k][q] = s*vkp + c*vkq;
-        }
-      }
-    }
-  }
-  for (int i = 0; i < 3; ++i) w[i] = A[i][i];
-  int ord[3] = {0, 1, 2};
-  std::sort(ord, ord + 3, [&](int a, int b) { return w[a] > w[b]; });
-  double Vt[3][3], wt[3];
-  for (int k = 0; k < 3; ++k) {
-    wt[k] = w[ord[k]];
-    for (int i = 0; i < 3; ++i) Vt[i][k] = V[i][ord[k]];
-  }
-  for (int k = 0; k < 3; ++k) {
-    w[k] = wt[k];
-    for (int i = 0; i < 3; ++i) V[i][k] = Vt[i][k];
-  }
-}
 
 inline double quantile90(std::vector<double> v) {
   if (v.empty()) return 0.0;
@@ -95,9 +51,9 @@ inline Geometry geometry(const Event& ev) {
   X.reserve(3*(n1 + n2));
   auto push = [&](const std::vector<Hit>& hs) {
     for (const Hit& h : hs) {
-      X.push_back(h.x - ev.vertex.x);
-      X.push_back(h.y - ev.vertex.y);
-      X.push_back(h.z - ev.vertex.z);
+      X.push_back(h.x - ev.vertex.x());
+      X.push_back(h.y - ev.vertex.y());
+      X.push_back(h.z - ev.vertex.z());
     }
   };
   push(ev.hits1); push(ev.hits2);
@@ -107,11 +63,17 @@ inline Geometry geometry(const Event& ev) {
   for (std::size_t r = 0; r < N; ++r)
     for (int i = 0; i < 3; ++i)
       for (int j = 0; j < 3; ++j) C[i][j] += X[3*r + i]*X[3*r + j];
-  double V[3][3], w[3];
-  eig3(C, V, w);
-  const double e1[3] = {V[0][0], V[1][0], V[2][0]};
-  const double e2[3] = {V[0][1], V[1][1], V[2][1]};
-  for (int i = 0; i < 3; ++i) G.nplane[i] = V[i][2];
+  // SelfAdjointEigenSolver orders the eigenvalues increasing, so the plane
+  // normal is column 0 and the drift axis column 2.
+  Eigen::Matrix3d M;
+  for (int i = 0; i < 3; ++i)
+    for (int j = 0; j < 3; ++j) M(i, j) = C[i][j];
+  const Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> es(M);
+  if (es.info() != Eigen::Success) return G;
+  const Eigen::Matrix3d& V = es.eigenvectors();
+  const double e1[3] = {V(0, 2), V(1, 2), V(2, 2)};
+  const double e2[3] = {V(0, 1), V(1, 1), V(2, 1)};
+  for (int i = 0; i < 3; ++i) G.nplane[i] = V(i, 0);
 
   // Drift axis. The midpoint of the pair lies on it.
   std::vector<double> ua(N), ub(N);

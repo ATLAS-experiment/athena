@@ -42,7 +42,7 @@ const double SIG_Z[10] = {0.08, 0.08, 0.08, 0.08, 0.80, 0.80, 0.80, 0.80,
 Event makeEvent(const double* par, int np, double m0, const FitOpts& o,
                 double smear, unsigned seed) {
   Event ev;
-  ev.vertex = Vec3{0.0, 0.0, 0.0};
+  ev.vertex = Eigen::Vector3d::Zero();
   std::mt19937 rng(seed);
   std::normal_distribution<double> g(0.0, 1.0);
   std::vector<double> radii(LAYERS, LAYERS + 10);

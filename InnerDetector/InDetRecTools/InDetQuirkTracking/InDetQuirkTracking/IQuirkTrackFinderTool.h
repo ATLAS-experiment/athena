@@ -61,13 +61,6 @@ namespace InDet {
                                        xAOD::TrackParticleContainer& container,
                                        QuirkFitResult& result) const = 0;
 
-    /// Trajectory sampled at given momenta, for use by an
-    /// IQuirkCandidateSelectorTool before any fit is performed.
-    virtual StatusCode sampleTrajectories(const Amg::Vector3D& p1MeV,
-                                          const Amg::Vector3D& p2MeV,
-                                          const Amg::Vector3D& vertexMm,
-                                          std::vector<Amg::Vector3D>& path1,
-                                          std::vector<Amg::Vector3D>& path2) const = 0;
   };
 
 }  // namespace InDet

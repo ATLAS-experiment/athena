@@ -2,7 +2,6 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "InDetQuirkTracking/QuirkScanFitTool.h"
-#include "InDetQuirkTracking/QuirkTrajectory.h"
 
 #include "xAODTracking/TrackParticle.h"
 #include "xAODTracking/TrackParticleContainer.h"
@@ -42,35 +41,18 @@ namespace InDet {
                  << m_logSigmaLo << ", " << m_logSigmaHi << "] in "
                  << m_nSigma << " rungs, so Lambda^2/m is fitted, not assumed.");
     ATH_MSG_INFO("The vertex is an input and is not fitted.");
-    ATH_MSG_INFO("Unit mass " << m_massGeV << " GeV"
-                 << (m_fitMass ? " (log10 m is a free parameter)"
-                               : " (a choice of units with no field)"));
-    if (m_bz != 0.) {
-      ATH_MSG_INFO("Constant " << m_bz << " T for the final fit"
-                   << (m_coarseFieldFree
-                       ? ", with the multistart search on the closed form"
-                       : ", including the multistart search"));
-    } else {
-      ATH_MSG_INFO("No field in the trajectory model. The closed form departs "
-                   "from a 2 T trajectory by up to a few mm at Lambda below "
-                   "500 eV, which is large against a pixel, so expect the chi2 "
-                   "to be dominated by that rather than by the hit resolution.");
-    }
-    if (m_fitMass && m_bz == 0.) {
-      ATH_MSG_ERROR("FitMass needs a field. With no field the trajectory "
-                    "depends only on p/m and sigma/m, so the mass is not "
-                    "measurable and the fit would be degenerate.");
+    ATH_MSG_INFO("Starting mass " << m_massGeV << " GeV, fitted as an eighth "
+                 "parameter");
+    if (m_bz == 0.) {
+      ATH_MSG_ERROR("SolenoidTesla is zero. The mass is then degenerate with "
+                    "the momenta and the tension, and the trajectory departs "
+                    "from a 2 T one by more than the hit resolution.");
       return StatusCode::FAILURE;
     }
-    if (!m_fitMass && m_bz != 0.) {
-      ATH_MSG_ERROR("SolenoidTesla is non-zero with FitMass false. The field "
-                    "breaks the mass scaling, so QuirkMassGeV stops being a "
-                    "unit and becomes an assumption about the real mass. "
-                    "Either set FitMass true and let the eighth parameter "
-                    "float, or set SolenoidTesla to zero, or set QuirkMassGeV "
-                    "to the mass you mean and accept it as an input.");
-      return StatusCode::FAILURE;
-    }
+    ATH_MSG_INFO("Constant " << m_bz << " T for the final fit"
+                 << (m_coarseFieldFree
+                     ? ", with the multistart search on the closed form"
+                     : ", including the multistart search"));
     return StatusCode::SUCCESS;
   }
 
@@ -98,7 +80,7 @@ namespace InDet {
       ev.hits1.push_back(toHit(s, m_minSigmaMm, m_stripSigmaInflate));
     for (const auto& s : sp2)
       ev.hits2.push_back(toHit(s, m_minSigmaMm, m_stripSigmaInflate));
-    ev.vertex = {vertexMm.x(), vertexMm.y(), vertexMm.z()};
+    ev.vertex = vertexMm;
     InDet::QuirkFit::buildIndex(ev);
 
     InDet::QuirkFit::ScanConfig cfg;
@@ -127,10 +109,9 @@ namespace InDet {
     opts.dt_field = m_fineDtField;
 
     const double m0MeV = m_massGeV * 1.0e3;
-    const int npar = m_fitMass ? 8 : 7;
 
     const auto t0 = std::chrono::steady_clock::now();
-    const InDet::QuirkFit::ScanResult r = InDet::QuirkFit::scanFit(ev, m0MeV, npar, cfg, opts);
+    const InDet::QuirkFit::ScanResult r = InDet::QuirkFit::scanFit(ev, m0MeV, 8, cfg, opts);
     const double seconds = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - t0).count();
 
@@ -155,7 +136,7 @@ namespace InDet {
                  << sp1.size() << "+" << sp2.size() << " space points, "
                  << seconds << " s. log10(sigma) = " << r.x[6]
                  << " i.e. Lambda = "
-                 << std::sqrt(sigmaMeVmm * QuirkFit::HBARC_GEV_MM * 1.0e3) * 1.0e6
+                 << std::sqrt(sigmaMeVmm * QuirkFit::HBARC_MEV_MM) * 1.0e6
                  << " eV at m = " << m_massGeV << " GeV");
 
     for (int i = 0; i < 2; ++i) {
@@ -167,26 +148,6 @@ namespace InDet {
       tp->setDefiningParameters(0., 0., p.phi(), p.theta(),
                                 (pt > 0.) ? q / p.mag() : 0.);
       tp->setFitQuality(result.chi2, result.ndof);
-    }
-    return StatusCode::SUCCESS;
-  }
-
-  StatusCode QuirkScanFitTool::sampleTrajectories(
-      const Amg::Vector3D& p1MeV, const Amg::Vector3D& p2MeV,
-      const Amg::Vector3D& vertexMm,
-      std::vector<Amg::Vector3D>& path1,
-      std::vector<Amg::Vector3D>& path2) const {
-    // The tension is not known here, so the midpoint of the bracket is
-    // used.
-    const double lambdaEv =
-        std::sqrt(std::pow(10., m_logSigmaLo + 0.5 * (m_logSigmaHi - m_logSigmaLo))
-                  * QuirkFit::HBARC_GEV_MM * 1.0e3) * 1.0e6;
-    if (!QuirkFit::traceThroughVolume(p1MeV * QuirkFit::MEV_TO_GEV,
-                                      p2MeV * QuirkFit::MEV_TO_GEV,
-                                      m_massGeV, lambdaEv, vertexMm,
-                                      m_rMaxMm, m_zMaxMm, 1.0, 200000,
-                                      path1, path2)) {
-      return StatusCode::FAILURE;
     }
     return StatusCode::SUCCESS;
   }

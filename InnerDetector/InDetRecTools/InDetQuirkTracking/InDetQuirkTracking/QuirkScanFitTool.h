@@ -33,20 +33,12 @@ namespace InDet {
                                        xAOD::TrackParticleContainer& container,
                                        QuirkFitResult& result) const override;
 
-    virtual StatusCode sampleTrajectories(const Amg::Vector3D& p1MeV,
-                                          const Amg::Vector3D& p2MeV,
-                                          const Amg::Vector3D& vertexMm,
-                                          std::vector<Amg::Vector3D>& path1,
-                                          std::vector<Amg::Vector3D>& path2) const override;
 
   private:
-    // Without a field the trajectory depends only on Lambda^2/m and the mass
-    // is a choice of units. The field breaks that scaling.
+    // The field is what makes the mass measurable: without it the trajectory
+    // depends only on Lambda^2/m.
     Gaudi::Property<double> m_massGeV{this, "QuirkMassGeV", 100.,
-        "starting value of the fitted mass, or the unit mass when the field "
-        "is zero"};
-    Gaudi::Property<bool> m_fitMass{this, "FitMass", true,
-        "fit log10(m) as an eighth parameter. Requires a non-zero field"};
+        "starting value of the fitted mass"};
 
     Gaudi::Property<double> m_logSigmaLo{this, "LogSigmaLo", 1.8,
         "Low end of the tension bracket, log10(sigma / MeV per mm)"};
