@@ -5,7 +5,7 @@
 #ifndef JETCALIBTOOLS_PILEUPCALIBSTEP_H
 #define JETCALIBTOOLS_PILEUPCALIBSTEP_H 1
 
-/* PileupAreaResidualCalibStep performs the first step of the jet calibration
+/* PileupCalibStep performs the first step of the jet calibration
  *
  *  - area subtraction in the form  pT_corr = pT - rho x pT_area 
  *  - residual correction (1D version)

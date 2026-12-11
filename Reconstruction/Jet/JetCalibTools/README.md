@@ -68,7 +68,7 @@ See [Calibration Steps](#calibration-steps) for details of the name and options 
 ```yaml
 BaseConfig: calibConfigExample.yaml
 
-Residual:
+Pileup:
   RhoKey: "Kt4EMPFlowCustomVtxEventShape" 
 
 GSC:
@@ -217,7 +217,6 @@ The following table lists all registered step names and their corresponding C++ 
 | `JMS` | `JMSCalibStep` | MC jet mass scale calibration |
 | `Smear` | `SmearingCalibStep` | JER smearing (MC only) |
 | `Pileup` | `PileupCalibStep` | rho * area + histogram-based 1D residual pile-up calibration (μ, NPV) |
-| `Residual` | `Pileup1DResidualCalibStep` | 1D residual pile-up (μ, NPV, or NJet) |
 | `AF3` | `Generic4VecCorrectionStep` | ATLFAST3 fast-sim correction; skipped for data and full sim |
 | `PtResidual` | `Generic4VecCorrectionStep` | Generic 4-vector correction |
 | `MC2MC` | `Generic4VecCorrectionStep` | MC-generator-dependent correction; skipped for data and Pythia8 |
@@ -285,72 +284,6 @@ EtaJES:
 ```
 </details>
 
- <details>
-<summary>Residual — 1D Pile-up Residual Correction</summary>
-
-**Source:** `src/Pileup1DResidualCalibStep.cxx`
- 
-**What it does:** Applies a residual pile-up correction parametrised linearly in μ and NPV
-(or NJet), in bins of |η|. The correction is:
- 
-```
-ΔpT = α(|η|) × (μ − μ_ref) + β(|η|) × (NPV − NPV_ref)
-```
- 
-where α and β are piecewise-linear functions of |η| defined directly in the YAML. The
-`DoJetArea` flag also allows the jet-area ρ subtraction to be included in this step instead
-of in a separate step.
- 
-**YAML options:**
- 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `OutScale` | string | `JetPileupScaleMomentum` | Output jet moment name |
-| `RhoKey` | string | `auto` | StoreGate key of the `xAOD::EventShape` containing ρ (used when `DoJetArea: true`) |
-| `DefaultMuRef` | float | — | Reference μ value |
-| `DefaultNPVRef` | float | — | Reference NPV value |
-| `MuScaleFactor` | float | `1.0` | Scale factor applied to μ (MC only) |
-| `ApplyNPVBeamspotCorrection` | bool | `false` | Apply NPV beamspot correction (MC only) |
-| `AbsEtaBins` | list | — | Bin edges in \|η\| for the per-bin correction coefficients |
-| `MuTerm` | list | — | Per-bin α coefficients (one per bin edge) |
-| `NPVTerm` | list | — | Per-bin β coefficients (one per bin edge) |
-| `DoJetArea` | bool | `false` | Also apply jet-area ρ subtraction within this step |
- 
-**Expert options:**
- 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `IsData` | bool | `false` | Set automatically from `flags.Input.isMC`; override only if needed |
-| `AverageInteractionsPerCrossingKey` | string | `EventInfo.averageInteractionsPerCrossing` | StoreGate decoration key for μ |
-| `VertexContainerKey` | string | `PrimaryVertices` | StoreGate key for the primary vertex container |
-| `DoSequentialResidual` | bool | `false` | Apply μ and NPV terms sequentially rather than simultaneously |
-| `OnlyResidual` | bool | `false` | Apply only the residual term, skipping the jet-area subtraction |
-| `ApplyOnlyMuResidual` | bool | `false` | Apply only the μ-based term |
-| `ApplyOnlyNPVResidual` | bool | `false` | Apply only the NPV-based term |
-| `ApplyOnlyNJetResidual` | bool | `false` | Apply only the NJet-based term |
-| `UseNJet` | bool | `false` | Use NJet instead of NPV |
-| `DefaultNJetRef` | float | — | Reference NJet value (only when `UseNJet: true`) |
-| `NJetContainerKey` | string | — | Jet container for NJet counting (only when `UseNJet: true`) |
-| `NJetThreshold` | int | `20` | pT threshold (GeV) for NJet counting |
-| `NJetTerm` | list | — | Per-bin β coefficients when using NJet instead of NPV |
- 
-**Example YAML block:**
- 
-```yaml
-Residual:
-  OutScale: JetPileupScaleMomentum
-  RhoKey:   Kt4EMPFlowNeutEventShape
-  DefaultMuRef:  0
-  DefaultNPVRef: 1
-  MuScaleFactor: 1.00
-  ApplyNPVBeamspotCorrection: false
-  DoJetArea: true
-  AbsEtaBins: [0.0, 0.1, 0.2, ...]
-  MuTerm:    [-0.008, -0.059, ...]
-  NPVTerm:   [0.024,  0.233, ...]
-```
- </details>
- 
  <details>
 <summary>Pileup — rho*area + histogram-based 1D residual </summary>
 
