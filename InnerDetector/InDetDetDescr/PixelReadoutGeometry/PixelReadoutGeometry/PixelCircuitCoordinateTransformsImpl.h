@@ -285,7 +285,7 @@ std::array<std::int16_t,3> transformDiodeToCircuitMultiCircuit(const PixelReadou
       chip[0]=1-chip[0];
    }
 
-   auto computeFENumber=[&params](const std::array<unsigned int,2> &chip) {
+   auto computeFENumber=[&](const std::array<unsigned int,2> &chip) {
       if constexpr(type==PixelModuleLayout::kITkQuad) {
          assert(params.numberOfCircuitsPerRow()==2);
          return chip[0]*2+chip[1];

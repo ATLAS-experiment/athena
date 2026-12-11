@@ -230,7 +230,6 @@ void PixelGmxInterface::makePixelModule(const std::string &typeName,
   // in the diode tree as attributes.
   auto computeAttribute = [&diodeToCircuitTransform,
                            &readoutScheme,
-                           readoutTechnology,
                            pitchPhi,
                            pitchEta
                            ](const std::array<PixelDiodeTree::IndexType,2> &split_idx,

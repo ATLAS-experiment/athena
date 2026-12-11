@@ -28,27 +28,6 @@ namespace {
          std::swap(col, row);
       };
 
-    static constexpr TransformFn nominalQuadInverseTable[4] = {
-        []([[maybe_unused]] int& col, int& row){row = 383 - row;},
-        []([[maybe_unused]] int& col, int& row){row = 383 - row; col -= 400;},
-        []([[maybe_unused]] int& col, int& row){row = row-384; col=799-col;},
-        []([[maybe_unused]] int& col, int& row){row = row-384; col=399-col;}
-    };
-
-    static constexpr TransformFn ibInverseTransformFn =
-        [](int& col, int& row) {
-            row = 767 - row;
-            const int parity = row & 1;
-            row = (row >> 1);
-            col = (col << 1) | parity;
-        };
-
-    static constexpr TransformFn iecInverseTransformFn =
-        [](int& col, int& row) {
-            std::swap(col, row);
-        };
-
-
    static inline std::array<InDetDD::PixelDiodeTree::IndexType,2> chipToModuleTransform(InDetDD::PixelModuleLayout module_layout, const std::array<std::int16_t,3> &coords){
       std::array<InDetDD::PixelDiodeTree::IndexType,2> coords_out{coords[1],coords[2]};
       switch (module_layout){
