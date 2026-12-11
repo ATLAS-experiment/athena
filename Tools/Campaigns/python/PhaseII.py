@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 from Campaigns.Utils import Campaign
 
 def PhaseIIPileUpBase(flags, collisions=200):
@@ -112,6 +112,30 @@ def MC23PhaseIIPileUp200(flags):
         'startlb': 1,
         'timestamp': 1625130000
     }
+
+
+def MC23PhaseIIPileUpFlat0_200(flags):
+    """Phase-II Upgrade / Run 4 flags for MC23 and above with flat pile-up profile, between mu=0 and mu=200, with mu=200 run number for conditions"""
+    PhaseIIPileUpBase(flags, collisions=200)
+
+    ## pile-up
+    # These numbers are based upon a relative XS scaling of the high-pt slice
+    # of 64%, which leads to a relative high-pt / low-pt sampling of
+    # 0.001953314389 / 0.9980466856. Those numbers are then multiplied by 210.
+    # to follow pile-up profile. Only a relevant number of significant digits
+    # are kept.
+    flags.Digitization.PU.NumberOfLowPtMinBias = 199.610
+    flags.Digitization.PU.NumberOfHighPtMinBias = 0.390
+    flags.Digitization.PU.BunchStructureConfig = 'RunDependentSimData.BunchStructure_2017'
+    flags.Digitization.PU.CustomProfile={
+        'run': 350200,
+        'startmu': 0.0,
+        'endmu': 200.0,
+        'stepmu': 1.0,
+        'startlb': 1,
+        'timestamp': 1625130000
+    }
+
 
 def MC23PhaseIIPileUpMC21a(flags):
     """Phase-II Upgrade / Run 4 flags for MC23 and above with pile-up, MC21a pile-up profile"""
