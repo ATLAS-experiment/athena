@@ -294,11 +294,6 @@ class trigRecoExecutor(athenaExecutor):
         msg.debug('Now scanning logfile {0} for HLTMPPU Child Issues'.format(log))
         # Using the generator so that lines can be grabbed by subroutines if needed for more reporting
        
-        #Count the number of rejected events 
-        rejected = 0 
-        #Count the number of accepted events
-        accepted = 0 
-       
         try:
             myGen = lineByLine(log, substepName=self._substep)
         except IOError as e:
@@ -330,19 +325,19 @@ class trigRecoExecutor(athenaExecutor):
                             # write out file line by line
                             for line in log_file:
                                 merged_file.write(line)
-                                # Check for rejected events in log file
-                                if 'rejected:' in line and int(line[14]) != 0:
-                                    #Add the number of rejected events      
-                                    rejected += int(line[14:])
-                                # Check for accepted events in log file
-                                if 'accepted:' in line and int(line[14]) != 0:
-                                    #Add the number of accepted events      
-                                    accepted += int(line[14:])
-                                if re.search('DFDcmEmuSession.* Communication error', line) or re.search('DFDcmEmuSession.* No new event provided within the timeout limit', line):
-                                    msg.error('Caught DFDcmEmuSession error, aborting job')
-                                    self._rc = 1
 
-            if "HIST_DEBUGSTREAMMON" in self.conf.dataDictionary: 
+            if "HIST_DEBUGSTREAMMON" in self.conf.dataDictionary:
+                # Extract number of accepted/rejected events from log file
+                accepted = 0
+                rejected = 0
+                with open(self._logFileName, 'r') as log:
+                    for line in log:
+                        if 'EFInterfaceSvc' not in line:
+                            continue
+                        if 'Accepted Events:' in line:
+                            accepted += int(line.split(':')[-1])
+                        if 'Rejected Events:' in line:
+                            rejected += int(line.split(':')[-1])
                 # Add the HLT_accepted_events and HLT_rejected_events histograms to the output file 
                 dbgStream.getHltDecision(accepted, rejected, self.conf.argdict["outputHIST_DEBUGSTREAMMONFile"].value[0])
 

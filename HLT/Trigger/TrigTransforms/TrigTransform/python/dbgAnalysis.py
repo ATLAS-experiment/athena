@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # @brief: Pre and Post debug_stream analysis operations for trigger transform
 # @details: Code to carry out operations that are needed for running
@@ -289,5 +289,5 @@ def getHltDecision(accepted, rejected, outputFile):
     # Close output TFile
     hfile.Write("", TFile.kOverwrite)
     hfile.Close()
-    return msg.info("Added HLT_accepted_events and HLT_rejeceted_events to %s", outputFile)
-
+    return msg.info("Added %d HLT_accepted_events and %d HLT_rejected_events to %s",
+                    accepted, rejected, outputFile)
