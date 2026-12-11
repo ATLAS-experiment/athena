@@ -14,7 +14,7 @@ atlas_add_component( ActsMuonDetectorTest
 
 
 atlas_add_test( testMuonTrackingGeometry
-                SCRIPT python -m ActsMuonDetectorTest.testMuonTrackingGeometry --gen3
+                SCRIPT python -m ActsMuonDetectorTest.testMuonTrackingGeometry
                 PROPERTIES TIMEOUT 1000
                 PRIVATE_WORKING_DIRECTORY
                 POST_EXEC_SCRIPT noerror.sh)

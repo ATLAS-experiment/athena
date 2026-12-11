@@ -85,8 +85,10 @@ namespace {
 
 namespace ActsTrk {
   using BlueprintNodePtr_t = MuonBlueprintNodeBuilder::BlueprintNodePtr_t;
-  StatusCode MuonBlueprintNodeBuilder::initialize(){
+  StatusCode MuonBlueprintNodeBuilder::initialize() {
         ATH_CHECK(detStore()->retrieve(m_detMgr));
+        ATH_MSG_INFO("Muon building options: "<<m_useGridNav<<", "<<m_useFrustumNav<<", "<<m_alignableVolumes
+              <<", "<<m_assignActiveMaterial<<", "<<m_buildPassiveVolumes<<", "<< m_assignEmptyMaterial);
         return StatusCode::SUCCESS;
   }
 
@@ -400,7 +402,9 @@ MuonBlueprintNodeBuilder::BluePrintSurfPairs_t
             break;
           }
           auto mdtNode = std::make_shared<Acts::StaticBlueprintNode>(std::move(mdtVolume));
-          mdtNode->setNavigationPolicyFactory(mdtBuilder.createNavigationPolicyFactory(gctx.context()));
+          if (m_useGridNav) {
+              mdtNode->setNavigationPolicyFactory(mdtBuilder.createNavigationPolicyFactory(gctx.context()));
+          }
           readoutVolumes.push_back(std::move(mdtNode));
           break;
         } case DetectorType::Rpc: 

@@ -44,7 +44,10 @@ namespace MuonValR4 {
         std::shared_ptr<const Acts::Surface> surface(const Identifier& id) const;
         /** @brief Returns the hash to fetch a surface */
         IdentifierHash surfaceHash(const Identifier& id) const;
-
+        /** @brief Transform the recorded hit into BoundTrack parameters
+         *  @param tgContext: The tracking geometry context to align the hit 
+         *                    and the associated surface
+         * @param simHit: The muon simhit to be expressed as bound parameters */
         std::optional<Acts::BoundTrackParameters>
             createBoundPars(const Acts::GeometryContext& tgContext,
                             const xAOD::MuonSimHit& simHit) const;
@@ -114,6 +117,15 @@ namespace MuonValR4 {
         /** @brief The Acts geometry Identifier */
         MuonVal::VectorBranch<Acts::GeometryIdentifier::Value>& m_propGeoId{
                 m_tree.newVector<Acts::GeometryIdentifier::Value>("extp_geoId")};
+        
+        /** @brief Average propagation time counter */
+        double m_summedPropTime{0.};
+        /** @brief Number of executed propagation */
+        std::size_t m_propCounter{0u};
+        /** @brief Event counter */
+        std::size_t m_eventCounter{0u};
+        /** @brief Prompt the average propagation time every n events */
+        Gaudi::Property<std::size_t> m_propPrompt{this, "PromptAvgPropTime", 50};
     };
 }
 

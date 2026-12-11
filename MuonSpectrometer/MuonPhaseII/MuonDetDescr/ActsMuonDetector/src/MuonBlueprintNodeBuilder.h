@@ -92,6 +92,8 @@ private:
   Gaudi::Property<bool> m_buildPassiveVolumes{this, "BuildPassiveVolumes", false};
   /** @brief Assign empty material slabs for the passive  surfaces */
   Gaudi::Property<bool> m_assignEmptyMaterial{this, "AssignEmptyPassiveMaterial", false};
+  /** @brief Flag to toggle whether the grid navigation shall be used  for the MDTs*/
+  Gaudi::Property<bool> m_useGridNav{this, "UseGridNavigation", true};
   /** @brief Number of bins in phi direction on the BI cylinder surface */
   Gaudi::Property<std::size_t> m_nPhiBinsBI{this, "nPhiBinsBI", 16};
   /** @brief Number of bins in Z direction on the BI cylinder surface */
