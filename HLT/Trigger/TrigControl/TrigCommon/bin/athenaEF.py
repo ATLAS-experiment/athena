@@ -573,7 +573,7 @@ class RuntimeOverrides:
 
       for key, value in self.properties.items():
          component, _, prop = key.rpartition('.')
-         log.info("Overriding %s.%s = %s (from command line)", component, prop, value)
+         log.info("Overriding %s.%s = %s", component, prop, value)
          setattr(iProperty(component), prop, value)
 
 
@@ -705,8 +705,6 @@ class ConfigRunner:
          run_number = self.run_params['run_number']
          det_mask = self.run_params['detector_mask']
          sor_time = self.run_params['sor_time']
-         solenoid_current = self.run_params['solenoid_current']
-         toroids_current = self.run_params['toroids_current']
          beam_type = self.run_params['beam_type']
          beam_energy = self.run_params['beam_energy']
          lb_number = self.run_params['lb_number']
@@ -720,9 +718,7 @@ class ConfigRunner:
             sor_time=sor_time,
             lb_number=lb_number,
             beam_type=beam_type,
-            beam_energy=beam_energy,
-            solenoid_current=solenoid_current,
-            toroids_current=toroids_current
+            beam_energy=beam_energy
          )
          if not success:
             log.error("prepareForStart failed")
@@ -1425,6 +1421,10 @@ def main():
    overrides.set('AvalancheSchedulerSvc.ThreadPoolSize', args.threads)
    overrides.set('EventDataSvc.NSlots', args.concurrent_events)
    overrides.set('DataFlowConfig.DF_ApplicationName', args.application_name)
+
+   # Magnet currents
+   overrides.set('AtlasFieldMapCondAlg.MapSoleCurrent', args.solenoid_current)
+   overrides.set('AtlasFieldMapCondAlg.MapToroCurrent', args.toroids_current)
 
    ef_files = args.file if args.file else []
    if ef_files:
