@@ -22,9 +22,9 @@ C      IMPLICIT NONE
       
       LOGICAL QFIRST/.TRUE./
 
-      INTEGER IPART
-      REAL    SINTH, PLAB(3)
-      REAL    ZERO(4), DXDY, DZDY, XYZERO, ZYZERO
+c      INTEGER IPART
+c      REAL    SINTH, PLAB(3)
+c      REAL    ZERO(4), DXDY, DZDY, XYZERO, ZYZERO
 
 C  Arguments for GFPART
 C      INTEGER NU, ITRTYP
@@ -137,31 +137,31 @@ C.. Entry hook for ATLSIM
         CALL COSGEN(EMIN,EMAX,IACC)
       IF(IACC.EQ.0 ) GOTO 200
       
-      IF(CHRG.GT.0.) THEN
-        IPART = 5
-      ELSE
-        IPART = 6
-      ENDIF
+c      IF(CHRG.GT.0.) THEN
+c        IPART = 5
+c      ELSE
+c        IPART = 6
+c      ENDIF
 
 c..      Call GFPART (IPART,CNAME,ITRTYP,AMASS,CHARGE,TLIFE,UB,NU)
-      SINTH   = SQRT(ABS(1.-COSTH**2))
-      PLAB(1) = ENER * SINTH * SIN(PHI)
-      PLAB(2) = (-1.) * ENER * COSTH
-      PLAB(3) = ENER * SINTH * COS(PHI)
+c      SINTH   = SQRT(ABS(1.-COSTH**2))
+c      PLAB(1) = ENER * SINTH * SIN(PHI)
+c      PLAB(2) = (-1.) * ENER * COSTH
+c      PLAB(3) = ENER * SINTH * COS(PHI)
       
 *.. Pick the location of vertex in x,z for the cosmic.
-C      ZERO(1) = (-1. + 2.*RNDM(1)) * XBOX/2.
-      ZERO(1) = (-1. + 2.*COSMICRNDM(1)) * XBOX/2.
-      ZERO(2) = YHEIGHT
-C      ZERO(3) = (-1. + 2.*RNDM(1)) * ZBOX/2.
-      ZERO(3) = (-1. + 2.*COSMICRNDM(1)) * ZBOX/2.
-*        Zero(4) = Rndm(1) * 25.e-9  ! Random 25 nsec time offsets in case that matters.
-      ZERO(4) = 0.
+cC      ZERO(1) = (-1. + 2.*RNDM(1)) * XBOX/2.
+c      ZERO(1) = (-1. + 2.*COSMICRNDM(1)) * XBOX/2.
+c      ZERO(2) = YHEIGHT
+cC      ZERO(3) = (-1. + 2.*RNDM(1)) * ZBOX/2.
+c      ZERO(3) = (-1. + 2.*COSMICRNDM(1)) * ZBOX/2.
+c*        Zero(4) = Rndm(1) * 25.e-9  ! Random 25 nsec time offsets in case that matters.
+c      ZERO(4) = 0.
       
-      DXDY   = PLAB(1) / PLAB(2)
-      DZDY   = PLAB(3) / PLAB(2)
-      XYZERO = ZERO(1) - DXDY*ZERO(2)
-      ZYZERO = ZERO(3) - DZDY*ZERO(2)
+c      DXDY   = PLAB(1) / PLAB(2)
+c      DZDY   = PLAB(3) / PLAB(2)
+c      XYZERO = ZERO(1) - DXDY*ZERO(2)
+c      ZYZERO = ZERO(3) - DZDY*ZERO(2)
 
 C      WRITE(*,*)' PLAB  = ', PLAB(1), PLAB(2), PLAB(3)
 C      WRITE(*,*)' ZERO  = ', ZERO(1), ZERO(2), ZERO(3), ZERO(4)
@@ -291,7 +291,8 @@ C
 C
 C - Get exponent for the zenith angle (THETA) dependence for this energy
 C
-      
+
+      gamma = 0
 CCC corrected as per Jim Mueller and Hong
 CCC        GAMMA=COSANG(ENER) + 1.
 C        GAMMA=COSANG(ENER) + 2.
@@ -547,7 +548,7 @@ C
 C  Final athmospheric depths
       ALAMF = ALAM1/COS(THEMU)
 C  Muon momentum at sea level
-      PMU   = SQRT(EMU**2 - AMUSQ)
+c      PMU   = SQRT(EMU**2 - AMUSQ)
 C  Initial muon energy
       E0    = EMU + ALPHA*(ALAMF - ALAM0)
 C  Average energy in athmosphere
