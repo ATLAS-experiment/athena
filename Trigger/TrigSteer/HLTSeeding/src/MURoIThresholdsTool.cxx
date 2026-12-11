@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "MURoIThresholdsTool.h"
 #include "utilities.h"
@@ -27,6 +27,34 @@ uint64_t MURoIThresholdsTool::getPattern(const EventContext& /*ctx*/,
 
     if (passed) {
       // set the corresponding bit in the pattern
+      thresholdsPattern |= (1_u64 << thr->mapping());
+    }
+
+  } // loop over thresholds
+
+  return thresholdsPattern;
+}
+
+// Get the threshold decisions for a sector logic candidate
+uint64_t MURoIThresholdsTool::getPattern(const xAOD::SectorLogicCandData& sectorLogicCand,
+                                         const ThrVec& menuThresholds) const {
+
+  uint64_t thresholdsPattern = 0;
+
+  const uint32_t candThrIdx = sectorLogicCand.ptThresh();
+  if (candThrIdx == 0) return thresholdsPattern;
+
+  // TODO: Placeholder until the Phase-II muon threshold definitions are known
+  // Only the pT threshold index is compared, and the rpcFlags and tgcFlags of the thresholds are ignored
+  const bool isRPC = (sectorLogicCand.system() == xAOD::SectorLogicCandData::RPC);
+
+  // Iterate through thresholds and see which ones are passed
+  for (const std::shared_ptr<TrigConf::L1Threshold>& thrBase : menuThresholds) {
+    const auto* thr = static_cast<const TrigConf::L1Threshold_MU*>(thrBase.get());
+
+    // The threshold index of the system of the candidate is required
+    const unsigned int thrIdx = isRPC ? thr->idxBarrel() : thr->idxEndcap();
+    if (candThrIdx >= thrIdx) {
       thresholdsPattern |= (1_u64 << thr->mapping());
     }
 

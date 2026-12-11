@@ -17,7 +17,7 @@ atlas_add_component( HLTSeeding
                      INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS} 
                      LINK_LIBRARIES ${CLHEP_LIBRARIES} AthenaKernel AthenaMonitoringKernelLib
                      GaudiKernel L1TopoAlgorithms L1TopoCoreSim HLTSeedingLib StoreGateLib TrigCompositeUtilsLib TrigConfxAODLib TrigCostMonitorLib 
-                     TrigSteeringEvent TrigT1Interfaces TrigT1Result TrigTimeAlgsLib xAODEventInfo xAODTrigger xAODCore RoiDescriptor )
+                     TrigSteeringEvent TrigT1Interfaces TrigT1Result TrigTimeAlgsLib xAODEventInfo xAODTrigger xAODTrigL1Muon xAODCore RoiDescriptor )
 
 # Install files from the package:
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
