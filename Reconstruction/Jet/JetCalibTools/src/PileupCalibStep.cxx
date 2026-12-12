@@ -92,16 +92,19 @@ StatusCode PileupCalibStep::calibrate(xAOD::JetContainer& jetCont) const {
     }
 
     double pT_offset = pT_det; // pT difference before/after pileup corrections
+    double E_offset = E_det;
     double pileup_SF = 1; // final calibration factor applied to the four vector
 
     xAOD::JetFourMom_t calibP4;
-    
+
     if(m_doJetArea){
       xAOD::JetFourMom_t jetareaP4 = areaAcc.getAttribute(*jet);
       ATH_MSG_VERBOSE("    Area = " << jetareaP4);
 
       xAOD::JetFourMom_t rhoAreaP4;
       pT_offset = pT_det - rho*jetareaP4.pt();
+      E_offset = E_det - rho*jetareaP4.e();
+
       rhoAreaP4 = jetStartP4*pT_offset/pT_det;
       outAreaScaleMomAcc.setAttribute(*jet, rhoAreaP4);
     }
@@ -121,7 +124,8 @@ StatusCode PileupCalibStep::calibrate(xAOD::JetContainer& jetCont) const {
     }
     
     // Set the jet pT to 10 MeV if the pT is negative after the jet area and residual offset corrections
-    pileup_SF = pT_offset >= 0 ? pT_offset / pT_det : 10./pT_det;
+    const bool validOffset = pT_offset >= 0 && (m_doResidual || E_offset >= 0);
+    pileup_SF = (validOffset ? pT_offset : 10.) / pT_det;
 
     calibP4 = jetStartP4*pileup_SF;
 
