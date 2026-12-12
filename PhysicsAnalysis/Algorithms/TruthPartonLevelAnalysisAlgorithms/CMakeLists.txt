@@ -7,10 +7,27 @@ atlas_subdir( TruthPartonLevelAnalysisAlgorithms )
 find_package( ROOT COMPONENTS Core MathCore GenVector )
 
 atlas_add_library( TruthPartonLevelAnalysisAlgorithmsLib
-  TruthPartonLevelAnalysisAlgorithms/*.h PartonHistory/*.h VectorHelpers/*.h Root/*.cxx
-  PUBLIC_HEADERS TruthPartonLevelAnalysisAlgorithms PartonHistory VectorHelpers
+  TruthPartonLevelAnalysisAlgorithms/*.h
+  PartonHistory/*.h
+  VectorHelpers/*.h
+  Root/*.cxx
+  PUBLIC_HEADERS
+    TruthPartonLevelAnalysisAlgorithms
+    PartonHistory
+    VectorHelpers
   INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
-  LINK_LIBRARIES ${ROOT_LIBRARIES} AsgTools AsgMessagingLib AthContainers xAODEventInfo xAODTruth AnaAlgorithmLib
+  LINK_LIBRARIES
+    ${ROOT_LIBRARIES}
+    AsgTools
+    AsgMessagingLib
+    AthContainers
+    xAODEventInfo
+    xAODTruth
+    AnaAlgorithmLib
+    SelectionHelpersLib
+    SystematicsHandlesLib
+    xAODBase
+    xAODJet
   PRIVATE_LINK_LIBRARIES TruthUtils )
 
 atlas_add_component( TruthPartonLevelAnalysisAlgorithms

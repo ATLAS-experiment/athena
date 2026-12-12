@@ -5,8 +5,10 @@
 /// @author Baptiste Ravina
 
 #include <TruthPartonLevelAnalysisAlgorithms/RunPartonHistoryAlg.h>
+#include <TruthPartonLevelAnalysisAlgorithms/PartonMatchAlg.h>
 
 // Project include(s).
 #include "AsgTools/AsgComponentFactories.h"
 
 DECLARE_COMPONENT (CP::RunPartonHistoryAlg)
+DECLARE_COMPONENT (CP::PartonMatchAlg)

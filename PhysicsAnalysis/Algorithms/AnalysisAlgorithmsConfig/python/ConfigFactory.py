@@ -472,6 +472,9 @@ class ConfigFactory():
         from AsgAnalysisAlgorithms.OutputAnalysisConfig import OutputAnalysisConfig
         self.addAlgConfigBlock(algName="Output", alg=OutputAnalysisConfig)
 
+        from TruthPartonLevelAnalysisAlgorithms.PartonMatchConfig import PartonMatchBlock
+        self.addAlgConfigBlock(algName="PartonMatch", alg=PartonMatchBlock, pos="Output")
+
         # HyPER hypergraph reconstruction
         from HyPERAnalysisAlgorithms.HyPERConfig import HyPERBlock
         self.addAlgConfigBlock(algName="HyPER", alg=HyPERBlock, pos="Output")
