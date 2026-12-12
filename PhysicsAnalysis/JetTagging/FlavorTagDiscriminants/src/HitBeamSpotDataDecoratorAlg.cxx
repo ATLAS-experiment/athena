@@ -12,13 +12,16 @@
 #include "StoreGate/ReadCondHandle.h"
 
 
+
 namespace FlavorTagDiscriminants {
 
-HitBeamSpotDataDecoratorAlg::HitBeamSpotDataDecoratorAlg(const std::string& name, ISvcLocator* loc)
+template <class HitCont_t>
+HitBeamSpotDataDecoratorBaseAlg<HitCont_t>::HitBeamSpotDataDecoratorBaseAlg(const std::string& name, ISvcLocator* loc)
     : AthReentrantAlgorithm(name, loc) {}
 
 
-StatusCode HitBeamSpotDataDecoratorAlg::initialize() {
+template <class HitCont_t>
+StatusCode HitBeamSpotDataDecoratorBaseAlg<HitCont_t>::initialize() {
     ATH_MSG_INFO("Initializing " << name());
 
     // BS conditions key
@@ -34,37 +37,41 @@ StatusCode HitBeamSpotDataDecoratorAlg::initialize() {
 }
 
 
-StatusCode HitBeamSpotDataDecoratorAlg::execute(const EventContext& ctx) const {
+template <class HitCont_t>
+StatusCode HitBeamSpotDataDecoratorBaseAlg<HitCont_t>::execute(const EventContext& ctx) const {
     ATH_MSG_DEBUG("Executing " << name());
 
     // Get event vertex
-    ROOT::Math::XYZVector vtx;
+    Amg::Vector3D vtx;
     ATH_CHECK(getEventVertex(ctx, vtx));
 
     // Read out hits
-    SG::ReadHandle<xAOD::TrackMeasurementValidationContainer> hits (m_HitContainerKey, ctx);
+    SG::ReadHandle<HitCont_t> hits (m_HitContainerKey, ctx);
     if(!hits.isValid()) {
         ATH_MSG_ERROR("Failed to retrieve hit container with key " << m_HitContainerKey.key());
         return StatusCode::FAILURE;
     }
 
     // Set up hit decorators
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, float> correctedHitX (m_OutputHitXKey, ctx);
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, float> correctedHitY (m_OutputHitYKey, ctx);
-    SG::WriteDecorHandle<xAOD::TrackMeasurementValidationContainer, float> correctedHitZ (m_OutputHitZKey, ctx);
+    SG::WriteDecorHandle<HitCont_t, float> correctedHitX (m_OutputHitXKey, ctx);
+    SG::WriteDecorHandle<HitCont_t, float> correctedHitY (m_OutputHitYKey, ctx);
+    SG::WriteDecorHandle<HitCont_t, float> correctedHitZ (m_OutputHitZKey, ctx);
 
     // Calculate relative hit position to the vertex and decorate it to hits container
-    for(const xAOD::TrackMeasurementValidation* hit : *hits) {
-        correctedHitX(*hit) = hit->globalX() - vtx.X();
-        correctedHitY(*hit) = hit->globalY() - vtx.Y();
-        correctedHitZ(*hit) = hit->globalZ() - vtx.Z();
+    for(const HitElem_t* hit : *hits) {
+        const Amg::Vector3D corrected_pos = hit->globalPosition().template cast<double>() - vtx;
+
+        correctedHitX(*hit) = corrected_pos.x();
+        correctedHitY(*hit) = corrected_pos.y();
+        correctedHitZ(*hit) = corrected_pos.z();
     }
 
     return StatusCode::SUCCESS;
 }
 
   
-StatusCode HitBeamSpotDataDecoratorAlg::getEventVertex(const EventContext& ctx, ROOT::Math::XYZVector& vtx) const {
+template <class HitCont_t>
+StatusCode HitBeamSpotDataDecoratorBaseAlg<HitCont_t>::getEventVertex(const EventContext& ctx, Amg::Vector3D& vtx) const {
     // Read out beamspot from conditions
     SG::ReadCondHandle<InDet::BeamSpotData> beamSpotHandle(m_beamSpotKey, ctx);
     if(!beamSpotHandle.isValid()) {
@@ -73,13 +80,13 @@ StatusCode HitBeamSpotDataDecoratorAlg::getEventVertex(const EventContext& ctx, 
     }
     const InDet::BeamSpotData* beamSpot = *beamSpotHandle;
 
-    vtx.SetXYZ(
-        beamSpot->beamPos()[Amg::x],
-        beamSpot->beamPos()[Amg::y],
-        beamSpot->beamPos()[Amg::z]
-    );
+    vtx = beamSpot->beamPos();
 
     return StatusCode::SUCCESS;
 }
+
+// Explicit instantiation for the two hit container types
+template class HitBeamSpotDataDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer>;
+template class HitBeamSpotDataDecoratorBaseAlg<xAOD::SpacePointContainer>;
 
 }
