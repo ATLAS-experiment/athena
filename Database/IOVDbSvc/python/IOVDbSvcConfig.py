@@ -116,7 +116,7 @@ def addFolderList(flags, listOfFolderInfoTuple, extensible=False, db=None, modif
     sqliteFolders = dict()
 
     if flags.IOVDb.SqliteInput:
-        if flags.IOVDb.UseCREST:
+        if os.path.isdir(flags.IOVDb.SqliteInput.split(":")[-1]):
             sqliteFolders = getCrestDirContent(flags)
         else:
             sqliteFolders = getSqliteContent(flags.IOVDb.SqliteInput,
@@ -140,7 +140,7 @@ def addFolderList(flags, listOfFolderInfoTuple, extensible=False, db=None, modif
                 dbName = flags.IOVDb.DatabaseInstance
             if detDb in _dblist.keys():
                 fs = f'<db>{_dblist[detDb]}/{dbName}</db> {fs}'
-            elif os.access(detDb, os.R_OK):
+            elif os.path.isfile(detDb):
                 # Assume slqite file
                 fs = f'<db>sqlite://;schema={detDb};dbname={dbName}</db> {fs}'
             elif detDb.startswith("crest_fs:"):
