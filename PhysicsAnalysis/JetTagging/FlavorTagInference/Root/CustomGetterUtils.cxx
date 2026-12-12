@@ -13,6 +13,10 @@
 #include "xAODMuon/Muon.h"
 #include "xAODCaloEvent/CaloCluster.h"
 
+#ifndef XAOD_STANDALONE
+#include "xAODInDetMeasurement/SpacePoint.h"
+#endif
+
 #include <limits>
 #include <optional>
 #include <TVector3.h>
@@ -456,6 +460,7 @@ namespace {
 
   // One jab coordinate for a whole hit sequence: the jet four-vector and the
   // 3x3 inverse are built once per jet rather than once per hit and coordinate.
+  template <class T>
   class JabSeqGetter
   {
     private:
@@ -473,12 +478,12 @@ namespace {
 
       std::vector<double> operator()(
         const xAOD::IParticle& jet,
-        const std::vector<const xAOD::TrackMeasurementValidation*>& hits) const
+        const std::vector<const T*>& hits) const
       {
         const Eigen::RowVector3d row = getJabTransform(jet).row(m_row);
         std::vector<double> sequence;
         sequence.reserve(hits.size());
-        for (const xAOD::TrackMeasurementValidation* hit: hits) {
+        for (const T* hit: hits) {
           sequence.push_back(
             row(0) * m_hitX(*hit) +
             row(1) * m_hitY(*hit) +
@@ -489,13 +494,14 @@ namespace {
   };
 
 
-  // Getters from general xAOD::TrackMeasurementValidation and derived classes
-  std::optional<SequenceGetterFunc<xAOD::TrackMeasurementValidation>>
+  // Getters from general xAOD::TrackMeasurementValidation, xAOD::SpacePoint, and derived classes
+  template <class T>
+  std::optional<SequenceGetterFunc<T>>
   getterFromHits(const std::string& name)
   {
-    if (name == "j") return JabSeqGetter(0);
-    if (name == "a") return JabSeqGetter(1);
-    if (name == "b") return JabSeqGetter(2);
+    if (name == "j") return JabSeqGetter<T>(0);
+    if (name == "a") return JabSeqGetter<T>(1);
+    if (name == "b") return JabSeqGetter<T>(2);
     return std::nullopt;
   }
 
@@ -826,10 +832,18 @@ namespace {
       }
 
       if constexpr (std::is_same_v<T, xAOD::TrackMeasurementValidation>) {
-        if (auto getter = getterFromHits(name)){
+        if (auto getter = getterFromHits<T>(name)){
           return {*getter, {"HitsXRelToBeamspot", "HitsYRelToBeamspot", "HitsZRelToBeamspot"}};
         }
       }
+
+      #ifndef XAOD_STANDALONE
+      if constexpr (std::is_same_v<T, xAOD::SpacePoint>) {
+        if (auto getter = getterFromHits<T>(name)){
+          return {*getter, {"HitsXRelToBeamspot", "HitsYRelToBeamspot", "HitsZRelToBeamspot"}};
+        }
+      }
+      #endif
 
       throw std::logic_error("no match for custom getter " + name);
     }
@@ -948,7 +962,7 @@ namespace {
     }
 
 
-    // Explicit instantiations of supported types (IParticle, FlowElement, TrackParticle, TrackMeasurementValidation, Electron, Muon, CaloCluster)
+    // Explicit instantiations of supported types (IParticle, FlowElement, TrackParticle, TrackMeasurementValidation, SpacePoint, Electron, Muon, CaloCluster)
     template class SeqGetter<xAOD::IParticle>;
     template class SeqGetter<xAOD::FlowElement>;
     template class SeqGetter<xAOD::TrackParticle>;
@@ -956,5 +970,9 @@ namespace {
     template class SeqGetter<xAOD::Electron>;
     template class SeqGetter<xAOD::Muon>;
     template class SeqGetter<xAOD::CaloCluster>;
+
+    #ifndef XAOD_STANDALONE
+    template class SeqGetter<xAOD::SpacePoint>;
+    #endif
   }
 }

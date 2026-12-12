@@ -32,7 +32,7 @@ FlavorTagInference::GNNDataLoader::GNNDataLoader(ISaltModelPtr saltModel, const 
         addVectorLoader(getVecInputName(salt_model_version, config), std::make_shared<FlowElementsLoader>(config, fo));
         break;
       case HIT:
-        addVectorLoader(getVecInputName(salt_model_version, config), std::make_shared<HitsLoader>(config, fo));
+        addVectorLoader(getVecInputName(salt_model_version, config), std::make_shared<TMVHitsLoader>(config, fo));
         break;
       case ELECTRON:
         addVectorLoader(getVecInputName(salt_model_version, config), std::make_shared<ElectronsLoader>(config, fo));
@@ -46,6 +46,13 @@ FlavorTagInference::GNNDataLoader::GNNDataLoader(ISaltModelPtr saltModel, const 
       case TOWER:
         addVectorLoader(getVecInputName(salt_model_version, config), std::make_shared<TowerLoader>(config, fo));
         break;
+
+      #ifndef XAOD_STANDALONE
+      case SPACE_POINT:
+        addVectorLoader(getVecInputName(salt_model_version, config), std::make_shared<SPHitsLoader>(config, fo));
+        break;
+      #endif
+
       default:
         throw std::runtime_error("Unknown constituent type");
       }

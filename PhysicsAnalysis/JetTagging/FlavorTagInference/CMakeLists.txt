@@ -73,6 +73,13 @@ if (NOT XAOD_ANALYSIS)
     )
 endif()
 
+set(ATHENA_ONLY_LIBRARIES "")
+if (NOT XAOD_STANDALONE)
+  set(ATHENA_ONLY_LIBRARIES
+    xAODInDetMeasurement
+    )
+endif()
+
 
 # Build a shared library:
 atlas_add_library( FlavorTagInference
@@ -95,6 +102,7 @@ atlas_add_library( FlavorTagInference
     xAODMuon
     xAODCaloEvent
     xAODPFlow
+    ${ATHENA_ONLY_LIBRARIES}
   )
 
 
