@@ -35,7 +35,7 @@ public:
         return m_payload[static_cast<unsigned int>(p)]; 
     }
     /// Returns the final transformations of the A lines
-    Amg::Transform3D delta () const;
+    Amg::Isometry3D delta () const;
 
     /// @brief  Returns true if at least one of the payload parameters is set
     operator bool () const {

@@ -33,7 +33,7 @@ void ALinePar::setParameters(float s, float z, float t, float rotS, float rotZ, 
     m_payload[static_cast<unsigned int>(Parameter::rotT)  ] = rotT;
 }
 
-Amg::Transform3D ALinePar::delta() const {
+Amg::Isometry3D ALinePar::delta() const {
     return Amg::getTranslateX3D(getParameter(Parameter::transS)) * 
            Amg::getTranslateY3D(getParameter(Parameter::transZ)) * 
            Amg::getTranslateZ3D(getParameter(Parameter::transT)) * 
