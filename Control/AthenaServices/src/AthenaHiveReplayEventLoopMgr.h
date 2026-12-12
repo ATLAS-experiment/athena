@@ -23,6 +23,7 @@
 
 // Standard includes
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -70,7 +71,7 @@ private:
   /// Read the events to replay from the input
   StatusCode preload();
   /// Read the current input event into the cache
-  StatusCode cacheEvent(CachedEvent& event, const std::vector<std::pair<CLID, std::string>>& items,
+  StatusCode cacheEvent(CachedEvent& event, std::span<const std::pair<CLID, std::string>> items,
                         const EventContext& ctx);
   /// Connect xAOD interface objects with their auxiliary stores
   StatusCode setAuxStores(CachedEvent& event);
