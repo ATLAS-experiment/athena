@@ -40,7 +40,6 @@ DECLARE_COMPONENT(FlavorTagDiscriminants::CleanHitDecoratorAlg)
 DECLARE_COMPONENT(FlavorTagDiscriminants::JetHitAssociationAlg)
 DECLARE_COMPONENT(FlavorTagDiscriminants::HitsSelectorAlg)
 DECLARE_COMPONENT(FlavorTagDiscriminants::ACTSHitDecoratorAlg)
-DECLARE_COMPONENT(FlavorTagDiscriminants::ACTSCleanHitDecoratorAlg)
 DECLARE_COMPONENT(FlavorTagDiscriminants::ACTSJetHitAssociationAlg)
 DECLARE_COMPONENT(FlavorTagDiscriminants::ACTSHitsSelectorAlg)
 DECLARE_COMPONENT(FlavorTagDiscriminants::TruthPVzRelativeToBeamspotAlg)
@@ -50,4 +49,5 @@ DECLARE_COMPONENT(FlavorTagDiscriminants::CaloChargedFlowDecoratorAlg)
 #ifndef XAOD_ANALYSIS
 #include "FlavorTagDiscriminants/HitBeamSpotDataDecoratorAlg.h"
 DECLARE_COMPONENT(FlavorTagDiscriminants::HitBeamSpotDataDecoratorAlg)
+DECLARE_COMPONENT(FlavorTagDiscriminants::ACTSHitBeamSpotDataDecoratorAlg)
 #endif

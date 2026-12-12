@@ -201,6 +201,5 @@ namespace FlavorTagDiscriminants {
 
   // Explicit instantiation for the two hit container types
   template class CleanHitDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer>;
-  template class CleanHitDecoratorBaseAlg<xAOD::SpacePointContainer>;
 
 }

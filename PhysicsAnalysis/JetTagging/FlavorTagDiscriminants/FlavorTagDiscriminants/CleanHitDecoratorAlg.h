@@ -10,7 +10,6 @@
 
 // Containers
 #include "xAODTracking/TrackMeasurementValidationContainer.h"
-#include "xAODInDetMeasurement/SpacePointContainer.h"
 #include "xAODTracking/VertexContainer.h"
 
 // Read and write handle keys
@@ -20,8 +19,8 @@
 
 namespace FlavorTagDiscriminants {
 
-  // Use a template for the pixel or SCT hit container type, so the same logic
-  // can be used for both xAOD::TrackMeasurementValidation and xAOD::SpacePoint.
+  // Use a template for the pixel or SCT hit container type, currently only
+  // for xAOD::TrackMeasurementValidation objects
   template <class HitCont_t>
   class CleanHitDecoratorBaseAlg : public AthReentrantAlgorithm {
     /** @name CleanHitDecoratorAlg
@@ -80,12 +79,6 @@ namespace FlavorTagDiscriminants {
   // Concrete classes for the two hit containers
   class CleanHitDecoratorAlg
     : public CleanHitDecoratorBaseAlg<xAOD::TrackMeasurementValidationContainer> {
-    public:
-      using CleanHitDecoratorBaseAlg::CleanHitDecoratorBaseAlg;
-  };
-
-  class ACTSCleanHitDecoratorAlg
-    : public CleanHitDecoratorBaseAlg<xAOD::SpacePointContainer> {
     public:
       using CleanHitDecoratorBaseAlg::CleanHitDecoratorBaseAlg;
   };
