@@ -1,0 +1,11 @@
+PartonMatchBlock:
+  - name: jet_dRmatched_to_<truth_source>
+    description: index of the jet in the `jets` container with the smallest $\Delta R$ among the selected jets for the configured truth source `<truth_source>`, or `-1` if no jet candidate is found
+  - name: el_dRmatched_to_<truth_source>
+    description: index of the electron in the `electrons` container with the smallest $\Delta R$ for the configured truth source `<truth_source>`, or `-1` if the truth source does not resolve to an electron or if no electron candidate is found
+  - name: mu_dRmatched_to_<truth_source>
+    description: index of the muon in the `muons` container with the smallest $\Delta R$ for the configured truth source `<truth_source>`, or `-1` if the truth source does not resolve to a muon or if no muon candidate is found
+  - name: tau_dRmatched_to_<truth_source>
+    description: index of the tau in the `taus` container with the smallest $\Delta R$ for the configured truth source `<truth_source>`, or `-1` if the truth source does not resolve to a tau or if no tau candidate is found
+  - name: n_matched_to_<truth_source>
+    description: number of objects within the configured $\Delta R$ matching cone for the configured truth source `<truth_source>`

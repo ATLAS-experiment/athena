@@ -240,6 +240,12 @@ class PartonHistoryBlock(ConfigBlock):
         alg.partonScheme = self.history
         alg.symbolFCNC = self.symbolFCNC
 
+        # Declare truth decorations as outputs for the Athena scheduler.
+        config.setExtraOutputs({
+            ("xAOD::EventInfo", f"EventInfo.{self.history}_{branch}")
+            for branch in TRUTH_BRANCHES[self.history]
+        })
+
         for branch in TRUTH_BRANCHES[self.history]:
             config.addOutputVar(
                 "EventInfo",
