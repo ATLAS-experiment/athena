@@ -50,9 +50,7 @@ def createActsTrackingPassFlags():
     icf.addFlag("minPT"                     , lambda pcf :
                 [0.2 * Units.GeV * pcf.BField.configuredSolenoidFieldScale]
                 if pcf.Tracking.doLowMu else
-                [0.9 * Units.GeV * pcf.BField.configuredSolenoidFieldScale,
-                 0.4 * Units.GeV * pcf.BField.configuredSolenoidFieldScale,
-                 0.4 * Units.GeV * pcf.BField.configuredSolenoidFieldScale])
+                [0.9 * Units.GeV * pcf.BField.configuredSolenoidFieldScale])
 
     icf.addFlag("minPTSeed"                 , lambda pcf : (
         pcf.BField.configuredSolenoidFieldScale *
