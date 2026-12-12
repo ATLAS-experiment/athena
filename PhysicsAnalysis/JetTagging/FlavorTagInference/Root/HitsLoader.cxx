@@ -1,5 +1,5 @@
 /*
-Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "FlavorTagInference/HitsLoader.h"
@@ -9,18 +9,19 @@ Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 namespace FlavorTagInference {
     
 
-    HitsLoader::HitsLoader(
+    template <class HitCont_t>
+    HitsLoaderBase<HitCont_t>::HitsLoaderBase(
         const ConstituentsInputConfig& cfg,
         const FTagOptions& options
     ):
         IConstituentsLoader(cfg),
-        m_seqGetter(getter_utils::SeqGetter<xAOD::TrackMeasurementValidation>(
+        m_seqGetter(getter_utils::SeqGetter<Hit_t>(
           cfg.inputs, options))
     {
         SG::ConstAccessor<HitLinks> acc("hitsAssociatedWithJet");
         m_associator = [acc](const xAOD::IParticle& jet) -> TMVV {
           TMVV hits;
-          for (const ElementLink<TMC>& link : acc(jet)){
+          for (const ElementLink<HitCont_t>& link : acc(jet)){
             if (!link.isValid()) {
               throw std::logic_error("invalid hits link");
             }
@@ -33,33 +34,50 @@ namespace FlavorTagInference {
         m_name = cfg.name;
     }
 
-    std::vector<const xAOD::TrackMeasurementValidation*> HitsLoader::getHitsFromJet(
+    template <class HitCont_t>
+    auto HitsLoaderBase<HitCont_t>::getHitsFromJet(
         const xAOD::IParticle& jet
-    ) const
+    ) const -> std::vector<const Hit_t*>
     {
-        std::vector<const xAOD::TrackMeasurementValidation*> hits;
-        for (const xAOD::TrackMeasurementValidation *tp : m_associator(jet)) {
+        std::vector<const Hit_t*> hits;
+        for (const Hit_t *tp : m_associator(jet)) {
           hits.push_back(tp);
         }
         return hits;
     }
 
-    Inputs HitsLoader::getData(const xAOD::IParticle& jet) const {
+    template <class HitCont_t>
+    Inputs HitsLoaderBase<HitCont_t>::getData(const xAOD::IParticle& jet) const {
         Hits sorted_hits = getHitsFromJet(jet);
         return m_seqGetter.getFeats(jet, sorted_hits);
     }
 
-    const FTagDataDependencyNames& HitsLoader::getDependencies() const {
+    template <class HitCont_t>
+    const FTagDataDependencyNames& HitsLoaderBase<HitCont_t>::getDependencies() const {
         return m_deps;
     }
-    const std::set<std::string>& HitsLoader::getUsedRemap() const {
+
+    template <class HitCont_t>
+    const std::set<std::string>& HitsLoaderBase<HitCont_t>::getUsedRemap() const {
         return m_used_remap;
     }
-    const std::string& HitsLoader::getName() const {
+
+    template <class HitCont_t>
+    const std::string& HitsLoaderBase<HitCont_t>::getName() const {
         return m_name;
     }
-    const ConstituentsType& HitsLoader::getType() const {
+
+    template <class HitCont_t>
+    const ConstituentsType& HitsLoaderBase<HitCont_t>::getType() const {
         return m_config.type;
     }
+
+
+    // Explicit instantiation for the two hit container types
+    template class HitsLoaderBase<xAOD::TrackMeasurementValidationContainer>;
+
+    #ifndef XAOD_STANDALONE
+    template class HitsLoaderBase<xAOD::SpacePointContainer>;
+    #endif
 
 }

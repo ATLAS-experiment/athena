@@ -308,9 +308,20 @@ namespace FlavorTagInference {
         config.type = ConstituentsType::TOWER;
         config.output_name = "towers";
       }
+
+      #ifndef XAOD_STANDALONE  
+      else if (name.find("space_points") != std::string::npos){
+        config = get_hits_input_config(
+          name, input_variables,
+          hits_type_regexes);
+        config.type = ConstituentsType::SPACE_POINT;
+        config.output_name = "space_points";
+      }
+      #endif
+
       else{
         throw std::runtime_error(
-          "Unknown constituent type: " + name + ". Only tracks, flows, hits, electrons, muons, clusters and towers are supported."
+          "Unknown constituent type: " + name + ". Only tracks, flows, hits, space_points (optional, not in AnalysisBase), electrons, muons, clusters and towers are supported."
           );
       }
       return config;

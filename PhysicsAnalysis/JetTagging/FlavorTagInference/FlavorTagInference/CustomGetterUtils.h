@@ -68,6 +68,7 @@ namespace FlavorTagInference {
      * - xAOD::FlowElement
      * - xAOD::TrackParticle
      * - xAOD::TrackMeasurementValidation
+     * - xAOD::SpacePoint
      * - xAOD::Electron
      * - xAOD::Muon
     */

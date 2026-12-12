@@ -49,6 +49,7 @@ namespace FlavorTagInference {
         FLOW_ELEMENT,
         TRACK,
         HIT,
+        SPACE_POINT,
         ELECTRON,
         TAUTRACK,
         TAUCLUSTER,
