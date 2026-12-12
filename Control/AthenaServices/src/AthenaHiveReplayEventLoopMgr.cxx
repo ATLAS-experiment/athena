@@ -89,7 +89,7 @@ StatusCode AthenaHiveReplayEventLoopMgr::preload() {
 
   // Resolve the type names into CLIDs.
   ATH_CHECK(m_clidSvc.retrieve());
-  std::vector<std::pair<CLID, std::string>> itemIDs;
+  std::set<std::pair<CLID, std::string>> itemIDs;
   for (const std::string& item : m_items) {
     const auto hash = item.find('#');
     if (hash == std::string::npos) {
@@ -105,8 +105,9 @@ StatusCode AthenaHiveReplayEventLoopMgr::preload() {
     if (itemIDs.empty()) {
       ATH_MSG_INFO("Preloading:");
     }
-    itemIDs.emplace_back(clid, item.substr(hash + 1));
-    ATH_MSG_INFO("  * {}/{} ({})", type, item.substr(hash + 1), clid);
+    if (itemIDs.insert({clid, item.substr(hash + 1)}).second) {
+      ATH_MSG_INFO("  * {}/{} ({})", type, item.substr(hash + 1), clid);
+    }
   }
   if (itemIDs.empty()) {
     ATH_MSG_WARNING("No items to preload");
@@ -116,7 +117,7 @@ StatusCode AthenaHiveReplayEventLoopMgr::preload() {
   // conditions/metadata handling a chance during event replay. Even if this
   // is completely untested at the moment...
   static const CLID CLID_DataHeader = 222376821;
-  itemIDs.emplace_back(CLID_DataHeader, "EventSelector");
+  itemIDs.insert({CLID_DataHeader, "EventSelector"});
 
   // A small sanity check.
   if (!m_evtContext) {
@@ -153,7 +154,7 @@ StatusCode AthenaHiveReplayEventLoopMgr::preload() {
       break;
     }
     CachedEvent event;
-    ATH_CHECK(cacheEvent(event, itemIDs, ctx));
+    ATH_CHECK(cacheEvent(event, std::vector(itemIDs.begin(), itemIDs.end()), ctx));
     ATH_CHECK(setAuxStores(event));
     m_cache.push_back(std::move(event));
     ATH_CHECK(m_whiteboard->clearStore(ctx.slot()));
@@ -173,7 +174,7 @@ StatusCode AthenaHiveReplayEventLoopMgr::preload() {
 }
 
 StatusCode AthenaHiveReplayEventLoopMgr::cacheEvent(CachedEvent& event,
-                                                    const std::vector<std::pair<CLID, std::string>>& items,
+                                                    std::span<const std::pair<CLID, std::string>> items,
                                                     const EventContext& ctx) {
 
   // Save the basic event identifiers for the cached event.
