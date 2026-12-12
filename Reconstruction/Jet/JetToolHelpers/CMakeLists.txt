@@ -58,20 +58,16 @@ if(NOT XAOD_STANDALONE)
   foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
 
-    atlas_add_executable(
+    atlas_add_test(
       ${TEST_NAME}
-      ${TEST_SOURCE}
+      SOURCES ${TEST_SOURCE}
       LINK_LIBRARIES
         JetToolHelpersLib
         GTest::gtest
         GTest::gtest_main
         GaudiKernel
         TestTools
-    )
-
-    add_test(
-      NAME ${TEST_NAME}
-      COMMAND ${TEST_NAME}
+      POST_EXEC_SCRIPT nopost.sh
     )
   endforeach()
 endif()
