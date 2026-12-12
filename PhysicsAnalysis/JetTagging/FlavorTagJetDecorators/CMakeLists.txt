@@ -17,7 +17,6 @@ if (NOT XAOD_STANDALONE)
     src/JetOverlapLeptonDecoratorAlg.cxx
     src/PrimaryVertexDecoratorAlg.cxx
     src/SoftElectronSelectionAlg.cxx
-    src/VectorExploderAlg.cxx
     src/components/FlavorTagJetDecorators_entries.cxx
     INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
     LINK_LIBRARIES

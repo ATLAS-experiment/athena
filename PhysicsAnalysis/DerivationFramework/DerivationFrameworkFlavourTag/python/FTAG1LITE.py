@@ -35,21 +35,6 @@ PASSTHROUGH_JSON_SMALL_MC_EXTRA = "DerivationFrameworkFlavourTag/passthrough_fta
 PASSTHROUGH_JSON_LARGE = "DerivationFrameworkFlavourTag/passthrough_ftag1lite_largeR_data.json"
 PASSTHROUGH_JSON_LARGE_MC_EXTRA = "DerivationFrameworkFlavourTag/passthrough_ftag1lite_largeR_mc_extra.json"
 
-# Calorimeter sampling layer names in enum order (CaloSampling::CaloSample).
-# Used to build the OutputNamesMap for VectorExploderAlg when exploding
-# EnergyPerSampling / EnergyPerSamplingCaloBased on AntiKt4EMPFlowJets.
-# These vectors are small-R only — large-R jets do not carry them.
-_CALO_SAMPLING_NAMES = [
-    "PreSamplerB", "EMB1", "EMB2", "EMB3",
-    "PreSamplerE", "EME1", "EME2", "EME3",
-    "HEC0", "HEC1", "HEC2", "HEC3",
-    "TileBar0", "TileBar1", "TileBar2",
-    "TileGap1", "TileGap2", "TileGap3",
-    "TileExt0", "TileExt1", "TileExt2",
-    "FCAL0", "FCAL1", "FCAL2",
-    "MINIFCAL0", "MINIFCAL1", "MINIFCAL2", "MINIFCAL3",
-]
-
 _ptjson_cache = {}
 
 
@@ -418,34 +403,6 @@ def FTAG1LITEKernelCfg(flags, name='FTAG1LITEKernel', **kwargs):
     # The GNN framework converts float→uint16 at decoration time using
     # FPCompressionUtils::truncateToUint16(v, 8, 7).  bfloat16 has float32's
     # exponent range, so no scale factors needed — values stored in native MeV.
-
-    # ── VectorExploderAlg: explode EnergyPerSampling vectors into scalars ──
-    # Hardcoded to AntiKt4EMPFlowJets only — large-R jets do not carry these
-    # vectors.  Each entry in _CALO_SAMPLING_NAMES corresponds to one index
-    # in the 28-element EnergyPerSampling / EnergyPerSamplingCaloBased aux
-    # vectors.  The resulting scalar decorations (e_<layer> / e_<layer>_CaloBased)
-    # are kept as float32 jet decorations (no longer cast to bf16 — the
-    # JetScalarCastAlg cast layer was removed due to a thread-safety bug
-    # surfacing in AthenaMP runs).  VectorExploderAlg remains because TDD's
-    # energy_per_sampling.json fragment (used by GN3_dev.json) still needs it.
-    _eps_scalar_names = [f"e_{s}" for s in _CALO_SAMPLING_NAMES]
-    acc.addEventAlgo(
-        CompFactory.FlavorTagJetDecorators.VectorExploderAlg(
-            "VectorExploderAlg_AntiKt4EMPFlowJets_EnergyPerSampling",
-            Collection="AntiKt4EMPFlowJets",
-            InputVectorName="EnergyPerSampling",
-            OutputNamesMap={i: name for i, name in enumerate(_eps_scalar_names)},
-        )
-    )
-    _epscb_scalar_names = [f"e_{s}_CaloBased" for s in _CALO_SAMPLING_NAMES]
-    acc.addEventAlgo(
-        CompFactory.FlavorTagJetDecorators.VectorExploderAlg(
-            "VectorExploderAlg_AntiKt4EMPFlowJets_EnergyPerSamplingCaloBased",
-            Collection="AntiKt4EMPFlowJets",
-            InputVectorName="EnergyPerSamplingCaloBased",
-            OutputNamesMap={i: name for i, name in enumerate(_epscb_scalar_names)},
-        )
-    )
 
     # ── Primary vertex decorator ──
     # Pre-compute nPrimaryVertices (int) and primaryVertexZ (float) as

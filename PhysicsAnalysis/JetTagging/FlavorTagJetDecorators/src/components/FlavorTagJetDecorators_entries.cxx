@@ -5,11 +5,9 @@
 #include "../JetOverlapLeptonDecoratorAlg.h"
 #include "../PrimaryVertexDecoratorAlg.h"
 #include "../SoftElectronSelectionAlg.h"
-#include "../VectorExploderAlg.h"
 
 using namespace FlavorTagJetDecorators;
 
 DECLARE_COMPONENT(JetOverlapLeptonDecoratorAlg)
 DECLARE_COMPONENT(PrimaryVertexDecoratorAlg)
 DECLARE_COMPONENT(SoftElectronSelectionAlg)
-DECLARE_COMPONENT(VectorExploderAlg)
