@@ -11,7 +11,7 @@ from DigitizationConfig.TruthDigitizationOutputConfig import TruthDigitizationOu
 from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
 
 from PixelConditionsAlgorithms.PLR_ConditionsConfig import (
-    PLR_ConfigCondAlgCfg, PLR_ChargeCalibCondAlgCfg,
+    PLR_ChargeCalibCondAlgCfg,
     PLR_DistortionAlgCfg
 )
 from PixelConditionsTools.PLR_ConditionsSummaryConfig import PLR_ConditionsSummaryCfg
@@ -53,7 +53,6 @@ def PLR_EnergyDepositionToolCfg(flags, name="PLR_EnergyDepositionTool", **kwargs
 def PLR_RD53SimToolCfg(flags, name="PLR_RD53SimTool", **kwargs):
     """Return a RD53SimTool configured for PLR"""
     acc = PLR_ReadoutManagerCfg(flags)
-    acc.merge(PLR_ConfigCondAlgCfg(flags))
     acc.merge(PLR_ChargeCalibCondAlgCfg(flags))
     kwargs.setdefault("BarrelEC", 4)
     kwargs.setdefault("DoNoise", flags.Digitization.DoInnerDetectorNoise)
@@ -67,7 +66,7 @@ def PLR_RD53SimToolCfg(flags, name="PLR_RD53SimTool", **kwargs):
 
 def PLR_SensorSimPlanarToolCfg(flags, name="PLR_SensorSimPlanarTool", **kwargs):
     """Return ComponentAccumulator with configured SensorSimPlanarTool for PLR"""
-    acc = PLR_ConfigCondAlgCfg(flags)
+    acc = ComponentAccumulator()
     kwargs.setdefault("SiPropertiesTool", acc.popToolsAndMerge(PLR_SiPropertiesToolCfg(flags)))
     kwargs.setdefault("LorentzAngleTool", acc.popToolsAndMerge(PLR_LorentzAngleToolCfg(flags)))
     kwargs.setdefault("RadiationDamageSimulationType", flags.Digitization.PixelPlanarRadiationDamageSimulationType.value)
@@ -81,9 +80,8 @@ def PLR_SensorSimPlanarToolCfg(flags, name="PLR_SensorSimPlanarTool", **kwargs):
 
 def PLR_SensorSim3DToolCfg(flags, name="PLR_SensorSim3DTool", **kwargs):
     """Return ComponentAccumulator with configured SensorSim3DTool for PLR"""
-    acc = PLR_ConfigCondAlgCfg(flags)
+    acc = ComponentAccumulator()
     kwargs.setdefault("SiPropertiesTool", acc.popToolsAndMerge(PLR_SiPropertiesToolCfg(flags)))
-    kwargs.setdefault("PixelModuleData", "PLR_ModuleData")
     kwargs.setdefault("RadiationDamageSimulationType", flags.Digitization.Pixel3DRadiationDamageSimulationType.value)
     kwargs.setdefault("DigitizeITk3Das3D", False)
     if flags.Digitization.Pixel3DRadiationDamageSimulationType is not PixelRadiationDamageSimulationType.NoRadiationDamage:

@@ -51,10 +51,13 @@ def PLR_ChargeCalibCondAlgCfg(flags, name="PLR_ChargeCalibCondAlg", **kwargs):
 def PLR_DCSCondHVAlgCfg(flags, name="PLR_DCSCondHVAlg", **kwargs):
     """Return a ComponentAccumulator with configured PixelDCSCondHVAlg for PLR"""
     acc = ComponentAccumulator()
-    acc.merge(PLR_ConfigCondAlgCfg(flags))
     kwargs.setdefault("ReadKey", "")  # disabled for now
-    kwargs.setdefault("PixelModuleData", "PLR_ModuleData")
     kwargs.setdefault("WriteKey", "PLR_DCSHVCondData")
+    if kwargs["ReadKey"]:
+      acc.merge(PLR_ConfigCondAlgCfg(flags))
+      kwargs.setdefault("PixelModuleData", "PLR_ModuleData")
+    else:
+      kwargs.setdefault("PixelModuleData", "")
     acc.addCondAlgo(CompFactory.PixelDCSCondHVAlg(name, **kwargs))
     return acc
 
@@ -62,7 +65,6 @@ def PLR_DCSCondHVAlgCfg(flags, name="PLR_DCSCondHVAlg", **kwargs):
 def PLR_DCSCondTempAlgCfg(flags, name="PLR_DCSCondTempAlg", **kwargs):
     """Return a ComponentAccumulator with configured PixelDCSCondTempAlg for PLR"""
     acc = ComponentAccumulator()
-    acc.merge(PLR_ConfigCondAlgCfg(flags))
     kwargs.setdefault("ReadKey", "")  # disabled for now
     kwargs.setdefault("WriteKey", "PLR_DCSTempCondData")
     acc.addCondAlgo(CompFactory.PixelDCSCondTempAlg(name, **kwargs))
@@ -100,7 +102,6 @@ def PLR_DetectorElementStatusAlgCfg(flags, name="PLR_DetectorElementStatusAlg", 
 def PLR_DistortionAlgCfg(flags, name="PLR_DistortionAlg", **kwargs):
     """Return a ComponentAccumulator with configured PixelDistortionAlg for PLR"""
     acc = ComponentAccumulator()
-    acc.merge(PLR_ConfigCondAlgCfg(flags))
     acc.merge(addFoldersSplitOnline(flags,"INDET", "/Indet/Onl/PixelDist", "/Indet/PixelDist", className="DetCondCFloat"))
     kwargs.setdefault("ReadKey", "/Indet/PixelDist")
     kwargs.setdefault("WriteKey", "PLR_DistortionData")
