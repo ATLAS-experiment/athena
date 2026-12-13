@@ -17,6 +17,9 @@
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "Gaudi/Property.h"
 
+#include "AthenaKernel/Units.h"
+#include "GaudiKernel/SystemOfUnits.h"
+
 class HGTD_TimeResolutionTool : public AthAlgTool {
 
  public:
@@ -30,13 +33,14 @@ class HGTD_TimeResolutionTool : public AthAlgTool {
    * HGTD pixel based on the deposited charge, the radial position within the
    * detector, and integrated luminosity.
    *
-   * @param depositedCharge The charge deposited in the pixel.
    * @param radius The radial distance of the pixel from the beam pipe.
+   * @param depositedCharge The charge deposited in the pixel. (6.24 -> 10 fC by default)
    * @param integratedLumi The total integrated luminosity since the start of
-   * Run 4. Has to be given in units of fb^-1.
+   * Run 4. Has to be given in units of fb^-1. (0.0 by default)
    */
-  float timeResolution(const double depositedCharge, const double radius,
-                       const double integratedLumi) const;
+  float timeResolution(const double radius,
+                       const double depositedCharge = 10e-11*Gaudi::Units::coulomb,
+                       const double integratedLumi = 0.0) const;
 
  private:
   Gaudi::Property<double> m_chargedNeutralRatio{

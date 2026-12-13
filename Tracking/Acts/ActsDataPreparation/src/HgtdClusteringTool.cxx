@@ -20,6 +20,7 @@ namespace ActsTrk {
 
     ATH_CHECK(detStore()->retrieve(m_hgtd_det_mgr, "HGTD"));
     ATH_CHECK(m_hgtd_tdc_calib_tool.retrieve(EnableTool{m_use_altiroc_rdo.value()}));
+    ATH_CHECK(m_hgtd_time_res_tool.retrieve());
 
     return StatusCode::SUCCESS;
   }
@@ -94,9 +95,11 @@ namespace ActsTrk {
       float yWidth = 1.3;
       cov_matrix(0,0) = xWidth * xWidth / 12; // i.e. Cov XX
       cov_matrix(1,1) = yWidth * yWidth / 12; // i.e. Cov YY
-      float time_of_arrival_err = 0.035;
+      // TODO: Time resolution estimate still provisional, but being calculated
+      // with time resolution tool
+      float time_of_arrival_err = m_hgtd_time_res_tool->timeResolution(si_pos.r());
       cov_matrix(2,2) = time_of_arrival_err * time_of_arrival_err; // i.e. Cov TT
-
+      
       auxDataCache->rdoList.setValue(n_rdos,rdo_id.get_compact());
       auxDataCache->totList.setValue(n_rdos,cluster.tots[rdo_i]);
       ++n_rdos;

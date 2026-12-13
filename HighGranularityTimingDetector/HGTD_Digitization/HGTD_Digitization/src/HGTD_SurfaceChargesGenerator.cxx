@@ -124,7 +124,8 @@ void HGTD_SurfaceChargesGenerator::createSurfaceChargesFromHit(
   if (m_smear_meantime) {
     time_of_flight += CLHEP::RandGaussZiggurat::shoot(
         rndm_engine, 0.0f,
-        m_hgtd_time_resolution_tool->timeResolution(tot_charge, element_r,
+        m_hgtd_time_resolution_tool->timeResolution(element_r,
+                                                    tot_charge,
                                                     0.0));
   }
   ATH_MSG_DEBUG(">>>>>>> after processing, t: " << time_of_flight);

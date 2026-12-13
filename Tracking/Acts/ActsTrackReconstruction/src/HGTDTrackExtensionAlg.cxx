@@ -113,6 +113,7 @@ StatusCode HGTDTrackExtensionAlg::initialize()
   ATH_CHECK(m_layerExtensionChi2Key.initialize());
   ATH_CHECK(m_layerClusterRawTimeKey.initialize());
   ATH_CHECK(m_layerClusterTimeKey.initialize());
+  ATH_CHECK(m_layerClusterTimeResolutionKey.initialize());
   ATH_CHECK(m_extrapXKey.initialize());
   ATH_CHECK(m_extrapYKey.initialize());
   ATH_CHECK(m_numHGTDHitsKey.initialize());
@@ -151,6 +152,7 @@ StatusCode HGTDTrackExtensionAlg::execute(const EventContext& ctx) const
   SG::WriteDecorHandle<xAOD::TrackParticleContainer, std::vector<float>> layerExtensionChi2Handle(m_layerExtensionChi2Key, ctx);
   SG::WriteDecorHandle<xAOD::TrackParticleContainer, std::vector<float>> layerClusterRawTimeHandle(m_layerClusterRawTimeKey, ctx);
   SG::WriteDecorHandle<xAOD::TrackParticleContainer, std::vector<float>> layerClusterTimeHandle(m_layerClusterTimeKey, ctx);
+  SG::WriteDecorHandle<xAOD::TrackParticleContainer, std::vector<float>> layerClusterTimeResolutionHandle(m_layerClusterTimeResolutionKey, ctx);
   SG::WriteDecorHandle<xAOD::TrackParticleContainer, float> extrapXHandle(m_extrapXKey, ctx);
   SG::WriteDecorHandle<xAOD::TrackParticleContainer, float> extrapYHandle(m_extrapYKey, ctx);
   SG::WriteDecorHandle<xAOD::TrackParticleContainer, uint8_t> numHGTDHitsHandle(m_numHGTDHitsKey, ctx);
@@ -266,6 +268,7 @@ StatusCode HGTDTrackExtensionAlg::execute(const EventContext& ctx) const
       layerExtensionChi2Handle(*trackParticle) = trackData.chi2Vec;
       layerClusterRawTimeHandle(*trackParticle) = trackData.rawTimeVec;
       layerClusterTimeHandle(*trackParticle) = trackData.timeVec;
+      layerClusterTimeResolutionHandle(*trackParticle) = trackData.timeResVec;
       extrapXHandle(*trackParticle) = trackData.extrapX;
       extrapYHandle(*trackParticle) = trackData.extrapY;
       numHGTDHitsHandle(*trackParticle) = trackData.numHGTDHits;
@@ -344,6 +347,7 @@ StatusCode HGTDTrackExtensionAlg::execute(const EventContext& ctx) const
       layerExtensionChi2Handle(*trackParticle) = trackData.chi2Vec;
       layerClusterRawTimeHandle(*trackParticle) = trackData.rawTimeVec;
       layerClusterTimeHandle(*trackParticle) = trackData.timeVec;
+      layerClusterTimeResolutionHandle(*trackParticle) = trackData.timeResVec;
       extrapXHandle(*trackParticle) = trackData.extrapX;
       extrapYHandle(*trackParticle) = trackData.extrapY;
       numHGTDHitsHandle(*trackParticle) = trackData.numHGTDHits;
@@ -498,6 +502,7 @@ HGTDTrackExtensionAlg::TrackExtensionData HGTDTrackExtensionAlg::processTrackExt
   std::vector<char> hasHitInLayer = {false, false, false, false};
   std::vector<float> chi2PerLayer = {-1.0, -1.0, -1.0, -1.0};
   std::vector<float> timePerLayer = {-1.0, -1.0, -1.0, -1.0};
+  std::vector<float> timeResPerLayer = {-1.0, -1.0, -1.0, -1.0};
   std::vector<float> rawTimePerLayer = {-1.0, -1.0, -1.0, -1.0};
 
   // Extrapolated position - get the position at the first HGTD surface encountered
@@ -557,6 +562,7 @@ HGTDTrackExtensionAlg::TrackExtensionData HGTDTrackExtensionAlg::processTrackExt
         // Store the raw time
         rawTimePerLayer[layerIndex] = calibratedTime;
         if (cluster) {
+          // TODO: Include measurement error in the TOF correction
           auto [correctedTime, timeErr] = correctTOF(
               trackParticle,
               cluster,
@@ -565,6 +571,7 @@ HGTDTrackExtensionAlg::TrackExtensionData HGTDTrackExtensionAlg::processTrackExt
               acts_tracking_geometry,
               geoContext);
           timePerLayer[layerIndex] = correctedTime;
+          timeResPerLayer[layerIndex] = std::sqrt(cluster->timeCovariance());
           ATH_MSG_DEBUG("Applied TOF correction: " << calibratedTime << " -> " << correctedTime);
         } else {
           // No cluster or time, use raw time
@@ -621,6 +628,7 @@ HGTDTrackExtensionAlg::TrackExtensionData HGTDTrackExtensionAlg::processTrackExt
   data.hasClusterVec = std::move(hasHitInLayer);
   data.chi2Vec    = std::move(chi2PerLayer);
   data.timeVec    = std::move(timePerLayer);
+  data.timeResVec = std::move(timeResPerLayer);
   data.rawTimeVec = std::move(rawTimePerLayer);
   data.extrapX = extrapX;
   data.extrapY = extrapY;

@@ -150,6 +150,7 @@ def PersistifyTrackParticles(flags,
                                          '-HGTD_cluster_raw_time',
                                          '-HGTD_cluster_shadowed',
                                          '-HGTD_cluster_time',
+                                         '-HGTD_cluster_time_res'
                                          '-HGTD_cluster_truth_class',
                                          '-HGTD_extrap_x',
                                          '-HGTD_extrap_y',

@@ -34,6 +34,7 @@ StatusCode TrackTimeDefAndQualityAlg::initialize() {
   ATH_CHECK(m_layerHasExtensionKey.initialize());
   ATH_CHECK(m_holesHGTDKey.initialize(!m_doActs)); //HGTD_holes not produced in ActsHGTDTrackExtensionAlg for now so make it optional
   ATH_CHECK(m_layerClusterTimeKey.initialize());
+  ATH_CHECK(m_layerClusterTimeResolutionKey.initialize(m_doActs));
   ATH_CHECK(m_layerClusterTruthClassKey.initialize(m_doTruth)); //Only initialize if truth information is available
   ATH_CHECK(m_time_dec_key.initialize());
   ATH_CHECK(m_time_res_dec_key.initialize());
@@ -71,9 +72,19 @@ StatusCode TrackTimeDefAndQualityAlg::execute(const EventContext& ctx) const {
   static const std::vector<char> s_no_holes(s_hgtd_layers, false);
   std::optional<SG::ReadDecorHandle<xAOD::TrackParticleContainer, std::vector<char>>>
       holesHGTDHandle;
+  
+  // If using lecagy reco, where the time resolution decoration is not accessed, use nominal resolution
+  static const std::vector<float> s_no_res(s_hgtd_layers, 0.035);
+  std::optional<SG::ReadDecorHandle<xAOD::TrackParticleContainer, std::vector<float>>>
+      layerClusterTimeResolutionHandle;
+
   if (!m_doActs) {
     holesHGTDHandle.emplace(m_holesHGTDKey, ctx);
     ATH_CHECK(holesHGTDHandle->isValid());
+  }
+  else {
+    layerClusterTimeResolutionHandle.emplace(m_layerClusterTimeResolutionKey, ctx);
+    ATH_CHECK(layerClusterTimeResolutionHandle->isValid());
   }
 
   static const std::vector<int> s_no_truth(s_hgtd_layers, 0);
@@ -89,10 +100,12 @@ StatusCode TrackTimeDefAndQualityAlg::execute(const EventContext& ctx) const {
     // if no hits are found in HGTD, returns a default time
     const std::vector<float>& times = layerClusterTimeHandle(*track_ptkl);
     const std::vector<char>& has_clusters = layerHasExtensionHandle(*track_ptkl);
+    const std::vector<float>& timeRes =  m_doActs ? (*layerClusterTimeResolutionHandle)(*track_ptkl) : s_no_res;
     const std::vector<int>& hit_classification = m_doTruth ? (*layerClusterTruthClass)(*track_ptkl) : s_no_truth;
     const std::vector<char>& holes_HGTD = m_doActs ? s_no_holes : (*holesHGTDHandle)(*track_ptkl);
 
     CleaningResult res = runTimeConsistencyCuts(times,
+            timeRes,
 						has_clusters,
 						hit_classification);
 
@@ -137,10 +150,12 @@ StatusCode TrackTimeDefAndQualityAlg::execute(const EventContext& ctx) const {
 
 TrackTimeDefAndQualityAlg::CleaningResult
 TrackTimeDefAndQualityAlg::runTimeConsistencyCuts(const std::vector<float>& times,
+              const std::vector<float>& timeRes,
 						  const std::vector<char>& has_clusters,
 						  const std::vector<int>& hit_classification) const {
   // get all available hits (see the struct Hit) in a first step
   std::array<Hit, s_hgtd_layers> valid_hits = getValidHits(times,
+                 timeRes,
 							   has_clusters,
 							   hit_classification);
 
@@ -225,6 +240,7 @@ TrackTimeDefAndQualityAlg::runTimeConsistencyCuts(const std::vector<float>& time
 
 std::array<TrackTimeDefAndQualityAlg::Hit, s_hgtd_layers>
 TrackTimeDefAndQualityAlg::getValidHits(const std::vector<float>& times,
+          const std::vector<float>& timeRes,
 					const std::vector<char>& has_clusters,
 					const std::vector<int>& hit_classification) const {
   std::array<Hit, s_hgtd_layers> valid_hits {};
@@ -233,6 +249,7 @@ TrackTimeDefAndQualityAlg::getValidHits(const std::vector<float>& times,
     Hit& newhit = valid_hits[i];
     if (has_clusters.at(i)) {
       newhit.m_time = times.at(i);
+      newhit.m_resolution = timeRes.at(i);
       newhit.m_isprime = hit_classification.at(i) == 1;
       newhit.m_isvalid = true;
     }
