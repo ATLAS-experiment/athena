@@ -92,6 +92,9 @@ private:
   SG::ReadDecorHandleKey<xAOD::TrackParticleContainer> m_layerClusterTimeKey{
     this, "HGTD_cluster_time", m_trackParticleContainerKey, "HGTD_cluster_time",
       "deco with a handle for cluster time"};
+  SG::ReadDecorHandleKey<xAOD::TrackParticleContainer> m_layerClusterTimeResolutionKey{
+    this, "HGTD_cluster_time_res", m_trackParticleContainerKey, "HGTD_cluster_time_res",
+      "deco with a handle for cluster time resolution"};
   SG::ReadDecorHandleKey<xAOD::TrackParticleContainer>
       m_layerClusterTruthClassKey{
     this, "HGTD_cluster_truth_class", m_trackParticleContainerKey,
@@ -109,9 +112,8 @@ private:
   m_summarypattern_dec_key{this, "HGTD_summaryinfo", m_trackParticleContainerKey,
                                "HGTD_summaryinfo",
                                "Bitfield for working point definition"};
-  
-  // TODO: the resolution is fixed to 0.035 ps, should add the resolution
-  // calculation after the irradiation
+
+  // Initializing with nominal resolution but substituting upon use
   struct Hit {
     float m_time = 0.;
     float m_resolution = 0.035;
@@ -151,13 +153,15 @@ private:
 
   CleaningResult
   runTimeConsistencyCuts(const std::vector<float>& times,
-			 const std::vector<char>& has_clusters,
-			 const std::vector<int>& hit_classification) const;
+                         const std::vector<float>& timeRes,
+			                   const std::vector<char>& has_clusters,
+			                   const std::vector<int>& hit_classification) const;
 
   std::array<Hit, s_hgtd_layers>
   getValidHits(const std::vector<float>& times,
-	       const std::vector<char>& has_clusters,
-	       const std::vector<int>& hit_classification) const;
+               const std::vector<float>& timeRes,
+	             const std::vector<char>& has_clusters,
+	             const std::vector<int>& hit_classification) const;
 
   /**
    * @brief Calculates the chi2 of the hit times given their resolution.

@@ -103,6 +103,7 @@ private:
   SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_layerExtensionChi2Key { this, "HGTD_extension_chi2", m_trackParticleContainerName, "HGTD_extension_chi2", "Decoration for chi2 of extension" };
   SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_layerClusterRawTimeKey { this, "HGTD_cluster_raw_time", m_trackParticleContainerName, "HGTD_cluster_raw_time", "Decoration for raw time of cluster" };
   SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_layerClusterTimeKey { this, "HGTD_cluster_time", m_trackParticleContainerName, "HGTD_cluster_time", "Decoration for cluster time" };
+  SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_layerClusterTimeResolutionKey { this, "HGTD_cluster_time_res", m_trackParticleContainerName, "HGTD_cluster_time_res", "Decoration for cluster time resolution" };
   SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_extrapXKey { this, "HGTD_extrap_x", m_trackParticleContainerName, "HGTD_extrap_x", "Decoration for extrapolated X coordinate" };
   SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_extrapYKey { this, "HGTD_extrap_y", m_trackParticleContainerName, "HGTD_extrap_y", "Decoration for extrapolated Y coordinate" };
   SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_hgtdTrackLinkKey {this, "hgtdTrackLink", m_trackParticleContainerName, "hgtdTrackLink", "Link to Hgtd track"};
@@ -115,6 +116,7 @@ private:
     std::vector<float> chi2Vec = {0.0, 0.0, 0.0, 0.0};               ///< Chi2 contribution per HGTD layer
     std::vector<float> rawTimeVec = {0.0, 0.0, 0.0, 0.0};            ///< Raw measured time per HGTD layer
     std::vector<float> timeVec = {0.0, 0.0, 0.0, 0.0};               ///< TOF-corrected time per HGTD layer
+    std::vector<float> timeResVec = {0.0, 0.0, 0.0, 0.0};            ///< Time resolution per HGTD layer
     float extrapX = 0.0;                                             ///< Extrapolated X position at HGTD
     float extrapY = 0.0;                                             ///< Extrapolated Y position at HGTD
     float extrapZ = 0.0;                                             ///< Extrapolated Z position at HGTD

@@ -11,6 +11,7 @@
 #include "HGTD_Identifier/HGTD_ID.h"
 #include "HGTD_ReadoutGeometry/HGTD_DetectorManager.h"
 #include "HGTD_Calibration/HGTD_TdcCalibrationTool.h"
+#include "HGTD_Calibration/HGTD_TimeResolutionTool.h"
 
 namespace ActsTrk {
 
@@ -49,9 +50,14 @@ private:
                            HgtdAuxDataCache*cache) const;
 
     const HGTD_DetectorManager* m_hgtd_det_mgr{nullptr};
+
     ToolHandle<HGTD_TdcCalibrationTool> m_hgtd_tdc_calib_tool{this, 
       "HGTD_TdcCalibrationTool","HGTD_TdcCalibrationTool", 
       "Tool that that access TOA TDC calibration and retrieves time of arrival"};
+
+    ToolHandle<HGTD_TimeResolutionTool> m_hgtd_time_res_tool{this, 
+      "HGTD_TimeResolutionTool","HGTD_TimeResolutionTool", 
+      "Tool that that access HGTD Time resolution  tool and retrieves time of arrival resolution"};
     
     BooleanProperty m_use_altiroc_rdo{this, "useALTIROC_RDO", 
       false, "Use Altiroc RDO instead of standard"};

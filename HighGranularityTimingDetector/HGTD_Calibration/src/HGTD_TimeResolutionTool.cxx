@@ -11,8 +11,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "AthenaKernel/Units.h"
-#include "GaudiKernel/SystemOfUnits.h"
 #include "Math/Polynomial.h"
 
 HGTD_TimeResolutionTool::HGTD_TimeResolutionTool(const std::string &type,
@@ -21,7 +19,7 @@ HGTD_TimeResolutionTool::HGTD_TimeResolutionTool(const std::string &type,
     : AthAlgTool(type, name, parent) {}
 
 float HGTD_TimeResolutionTool::timeResolution(
-    const double depositedCharge, const double radius,
+    const double radius, const double depositedCharge,
     const double integratedLumi) const {
 
   const double receivedFluence{sensorFluence(
