@@ -48,3 +48,12 @@ LineNumber,VariableName,Type,Description
 47,firstEgMotherTruthOrigin,vector<int>,Classification of origin from MCTC (Monte Carlo Truth Classifier) for first mother
 48,firstEgMotherPdgId,vector<int>,Reco -> truth: first mother PDG identification
 49,firstEgMotherTruthParticleLink,vector<ElementLink<DataVector<xAOD::TruthParticle_v1> > >,"Link from electron to ""first"" truth parent"
+50,DFCommonAddAmbiguity,vector<int>,"Additional ambiguity against conversions: -1 no close-by opposite-charge track (also for electrons with pT < 9 GeV or failing LHLoose), 0 track found, 1 internal conversion (gamma*), 2 material conversion"
+51,DFCommonSimpleConvRadius,vector<float>,"Transverse radius (mm) of the conversion vertex from the electron track and the closest opposite-charge track, negative if opposite to the electron direction; -9e9 if no good conversion candidate"
+52,DFCommonSimpleConvPhi,vector<float>,Azimuthal angle of the conversion vertex; -9e9 if no good conversion candidate
+53,DFCommonSimpleMee,vector<float>,"Invariant mass (MeV) of the electron track and the closest opposite-charge track; -1 if no such track, 0 for electrons with pT < 9 GeV or failing LHLoose"
+54,DFCommonSimpleMeeAtVtx,vector<float>,"Invariant mass (MeV) of the electron track and the closest opposite-charge track, using the electron track phi for both; -1 if no such track"
+55,DFCommonSimpleSeparation,vector<float>,Transverse distance (mm) between the two track circles; -9e9 if no good conversion candidate
+56,DFCommonProdTrueRadius,vector<float>,Transverse radius (mm) of the production vertex of the matched truth electron (MC only); -1 if not available
+57,DFCommonProdTruePhi,vector<float>,Azimuthal angle of the production vertex of the matched truth electron (MC only); 9e9 if not available
+58,DFCommonProdTrueZ,vector<float>,z (mm) of the production vertex of the matched truth electron (MC only); 9e9 if not available

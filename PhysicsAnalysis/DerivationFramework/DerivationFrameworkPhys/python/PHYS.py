@@ -145,6 +145,10 @@ def PHYSCoreCfg(flags, name_tag='PHYS', StreamName='StreamDAOD_PHYS', TriggerLis
     # IFF extra content
     from LeptonTaggers.LeptonTaggersConfig import GetExtraPLITVariablesForDxAOD
     PHYSSlimmingHelper.ExtraVariables += GetExtraPLITVariablesForDxAOD()
+
+    # Electron conversion/ambiguity variables
+    from DerivationFrameworkEGamma.ElectronsCPDetailedContent import ElectronsAddAmbiguityContent
+    PHYSSlimmingHelper.ExtraVariables += ElectronsAddAmbiguityContent
                                   
     # Truth extra content
     if flags.Input.isMC:

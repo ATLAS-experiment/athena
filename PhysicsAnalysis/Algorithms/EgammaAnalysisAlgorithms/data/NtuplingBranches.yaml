@@ -29,6 +29,33 @@ ElectronMomentumCalibrationConfig:
     toggled_by: decorateCaloClusterEta
   - name: caloClusterEnergyReso
     description: the calo-cluster energy resolution (no systematics)
+  - name: DFCommonAddAmbiguity
+    description: additional ambiguity against conversions from the derivation, -1 no close-by opposite-charge track, 0 track found, 1 internal conversion ($\gamma^*$), 2 material conversion (no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonSimpleConvRadius
+    description: transverse radius of the conversion vertex built from the electron track and the closest opposite-charge track (no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonSimpleConvPhi
+    description: azimuthal angle of the conversion vertex (no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonSimpleMee
+    description: invariant mass of the electron track and the closest opposite-charge track (no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonSimpleMeeAtVtx
+    description: invariant mass of the electron track and the closest opposite-charge track, both at the electron track $\phi$ (no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonSimpleSeparation
+    description: transverse distance between the two track circles (no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonProdTrueRadius
+    description: transverse radius of the production vertex of the matched truth electron (MC only, no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonProdTruePhi
+    description: azimuthal angle of the production vertex of the matched truth electron (MC only, no systematics)
+    toggled_by: writeAmbiguityInfo
+  - name: DFCommonProdTrueZ
+    description: $z$ of the production vertex of the matched truth electron (MC only, no systematics)
+    toggled_by: writeAmbiguityInfo
 
 
 ElectronIPCalibrationConfig:

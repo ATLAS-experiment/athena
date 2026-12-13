@@ -88,6 +88,15 @@ class ElectronMomentumCalibrationConfig (ConfigBlock) :
         self.addOption ('addGlobalFELinksDep', False, type=bool,
             info="whether to add dependencies for the global FE links (needed for PHYSLITE production)",
             expertMode=True)
+        self.addOption ('writeAmbiguityInfo', False, type=bool,
+            info="write the `DFCommon` conversion/ambiguity variables computed in the derivation "
+            "by `EGElectronAmbiguityTool` (`DFCommonAddAmbiguity`, `DFCommonSimpleConvRadius`, ...). "
+            "Only electrons with $p_T > 9$ GeV passing LHLoose are processed: for the others all "
+            "floats are 0 and `DFCommonAddAmbiguity` is -1 (use `DFCommonSimpleMee` == 0 to identify them). "
+            "Defaults when not filled: -1 for `SimpleMee`, `SimpleMeeAtVtx` and `ProdTrueRadius`; "
+            "-9e9 for `SimpleConvRadius`, `SimpleConvPhi` and `SimpleSeparation` (only filled for "
+            "good conversion candidates); +9e9 for `ProdTruePhi` and `ProdTrueZ`. "
+            "The `ProdTrue` variables are only written for MC.")
 
     def instanceName (self) :
         """Return the instance name for this block"""
@@ -166,6 +175,16 @@ class ElectronMomentumCalibrationConfig (ConfigBlock) :
         if self.decorateSamplingPattern:
             config.createAlgorithm( 'CP::EgammaSamplingPatternDecoratorAlg', 'EgammaSamplingPatternDecoratorAlg' )
 
+        ambiguityVars = ['AddAmbiguity', 'SimpleConvRadius', 'SimpleConvPhi',
+                         'SimpleMee', 'SimpleMeeAtVtx', 'SimpleSeparation']
+        if config.dataType() is not DataType.Data:
+            ambiguityVars += ['ProdTrueRadius', 'ProdTruePhi', 'ProdTrueZ']
+
+        if self.writeAmbiguityInfo:
+            for var in ambiguityVars:
+                config.addOutputVar (self.containerName, 'DFCommon' + var, 'DFCommon' + var, noSys=True,
+                                     auxType='int' if var == 'AddAmbiguity' else 'float')
+
         # Set up a shallow copy to decorate
         if config.wantCopy (self.containerName) :
             alg = config.createAlgorithm( 'CP::AsgShallowCopyAlg', 'ElectronShallowCopyAlg' )
@@ -182,6 +201,8 @@ class ElectronMomentumCalibrationConfig (ConfigBlock) :
                               'PLIT_PLITel_pelxpromp', 'PLIT_PLITel_pnpxall']
             if self.addGlobalFELinksDep:
                 decorationList += ['neutralGlobalFELinks', 'chargedGlobalFELinks']
+            if self.writeAmbiguityInfo:
+                decorationList += ['DFCommon' + var for var in ambiguityVars if var != 'AddAmbiguity']
             if config.dataType() is not DataType.Data:
                 decorationList += ['TruthLink']
             alg.declareDecorations = decorationList
