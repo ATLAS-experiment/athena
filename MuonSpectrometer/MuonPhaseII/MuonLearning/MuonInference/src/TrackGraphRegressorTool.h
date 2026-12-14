@@ -46,6 +46,10 @@ namespace MuonML {
     Gaudi::Property<std::string> m_inputBatchName{this, "InputBatchName", "batch"};
     Gaudi::Property<std::string> m_inputGraphsName{this, "InputGraphsName", "graphs"};
     Gaudi::Property<std::string> m_outputName{this, "OutputName", "prediction"};
+    /// Optional second output: sigma(q/p) [1/GeV], [G] (models with an uncertainty head). Empty: not read
+    Gaudi::Property<std::string> m_sigmaOutputName{this, "SigmaOutputName", "",
+        "Output with the per-graph sigma(q/p) [1/GeV] (e.g. prediction_sigma); empty = not read"};
+    bool m_readSigma{false};
 
     std::vector<std::string> m_nodeFeatureNames{};
     std::vector<std::string> m_edgeFeatureNames{};

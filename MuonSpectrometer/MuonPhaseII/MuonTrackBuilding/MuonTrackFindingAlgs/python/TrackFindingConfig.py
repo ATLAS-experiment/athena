@@ -116,6 +116,52 @@ def MSTrackFinderAlgCfg(flags, name="MSTrackFinderAlg", **kwargs):
     return result
 
 
+def MlMsTrackFinderAlgCfg(flags, name="MSTrackFinderAlg", **kwargs):
+    """Track finding with the GNN track regressor (MuonR4::MlMsTrackFindingAlg): the ML seeds that pass the cuts on
+    the regressor's prediction become the tracks, with the regressed parameters. Same outputs as MSTrackFinderAlgCfg,
+    which it replaces. The caller passes the SeedingTool (the ML seeder) and the RegressorTool
+    (MuonInference.InferenceConfig.TrackGraphRegressorToolCfg, with SigmaOutputName for models with an
+    uncertainty head). The default cuts are the working point tuned on Z->mumu at mu=200 with the v4 regressor
+    (Inference_EdgeClassifier/test_trackregressor). Refit (on by default) refits the accepted tracks with the track
+    fit of MSTrackFinderAlgCfg: the fitted track replaces the regressed one if the fit converges, keeps its stations
+    and its q/p is within RefitMaxPull = 2 sigma(q/p) of the regressed one. It changes only the track parameters, not
+    which tracks are made, and gives the pT resolution of the fit. Refit=False keeps the regressed parameters."""
+    result = ComponentAccumulator()
+    if not flags.Acts.TrackingGeometry.UseBlueprint:
+        raise RuntimeError("Cannot setup the track finding alg with Gen 1 geometry")
+    for required in ("SeedingTool", "RegressorTool"):
+        if required not in kwargs:
+            raise ValueError(f"MlMsTrackFinderAlgCfg needs {required}")
+    from MagFieldServices.MagFieldServicesConfig import AtlasFieldCacheCondAlgCfg
+    result.merge(AtlasFieldCacheCondAlgCfg(flags))
+    from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
+    result.merge(ActsTrackingGeometrySvcCfg(flags))
+    kwargs.setdefault("SummaryTool", result.popToolsAndMerge(TrackSummaryToolCfg(flags)))
+    kwargs.setdefault("expressAtMsEntrance", flags.Muon.expressMsTrackAtEntrance)
+    kwargs.setdefault("ExtrapolationTool", result.popToolsAndMerge(MSExtrapolatorCfg(flags)))
+    # quality cuts on the regressor's prediction (working point). One selection for every seed, from its own
+    # predicted pT: above 20 GeV the eta window is 0.05; below, it opens as 1 GeV / pT, and MinPt 3 GeV keeps the
+    # 5-8 GeV muons, which reach the spectrometer with 2-5 GeV
+    kwargs.setdefault("MinPt", 3.)                    # GeV, at the seed's front segment
+    kwargs.setdefault("MaxDeltaEta", 0.05)            # |eta(pred) - eta(innermost segment)| < max(0.05,
+    kwargs.setdefault("DeltaEtaPtScale", 1.)          #   1 GeV / pT(pred))
+    kwargs.setdefault("MaxRelSigmaQOverP", 1.)        # sigma(q/p) / |q/p|
+    kwargs.setdefault("FallbackMinPt", 10.)           # GeV, seeds without start parameters from the seeding tool
+    kwargs.setdefault("MaxSharedHitFraction", 0.5)
+    kwargs.setdefault("RemoveDuplicates", True)       # same charge, |deta| < 0.1, |dphi| < 0.25
+    kwargs.setdefault("UseRegressedDirection", True)  # track pT = regressed pT
+    kwargs.setdefault("Refit", True)
+    if kwargs["Refit"]:
+        # refit of the accepted tracks: the fit and the calibration of MSTrackFinderAlgCfg. The fitted track is used
+        # if its q/p is within 2 sigma(q/p) of the regressed one: keeps the regressor's tails and charge
+        kwargs.setdefault("RefitMaxPull", 2.)
+        kwargs.setdefault("FittingTool", result.popToolsAndMerge(MSTrackFitterCfg(flags)))
+        from MuonSpacePointCalibrator.CalibrationConfig import MuonSpacePointCalibratorCfg
+        kwargs.setdefault("Calibrator", result.popToolsAndMerge(MuonSpacePointCalibratorCfg(flags)))
+    result.addEventAlgo(CompFactory.MuonR4.MlMsTrackFindingAlg(name, **kwargs))
+    return result
+
+
 def StandaloneTrackPartCnvCfg(flags, name="MuonMsTrackParticleCnvR4", **kwargs):
     from ActsConfig.ActsEventCnvConfig import ActsTrackToTrackParticleCnvAlgCfg
     kwargs.setdefault("BeamSpotKey", "")

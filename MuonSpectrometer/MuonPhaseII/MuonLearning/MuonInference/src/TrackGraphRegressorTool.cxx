@@ -108,6 +108,17 @@ StatusCode TrackGraphRegressorTool::initialize() {
                << (m_edgeFeatureNames == v1EdgeFeatureNames() ? " (v1 set)" : ""));
   ATH_MSG_INFO("Track regressor: run_id='" << lookup("run_id") << "', layer_type='" << lookup("layer_type")
                << "', pt_transform='" << lookup("pt_transform") << "', checkpoint='" << lookup("checkpoint") << "'");
+  if (!m_sigmaOutputName.value().empty()) {
+    for (std::size_t i = 0; i < session.GetOutputCount(); ++i) {
+      m_readSigma |= session.GetOutputNameAllocated(i, allocator).get() == m_sigmaOutputName.value();
+    }
+    if (m_readSigma) {
+      ATH_MSG_INFO("Track regressor: reading sigma(q/p) from output '" << m_sigmaOutputName.value() << "'");
+    } else {
+      ATH_MSG_WARNING("Track regressor model has no output '" << m_sigmaOutputName.value()
+                      << "' (no uncertainty head): no sigma(q/p)");
+    }
+  }
   return StatusCode::SUCCESS;
 }
 
@@ -165,14 +176,15 @@ StatusCode TrackGraphRegressorTool::predict(const EventContext&, const TrackGrap
       m_inputNodeName.value().c_str(), m_inputEdgeIndexName.value().c_str(),
       m_inputEdgeAttrName.value().c_str(), m_inputBatchName.value().c_str(),
       m_inputGraphsName.value().c_str()};
-  const std::array<const char*, 1> outputNames{m_outputName.value().c_str()};
+  const std::array<const char*, 2> outputNames{m_outputName.value().c_str(), m_sigmaOutputName.value().c_str()};
+  const std::size_t nOutputs = m_readSigma ? 2 : 1;
 
   Ort::RunOptions runOptions;
   runOptions.SetRunLogSeverityLevel(ORT_LOGGING_LEVEL_ERROR);
   std::vector<Ort::Value> outputs = m_onnxSessionTool->session().Run(
-      runOptions, inputNames.data(), inputs.data(), inputs.size(), outputNames.data(), outputNames.size());
-  if (outputs.empty()) {
-    ATH_MSG_ERROR("Track regressor returned no output");
+      runOptions, inputNames.data(), inputs.data(), inputs.size(), outputNames.data(), nOutputs);
+  if (outputs.size() != nOutputs) {
+    ATH_MSG_ERROR("Track regressor returned " << outputs.size() << " outputs, expected " << nOutputs);
     return StatusCode::FAILURE;
   }
   const auto info = outputs.front().GetTensorTypeAndShapeInfo();
@@ -186,6 +198,21 @@ StatusCode TrackGraphRegressorTool::predict(const EventContext&, const TrackGrap
   predictions.resize(batch.nGraphs);
   for (std::size_t g = 0; g < batch.nGraphs; ++g) {
     predictions[g] = TrackGraphPrediction{out[3 * g], out[3 * g + 1], out[3 * g + 2]};
+  }
+  if (m_readSigma) {
+    const std::vector<std::int64_t> sigmaShape = outputs[1].GetTensorTypeAndShapeInfo().GetShape();
+    std::int64_t nSigma = 1;
+    for (const std::int64_t n : sigmaShape) nSigma *= n;
+    if (sigmaShape.empty() || sigmaShape[0] != static_cast<std::int64_t>(batch.nGraphs) ||
+        nSigma != static_cast<std::int64_t>(batch.nGraphs)) {
+      ATH_MSG_ERROR("Track regressor output '" << m_sigmaOutputName.value() << "' has an unexpected shape, expected ["
+                    << batch.nGraphs << "]");
+      return StatusCode::FAILURE;
+    }
+    const float* sigma = outputs[1].GetTensorData<float>();
+    for (std::size_t g = 0; g < batch.nGraphs; ++g) {
+      predictions[g].sigmaQOverP = sigma[g];
+    }
   }
   return StatusCode::SUCCESS;
 }

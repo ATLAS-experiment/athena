@@ -27,6 +27,11 @@ def main(args):
 
     if args.trackRegressorModel and not run_ml_seeder:
         print("WARNING: --trackRegressorModel needs the ML seeder and the edge classifier: regressor not run.")
+    # --regressorTracks: MlMsTrackFindingAlg replaces MSTrackFinderAlg (regressed seeds, refitted unless --no-regTrkRefit)
+    run_regressor_tracks = args.regressorTracks and run_regressor
+    if args.regressorTracks and not run_regressor:
+        print("WARNING: --regressorTracks needs --trackRegressorModel, the ML seeder and the edge classifier: "
+              "the standard track finding runs.")
     if args.skip_onnx and args.useMlSeeder:
         print("INFO: --skip-onnx requested. Switching to the standard seeder for the non-ONNX baseline.")
 
@@ -38,6 +43,7 @@ def main(args):
             "SegmentEdgeInferenceAlg.SegmentEdgeClassifierTool.OnnxRuntimeSessionToolCUDA",
             "MSTrackFinderAlg.MlMsTrackSeeder",
             "MSTrackFinderAlg.MlMsTrackSeeder.TrackGraphRegressor",
+            "MSTrackFinderAlg.TrackGraphRegressor",
         ]
 
     from AthOnnxComps.OnnxRuntimeFlags import OnnxRuntimeType
@@ -94,7 +100,9 @@ def main(args):
         from AthenaConfiguration.ComponentFactory import CompFactory
         baseline_seeder = cfg.popToolsAndMerge(MsTrackSeedingToolCfg(flags))
         regressor_kwargs = {}
-        if run_regressor:
+        # With --regressorTracks the track finder runs the regressor itself: the seeder runs it only for the
+        # candidate dump (its start-parameter and junk-cut options are not used)
+        if run_regressor and (not run_regressor_tracks or dump_candidates):
             from MuonInference.InferenceConfig import TrackGraphRegressorToolCfg
             regressor_kwargs = dict(
                 TrackGraphRegressor=cfg.popToolsAndMerge(TrackGraphRegressorToolCfg(
@@ -108,11 +116,14 @@ def main(args):
                 RegressorJunkMaxDeltaEta=args.regressorJunkMaxDEta,
                 RegressorJunkMinPt=args.regressorJunkMinPt,
             )
+            if run_regressor_tracks:
+                for key in ("RegressorStartParameters", "RegressorJunkMaxDeltaEta", "RegressorJunkMinPt"):
+                    regressor_kwargs.pop(key)
             if args.regressorDebugGraphs is not None:
                 regressor_kwargs["RegressorDebugGraphs"] = args.regressorDebugGraphs
         if dump_candidates:
             regressor_kwargs["CandidateOutputKey"] = candidate_key
-        ms_track_finder.SeedingTool = CompFactory.MuonR4.MlMsTrackSeeder(
+        ml_seeder = CompFactory.MuonR4.MlMsTrackSeeder(
             "MlMsTrackSeeder",
             BaselineSeeder=baseline_seeder,
             SegmentContainer="MsSegments",
@@ -134,6 +145,37 @@ def main(args):
             OutputLevel=2 if args.athenaDebug else 3,
             **regressor_kwargs,
         )
+        if run_regressor_tracks:
+            # Same instance name as the replaced algorithm: the PerfMon summaries and the downstream
+            # configuration (MuonMsTracks, MsTrackSeeds) are unchanged
+            from MuonTrackFindingAlgs.TrackFindingConfig import MlMsTrackFinderAlgCfg
+            from MuonInference.InferenceConfig import TrackGraphRegressorToolCfg
+            cfg.popEventAlgo("MSTrackFinderAlg")
+            # cut options given on the command line; the others keep the working point of MlMsTrackFinderAlgCfg
+            cut_kwargs = {prop: value for prop, value in (
+                ("MinPt", args.regTrkMinPt), ("MaxDeltaEta", args.regTrkMaxDEta),
+                ("DeltaEtaPtScale", args.regTrkDEtaPtScale),
+                ("MaxRelSigmaQOverP", args.regTrkMaxRelSigma), ("MaxSharedSegments", args.regTrkMaxShared),
+                ("MaxSharedHitFraction", args.regTrkMaxSharedHitFrac), ("RemoveDuplicates", args.regTrkRemoveDuplicates),
+                ("FallbackMinPt", args.regTrkFallbackMinPt),
+                ("UseRegressedDirection", args.regTrkRegressedDirection),
+                ("AllowFallbackStart", args.regTrkFallbackStart), ("Refit", args.regTrkRefit),
+                ("RefitMaxPull", args.regTrkRefitMaxPull)) if value is not None}
+            cfg.merge(MlMsTrackFinderAlgCfg(
+                flags, name="MSTrackFinderAlg",
+                SeedingTool=ml_seeder,
+                RegressorTool=cfg.popToolsAndMerge(TrackGraphRegressorToolCfg(
+                    flags, ModelPath=args.trackRegressorModel, SigmaOutputName="prediction_sigma",
+                    OutputLevel=output_level)),
+                SegmentGraphKey=segment_graph_key,
+                RegressorGraph=args.regressorGraph,
+                DebugSeedDumpFile=args.regTrkSeedDump,
+                PrintSummary=args.regTrkSummary,
+                OutputLevel=2 if args.trackFinderDebug else 3,
+                **cut_kwargs,
+            ))
+        else:
+            ms_track_finder.SeedingTool = ml_seeder
     elif filter_segment_container:
         ms_track_finder.SeedingTool.SegmentContainer = filtered_segment_key
 
@@ -266,6 +308,52 @@ if __name__ == "__main__":
     parser.add_argument("--regressorMomentumLoss", type=float, default=0.,
                         help="With --regressorStartPars: subtract this from the regressed (vertex) momentum "
                              "[GeV] (default: 0)")
+    parser.add_argument("--regressorTracks", action="store_true", default=False,
+                        help="Track finding with the track regressor: MlMsTrackFindingAlg replaces MSTrackFinderAlg "
+                             "(same name and outputs); the ML seeds that pass the cuts on the regressor's prediction "
+                             "(--trackRegressorModel) become the tracks, then refitted (--regTrkRefit). Off by "
+                             "default: the standard track finding (fit) runs.")
+    # --regressorTracks cuts: None = the working point of MlMsTrackFinderAlgCfg (MuonTrackFindingAlgs.TrackFindingConfig)
+    parser.add_argument("--regTrkMinPt", type=float, default=None,
+                        help="--regressorTracks: minimum predicted pT [GeV] (0: no cut; default 3)")
+    parser.add_argument("--regTrkMaxDEta", type=float, default=None,
+                        help="--regressorTracks: maximum |eta(pred) - eta(innermost segment)| (0: no cut; default 0.05)")
+    parser.add_argument("--regTrkDEtaPtScale", type=float, default=None,
+                        help="--regressorTracks: the eta window is max(--regTrkMaxDEta, this / pT(pred)) [GeV] "
+                             "(default 1)")
+    parser.add_argument("--regTrkMaxRelSigma", type=float, default=None,
+                        help="--regressorTracks: maximum sigma(q/p)/|q/p| of the regressor (0: no cut; default 1)")
+    parser.add_argument("--regTrkMaxShared", type=int, default=None,
+                        help="--regressorTracks: maximum number of the seed's segments already on a track "
+                             "(-1: no cut, the default)")
+    parser.add_argument("--regTrkMaxSharedHitFrac", type=float, default=None,
+                        help="--regressorTracks: maximum fraction of the seed's measurements already on a track "
+                             "(< 0: no cut; default 0.5)")
+    parser.add_argument("--regTrkRemoveDuplicates", action=argparse.BooleanOptionalAction, default=None,
+                        help="--regressorTracks: reject a seed with the same predicted charge and direction "
+                             "(|deta| < 0.1, |dphi| < 0.25) as an accepted track (default on)")
+    parser.add_argument("--regTrkFallbackMinPt", type=float, default=None,
+                        help="--regressorTracks: minimum predicted pT [GeV] of seeds without start parameters from "
+                             "the seeding tool (0: no cut; default 10)")
+    parser.add_argument("--regTrkRegressedDirection", action=argparse.BooleanOptionalAction, default=None,
+                        help="--regressorTracks: track direction from the regressor's eta/phi, so that the track pT "
+                             "is the regressed pT (default on); off: the seeding tool's start direction")
+    parser.add_argument("--regTrkFallbackStart", action=argparse.BooleanOptionalAction, default=None,
+                        help="--regressorTracks: start parameters at the innermost segment with the regressed "
+                             "direction if the seeding tool gives none (default on)")
+    parser.add_argument("--regTrkRefit", action=argparse.BooleanOptionalAction, default=None,
+                        help="--regressorTracks: refit the accepted tracks with the standard track fit, started "
+                             "from the regressor's parameters; the fitted track is used if the fit converges and "
+                             "keeps the track's stations, else the regressed one (default on; --no-regTrkRefit: the "
+                             "regressed parameters, no track fit)")
+    parser.add_argument("--regTrkRefitMaxPull", type=float, default=None,
+                        help="--regressorTracks --regTrkRefit: use the fitted track only if |q/p(fit) - q/p(regressed)| "
+                             "< this * sigma(q/p) of the regressor (0: no check; default 2)")
+    parser.add_argument("--regTrkSeedDump", default="",
+                        help="--regressorTracks, development: per-seed text dump (prediction, cuts, decision, truth "
+                             "owner); empty = off")
+    parser.add_argument("--regTrkSummary", action="store_true", default=False,
+                        help="--regressorTracks, development: decision counters at the end of the job")
     parser.add_argument("--skipTrackTester", action="store_true", default=False,
                         help="Do not write the MsTrackValidTest validation tree")
     parser.add_argument("--skip-onnx", action="store_true", default=False,

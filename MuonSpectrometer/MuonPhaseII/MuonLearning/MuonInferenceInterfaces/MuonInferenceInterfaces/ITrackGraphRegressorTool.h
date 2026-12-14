@@ -48,13 +48,21 @@ namespace MuonML {
     }
   };
 
-  /// Regressed track parameters of one candidate graph (truth target: the production vertex).
+  /// Regressed track parameters of one candidate graph (truth target: the model's target_definition
+  /// metadata, the seed's front segment "ms" or the production vertex).
   struct TrackGraphPrediction {
     float ptq{0.f};  //!< pT / q [GeV]; negative for mu-
     float eta{0.f};
     float phi{0.f};
+    /// sigma(q/p) [1/GeV] of models with an uncertainty head, read only if the tool's SigmaOutputName
+    /// is set; < 0 if not available
+    float sigmaQOverP{-1.f};
     double pt() const { return std::abs(ptq); }
     int charge() const { return ptq < 0.f ? -1 : 1; }
+    /// Momentum [GeV] from the regressed pT and eta
+    double p() const { return pt() * std::cosh(eta); }
+    /// Whether the model gave a usable sigma(q/p)
+    bool hasSigmaQOverP() const { return sigmaQOverP > 0.f && std::isfinite(sigmaQOverP); }
   };
 
   /**
