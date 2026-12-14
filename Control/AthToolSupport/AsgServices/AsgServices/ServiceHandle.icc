@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /// @author Nils Krumnack
@@ -174,6 +174,24 @@ namespace asg
       static StatusCode get (const ServiceHandle<T>& value,
 			     std::string& result) {
         return packStringSingle (value.typeAndName(), result);
+      }
+    };
+
+    StatusCode unpackStringSingle (const std::string& value,
+				   std::string& result);
+
+    template<typename T> struct SetStringHelper;
+
+    /// allows python configuration to point the handle to a service
+    template<typename T> struct SetStringHelper<ServiceHandle<T> >
+    {
+      static StatusCode set (const std::string& value,
+			     ServiceHandle<T>& result) {
+        std::string typeAndName;
+        if (unpackStringSingle (value, typeAndName).isFailure())
+          return StatusCode::FAILURE;
+        result.setTypeAndName (typeAndName);
+        return StatusCode::SUCCESS;
       }
     };
   }
