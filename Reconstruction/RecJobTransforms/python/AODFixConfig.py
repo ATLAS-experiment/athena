@@ -24,9 +24,11 @@ def AODFixCfg(flags):
     # #Add list of known AOD Fixes here:
     from egammaAlgs.egammaAODFixesConfig import egammaAODFixesCfg
     from LArCellRec.EventInfoClearAlgConfig import EventVetoClearAlgCfg
+    from SimulationConfig.SimulationMetadata import SimulationFlavourAODFixCfg
     listOfFixes = [
         egammaAODFixesCfg,
         EventVetoClearAlgCfg,
+        SimulationFlavourAODFixCfg,
     ]
 
     fixApplied = False
