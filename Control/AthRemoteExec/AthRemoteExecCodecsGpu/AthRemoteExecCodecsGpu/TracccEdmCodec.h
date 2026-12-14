@@ -71,6 +71,24 @@ private:
   static const std::string s_encoding;
 };
 
+/// Encodings, defined in TracccEdmCodec.cxx
+/// @{
+template <>
+const std::string TracccEdmCodecBase<traccc::edm::measurement_collection>::s_encoding;
+template <>
+const std::string TracccEdmCodecBase<traccc::edm::spacepoint_collection>::s_encoding;
+template <>
+const std::string TracccEdmCodecBase<traccc::edm::seed_collection>::s_encoding;
+template <>
+const std::string TracccEdmCodecBase<traccc::edm::silicon_cell_collection>::s_encoding;
+template <>
+const std::string TracccEdmCodecBase<traccc::edm::silicon_cluster_collection>::s_encoding;
+template <>
+const std::string TracccEdmCodecBase<traccc::edm::track_container<traccc::default_algebra>>::s_encoding;
+template <>
+const std::string TracccEdmCodecBase<Traits::VectorOf<traccc::bound_track_parameters<>>>::s_encoding;
+/// @}
+
 /// Codec for traccc measurements
 class TracccMeasurementCodec final : public TracccEdmCodecBase<traccc::edm::measurement_collection> {
 public:
