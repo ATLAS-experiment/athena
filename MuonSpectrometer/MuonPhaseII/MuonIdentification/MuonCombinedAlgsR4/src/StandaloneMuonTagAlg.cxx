@@ -21,6 +21,11 @@ namespace MuonCombinedR4{
         if (m_refitWithBS) {
             m_extrapolateToIP = true;
         }
+    
+        if (m_refitWithBS && m_beamSpotKey.empty()) {
+            ATH_MSG_ERROR("RefitWithBeamSpot needs the beamspot key");
+            return StatusCode::FAILURE;
+        }
         ATH_CHECK(m_combinedTagKey.initialize(m_extrapolateToIP && !m_combinedTagKey.empty()));
         ATH_CHECK(m_combinedTagLRTKey.initialize(m_extrapolateToIP && !m_combinedTagLRTKey.empty()));
         ATH_CHECK(m_trackPartAtIpKey.initialize(m_extrapolateToIP));
@@ -135,6 +140,11 @@ namespace MuonCombinedR4{
             ATH_CHECK(writeHandle.record(std::move(ctc)));
             xAOD::ContainerDecorator dec_trackLink{m_trackAtIpActsLinkKey, ctx, 
                                                    ElementLink<ActsTrk::TrackContainer>{}};
+            if (writeHandle->size() != dataShip.msTracksAtIP->size()) {
+                ATH_MSG_ERROR(__func__<<"() "<<__LINE__<<" - "<<writeHandle->size()<<" Acts tracks for "
+                              <<dataShip.msTracksAtIP->size()<<" track particles at the beam line");
+                return StatusCode::FAILURE;
+            }
             for (std::size_t trk = 0 ; trk < dataShip.msTracksAtIP->size(); ++trk) {
                 const ActsTrk::TrackContainer::ConstTrackProxy convMe = writeHandle->getTrack(trk);
                 xAOD::TrackParticle* convTo = dataShip.msTracksAtIP->at(trk);
@@ -147,6 +157,11 @@ namespace MuonCombinedR4{
     xAOD::TrackParticle* StandaloneMuonTagAlg::expressAtIP(const EventContext& ctx,
                                                            const xAOD::TrackParticle& msTrack,
                                                            DataShip& ship) const {
+        // no BS available, treat as a failed refit and don't make an ME track (e.g cosmics, late stream, other misc where this might happen)
+        if (m_refitWithBS && !ship.beamSpot) {
+            ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - No beam-spot measurement, no ME track.");
+            return nullptr;
+        }
 
         auto startPars = ActsTrk::getActsTrack(msTrack)->createParametersAtReference();
         std::shared_ptr<const Acts::Surface> targetSurf{};
@@ -167,7 +182,7 @@ namespace MuonCombinedR4{
         }
         const Amg::Vector3D extPos = extPars->position(ship.tgContext);
         ATH_MSG_DEBUG(__func__<<"() - "<<__LINE__<<" Extrapolated MS track to "<<Amg::toString(extPos)<<".");
-        if (!m_refitWithBS || !ship.beamSpot) {
+        if (!m_refitWithBS) {
             auto meTrack = ship.msTracksAtIP->push_back(std::make_unique<xAOD::TrackParticle>());
             (*meTrack) = msTrack;
 
