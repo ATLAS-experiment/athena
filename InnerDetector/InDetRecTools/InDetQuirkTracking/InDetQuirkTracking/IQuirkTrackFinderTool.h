@@ -1,0 +1,67 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+/// @author Jackson Carl Burzynski <jackson.carl.burzynski@cern.ch>
+#ifndef INDETQUIRKTRACKING_IQUIRKTRACKFINDERTOOL_H
+#define INDETQUIRKTRACKING_IQUIRKTRACKFINDERTOOL_H
+
+#include <array>
+#include <vector>
+#include "GaudiKernel/IAlgTool.h"
+#include "GeoPrimitives/GeoPrimitives.h"
+
+namespace InDet {
+
+  /**
+   * One space point, reduced to the quantities the fit requires.
+   *
+   * For a strip space point the position along the strip is obtained by
+   * assuming a helix originating at the beamspot, which does not hold for a
+   * quirk, so halfStripLength is used as the uncertainty along the strip.
+   */
+  struct QuirkSpacePoint {
+    Amg::Vector3D position{0., 0., 0.};      ///< global position, mm
+    double varR{1.};                         ///< r-phi variance, mm^2
+    double varZ{1.};                         ///< variance along z (barrel) or r (endcap), mm^2
+    double halfStripLength{0.};              ///< mm, 0 for pixels
+    bool isStrip{false};
+    bool isEndcap{false};                    ///< on a disc rather than a cylinder
+  };
+
+  /// Outcome of one pair fit. Momenta are MeV, to match the xAOD EDM.
+  struct QuirkFitResult {
+    bool converged{false};
+    Amg::Vector3D p1{0., 0., 0.};
+    Amg::Vector3D p2{0., 0., 0.};
+    double chi2{-1.};
+    int ndof{0};
+    double massGeV{-1.};                     ///< mass the fit used, held fixed
+    double lambdaEv{-1.};                    ///< confinement scale
+    double logSigma{0.};                     ///< log10(sigma / MeV per mm)
+    double chi2Quirk1{-1.};                  ///< this quirk's share of the chi2
+    double chi2Quirk2{-1.};
+    unsigned int nStartingPoints{0};
+    // Principal axes of the space points of both quirks about the vertex.
+    // These come from the positions alone, before any fit.
+    Amg::Vector3D driftAxis{0., 0., 0.};     ///< pair direction, unit
+    Amg::Vector3D planeNormal{0., 0., 0.};   ///< normal of the pair plane, unit
+    double amplitudeMm{-1.};                 ///< 90% quantile of the excursion
+    std::array<double, 3> rmsMm{-1., -1., -1.};  ///< along drift, transverse, normal
+  };
+
+  /// Fit the quirk pair trajectory to two sets of space points.
+  class IQuirkTrackFinderTool : virtual public IAlgTool {
+  public:
+    DeclareInterfaceID(IQuirkTrackFinderTool, 1, 0);
+
+    /// Fit one pair. Returns SUCCESS even when the fit does not converge;
+    /// inspect @p result.converged.
+    virtual StatusCode findQuirkTracks(const std::vector<QuirkSpacePoint>& sp1,
+                                       const std::vector<QuirkSpacePoint>& sp2,
+                                       const Amg::Vector3D& vertexMm,
+                                       QuirkFitResult& result) const = 0;
+  };
+
+}  // namespace InDet
+
+#endif
