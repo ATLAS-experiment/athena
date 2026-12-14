@@ -179,3 +179,13 @@ def ITkDetailedTrackTruthMakerCfg(flags, name='Maker',**kwargs) :
     acc.addEventAlgo(CompFactory.InDet.InDetDetailedTrackTruthMaker(
         name = kwargs["DetailedTrackTruthName"]+name, **kwargs))
     return acc
+
+
+def InDetSpacePointTruthDecoratorAlgCfg(
+        flags, name="InDetSpacePointTruthDecoratorAlg", **kwargs):
+    """Decorates the xAOD pixel and strip space points with the unique IDs of
+    the truth particles behind their clusters."""
+    acc = ComponentAccumulator()
+    acc.addEventAlgo(
+        CompFactory.InDet.SpacePointTruthDecoratorAlg(name, **kwargs))
+    return acc

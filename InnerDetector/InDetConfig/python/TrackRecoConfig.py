@@ -1047,6 +1047,11 @@ def InDetTrackRecoCfg(flags):
         flags.Tracking.writeExtendedTRT_PRDInfo):
         result.merge(ExtendedPRDInfoCfg(flags))
 
+    if flags.Tracking.writeXAODSpacePoints:
+        from InDetConfig.SiSpacePointFormationConfig import (
+            IDXAODSpacePointsOutputCfg)
+        result.merge(IDXAODSpacePointsOutputCfg(flags))
+
     # output
     from InDetConfig.InDetTrackOutputConfig import InDetTrackRecoOutputCfg
     result.merge(InDetTrackRecoOutputCfg(flags, _extensions_list))
