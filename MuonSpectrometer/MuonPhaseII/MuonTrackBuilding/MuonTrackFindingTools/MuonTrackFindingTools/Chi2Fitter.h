@@ -264,6 +264,8 @@ struct Gx2FitterResult {
   /// Number of consecutive steps that reversed the direction
   std::uint32_t nDirectionFlips = 0;
 
+  /// Surface handled in the previous actor call
+  const Surface* lastSurface{nullptr};
 };
 
 
@@ -716,6 +718,14 @@ class Gx2Fitter {
       if (surface == nullptr) {
         return Result<void>::success();
       }
+      // Handle a surface reported again without another surface in between
+      // only once (e.g. the start surface before and after the first i.e a zero length step)
+      if (surface == result.lastSurface) {
+        ACTS_DEBUG("Surface " << surface->geometryId()
+                              << " was handled in the previous call. Skip it.");
+        return Result<void>::success();
+      }
+      result.lastSurface = surface;
 
       const GeometryIdentifier geoId = surface->geometryId();
       ACTS_DEBUG("Surface "
@@ -1098,6 +1108,8 @@ class Gx2Fitter {
     using PropagatorOptions = typename propagator_t::template Options<Actors>;
     /// The fittedtrack parameters
     BoundTrackParameters params = sParameters;
+    // Switches on the Jacobian transport during the iterations. The fitted
+    // covariance is propagated to the states in the final propagation
     params.covariance() = BoundMatrix::Identity();
 
     double chi2sum = 0;
@@ -1453,6 +1465,81 @@ class Gx2Fitter {
       }
     }
     ACTS_VERBOSE("Final covariance:\n" << fullCovariancePredicted);
+
+    // Propagate again with the fitted covariance, such that the track states have both the params and covariance correctly set
+    if (gx2fOptions.nUpdateMax > 0) {
+      ACTS_DEBUG("Propagate with the final covariance.");
+      params.covariance() = fullCovariancePredicted;
+
+      // Per-state chi2 and outlier decisions of the last iteration, re-applied to the new states
+      std::unordered_map<const Surface*, std::pair<double, bool>> measStates{};
+      trackContainerTemp.trackStateContainer().visitBackwards(
+          tipIndex, [&measStates](const auto& state) {
+            if (state.typeFlags().hasMeasurement()) {
+              measStates.try_emplace(&state.referenceSurface(), state.chi2(),
+                                     state.typeFlags().isOutlier());
+            }
+          });
+
+      PropagatorOptions propagatorOptions{gx2fOptions.propagatorPlainOptions};
+      for (const auto& [surface, _] : inputMeasurements) {
+        propagatorOptions.navigation.registerMeasurementSurface(*surface);
+      }
+
+      auto& gx2fActor = propagatorOptions.actor.template get<GX2FActor>();
+      gx2fActor.inputMeasurements = &inputMeasurements;
+      gx2fActor.options = &gx2fOptions;
+      // Material map frozen: the fitted scattering angles and energy loss are
+      // applied as in the last iteration, without a new estimate
+      gx2fActor.doMaterial = false;
+      gx2fActor.startParameters = &params;
+
+      auto propagatorState = m_propagator.makeState(propagatorOptions);
+
+      auto propagatorInitResult =
+          m_propagator.initialize(propagatorState, params, nullptr);
+      if (!propagatorInitResult.ok()) {
+        ACTS_DEBUG("Propagation initialization failed: "
+                   << propagatorInitResult.error());
+        return propagatorInitResult.error();
+      }
+
+      auto& r = propagatorState.actor.template get<GX2FResult>();
+      r.fittedStates = &trackContainerTemp.trackStateContainer();
+      r.materialMap = std::move(materialMap);
+
+      trackContainerTemp.clear();
+
+      auto propagationResult = m_propagator.propagate(propagatorState);
+      if (!propagationResult.ok()) {
+        ACTS_DEBUG("Propagation failed: " << propagationResult.error());
+        return propagationResult.error();
+      }
+
+      GX2FResult gx2fResult = std::move(r);
+      materialMap = std::move(gx2fResult.materialMap);
+
+      if (tipIndex != gx2fResult.lastMeasurementIndex) {
+        ACTS_DEBUG("Final propagation did not reach the same measurements.");
+        tipIndex = gx2fResult.lastMeasurementIndex;
+        if (tipIndex == kInvalid) {
+          ACTS_DEBUG("Did not find any measurements in the final propagation.");
+          return GlobalChiSquareFitterError::NotEnoughMeasurements;
+        }
+      }
+      trackContainerTemp.trackStateContainer().applyBackwards(
+          tipIndex, [&measStates](auto state) {
+            if (!state.typeFlags().hasMeasurement()) {
+              return;
+            }
+            if (auto it = measStates.find(&state.referenceSurface()); it != measStates.end()) {
+              state.chi2() = it->second.first;
+              if (it->second.second) {
+                state.typeFlags().setIsOutlier(true);
+              }
+            }
+          });
+    }
 
     // Prepare track for return on the temporary container
     {
