@@ -151,6 +151,23 @@ def readSimulationParameters(flags):
         return addFolders(flags, folderName, className="AthenaAttributeList", tag="HEAD")
 
 
+def SimulationFlavourAODFixCfg(flags):
+    """AODFix: correct the simulator in /Simulation/Parameters (and so FileMetaData.simFlavour) of known mislabelled inputs"""
+    from AthenaConfiguration.AutoConfigFlags import GetFileMD
+    from SimulationConfig.SimConfigFlags import simulatorFixFromAMITag
+    simulator = simulatorFixFromAMITag(GetFileMD(flags.Input.Files)) if flags.Input.isMC else None
+    if simulator is None:
+        return None
+
+    from AthenaConfiguration.ComponentFactory import CompFactory
+    from AthenaServices.MetaDataSvcConfig import MetaDataSvcCfg
+    return MetaDataSvcCfg(flags, tools=[CompFactory.IOVDbMetaDataTool(AttributesToBeOverridden={
+        f"{folderName}:Simulator": simulator.value,
+        f"{folderName}:SimulationFlavour": simulator.value.replace('MT', ''),  # as in collectSimulationMetadata
+    })])
+SimulationFlavourAODFixCfg.__name__ = "simulationFlavourFix"
+
+
 def writeSimulationParameters(flags):
     """Write digitization parameters metadata"""
     from IOVDbSvc.IOVDbSvcConfig import IOVDbSvcCfg, addFolders

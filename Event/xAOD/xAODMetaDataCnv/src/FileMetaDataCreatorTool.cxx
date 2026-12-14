@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Local include(s):
@@ -259,13 +259,13 @@ StatusCode
         }
       }
 
-      // Read simulation parameters
+      // Read simulation parameters, preferring the output copy (IOVDbMetaDataTool may have modified it)
       const IOVMetaDataContainer * simInfo = nullptr;
       StatusCode sc = StatusCode::FAILURE;
-      if (m_inputMetaDataStore->contains< IOVMetaDataContainer >(m_simInfoKey)) {
-        sc = m_inputMetaDataStore->retrieve(simInfo, m_simInfoKey);
-      } else if (m_metaDataStore->contains< IOVMetaDataContainer >(m_simInfoKey)) {
+      if (m_metaDataStore->contains< IOVMetaDataContainer >(m_simInfoKey)) {
         sc = m_metaDataStore->retrieve(simInfo, m_simInfoKey);
+      } else if (m_inputMetaDataStore->contains< IOVMetaDataContainer >(m_simInfoKey)) {
+        sc = m_inputMetaDataStore->retrieve(simInfo, m_simInfoKey);
       }
       const coral::AttributeList * attrList = nullptr;
       if (simInfo && sc.isSuccess()) {
