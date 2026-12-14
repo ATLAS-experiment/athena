@@ -122,15 +122,18 @@ void SCT_ReadCalibDataTool::getDetectorElementStatus(const EventContext& ctx, In
    const std::vector<bool> &status = element_status.getElementStatus();
    const std::vector<InDet::ChipFlags_t> &chip_status = element_status.getElementChipStatus();
 
-   std::vector<std::vector<unsigned short> >  &bad_strips = element_status.getBadCells();
-   if (bad_strips.empty()) {
-      bad_strips.resize(condDataInfo->size());
+   if (condDataInfo->empty()) {
+      return;
    }
+   std::vector<InDet::SiDetectorElementStatus::ModuleBadCellContainer_t  > &bad_strips = element_status.createBadCells();
+   assert( bad_strips.size() == m_id_sct->wafer_hash_max() && (bad_strips.size()== condDataInfo->size()|| condDataInfo->empty()) );
+
    unsigned int element_i=0;
    for( const std::array<bool, SCT_ConditionsData::STRIPS_PER_WAFER> &good_strips : *condDataInfo) {
       IdentifierHash moduleHash(element_i);
       if (status.empty() || status.at(element_i)) {
-         std::vector<unsigned short>  &bad_module_strips = bad_strips[element_i];
+         using KeyRanges_t = KeyRanges<InDet::SCT_DetectorElementStatus::BadCellKey_t>;
+         KeyRanges_t &bad_module_strips = std::get<KeyRanges_t>(bad_strips[element_i]);
          unsigned int last_geoemtrical_chip_id=SCT::N_CHIPS_PER_SIDE;
          for (unsigned int strip_i=0; strip_i<good_strips.size(); ++strip_i) {
             unsigned int geoemtrical_chip_id = SCT::getGeometricalChipID(strip_i);
@@ -142,10 +145,8 @@ void SCT_ReadCalibDataTool::getDetectorElementStatus(const EventContext& ctx, In
                }
             }
             if (!good_strips[strip_i]) {
-               std::vector<unsigned short>::const_iterator iter = std::lower_bound(bad_module_strips.begin(),bad_module_strips.end(),strip_i);
-               if (iter == bad_module_strips.end() || *iter != strip_i) {
-                  bad_module_strips.insert( iter, strip_i);
-               }
+               // @TODO in principle should use makeBadCellKey which is an identity operation for strips, and would need the module design
+               bad_module_strips.insertKey(static_cast<InDet::SCT_DetectorElementStatus::BadCellKey_t>(strip_i));
             }
          }
       }

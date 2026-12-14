@@ -14,6 +14,7 @@ atlas_add_library( PixelReadoutGeometryLib
   src/PixelDetectorManager.cxx
   src/PixelModuleDesign.cxx
   src/PixelCircuitCoordinateTransforms.cxx
+  src/PixelDetectorElementStatus.cxx
   PUBLIC_HEADERS PixelReadoutGeometry
   LINK_LIBRARIES GeoModelCore::GeoModelKernel AthenaKernel CxxUtils GaudiKernel GeoPrimitives InDetIdentifier 
                  InDetReadoutGeometry PixelReadoutDefinitionsLib ReadoutGeometryBase TrkDetElementBase TrkSurfaces

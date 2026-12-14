@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -142,9 +142,6 @@ SCT_ConditionsSummaryTool::getDetectorElementStatus(const EventContext& ctx,
    }
    if (element_status->getElementChipStatus().empty()) {
       element_status->getElementChipStatus().resize( element_status->getDetectorElements().size(), 0xffff);
-   }
-   if (element_status->getBadCells().empty()) {
-      element_status->getBadCells().resize( element_status->getDetectorElements().size());
    }
    return element_status;
 }
