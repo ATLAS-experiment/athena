@@ -35,7 +35,12 @@ class JetContext {
             return m_dict_.find(name) != m_dict_.end();
         };
 
+        void setIsData(bool isData) { m_isData = isData; }
+        bool isData() const { return m_isData; }
+
     private:
+        bool m_isData{false};
+
         std::unordered_map<std::string, std::variant<int, float>, 
           CxxUtils::TransparentStringHash,std::equal_to<> > m_dict_;
 };

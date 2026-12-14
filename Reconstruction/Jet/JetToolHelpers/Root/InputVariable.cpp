@@ -58,9 +58,15 @@ namespace JetHelper{
         
     if (name == "mass" || name == "M" || name == "m")
       return std::make_unique<InputVariable>(name,
-					     [scale](const xAOD::Jet& jet, const JetContext&) {
-					       return jet.m()*scale;
-					     });
+                                             [scale](const xAOD::Jet& jet, const JetContext&) {
+                                               return jet.m() * scale;
+                                             });
+    if (name == "absmass")
+      return std::make_unique<InputVariable>(name,
+                                             [scale](const xAOD::Jet& jet, const JetContext&) {
+                                               return std::abs(jet.m()) * scale;
+                                             });
+
 
     if (name == "absDetEta")
       return std::make_unique<InputVariable>(name,
