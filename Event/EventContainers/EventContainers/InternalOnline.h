@@ -32,7 +32,7 @@ public:
     virtual InternalConstItr indexFind( IdentifierHash hashId ) const override;
     virtual const std::vector < hashPair >& getAllHashPtrPair() const override;
     virtual ~InternalOnline()=default;
-    virtual void wait() const override;
+    void wait() const;
     virtual bool tryAddFromCache(IdentifierHash hashId, EventContainers::IDC_WriteHandleBase &lock) override;
     virtual bool tryAddFromCache(IdentifierHash hashId) override;
     virtual std::vector<IdentifierHash> getAllCurrentHashes() const override;

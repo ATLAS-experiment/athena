@@ -172,14 +172,6 @@ const void* IdentifiableCacheBase::get (IdentifierHash hash)
   return ptr;
 }
 
-void IdentifiableCacheBase::createSet (const std::vector<IdentifierHash>& hashes, std::vector<bool> &mask){
-   assert(mask.size() == fullSize());
-   for(IdentifierHash hash : hashes){
-      const void* ptr = get(hash);
-      if(ptr !=nullptr) mask[hash] = true;
-   }
-}
-
 
 size_t IdentifiableCacheBase::numberOfHashes()
 {

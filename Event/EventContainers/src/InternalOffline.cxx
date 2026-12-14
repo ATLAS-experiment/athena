@@ -26,10 +26,6 @@ bool InternalOffline::tryAddFromCache(IdentifierHash hash)
     return indexFind(hash) != m_map.cend();//No Cache in offline mode
 }
 
-void InternalOffline::wait() const {
-    //No need to wait in offline, deliberately empty method
-}
-
 std::vector<IdentifierHash> InternalOffline::getAllCurrentHashes() const {
     std::vector<IdentifierHash> ids;
     ids.reserve(m_map.size());

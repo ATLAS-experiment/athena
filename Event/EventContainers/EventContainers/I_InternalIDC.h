@@ -41,7 +41,6 @@ public:
     virtual InternalConstItr cend() const=0;
     virtual InternalConstItr indexFind( IdentifierHash hashId ) const =0;
     virtual ~I_InternalIDC() = default;
-    virtual void wait() const = 0;
     virtual bool tryAddFromCache(IdentifierHash hashId, EventContainers::IDC_WriteHandleBase &lock) = 0;
     virtual bool tryAddFromCache(IdentifierHash hashId) = 0;
     virtual std::vector<IdentifierHash> getAllCurrentHashes() const =0;

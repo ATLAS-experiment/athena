@@ -30,7 +30,7 @@ public:
         : m_bits((maxHash + Mask) / BitsPerWord, 0), m_maxHash(maxHash) {}
 
     /// Mark a hash as present
-    void set(size_t hash)  {
+    void set(size_t hash) noexcept {
         assert (hash < m_maxHash); //change to a contract in c++26
         // hash >> 6: Efficiently divides by 64 to find the vector index
         // hash & Mask: Efficiently computes hash % 64 to find the bit position within the word
@@ -38,19 +38,19 @@ public:
     }
 
     /// Check if a hash is present
-    bool test(size_t hash) const  {
+    bool test(size_t hash) const noexcept {
         assert (hash < m_maxHash); //change to a contract in c++26
         return (m_bits[hash >> MaskShift] >> (hash & Mask)) & 1ULL;
     }
     
     /// Remove a hash from the mask (Set bit to 0)
-    void unset(size_t hash)  {
+    void unset(size_t hash) noexcept {
         assert (hash < m_maxHash); //change to a contract in c++26
         m_bits[hash >> MaskShift] &= ~(1ULL << (hash & Mask));
     }
 
     /// Reset all bits to 0
-    void clear()  {
+    void clear() noexcept {
         std::fill(m_bits.begin(), m_bits.end(), 0);
     }
 
@@ -81,10 +81,10 @@ public:
     }
 
     /// Return the total size of the mask
-    size_t size() const  { return m_maxHash; }
+    size_t size() const noexcept { return m_maxHash; }
     
     /// Return a count of the bits set to 1
-    size_t count() const  {
+    size_t count() const noexcept {
         size_t total = 0;
         for (uint64_t word : m_bits) total += std::popcount(word);
         return total;
