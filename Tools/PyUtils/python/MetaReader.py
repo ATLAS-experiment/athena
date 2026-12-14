@@ -904,6 +904,7 @@ def read_metadata(filenames, file_type = None, mode = 'lite', promote = None, me
 
             # If AnalysisBase the itemList must be grabbed another way
             if not isGaudiEnv():
+                item_list = []
                 if isinstance(collectionTree, ROOT.TTree):
                     item_list = [
                         (str(b.GetClassName()), str(b.GetName())) for b in collectionTree.GetListOfBranches()
