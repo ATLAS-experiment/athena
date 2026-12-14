@@ -140,6 +140,8 @@ private:
     UnsignedIntegerArrayProperty m_minMaxRunNumbers{this, "MinMaxRunNumbers", {}, "Min/max run numbers for overriding meta data IOV"};
     StringArrayProperty  m_foldersToBeModified{this, "FoldersToBeModified", {"/Simulation/Parameters"}};
     StringArrayProperty  m_attributesToBeRemoved{this, "AttributesToBeRemoved", {"RandomSeedOffset"}};
+    Gaudi::Property<std::map<std::string, std::string>> m_attributesToBeOverridden{
+        this, "AttributesToBeOverridden", {}, "Values of existing string attributes to override in input payloads (format: {\"folder:attribute\": \"value\"})"};
     bool                 m_modifyFolders;
 
     // Property for direct payload registration without intermediate files

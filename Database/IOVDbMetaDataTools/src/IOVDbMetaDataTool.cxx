@@ -74,6 +74,13 @@ StatusCode IOVDbMetaDataTool::initialize()
   m_modifyFolders = (m_foldersToBeModified.value().size()>0);
   ATH_MSG_DEBUG("initialize(): " << (m_modifyFolders ? "" : "No ") << "need to modify folders");
 
+  for (const auto& [key, value] : m_attributesToBeOverridden.value()) {
+    if (key.find(':') == std::string::npos) {
+      ATH_MSG_ERROR("Invalid attribute override key format: " << key << " (expected 'folder:attribute')");
+      return StatusCode::FAILURE;
+    }
+  }
+
   // Process direct payloads if configured
   if (!m_payloads.value().empty()) {
     // Group by folder: parse "folder:key" format from flat map
@@ -448,7 +455,15 @@ IOVDbMetaDataTool::modifyPayload (const std::string& folderName,
         }
     }
 
-    if (!modifyAttr) {
+    // attribute values to override for this folder
+    std::map<std::string, std::string> overrides;
+    for (const auto& [key, value] : m_attributesToBeOverridden.value()) {
+        if (key.starts_with(folderName + ':')) {
+            overrides.emplace(key.substr(folderName.size() + 1), value);
+        }
+    }
+
+    if (!modifyAttr && overrides.empty()) {
         ATH_MSG_DEBUG("modifyPayload: folder " << folderName << " OK ");
         return StatusCode::SUCCESS;
     }
@@ -487,6 +502,17 @@ IOVDbMetaDataTool::modifyPayload (const std::string& folderName,
             coral::Attribute&        newAttr = newAttrList[oldAttrList[iatt].specification().name()];
             newAttr = oldAttr;
             // newAttr.setValue(oldAttr.data());
+            const std::string& attrName = oldAttrList[iatt].specification().name();
+            if (auto it = overrides.find(attrName); it != overrides.end()) {
+                if (oldAttrList[iatt].specification().type() != typeid(std::string)) {
+                    ATH_MSG_ERROR("modifyPayload: cannot override non-string attribute " << attrName << " of folder " << folderName);
+                    delete coll1;
+                    return StatusCode::FAILURE;
+                }
+                ATH_MSG_INFO("modifyPayload: overriding " << folderName << " " << attrName << ": "
+                             << oldAttr.data<std::string>() << " -> " << it->second);
+                newAttr.setValue(it->second);
+            }
             ATH_MSG_DEBUG("modifyPayload: copying attr name " 
                           << oldAttrList[iatt].specification().name() << " " 
                           /*<< newAttr*/);
