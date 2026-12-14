@@ -33,7 +33,7 @@ atlas_add_library( JetToolHelpersLib
    PUBLIC_HEADERS JetToolHelpers
    INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
    LINK_LIBRARIES ${ROOT_LIBRARIES}
-   AsgTools xAODEventInfo xAODJet xAODTracking JetAnalysisInterfacesLib AsgDataHandlesLib AnaAlgorithmLib AthLinks xAODBase xAODCaloEvent ${extra_libs} CxxUtils
+   AsgTools xAODEventInfo xAODJet xAODTracking PathResolver JetAnalysisInterfacesLib AsgDataHandlesLib AnaAlgorithmLib AthLinks xAODBase xAODCaloEvent ${extra_libs} CxxUtils
    PRIVATE_LINK_LIBRARIES xAODCore)
 
 if( NOT XAOD_STANDALONE )
