@@ -35,6 +35,8 @@ atlas_add_test( TracccEdm
    POST_EXEC_SCRIPT noerror.sh )
 
 atlas_add_test( TracccCodecs
+   PRE_EXEC_SCRIPT "nvidia-check.sh || exit 2"
    SCRIPT test_remote_exec_traccc.sh
    POST_EXEC_SCRIPT noerror.sh
-   PRIVATE_WORKING_DIRECTORY )
+   PRIVATE_WORKING_DIRECTORY
+   PROPERTIES SKIP_RETURN_CODE 2 )
