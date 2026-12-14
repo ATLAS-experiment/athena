@@ -22,6 +22,20 @@ def DumpObjectsCfg(
         )
     )
 
+    if not flags.Detector.GeometryITk:
+        # The algorithm defaults to the ITk container names. These are the
+        # Run 3 inner detector ones.
+        kwargs.setdefault("PixelClusterKey", "PixelClusters")
+        kwargs.setdefault("StripClusterKey", "SCT_Clusters")
+        kwargs.setdefault("PixelSDOKey", "PixelSDO_Map")
+        kwargs.setdefault("StripSDOKey", "SCT_SDO_Map")
+        kwargs.setdefault("xAODInputPixelSpacePoints", "PixelSpacePoints")
+        kwargs.setdefault("xAODInputSpacePointsContainerKey", "SCT_SpacePoints")
+        kwargs.setdefault("xAODInputSpacePointsOverlapContainerKey", "OverlapSpacePoints")
+        kwargs.setdefault("TracksKey", "CombinedInDetTracks")
+        kwargs.setdefault("TracksTruthKey", "CombinedInDetTracksTruthCollection")
+        kwargs.setdefault("DetailedTracksTruthKey", "CombinedInDetTracksDetailedTruth")
+
     kwargs.setdefault("NtupleFileName", flags.Tracking.GNN.DumpObjects.NtupleFileName)
     kwargs.setdefault("NtupleTreeName", flags.Tracking.GNN.DumpObjects.NtupleTreeName)
     kwargs.setdefault("rootFile", True)

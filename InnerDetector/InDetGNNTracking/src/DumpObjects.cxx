@@ -928,6 +928,12 @@ StatusCode InDet::DumpObjects::execute(const EventContext& ctx) {
 
   int sp_index     = 0;
   m_nSP     = 0;
+  // Strip space-point geometry vectors are filled by push_back and were
+  // never reset per event, so they accumulated over the whole file.
+  (*m_SPtopStripDirection).clear();
+  (*m_SPbottomStripDirection).clear();
+  (*m_SPstripCenterDistance).clear();
+  (*m_SPtopStripCenterPosition).clear();
 
   if (xAODPixelSPContainer && xAODPixelSPContainer->size() > 0) {
     for (const auto sp : *xAODPixelSPContainer) {
@@ -950,6 +956,10 @@ StatusCode InDet::DumpObjects::execute(const EventContext& ctx) {
 	m_SPCL1_index[m_nSP] = clusterIDMapIdx[cl->identify()];
 	m_SPCL2_index[m_nSP] = -1;
 	m_SPisOverlap[m_nSP] = -1;
+	// no strip half-length for pixel space points: zero the slots so
+	// they do not carry values from the previous event
+	m_SPhl_topstrip[m_nSP] = 0;
+	m_SPhl_botstrip[m_nSP] = 0;
       }
 
       sp_index++;
