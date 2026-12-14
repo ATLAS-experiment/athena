@@ -7,6 +7,17 @@ from SimulationConfig.SimEnums import BeamPipeSimMode, CalibrationRun, CavernBac
     LArParameterization, InDetParameterization, SimulationFlavour, TruthStrategy, VertexSource
 from AthenaCommon.SystemOfUnits import m, ns
 
+# AF3 simulated with AtlasG4_tf (simulator set via preExec) was recorded as 'AtlasG4' in /Simulation/Parameters
+_simulatorFixesFromAMITag = dict.fromkeys(["a973"], SimulationFlavour.ATLFAST3MT_QS)
+
+
+def simulatorFixFromAMITag(metadata):
+    """Return the correct simulator for inputs with known wrong simulation metadata, otherwise None"""
+    if metadata.get("Simulator", metadata.get("SimulationFlavour", "")) != SimulationFlavour.AtlasG4.value:
+        return None
+    return next((_simulatorFixesFromAMITag[tag] for tag in metadata.get("AMITag", "").split("_")
+                 if tag in _simulatorFixesFromAMITag), None)
+
 #todo? add in the explanatory text from previous implementation
 
 def createSimConfigFlags():
@@ -172,6 +183,9 @@ def createSimConfigFlags():
     def _checkSimulationFlavour(prevFlags):
         simulator = SimulationFlavour.Unknown
         if prevFlags.Input.Files:
+            simulatorFix = simulatorFixFromAMITag(GetFileMD(prevFlags.Input.Files))
+            if simulatorFix:
+                return simulatorFix
             simFlavour = GetFileMD(prevFlags.Input.Files).get("Simulator", "")
             if not simFlavour:
                 simFlavour = GetFileMD(prevFlags.Input.Files).get("SimulationFlavour", "")

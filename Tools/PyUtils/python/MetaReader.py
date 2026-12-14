@@ -1713,10 +1713,7 @@ def promote_keys(meta_dict, mode):
                 if 'dataType' in md[key]:
                     md['processingTags'] = [md[key]['dataType']]
 
-                if (
-                    ('simFlavour' in md[key] and ('FullG4' in md[key]['simFlavour'] or 'ATLFAST' in md[key]['simFlavour']))
-                    or 'DAOD_TRUTH' in md[key]['dataType']
-                ):
+                if md[key].get('simFlavour') or 'DAOD_TRUTH' in md[key]['dataType']:
                     md['eventTypes'].append('IS_SIMULATION')
                 else:
                     md['eventTypes'].append('IS_DATA')
