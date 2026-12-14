@@ -17,7 +17,7 @@ atlas_add_component( MuonTrackFindingAlgs
                                      xAODTracking CxxUtils MuonSpacePoint ActsGeometryInterfacesLib MuonDetDescrUtils
                                      MuonPatternEvent MuonRecToolInterfacesR4 MuonTruthHelpers
                                      MuonTrackEvent ActsToolInterfacesLib ActsCalibratorsLib 
-                                     MuonVisualizationHelpersR4 MuonPatternHelpers ${ROOT_LIBRARIES})
+                                     MuonVisualizationHelpersR4 MuonPatternHelpers MuonInferenceInterfaces ${ROOT_LIBRARIES})
 
 
 # Install files from the package:
