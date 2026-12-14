@@ -26,7 +26,6 @@ protected:
     std::unique_ptr<I_InternalIDC> m_link;
     std::vector<IdentifierHash> GetAllCurrentHashes() const { return m_link->getAllCurrentHashes(); }
     bool insert(IdentifierHash hashId, const void* ptr) { return m_link->insert(hashId, ptr); }
-    void Wait() const { m_link->wait(); }
     bool tryAddFromCache(IdentifierHash hashId, EventContainers::IDC_WriteHandleBase &lock) { 
         return m_link->tryAddFromCache(hashId, lock); }
     bool tryAddFromCache(IdentifierHash hashId){ return m_link->tryAddFromCache(hashId); }

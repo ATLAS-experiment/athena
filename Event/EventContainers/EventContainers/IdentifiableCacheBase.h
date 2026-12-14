@@ -75,9 +75,6 @@ typedef std::true_type thread_safe;
   ///Halts the thread until the require hash is completed or aborted
   const void* waitFor(IdentifierHash);
 
-  ///Create a set of hashes, updates an IDC mask as appropriate
-  void createSet (const std::vector<IdentifierHash>& hashes, std::vector<bool> &mask);
-
   size_t fullSize() const { return m_vec.size(); }
   ///In a concurrent situation this number isn't necessarily perfectly synchronised with ids().size()
   size_t numberOfHashes();
@@ -91,10 +88,9 @@ protected:
 private:
   std::vector<std::atomic<const void*> > m_vec;
   friend class InternalOnline;
-  const IMaker* m_maker;
+  const IMaker* m_maker{};
 
   typedef std::mutex mutex_t;
-  typedef std::scoped_lock<mutex_t> lock_t;
   typedef std::unique_lock<mutex_t> uniqueLock;
   mutex_t m_mutex;
   ///Holds the number of valid hashes in container, in concurrent use it is not guaranteed to be up to date.

@@ -27,7 +27,7 @@ public:
     virtual const std::vector < hashPair >& getAllHashPtrPair() const override;
     virtual bool tryAddFromCache(IdentifierHash hashId, EventContainers::IDC_WriteHandleBase &lock) override;
     virtual bool tryAddFromCache(IdentifierHash hashId) override;
-    virtual void wait() const override;
+    void wait() const;
     virtual std::vector<IdentifierHash> getAllCurrentHashes() const override;
     virtual size_t numberOfCollections() const override;
     virtual void cleanUp(deleter_f* deleter) noexcept override;

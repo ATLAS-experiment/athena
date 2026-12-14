@@ -31,7 +31,7 @@ void timebackwardsfill(const std::string& name, IdentifiableContainerMT<long uns
 void accessTime(const std::string& name, IdentifiableContainerMT<long unsigned int>& container){
 
    auto startwait  = std::chrono::steady_clock::now();
-   container.prepareItr();
+   [[maybe_unused]] auto iterate = container.begin();
    auto endwait = std::chrono::steady_clock::now();
    std::chrono::duration<double> offlinewait = endwait-startwait;
    std::cout << name << " wait time " << offlinewait.count() << std::endl;
