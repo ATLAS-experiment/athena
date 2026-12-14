@@ -52,14 +52,10 @@
 #include <memory>
 
 // Forward declarations
-class IAlgorithm;
 class IIncidentSvc;
 class StoreGateSvc;
 class TrigCOOLUpdateHelper;
 
-namespace coral {
-  class AttributeList;
-}
 namespace HLT {
   class HLTResultMT;
 }

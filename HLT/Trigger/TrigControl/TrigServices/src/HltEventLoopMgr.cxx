@@ -87,8 +87,6 @@ StatusCode HltEventLoopMgr::initialize()
   m_autoRetrieveTools = false;
   m_checkToolDeps = false;
 
-  ATH_MSG_VERBOSE("start of " << __FUNCTION__);
-
   ATH_MSG_INFO(" ---> HltEventLoopMgr = " << name() << " initialize");
 
   //----------------------------------------------------------------------------
@@ -156,25 +154,14 @@ StatusCode HltEventLoopMgr::initialize()
   // which has to be initialised after forking because it opens new threads
   //----------------------------------------------------------------------------
   m_whiteboard = serviceLocator()->service(m_whiteboardName);
-  if( !m_whiteboard.isValid() )  {
-    ATH_MSG_FATAL("Error retrieving " << m_whiteboardName << " interface IHiveWhiteBoard");
-    return StatusCode::FAILURE;
-  }
+  ATH_CHECK(m_whiteboard.isValid());
   ATH_MSG_DEBUG("Initialised " << m_whiteboardName << " interface IHiveWhiteBoard");
 
   m_algResourcePool = serviceLocator()->service("AlgResourcePool");
-  if( !m_algResourcePool.isValid() ) {
-    ATH_MSG_FATAL("Error retrieving AlgResourcePool");
-    return StatusCode::FAILURE;
-  }
-  ATH_MSG_DEBUG("initialised AlgResourcePool");
+  ATH_CHECK(m_algResourcePool.isValid());
 
   m_aess = serviceLocator()->service("AlgExecStateSvc");
-  if( !m_aess.isValid() ) {
-    ATH_MSG_FATAL("Error retrieving AlgExecStateSvc");
-    return StatusCode::FAILURE;
-  }
-  ATH_MSG_DEBUG("initialised AlgExecStateSvc");
+  ATH_CHECK(m_aess.isValid());
 
   //----------------------------------------------------------------------------
   // Initialise services
@@ -233,7 +220,6 @@ StatusCode HltEventLoopMgr::initialize()
   m_parallelIOQueue.set_capacity(m_maxParallelIOTasks);
   m_finishedEventsQueue.set_capacity(numSlots);
 
-  ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::SUCCESS;
 }
 
@@ -258,32 +244,6 @@ StatusCode HltEventLoopMgr::finalize()
   ATH_MSG_INFO(" ---> HltEventLoopMgr/" << name() << " finalize ");
   // Usually (but not necessarily) corresponds to the number of processed events +1
   ATH_MSG_INFO("Total number of EventContext objects created " << m_localEventNumber);
-
-  // Release all handles
-  auto releaseAndCheck = [&](auto& handle, std::string_view handleType) {
-    if (handle.release().isFailure())
-      ATH_MSG_WARNING("finalize(): Failed to release " << handleType << " " << handle.typeAndName());
-  };
-  auto releaseService = [&](auto&&... args) { (releaseAndCheck(args,"service"), ...); };
-  auto releaseTool = [&](auto&&... args) { (releaseAndCheck(args,"tool"), ...); };
-  auto releaseSmartIF = [](auto&&... args) { (args.reset(), ...); };
-
-  releaseService(m_incidentSvc,
-                 m_evtStore,
-                 m_detectorStore,
-                 m_inputMetaDataStore,
-                 m_evtSelector,
-                 m_outputCnvSvc,
-                 m_schedulerMonSvc);
-
-  releaseTool(m_coolHelper,
-              m_hltResultMaker,
-              m_monTool);
-
-  releaseSmartIF(m_whiteboard,
-                 m_algResourcePool,
-                 m_aess,
-                 m_schedulerSvc);
 
   return StatusCode::SUCCESS;
 }
@@ -361,8 +321,6 @@ StatusCode HltEventLoopMgr::prepareForStart(const ptree& pt)
 // =============================================================================
 StatusCode HltEventLoopMgr::prepareForRun()
 {
-  ATH_MSG_VERBOSE("start of " << __FUNCTION__);
-
   try
   {
     // Fire BeginRun incident
@@ -407,7 +365,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
     ATH_MSG_ERROR("Runtime error: " << e.what());
   }
 
-  ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::FAILURE;
 }
 
@@ -417,8 +374,6 @@ StatusCode HltEventLoopMgr::prepareForRun()
 // =============================================================================
 StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
 {
-  ATH_MSG_VERBOSE("start of " << __FUNCTION__);
-
   updateDFProps();
   ATH_MSG_INFO("Post-fork initialization for " << m_applicationName);
 
@@ -465,7 +420,6 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
   // Fire incident to update listeners after forking
   m_incidentSvc->fireIncident(AthenaInterprocess::UpdateAfterFork(m_workerID, m_workerPID, name(), m_currentRunCtx));
 
-  ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::SUCCESS;
 }
 
@@ -474,8 +428,6 @@ StatusCode HltEventLoopMgr::hltUpdateAfterFork(const ptree& /*pt*/)
 // =============================================================================
 StatusCode HltEventLoopMgr::executeRun(int maxevt)
 {
-  ATH_MSG_VERBOSE("start of " << __FUNCTION__);
-
   ATH_MSG_DEBUG("Initialising scheduler " << m_schedulerName);
   m_schedulerSvc = serviceLocator()->service(m_schedulerName, /*createIf=*/ true);
   ATH_CHECK(m_schedulerSvc.isValid());
@@ -498,7 +450,6 @@ StatusCode HltEventLoopMgr::executeRun(int maxevt)
 
   if (m_monitorScheduler) ATH_CHECK(m_schedulerMonSvc->stopMonitoring());
 
-  ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return sc;
 }
 
@@ -508,8 +459,6 @@ StatusCode HltEventLoopMgr::executeRun(int maxevt)
 // =============================================================================
 StatusCode HltEventLoopMgr::nextEvent(int /*maxevt*/)
 {
-  ATH_MSG_VERBOSE("start of " << __FUNCTION__);
-
   // Start the event timer thread
   ATH_MSG_DEBUG("Starting the timeout thread");
   m_timeoutThread = std::make_unique<HLT::LoopThread>([this]{return eventTimerCallback();}, m_timeoutThreadIntervalMs.value());
@@ -545,7 +494,6 @@ StatusCode HltEventLoopMgr::nextEvent(int /*maxevt*/)
 
   ATH_MSG_INFO("Finished loop on events");
 
-  ATH_MSG_VERBOSE("end of " << __FUNCTION__);
   return StatusCode::SUCCESS;
 }
 
