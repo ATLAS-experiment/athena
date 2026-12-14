@@ -67,3 +67,6 @@
 
 #include "xAODTrigger/CTPResult.h"
 #include "xAODTrigger/CTPResultAuxInfo.h"
+
+#include "xAODTrigger/MUCTPIResult.h"
+#include "xAODTrigger/MUCTPIResultAuxInfo.h"

@@ -73,6 +73,25 @@ namespace LVL1::MUCTPIDataformat {
 
   // TODO: Add the MUCTPI readout format once it is concretely defined
 
+  //
+  // Limits of the MUCTPI readout data format
+  //
+
+  static constexpr unsigned READOUT_MAX_OFFSET = 31; // Readout window offset is 0-31
+  static constexpr unsigned READOUT_MIN_WINDOW = 1;  // Readout window size is 1-32
+  static constexpr unsigned READOUT_MAX_WINDOW = 32;
+  static constexpr unsigned READOUT_MAX_CANDIDATES = 96;
+
+  //
+  // MUCTPI to CTP muon threshold multiplicity format
+  //
+
+  static constexpr unsigned MUCTPI_TO_CTP_NUMBER_OF_MULTIPLICITIES = 48;
+  static constexpr unsigned MUCTPI_TO_CTP_BITS_PER_MULTIPLICITY = 3;
+  static constexpr unsigned MUCTPI_TO_CTP_NUMBER_OF_MULTIPLICITY_BITS = MUCTPI_TO_CTP_NUMBER_OF_MULTIPLICITIES * MUCTPI_TO_CTP_BITS_PER_MULTIPLICITY;
+  static constexpr unsigned MUCTPI_TO_CTP_BITS_PER_WORD = 32;
+  static constexpr unsigned MUCTPI_TO_CTP_NUMBER_OF_WORDS = (MUCTPI_TO_CTP_NUMBER_OF_MULTIPLICITY_BITS + MUCTPI_TO_CTP_BITS_PER_WORD - 1) / MUCTPI_TO_CTP_BITS_PER_WORD;
+
 } // namespace LVL1::MUCTPIDataformat
 
 #endif // L1CTCOMMON_MUCTPI_DATAFORMAT_H
