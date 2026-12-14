@@ -160,7 +160,7 @@ class TestSubstituteComponentProperties (unittest.TestCase) :
         alg = DualUseConfig.createAlgorithm (
             'CP::AsgSelectionAlg', 'TestSelectionAlg')
         tool = DualUseConfig.createComponent (
-            'CP::AsgFlagSelectionTool', 'selectionTool', 'AsgTool')
+            'CP::AsgFlagSelectionTool', 'selectionTool', '')
         tool.selectionFlags = ['AnaJets_STEP3.flag', 'MyAnaJets_STEP3.flag']
         alg.selectionTool = tool
         substituteComponentProperties (alg, self.SUBS)

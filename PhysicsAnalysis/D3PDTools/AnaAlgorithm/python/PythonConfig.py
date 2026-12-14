@@ -184,8 +184,9 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         if key[ 0 ] == '_':
             return super().__setattr__( key, value )
 
-        # Standalone configs assigned to a property become private tools:
-        if attachPrivateTools( self, key, self._props, key, value ):
+        # Configs assigned to a property become private tools or service
+        # references:
+        if setComponentProperty( self, key, self._props, key, value ):
             return
 
         # Set the property, and remember its value:
@@ -439,9 +440,10 @@ class PrivateToolConfig:
         # Construct the full name, used in the C++ code:
         fullName = self._prefix + "." + key
 
-        # Standalone configs assigned to a property become private tools:
-        if attachPrivateTools( self._algorithm, fullName, self._props, key,
-                               value ):
+        # Configs assigned to a property become private tools or service
+        # references:
+        if setComponentProperty( self._algorithm, fullName, self._props, key,
+                                 value ):
             return
 
         # Set the property, and remember its value:
@@ -470,19 +472,39 @@ class PrivateToolConfig:
         return result
 
 
-def attachPrivateTools( config, name, props, key, value ):
-    """Attach standalone PythonConfig object(s) as private tool(s)
+def _isReference( value ):
+    """Whether value is a service or public tool, which are created by the
+    EventLoop job and only referred to by other components"""
+    return ( isinstance( value, PythonConfig ) and
+             value.componentType() in ( 'AsgService', 'AsgTool' ) )
 
-    The tool(s) are copied into the C++ object of config as the private tool
-    (or tool array, for a list) called name, and remembered in props[key].
-    Properties set on the tool objects afterwards are forwarded to config.
+
+def setComponentProperty( config, name, props, key, value ):
+    """Set the property called name of config to PythonConfig object(s)
+
+    Services and public tools (the components the EventLoop job creates
+    itself) are only referred to by their (C++) type and name. Anything else
+    becomes a private tool: the tool(s) are copied into the C++ object of
+    config as the private tool (or tool array, for a list) called name, and
+    properties set on the tool objects afterwards are forwarded to config.
+    The object(s) are remembered in props[key].
 
     Returns False if value is not a PythonConfig or a list of them.
     """
+    if _isReference( value ):
+        config.setPropertyFromString( name, value.typeAndName() )
+        props[ key ] = value
+        return True
+
     inArray = ( isinstance( value, list ) and len( value ) > 0 and
                 all( isinstance( tool, PythonConfig ) for tool in value ) )
     if not inArray and not isinstance( value, PythonConfig ):
         return False
+    # shortcut: no arrays of services or public tools, add them when a
+    # ported configuration needs them
+    if inArray and any( _isReference( tool ) for tool in value ):
+        raise NotImplementedError( f"Can not set {name} to a list of services "
+                                   "or public tools" )
 
     # TODO: a private tool (array) can only be set once, and arrays are
     # kept as tuples so += and append fail loudly; support replacing or
@@ -711,6 +733,33 @@ class TestStandalonePrivateTool( unittest.TestCase ):
         self.config.Tools = [ PythonConfig( "ToolType2/Other" ) ]
         with self.assertRaises( TypeError ):
             self.config.Tools += [ PythonConfig( "ToolType3/Third" ) ]
+
+    ## Test that services are referred to by their C++ type and name, not
+    #  copied like private tools
+    def test_service( self ):
+        service = PythonConfig( "NS::SvcType", Prop3 = 3 )
+        service.setComponentType( "AsgService" )
+        self.config.Svc = service
+        self.config.Tool1 = self.tool
+        self.tool.Svc = service
+        self.assertIs( self.config.Svc, service )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Svc": "NS::SvcType/NS__SvcType",
+            "Tool1": "ToolType1", "Tool1.Prop1": "Value1",
+            "Tool1.Sub": "SubType", "Tool1.Sub.Prop2": "2",
+            "Tool1.Svc": "NS::SvcType/NS__SvcType" } )
+
+    ## Test that public tools are referred to like services, but not in
+    #  arrays yet
+    def test_publicTool( self ):
+        tool = PythonConfig( "NS::ToolType/PublicTool" )
+        tool.setComponentType( "AsgTool" )
+        self.config.Tool1 = tool
+        self.assertIs( self.config.Tool1, tool )
+        self.assertEqual( flatCppConfig( self.config ),
+                          { "Tool1": "NS::ToolType/PublicTool" } )
+        with self.assertRaises( NotImplementedError ):
+            self.config.Tools = [ tool ]
 
 ## Test case for the Gaudi configurable interface used by ComponentAccumulator
 class TestConfigurableInterface( unittest.TestCase ):
