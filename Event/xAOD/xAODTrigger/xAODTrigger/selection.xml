@@ -359,4 +359,14 @@
           id="BF33DF09-D291-4C1A-A068-D6117E7FA631" />
    <typedef name="xAOD::GlobalCTPAuxInfo" />
 
+   <!-- xAOD::MUCTPIResult interface type(s). -->
+   <class name="xAOD::MUCTPIResult_v1"
+          id="9db4ed42-c4f2-453d-994e-c74afe8995ee" />
+   <typedef name="xAOD::MUCTPIResult" />
+
+   <!-- xAOD::MUCTPIResult auxiliary type(s). -->
+   <class name="xAOD::MUCTPIResultAuxInfo_v1"
+          id="9666e5a3-76a2-4a71-88eb-ff55205c2f56" />
+   <typedef name="xAOD::MUCTPIResultAuxInfo" />
+
 </lcgdict>

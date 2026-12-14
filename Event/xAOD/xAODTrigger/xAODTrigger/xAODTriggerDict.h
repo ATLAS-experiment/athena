@@ -191,6 +191,11 @@
 #include "xAODTrigger/versions/GlobalCTP_v1.h"
 #include "xAODTrigger/versions/GlobalCTPAuxInfo_v1.h"
 
+#include "xAODTrigger/MUCTPIResult.h"
+#include "xAODTrigger/MUCTPIResultAuxInfo.h"
+#include "xAODTrigger/versions/MUCTPIResult_v1.h"
+#include "xAODTrigger/versions/MUCTPIResultAuxInfo_v1.h"
+
 // EDM include(s).
 #include "xAODCore/tools/DictHelpers.h"
 
@@ -233,6 +238,7 @@ namespace {
       XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, RoiDescriptorStore_v1 );
       XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, CTPResult_v1 );
       XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, GlobalCTP_v1 );
+      XAOD_INSTANTIATE_NS_OBJECT_TYPES( xAOD, MUCTPIResult_v1 );
    };
 }
 

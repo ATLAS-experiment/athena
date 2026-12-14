@@ -39,7 +39,7 @@ atlas_add_xaod_smart_pointer_dicts(
    OBJECTS "xAOD::EnergySumRoI_v1" "xAOD::EnergySumRoI_v2"
            "xAOD::TrigDecision_v1" "xAOD::TrigNavigation_v1"
            "xAOD::RoiDescriptorStore_v1" "xAOD::CTPResult_v1"
-           "xAOD::GlobalCTP_v1" )
+           "xAOD::GlobalCTP_v1" "xAOD::MUCTPIResult_v1" )
 
 atlas_add_dictionary( xAODTriggerDict
    xAODTrigger/xAODTriggerDict.h

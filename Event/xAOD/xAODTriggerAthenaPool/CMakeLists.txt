@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # Declare the package name:
 atlas_subdir( xAODTriggerAthenaPool )
@@ -34,6 +34,7 @@ atlas_add_poolcnv_library( xAODTriggerAthenaPoolPoolCnv
    xAODTrigger/gFexGlobalRoIContainer.h xAODTrigger/gFexGlobalRoIAuxContainer.h
    xAODTrigger/CTPResult.h xAODTrigger/CTPResultAuxInfo.h
    xAODTrigger/GlobalCTP.h xAODTrigger/GlobalCTPAuxInfo.h
+   xAODTrigger/MUCTPIResult.h xAODTrigger/MUCTPIResultAuxInfo.h
    TYPES_WITH_NAMESPACE xAOD::MuonRoIContainer xAOD::MuonRoIAuxContainer
    xAOD::JetRoIContainer xAOD::JetRoIAuxContainer
    xAOD::EmTauRoIContainer xAOD::EmTauRoIAuxContainer
@@ -62,6 +63,7 @@ atlas_add_poolcnv_library( xAODTriggerAthenaPoolPoolCnv
    xAOD::gFexGlobalRoIContainer xAOD::gFexGlobalRoIAuxContainer
    xAOD::CTPResult xAOD::CTPResultAuxInfo
    xAOD::GlobalCTP xAOD::GlobalCTPAuxInfo
+   xAOD::MUCTPIResult xAOD::MUCTPIResultAuxInfo
 
    CNV_PFX xAOD
    LINK_LIBRARIES AthContainers AthenaKernel AthenaPoolCnvSvcLib
