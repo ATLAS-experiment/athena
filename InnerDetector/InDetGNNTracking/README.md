@@ -29,6 +29,24 @@ Reco_tf.py \
          --maxEvents 5 2>&1 | tee log.gnnreader_debug.txt
 ```
 
+### Run 3
+
+The same dump works for the Run 3 inner detector. `DumpObjectsCfg` picks the Run 3 container names when the geometry is not ITk, and the converter to schedule is the Run 3 one, `IDInDetToXAODSpacePointConversionCfg`.
+
+```bash
+RDO_FILENAME=$(python -c "from AthenaConfiguration.TestDefaults import defaultTestFiles; print(defaultTestFiles.RDO_RUN3[0])")
+
+Reco_tf.py \
+         --CA \
+         --steering 'doRAWtoALL' \
+         --preInclude 'InDetConfig.ConfigurationHelpers.OnlyTrackingPreInclude' \
+         --postInclude 'PyJobTransforms.UseFrontier' 'InDetConfig.SiSpacePointFormationConfig.IDInDetToXAODSpacePointConversionCfg' \
+         --postExec 'from InDetGNNTracking.InDetGNNTrackingConfig import DumpObjectsCfg; cfg.merge(DumpObjectsCfg(flags))' \
+         --inputRDOFile ${RDO_FILENAME} \
+         --outputAODFile 'test.aod.gnnreader.run3.root' \
+         --maxEvents 5 2>&1 | tee log.gnnreader_run3.txt
+```
+
 ## To Fit track candidates from ACORN
 
 GNN can be configured through the flags defined in `InDetGNNTrackingConfigFlags.py`. For example, to change the input dictory for the TrackReader, one can set the flag `flags.Tracking.GNN.TrackReader.inputTracksDir = "gnntracks"`. The following is an example of how to run the GNN track fitting on the ACORN track candidates.
