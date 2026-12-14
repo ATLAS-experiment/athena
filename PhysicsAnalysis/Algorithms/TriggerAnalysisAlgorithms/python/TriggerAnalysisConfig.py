@@ -1,8 +1,8 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
+from AnalysisAlgorithmsConfig.ConfigAccumulator import ConfigAccumulator, DataType
 from AnalysisAlgorithmsConfig.ConfigBlock import ConfigBlock
 from AnalysisAlgorithmsConfig.ConfigSequence import groupBlocks
-from AnalysisAlgorithmsConfig.ConfigAccumulator import DataType, ConfigAccumulator
 from AthenaConfiguration.Enums import LHCPeriod
 
 
@@ -30,15 +30,20 @@ class TriggerAnalysisBlock (ConfigBlock):
     def __init__ (self) :
         super ().__init__ ()
         self.addOption ('triggerChainsPerYear', {}, type=dict,
-            info="a dictionary with key (string) the year and value (list of "
-            "strings) the trigger chains. You can also use `||` within a string "
-            "to enforce an OR of triggers without looking up the individual "
-            "triggers. Used for both trigger selection and SFs.")
+            info="a dictionary with the year as key and the trigger chains "
+            "as value (list of strings). You can also use `||` within a string "
+            "to enforce an OR of triggers without looking up the individual triggers. "
+            "Used for both trigger selection and SFs.")
         self.addOption ('multiTriggerChainsPerYear', {}, type=dict,
-            info="a dictionary with key (string) a trigger set name and value a "
-            "`triggerChainsPerYear` dictionary, following the previous convention. "
+            info="a dictionary with a trigger set name as key (string) and "
+            "a `triggerChainsPerYear` dictionary as value, "
+            "following the previous convention. "
             "Relevant for analyses using different triggers in different categories, "
             "where the trigger global scale factors shouldn't be combined.")
+        self.addOption ('triggerChainsForDecorationPerYear', {}, type=dict,
+            info="a dictionary with the year as key and the trigger chains "
+            "as value (list of strings). "
+            "Used for both trigger decorations.")
         self.addOption ('triggerChainsForSelection', [], type=list,
             info="a list of trigger chains (list of strings) to be used for "
             "trigger selection. Only set it if you need a different setup "
@@ -213,18 +218,24 @@ class TriggerAnalysisBlock (ConfigBlock):
 
         if (self.multiTriggerChainsPerYear and self.triggerChainsPerYear and
             self.triggerChainsPerYear is not self.multiTriggerChainsPerYear.get('')):
-            raise Exception('multiTriggerChainsPerYear and triggerChainsPerYear cannot be configured at the same time!')
+            raise ValueError('multiTriggerChainsPerYear and triggerChainsPerYear cannot be configured at the same time!')
 
         if self.prescaleLumiCalcFiles and self.prescaleLumiCalcFilesPerYear:
-            raise Exception('prescaleLumiCalcFiles and prescaleLumiCalcFilesPerYear cannot be configured at the same time!')
+            raise ValueError('prescaleLumiCalcFiles and prescaleLumiCalcFilesPerYear cannot be configured at the same time!')
 
         if self.prescaleIncludeAllYearsPerRun and not self.prescaleLumiCalcFilesPerYear:
-            raise Exception('prescaleIncludeAllYearsPerRun requires prescaleLumiCalcFilesPerYear to be configured!')
+            raise ValueError('prescaleIncludeAllYearsPerRun requires prescaleLumiCalcFilesPerYear to be configured!')
 
         if (self.prescaleLumiCalcFiles or self.prescaleLumiCalcFilesPerYear) and not (
             self.unprescaleData or self.prescaleMC
         ):
-            raise Exception('Lumicalc files are provided but no trigger prescale output is configured! Specify output with "unprescaleData" and/or "prescaleMC".')
+            raise ValueError('Lumicalc files are provided but no trigger prescale output is configured! Specify output with "unprescaleData" and/or "prescaleMC".')
+
+        if self.triggerChainsForSelection and self.triggerChainsPerYear:
+            raise ValueError('triggerChainsForSelection and triggerChainsPerYear cannot be configured at the same time!')
+
+        if self.triggerChainsForDecoration and self.triggerChainsForDecorationPerYear:
+            raise ValueError('triggerChainsForDecoration and triggerChainsForDecorationPerYear cannot be configured at the same time!')
 
         if self.triggerChainsPerYear and not self.multiTriggerChainsPerYear:
             self.multiTriggerChainsPerYear = {'': self.triggerChainsPerYear}
@@ -249,6 +260,20 @@ class TriggerAnalysisBlock (ConfigBlock):
                             target_triggers.add(chain.strip())
             self.triggerChainsForSelection = list(triggers_for_selection)
             self.triggerChainsForDecoration += list(triggers_for_decoration)
+
+        # split triggerChainsForDecorationPerYear
+        if self.triggerChainsForDecorationPerYear:
+            from TriggerAnalysisAlgorithms.TriggerAnalysisSFConfig import get_input_years
+            years = get_input_years(config)
+            for year, chain_list in self.triggerChainsForDecorationPerYear.items():
+                if self.splitPerLHCRun and not is_year_in_current_period(config, year):
+                    continue
+                for chain in chain_list:
+                    if '||' in chain:
+                        chains = chain.split('||')
+                        self.triggerChainsForDecoration += list(map(str.strip, chains))
+                    else:
+                        self.triggerChainsForDecoration.append(chain.strip())
 
         # Create the decision algorithm, keeping track of the decision tool for later
         decisionTool = self.makeTriggerDecisionTool(config)
