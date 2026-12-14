@@ -13,6 +13,7 @@
 ////////////////////////////////////////////////////////////////
 
 #include "VP1Base/VP1CustomTourEditor.h"
+#include "VP1Base/VP1Controller.h"
 #include "VP1Base/VP1CustomTourFrameWidget.h"
 #include "ui_vp1customtoureditor.h"
 
@@ -127,6 +128,9 @@ VP1CustomTourEditor::VP1CustomTourEditor(VP1ExaminerViewer* viewer)
 //____________________________________________________________________
 VP1CustomTourEditor::~VP1CustomTourEditor()
 {
+  if (VP1Controller::customTourEditor() == this)
+    VP1Controller::setCustomTourEditor(nullptr);
+
   m_d->frameHolderWidget->deleteLater();
   for (VP1CustomTourFrameWidget*frame : m_d->frames)
     frame->deleteLater();
