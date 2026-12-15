@@ -343,7 +343,7 @@ class PartonMatchBlock(ConfigBlock):
         _validate_unique_truth_roles(jet_truth_roles)
         _validate_unique_truth_roles(lepton_truth_roles)
 
-        alg = config.createAlgorithm("CP::PartonMatchAlg", "PartonMatchAlg")
+        alg = config.createAlgorithm("CP::PartonMatchAlg", "PartonMatchAlg", reentrant=True)
 
         def _read(name):
             container = name.split(".")[0]
