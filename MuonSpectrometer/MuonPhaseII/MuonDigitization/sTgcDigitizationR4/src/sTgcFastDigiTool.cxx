@@ -262,25 +262,15 @@ namespace MuonR4 {
                         <<" is outside of the acceptance of "<<std::endl<<design);
             return false;
         }
-        const double uncert = design.stripPitch() * design.numWiresInGroup(wireGrpNum);
-
-        const double smearedX = CLHEP::RandGaussZiggurat::shoot(rndEngine, wirePos.x(), uncert);
-        
-        const Amg::Vector2D digitPos{smearedX * Amg::Vector2D::UnitX()};
-
-        const int digitWire = design.stripNumber(digitPos);
-        if (digitWire < 0) {
-            ATH_MSG_VERBOSE("Strip hit "<<Amg::toString(digitPos)<<" "<<m_idHelperSvc->toStringGasGap(hitId)
-            <<" is out of range "<<std::endl<<design);
-            return false;
-        }
+        /// The position resolution of a wire group is given by its width alone (width / sqrt(12) in the PRD),
+        /// so the digit is the wire group that contains the hit without any further smearing
         bool isValid{false};
         const Identifier digitId = idHelper.channelID(hitId, readOutEle->multilayer(),
-                                                      gasGap, channelType::Wire, digitWire, isValid);
+                                                      gasGap, channelType::Wire, wireGrpNum, isValid);
   
         if (!isValid) {
             ATH_MSG_WARNING("Failed to deduce a valid identifier from "
-                            <<m_idHelperSvc->toStringGasGap(hitId)<<" digit: "<<digitWire);
+                            <<m_idHelperSvc->toStringGasGap(hitId)<<" digit: "<<wireGrpNum);
             return false;
         }
         outCollection.push_back(std::make_unique<sTgcDigit>(digitId,
