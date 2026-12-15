@@ -76,6 +76,17 @@ StatusCode RemoteExecHiveEventLoopMgr::initialize() {
     }
   }
 
+  // 0 keeps gRPC's default (1 min, 2 max poller), so compare the effective
+  // values: setting only RpcMinPollers above 2 is just as bad.
+  const int minPollers = m_rpcMinPollers > 0 ? m_rpcMinPollers.value() : 1;
+  const int maxPollers = m_rpcMaxPollers > 0 ? m_rpcMaxPollers.value() : 2;
+  if (minPollers > maxPollers) {
+    ATH_MSG_ERROR("RpcMinPollers ({}) must not exceed RpcMaxPollers ({}); "
+                  "0 means gRPC's default (min 1, max 2)",
+                  m_rpcMinPollers.value(), m_rpcMaxPollers.value());
+    return StatusCode::FAILURE;
+  }
+
   std::ostringstream menu;
   for (const std::string& sequence : m_sequences) {
     menu << (menu.tellp() == 0 ? "" : ", ") << sequence;
@@ -145,12 +156,18 @@ StatusCode RemoteExecHiveEventLoopMgr::startServing() {
       m_server->start(m_address, m_port, m_queueLimit, m_maxMessageBytes,
                       [this](Server::Level level, const std::string& text) {
                         serverMessage(level, text);
-                      });
+                      },
+                      Server::Threading{
+                          .completionQueues = m_rpcCompletionQueues.value(),
+                          .minPollers = m_rpcMinPollers.value(),
+                          .maxPollers = m_rpcMaxPollers.value()});
   if (boundPort < 0) {
     ATH_MSG_ERROR("Could not start the gRPC server");
     return StatusCode::FAILURE;
   }
-  ATH_MSG_INFO("gRPC server listening on {}:{}", m_address.value(), boundPort);
+  ATH_MSG_INFO("gRPC server listening on {}:{} (completion queues {}, pollers {}-{}; 0 = gRPC default)",
+               m_address.value(), boundPort, m_rpcCompletionQueues.value(),
+               m_rpcMinPollers.value(), m_rpcMaxPollers.value());
 
   if (!m_portFile.empty()) {
     const std::string temporary = m_portFile + ".tmp";

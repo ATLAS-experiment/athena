@@ -48,10 +48,12 @@ class GrpcServer : public AthRemoteExec::Server {
    * @param maxMessageBytes largest request or reply to accept. gRPC's own
    *                   default is 4 MB.
    * @param message    log sink, may be empty
+   * @param threading  how requests are received; see Server::Threading
    * @return the bound port, or -1 if the server could not start
    */
   virtual int start(const std::string& address, int port, size_t queueLimit,
-            int maxMessageBytes, Server::MessageFn message) override;
+            int maxMessageBytes, Server::MessageFn message,
+            const Server::Threading& threading) override;
 
   /**
    * @brief Take the next job, blocking until one arrives or the server stops.

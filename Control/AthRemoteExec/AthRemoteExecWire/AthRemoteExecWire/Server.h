@@ -45,6 +45,16 @@ class Server {
   /// thread-safe.
   using MessageFn = std::function<void(Level, const std::string&)>;
 
+  /// How the RPC framework receives requests. 0 keeps the framework's own
+  /// default. gRPC's synchronous server defaults to one completion queue with
+  /// at most two polling threads, which reads and parses every request in
+  /// turn; with large payloads that caps the request rate.
+  struct Threading {
+    int completionQueues = 0;  ///< independent receive queues
+    int minPollers = 0;        ///< polling threads kept per queue
+    int maxPollers = 0;        ///< polling threads allowed per queue
+  };
+
   /// Outcome of a bounded wait for work.
   enum class PopResult {
     Job,      ///< a job was handed over
@@ -67,10 +77,12 @@ class Server {
    * @param maxMessageBytes largest request or reply to accept. gRPC's own
    *                   default is 4 MB.
    * @param message    log sink, may be empty
+   * @param threading  how requests are received; see Threading
    * @return the bound port, or -1 if the server could not start
    */
   virtual int start(const std::string& address, int port, size_t queueLimit,
-            int maxMessageBytes, MessageFn message) = 0;
+                    int maxMessageBytes, MessageFn message,
+                    const Threading& threading) = 0;
 
   /**
    * @brief Take the next job, blocking until one arrives or the server stops.
