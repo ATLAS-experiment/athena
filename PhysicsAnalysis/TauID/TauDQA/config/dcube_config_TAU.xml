@@ -137,7 +137,26 @@
           <hist1D name="Tau_TauJets_Nominal_Matched_eta" plotopts="" tests="KS" type="TH1F"/>
           <hist1D name="Tau_TauJets_Nominal_Matched_phi" plotopts="" tests="KS" type="TH1F"/>
           <hist2D name="Tau_TauJets_Nominal_Matched_eta_pt" plotopts="" tests="KS" type="TH2F"/>
-          <hist2D name="Tau_TauJets_Nominal_Matched_eta_phi" plotopts="" tests="KS" type="TH2F"/>
+	  <hist2D name="Tau_TauJets_Nominal_Matched_eta_phi" plotopts="" tests="KS" type="TH2F"/>
+	  <TDirectory name="RecoEff">
+	    <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_TruthPt_All" plotopts="" tests="KS" type="TProfile"/>
+	    <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_Mu_All" plotopts="" tests="KS" type="TProfile"/>
+	    <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_HighMu_All" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_TruthPt_1P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_Mu_1P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_HighMu_1P" plotopts="" tests="KS" type="TProfile"/> 
+            <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_TruthPt_3P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_Mu_3P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_RecoEff_RecoEff_HighMu_3P" plotopts="" tests="KS" type="TProfile"/> 
+          </TDirectory>		  
+	  <TDirectory name="TrkClass">
+	    <hist1D name="Tau_TauJets_Nominal_Matched_TrkClass_TrkClassEff_TruthPt_1P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_TrkClass_TrkClassEff_Mu_1P" plotopts="" tests="KS" type="TProfile"/>
+	    <hist1D name="Tau_TauJets_Nominal_Matched_TrkClass_TrkClassEff_HighMu_1P" plotopts="" tests="KS" type="TProfile"/>
+	    <hist1D name="Tau_TauJets_Nominal_Matched_TrkClass_TrkClassEff_TruthPt_3P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_TrkClass_TrkClassEff_Mu_3P" plotopts="" tests="KS" type="TProfile"/>
+            <hist1D name="Tau_TauJets_Nominal_Matched_TrkClass_TrkClassEff_HighMu_3P" plotopts="" tests="KS" type="TProfile"/>
+          </TDirectory>		  
           <TDirectory name="Eff">
             <TDirectory name="All">
               <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_Pt_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
@@ -150,6 +169,28 @@
               <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
               <hist1D name="Tau_TauJets_Nominal_Matched_Eff_All_Eff_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
             </TDirectory>
+            <TDirectory name="1P">
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_Pt_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_Pt_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_Pt_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_Pt_jetGNTaulooseHightPt" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_Pt_jetGNTaumedHightPt" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_Pt_jetGNTautightHightPt" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_1P_Eff_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+            </TDirectory> 
+            <TDirectory name="3P">
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_Pt_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_Pt_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_Pt_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_Pt_jetGNTaulooseHightPt" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_Pt_jetGNTaumedHightPt" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_Pt_jetGNTautightHightPt" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_jetGNTauloose" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_jetGNTaumed" plotopts="" tests="KS" type="TProfile"/>
+              <hist1D name="Tau_TauJets_Nominal_Matched_Eff_3P_Eff_jetGNTautight" plotopts="" tests="KS" type="TProfile"/>
+            </TDirectory> 
           </TDirectory>
         </TDirectory>
         <TDirectory name="RecTau">
