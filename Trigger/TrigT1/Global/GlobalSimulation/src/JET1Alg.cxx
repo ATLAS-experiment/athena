@@ -8,7 +8,6 @@
 #include "GlobalSimulation/JET1Jet.h"
 #include "xAODCore/AuxContainerBase.h"
 
-#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <type_traits>
@@ -22,16 +21,9 @@ namespace GlobalSim {
             return field.encode(value).code();
         }
 
-        // Largest code an engine type can hold
-        template <typename T>
-        std::uint64_t engineMax() {
-            return T(~std::uint64_t{0}).raw();
-        }
-
-        // Number of bits of an engine type
-        template <typename T>
-        unsigned engineWidth() {
-            return std::bit_width(engineMax<T>());
+        // Largest code that fits in a number of bits
+        std::uint64_t maxCode(unsigned int bits) {
+            return bits >= 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << bits) - 1;
         }
     }
 
@@ -39,6 +31,40 @@ namespace GlobalSim {
 
         CHECK( m_inputTowersKey.initialize() );
         CHECK( m_outputKey.initialize() );
+
+        // Engine bit widths: set before any check below, since the checks use the engine ranges
+        if (!m_ringPtBitWidths.value().empty() && m_ringPtBitWidths.value().size() != 5) {
+            ATH_MSG_ERROR("RingPtBitWidths needs 5 values (rings 0-4), got " << m_ringPtBitWidths.value().size());
+            return StatusCode::FAILURE;
+        }
+        std::vector<unsigned int> allWidths{m_ptBitWidth.value(), m_etaBitWidth.value(), m_phiBitWidth.value()};
+        allWidths.insert(allWidths.end(), m_ringPtBitWidths.value().begin(), m_ringPtBitWidths.value().end());
+        for (unsigned int bits : allWidths) {
+            if (bits > 64) {
+                ATH_MSG_ERROR("Engine bit widths must be between 1 and 64 (0 keeps the default), got " << bits);
+                return StatusCode::FAILURE;
+            }
+        }
+        // Start from the engine defaults, then apply the properties that are set
+        m_widths = WTABitWidth{};
+        if (m_ptBitWidth.value() > 0) m_widths.m_pt_t_bits = m_ptBitWidth.value();
+        if (m_etaBitWidth.value() > 0) m_widths.m_eta_t_bits = m_etaBitWidth.value();
+        if (m_phiBitWidth.value() > 0) m_widths.m_phi_t_bits = m_phiBitWidth.value();
+        if (!m_ringPtBitWidths.value().empty()) {
+            const auto& r = m_ringPtBitWidths.value();
+            unsigned int* ringBits[] = {&m_widths.m_ring0_pt_t_bits, &m_widths.m_ring1_pt_t_bits, &m_widths.m_ring2_pt_t_bits,
+                                        &m_widths.m_ring3_pt_t_bits, &m_widths.m_ring4_pt_t_bits};
+            for (std::size_t i = 0; i < 5; ++i) {
+                if (r[i] > 0) *ringBits[i] = r[i];
+            }
+        }
+
+        // The engine grid (eta 0..ETA_MAX, phi 0..PHI_LEN) must fit in the widths
+        if (ETA_MAX.raw() > maxCode(m_widths.m_eta_t_bits) || PHI_LEN.raw() > maxCode(m_widths.m_phi_t_bits)) {
+            ATH_MSG_ERROR("EtaBitWidth/PhiBitWidth too narrow for the engine grid: eta range "
+                          << maxCode(m_widths.m_eta_t_bits) << ", phi range " << maxCode(m_widths.m_phi_t_bits));
+            return StatusCode::FAILURE;
+        }
 
         // Thresholds in tower Et codes
         const auto constEtCode = toCode(v4::Tower::ptt, m_constEtCut.value());
@@ -56,9 +82,9 @@ namespace GlobalSim {
         }
 
         if (constEtCode < 0 || seedEtCode < 0
-            || static_cast<std::uint64_t>(constEtCode) > engineMax<pt_t>()
-            || static_cast<std::uint64_t>(seedEtCode) > engineMax<pt_t>()
-            || static_cast<std::uint64_t>(dREta) > engineMax<tech_t>()) {
+            || static_cast<std::uint64_t>(constEtCode) > maxCode(m_widths.m_pt_t_bits)
+            || static_cast<std::uint64_t>(seedEtCode) > maxCode(m_widths.m_pt_t_bits)
+            || static_cast<std::uint64_t>(dREta) > maxCode(m_widths.m_eta_t_bits)) {
             ATH_MSG_ERROR("Settings out of range of the WTA engine: ConstEtCut code " << constEtCode
                           << ", SeedEtCut code " << seedEtCode << ", JetDR code " << dREta);
             return StatusCode::FAILURE;
@@ -85,19 +111,19 @@ namespace GlobalSim {
 
         // The output fields must hold what the engine produces
         const bool outputFits =
-            JET1Jet::ptt.width >= engineWidth<pt_t>() &&
-            JET1Jet::eta.width >= engineWidth<eta_t>() &&
-            JET1Jet::phi.width >= engineWidth<phi_t>() &&
-            JET1Jet::ring_zero_ptt.width >= engineWidth<pt_t>() &&
-            JET1Jet::ring_one_ptt.width >= engineWidth<pt_t>() &&
-            JET1Jet::ring_two_ptt.width >= engineWidth<pt_t>() &&
-            JET1Jet::ring_three_ptt.width >= engineWidth<pt_t>() &&
-            JET1Jet::ring_four_ptt.width >= engineWidth<pt_t>() &&
-            JET1Jet::total_tobs.width >= engineWidth<tobn_t>() &&
-            JET1Jet::ring_one_tobs.width >= engineWidth<ring1_tobn_t>() &&
-            JET1Jet::ring_two_tobs.width >= engineWidth<ring2_tobn_t>() &&
-            JET1Jet::ring_three_tobs.width >= engineWidth<ring3_tobn_t>() &&
-            JET1Jet::ring_four_tobs.width >= engineWidth<ring4_tobn_t>();
+            JET1Jet::ptt.width >= m_widths.m_pt_t_bits &&
+            JET1Jet::eta.width >= m_widths.m_eta_t_bits &&
+            JET1Jet::phi.width >= m_widths.m_phi_t_bits &&
+            JET1Jet::ring_zero_ptt.width >= m_widths.m_ring0_pt_t_bits &&
+            JET1Jet::ring_one_ptt.width >= m_widths.m_ring1_pt_t_bits &&
+            JET1Jet::ring_two_ptt.width >= m_widths.m_ring2_pt_t_bits &&
+            JET1Jet::ring_three_ptt.width >= m_widths.m_ring3_pt_t_bits &&
+            JET1Jet::ring_four_ptt.width >= m_widths.m_ring4_pt_t_bits &&
+            JET1Jet::total_tobs.width >= m_widths.m_tob_n_t_bits &&
+            JET1Jet::ring_one_tobs.width >= m_widths.m_ring1_tobn_t_bits &&
+            JET1Jet::ring_two_tobs.width >= m_widths.m_ring2_tobn_t_bits &&
+            JET1Jet::ring_three_tobs.width >= m_widths.m_ring3_tobn_t_bits &&
+            JET1Jet::ring_four_tobs.width >= m_widths.m_ring4_tobn_t_bits;
         if (!outputFits) {
             ATH_MSG_ERROR("JET1Jet fields are narrower than the WTA engine output");
             return StatusCode::FAILURE;
@@ -105,8 +131,11 @@ namespace GlobalSim {
 
         ATH_MSG_INFO("Tower codes: ConstEtCut " << m_constEtCode << ", SeedEtCut " << m_seedEtCode
                      << ", JetDR " << m_jetDRCode << "; phi bins " << phiBins
-                     << "; engine widths pt/eta/phi " << engineWidth<pt_t>() << "/"
-                     << engineWidth<eta_t>() << "/" << engineWidth<phi_t>());
+                     << "; engine widths pt/eta/phi " << m_widths.m_pt_t_bits << "/"
+                     << m_widths.m_eta_t_bits << "/" << m_widths.m_phi_t_bits
+                     << ", ring Et " << m_widths.m_ring0_pt_t_bits << "/" << m_widths.m_ring1_pt_t_bits << "/"
+                     << m_widths.m_ring2_pt_t_bits << "/" << m_widths.m_ring3_pt_t_bits << "/"
+                     << m_widths.m_ring4_pt_t_bits);
 
         return StatusCode::SUCCESS;
     }
@@ -128,7 +157,7 @@ namespace GlobalSim {
             const auto eta = tower.eta.bits().to_ulong();
             const auto phi = tower.phi.bits().to_ulong();
             // The engine keeps the low bits only; count towers where that loses information
-            if (ptt > engineMax<pt_t>() || eta > engineMax<eta_t>() || phi >= PHI_LEN.raw()) ++nOutOfRange;
+            if (ptt > maxCode(m_widths.m_pt_t_bits) || eta > maxCode(m_widths.m_eta_t_bits) || phi >= PHI_LEN.raw()) ++nOutOfRange;
             WTATrigObj this_tower(ptt, eta, phi, 0, i);
             input_towers.push_back(this_tower);
         }
@@ -147,6 +176,14 @@ namespace GlobalSim {
                                   m_maxSeedN.value(),
                                   m_maxConstPerJetN.value()
                                   );
+        MyWTAParameters.SetPtBitWidth(m_widths.m_pt_t_bits);
+        MyWTAParameters.SetEtaBitWidth(m_widths.m_eta_t_bits);
+        MyWTAParameters.SetPhiBitWidth(m_widths.m_phi_t_bits);
+        MyWTAParameters.SetRing0PtBitWidth(m_widths.m_ring0_pt_t_bits);
+        MyWTAParameters.SetRing1PtBitWidth(m_widths.m_ring1_pt_t_bits);
+        MyWTAParameters.SetRing2PtBitWidth(m_widths.m_ring2_pt_t_bits);
+        MyWTAParameters.SetRing3PtBitWidth(m_widths.m_ring3_pt_t_bits);
+        MyWTAParameters.SetRing4PtBitWidth(m_widths.m_ring4_pt_t_bits);
 
         MyWTAConeMaker->m_WTAConeMakerParameter = MyWTAParameters; // Pass the WTAConeParameters
         WTAConeParallelHelper wta_parallel_helper;

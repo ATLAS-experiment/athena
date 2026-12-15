@@ -18,6 +18,8 @@
 
 #include "xAODCore/BaseContainer.h"
 
+#include <vector>
+
 namespace GlobalSim {
 
     class JET1Alg : public AthReentrantAlgorithm {
@@ -52,10 +54,20 @@ namespace GlobalSim {
         Gaudi::Property<unsigned int> m_jetN{this, "JetN", 10, "Maximum number of output jets"};
         Gaudi::Property<bool> m_storeAmbiguousJets{this, "StoreAmbiguousJets", true, "Extend the output list by the number of equal-Et jets, since the firmware block merge order is latency dependent"};
 
+        /** @brief Engine bit widths. 0 keeps the default of WTAParameters. They are passed to the
+            engine through WTAParameters in every event */
+        Gaudi::Property<unsigned int> m_ptBitWidth{this, "PtBitWidth", 0, "Bit width of Et in the WTA engine (0: engine default)"};
+        Gaudi::Property<unsigned int> m_etaBitWidth{this, "EtaBitWidth", 0, "Bit width of eta in the WTA engine (0: engine default)"};
+        Gaudi::Property<unsigned int> m_phiBitWidth{this, "PhiBitWidth", 0, "Bit width of phi in the WTA engine (0: engine default)"};
+        Gaudi::Property<std::vector<unsigned int>> m_ringPtBitWidths{this, "RingPtBitWidths", {}, "Bit widths of the ring 0-4 Et sums in the WTA engine (empty: engine default)"};
+
         /** @brief Tower codes of the settings above, set in initialize */
         unsigned int m_constEtCode{0};
         unsigned int m_seedEtCode{0};
         unsigned int m_jetDRCode{0};
+
+        /** @brief Engine bit widths in use (properties, or the WTAParameters defaults), set in initialize */
+        WTABitWidth m_widths;
 
     };
 
