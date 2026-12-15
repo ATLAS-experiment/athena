@@ -119,8 +119,8 @@ namespace DerivationFramework {
         }
       }
     }
-    if (firstsp && abs(firstsp->pdgId()) > 1000000) pdgid1 = firstsp->pdgId();  // Replace with (firstsp && MC::isSUSY(firstsp)) ?
-    if (secondsp && abs(secondsp->pdgId()) > 1000000) pdgid2 = secondsp->pdgId(); // Replace with (secondsp && MC::isSUSY(secondsp)) ?
+    if (firstsp && MC::isSUSY(firstsp->pdgId())) pdgid1 = firstsp->pdgId();
+    if (secondsp && MC::isSUSY(secondsp->pdgId())) pdgid2 = secondsp->pdgId();
     // Return gracefully:
     return true;
   }
