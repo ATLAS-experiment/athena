@@ -48,29 +48,42 @@ StatusCode TracccTrkParamDeviceConverterAlg::execute(const EventContext& ctx) co
   }
 
   // ---- Pack the track parameters on device
-  auto packedTrkParams = std::make_unique<TracccTrkParamBuffer>(n_seeds, m_mrTool->mainMR());
-  device_copy->setup(*packedTrkParams)->ignore();
-
-  const cudaError_t launchError = packTrkParams(
-    cuda_stream, n_seeds, *trackParams, *spacepoints, *seeds, *packedTrkParams);
-  if (launchError != cudaSuccess) {
-    ATH_MSG_ERROR("Failed to launch the track parameter packing kernel ("
-                  << cudaGetErrorString(launchError) << ")");
-    return StatusCode::FAILURE;
+  // The host collection uses the host memory resource (pinned when available),
+  // or the main one when that is host accessible (no host memory resource)
+  std::pmr::memory_resource* hostMR = m_mrTool->hostMR();
+  if (hostMR == nullptr) {
+    hostMR = &m_mrTool->mainMR();
   }
-  // Wait for the kernel to finish, so that the buffer can be used on any stream
-  const cudaError_t syncError = cudaStreamSynchronize(cuda_stream);
-  if (syncError != cudaSuccess) {
-    ATH_MSG_ERROR("Failed to pack the track parameters ("
-                  << cudaGetErrorString(syncError) << ")");
-    return StatusCode::FAILURE;
+  auto hostTrkParams = std::make_unique<TracccTrkParamHostCollection>(hostMR);
+
+  if (n_seeds > 0) {
+    TracccTrkParamBuffer packedTrkParams(n_seeds, m_mrTool->mainMR());
+    device_copy->setup(packedTrkParams)->ignore();
+
+    const cudaError_t launchError = packTrkParams(
+      cuda_stream, n_seeds, *trackParams, *spacepoints, *seeds, packedTrkParams);
+    if (launchError != cudaSuccess) {
+      ATH_MSG_ERROR("Failed to launch the track parameter packing kernel ("
+                    << cudaGetErrorString(launchError) << ")");
+      return StatusCode::FAILURE;
+    }
+    // Wait for the kernel to finish before copying its output
+    const cudaError_t syncError = cudaStreamSynchronize(cuda_stream);
+    if (syncError != cudaSuccess) {
+      ATH_MSG_ERROR("Failed to pack the track parameters ("
+                    << cudaGetErrorString(syncError) << ")");
+      return StatusCode::FAILURE;
+    }
+
+    // ---- Copy the packed track parameters to the host, in one copy
+    (*device_copy)(packedTrkParams, *hostTrkParams)->wait();
   }
 
   // ---- Register to SG
   auto packedTrkParamsHandle = SG::makeHandle(m_outputPackedTrkParamsKey, ctx);
-  ATH_CHECK(packedTrkParamsHandle.record(std::move(packedTrkParams)));
+  ATH_CHECK(packedTrkParamsHandle.record(std::move(hostTrkParams)));
 
-  ATH_MSG_DEBUG("Packed " << n_seeds << " packed track parameters into " << m_outputPackedTrkParamsKey.key());
+  ATH_MSG_DEBUG("Packed the track parameters of " << n_seeds << " seeds into " << m_outputPackedTrkParamsKey.key());
   m_nSeeds += n_seeds;
 
   return StatusCode::SUCCESS;

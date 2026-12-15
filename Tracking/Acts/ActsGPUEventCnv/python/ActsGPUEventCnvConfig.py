@@ -127,12 +127,10 @@ def TracccSeedConverterAlgCfg(flags,
 def TracccTrkParamConverterAlgCfg(flags,
                                         name="TracccTrkParamConverterAlg",
                                         **kwargs) -> ComponentAccumulator:
+    """Converts the packed track parameters, copied to the host by
+    TracccTrkParamDeviceConverterAlg, into the host containers the CKF reads.
+    Only deals with host objects: no device tools needed."""
     acc = ComponentAccumulator()
-    if "HostMR" not in kwargs:
-        kwargs["HostMR"] = acc.popToolsAndMerge(
-            HostMemoryResourceToolCfg(flags))
-    if "CopyProviderTool" not in kwargs:
-        kwargs["CopyProviderTool"] = acc.popToolsAndMerge(CopyToolCfg(flags))
     kwargs.setdefault("InputPackedTrkParams", "TracccPixelSeedsPackedTrkParams")
     kwargs.setdefault("InputPixelClusters", "ITkTracccPixelClusters")
     kwargs.setdefault("InputStripClusters", "ITkTracccStripClusters")
@@ -219,7 +217,8 @@ def TracccTrkParamDeviceConverterAlgCfg(flags,
         name="TracccTrkParamDeviceConverterAlg",
         **kwargs) -> ComponentAccumulator:
     """Packs, on device, the track parameters and the measurement indices of
-    each traccc seed into one buffer for TracccTrkParamConverterAlg."""
+    each traccc seed into one buffer, and copies it to the host for
+    TracccTrkParamConverterAlg."""
     acc = ComponentAccumulator()
     kwargs.setdefault("InputTrackParameters", "TracccTrkParam")
     kwargs.setdefault("InputSpacepoints", "TracccPixelSpacepointCollection")
@@ -300,6 +299,33 @@ def TracccMeasurementToXAODViaDeviceCfg(flags,
         OutputMeasToPixelSP=OutputMeasToPixelSP,
         OutputMeasToStripCl=OutputMeasToStripCl,
         OutputLevel=OutputLevel))
+        
+    return acc
+
+def TracccTrkParamConversionCfg(flags,
+        name="TracccTrkParam",
+        PackedTrkParams=None,
+        **kwargs) -> ComponentAccumulator:
+    """Full conversion of the device track parameters of the traccc seeds to
+    the host containers the CKF reads (for local jobs):
+    TracccTrkParamDeviceConverterAlg (packs on device, copies to host) followed
+    by TracccTrkParamConverterAlg (host only)."""
+    deviceProps = ("InputTrackParameters", "InputSpacepoints", "InputSeeds",
+                   "CopiesProviderTool", "MemoryResourcesTool", "StreamTool")
+    deviceKwargs = {key: kwargs.pop(key) for key in deviceProps if key in kwargs}
+    if "OutputLevel" in kwargs:
+        deviceKwargs["OutputLevel"] = kwargs["OutputLevel"]
+    if PackedTrkParams is not None:
+        deviceKwargs["OutputPackedTrkParams"] = PackedTrkParams
+
+    acc = ComponentAccumulator()
+    acc.merge(TracccTrkParamDeviceConverterAlgCfg(flags,
+        name=f"{name}DeviceConverterAlg", **deviceKwargs))
+    # The device converter config derives the default intermediate key
+    packedKey = acc.getEventAlgo(f"{name}DeviceConverterAlg").OutputPackedTrkParams
+    kwargs["InputPackedTrkParams"] = packedKey
+    acc.merge(TracccTrkParamConverterAlgCfg(flags,
+        name=f"{name}ConverterAlg", **kwargs))
     return acc
 
 def ClusterValidationAlgCfg(flags,

@@ -29,18 +29,23 @@ namespace ActsTrk {
 /**
  * @class TracccTrkParamDeviceConverterAlg
  *
- * @brief Algorithm packing, on device, what the host CKF needs to know about each traccc seed
+ * @brief Algorithm packing, on device, what the host CKF needs to know about each traccc seed, and copying it to the host
  *
  * For each traccc seed, one kernel packs the track parameters estimated on
  * device (without the time covariance) and gathers the measurement index of
  * each seed space point into one TracccTrkParam record. Only pixel seeds are
- * supported for now: one measurement per space point is kept. The buffer is
- * index-aligned with the seed collection, and is all the host needs to make
- * the CKF seeds, in a single copy. The traccc space points and seeds ARE NOT
- * copied to the host, and the traccc bound_track_parameters are copied only
+ * supported for now: one measurement per space point is kept. The records are
+ * then copied to the host in a single copy, into a TracccTrkParamHostCollection
+ * index-aligned with the seed collection. The traccc space points and seeds ARE
+ * NOT copied to the host, and the traccc bound_track_parameters are copied only
  * in the reduced form of TracccTrkParam: the 6x6 covariance is reduced to the
  * 15 independent entries of the loc0..q/p block and the time variance (the
  * initial traccc covariance has no correlations with the time).
+ *
+ * The conversion to the Acts and xAOD objects is left to
+ * TracccTrkParamConverterAlg, which only deals with host objects. In a remote
+ * (AaaS) execution this algorithm runs on the server, and the host collection
+ * is what crosses the wire to the client.
  */
 class TracccTrkParamDeviceConverterAlg : public AthReentrantAlgorithm
 {
@@ -69,15 +74,15 @@ private:
       "Input traccc seed collection buffer"};
   /// @}
 
-  /// @name The output device resident packed track parameters (TracccTrkParam)
-  SG::WriteHandleKey<TracccTrkParamBuffer> m_outputPackedTrkParamsKey{
+  /// @name The output host resident packed track parameters (TracccTrkParam)
+  SG::WriteHandleKey<TracccTrkParamHostCollection> m_outputPackedTrkParamsKey{
       this, "OutputPackedTrkParams", "TracccPackedTrkParams",
-      "Output buffer with the packed track parameters and measurement indices of each seed"};
+      "Output host collection with the packed track parameters and measurement indices of each seed"};
 
   /// @name The memory resource tool to use for memory allocations
   ToolHandle<AthDevice::IMemoryResourcesTool> m_mrTool{
     this, "MemoryResourcesTool", "", "Tool that provides memory resources"};
-  /// @name The copy tool used for setting up the device buffer
+  /// @name The copy tool used for setting up the device buffer and copying it to the host
   ToolHandle<AthDevice::ICopiesTool> m_copiesTool{
     this, "CopiesProviderTool", "", "Tool that provides vecmem copy objects"};
   /// @name Tool that provides CUDA streams

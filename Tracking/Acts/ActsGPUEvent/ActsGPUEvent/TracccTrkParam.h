@@ -13,6 +13,7 @@
 
 // VecMem include(s).
 #include <vecmem/containers/data/vector_buffer.hpp>
+#include <vecmem/containers/vector.hpp>
 
 // System include(s).
 #include <array>
@@ -50,9 +51,14 @@ namespace ActsTrk {
   /// One record per seed, index-aligned with the traccc seed collection
   using TracccTrkParamBuffer = vecmem::data::vector_buffer<TracccTrkParam>;
 
+  /// Host copy of TracccTrkParamBuffer, made by TracccTrkParamDeviceConverterAlg
+  /// and read by TracccTrkParamConverterAlg.
+  using TracccTrkParamHostCollection = vecmem::vector<TracccTrkParam>;
+
 }  // namespace ActsTrk
 
 // Declare identifiers for all the types.
 CLASS_DEF(ActsTrk::TracccTrkParamBuffer, 40093323, 1)
+CLASS_DEF(ActsTrk::TracccTrkParamHostCollection, 85209851, 1)
 
 #endif  // ACTSGPUEVENT_TRACCCTRKPARAM_H

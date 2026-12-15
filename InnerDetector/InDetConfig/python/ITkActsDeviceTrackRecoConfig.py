@@ -436,20 +436,15 @@ def ITkActsDeviceSeedParametersCfg(flags,
     ))
 
     # The track parameters (reduced covariance) and the measurement indices of
-    # each seed, packed on the device into one buffer: the host needs a single
-    # copy, and neither the device space points nor the seeds are copied to the host. 
-    from ActsGPUEventCnv.ActsGPUEventCnvConfig import (
-        TracccTrkParamDeviceConverterAlgCfg, TracccTrkParamConverterAlgCfg)
-    packedTrkParams = f"{seeds}PackedTrkParams"
-    acc.merge(TracccTrkParamDeviceConverterAlgCfg(flags,
+    # each seed, packed on the device into one buffer and copied to the host in
+    # a single copy (neither the device space points nor the seeds are copied
+    # to the host), then converted on the host for the CKF
+    from ActsGPUEventCnv.ActsGPUEventCnvConfig import TracccTrkParamConversionCfg
+    acc.merge(TracccTrkParamConversionCfg(flags,
         InputTrackParameters=trackParameters,
         InputSpacepoints=spacepoints,
         InputSeeds=seeds,
-        OutputPackedTrkParams=packedTrkParams,
-    ))
-
-    acc.merge(TracccTrkParamConverterAlgCfg(flags,
-        InputPackedTrkParams=packedTrkParams,
+        PackedTrkParams=f"{seeds}PackedTrkParams",
         InputPixelClusters="ITkPixelClusters",
         InputStripClusters="ITkStripClusters",
         InputMeasToPixelSP="ITkTracccMeasToPixelSP",
