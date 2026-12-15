@@ -36,7 +36,7 @@ class PixelDCSCondHVAlg : public AthCondAlgorithm {
     const PixelID* m_pixelID{nullptr};
 
     SG::ReadCondHandleKey<PixelModuleData> m_moduleDataKey
-    {this, "PixelModuleData", "PixelModuleData", "Pixel module data"};
+    {this, "PixelModuleData", "PixelModuleData", "Optional source of the fallback bias voltage"};
 
     SG::ReadCondHandleKey<CondAttrListCollection> m_readKey
     {this, "ReadKey", "/PIXEL/DCS/HV", "Key of input (raw) HV conditions folder"};
