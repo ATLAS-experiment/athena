@@ -5,6 +5,8 @@
 
 #include "FlavorTagDiscriminants/TruthDecoratorHelpers.h"
 
+#include "TruthUtils/HepMCHelpers.h"
+
 
 namespace FlavorTagDiscriminants {
     namespace TruthDecoratorHelpers {
@@ -70,6 +72,60 @@ namespace FlavorTagDiscriminants {
                 }
             }
             return nullptr;
+        }
+
+        const xAOD::TruthParticle* get_flavour_parent(const xAOD::TruthParticle* truth_particle, int flavour, bool user_called, int depth) {
+            // first b hadron, c hadron or tau among the ancestors, as in InDetTrackTruthOriginTool::isFrom
+            if ( truth_particle == nullptr ) { return nullptr; }
+            if (depth>30) { return nullptr; }
+            if ( !user_called ) {
+                if ( flavour == MC::TAU && truth_particle->isTau() ) { return truth_particle; }
+                if ( is_bc_hadron(truth_particle, flavour) ) { return truth_particle; }
+            }
+            for (unsigned int p = 0; p < truth_particle->nParents(); p++) {
+                const auto parent = truth_particle->parent(p);
+                if(parent == truth_particle) continue;// avoid infinite recursion
+                const auto flavour_parent = get_flavour_parent(parent, flavour, false, depth+1);
+                if ( flavour_parent != nullptr ) {
+                    return flavour_parent;
+                }
+            }
+            return nullptr;
+        }
+
+        int get_flavour_sign(const xAOD::TruthParticle* parent) {
+            // sign of the PDG ID of the tau or of the b/c quark in the hadron, 0 for quarkonia
+            if ( parent == nullptr ) { return 0; }
+            const int pdg_id = parent->pdgId();
+            const int pdg_sign = pdg_id > 0 ? 1 : -1;
+            if ( MC::isTau(pdg_id) || MC::isBaryon(pdg_id) ) { return pdg_sign; }
+            if ( MC::isCCbarMeson(pdg_id) || MC::isBBbarMeson(pdg_id) ) { return 0; }
+            // positive PDG IDs hold the anti-b in B mesons (B+ = u bbar) and the c in D mesons (D+ = c dbar)
+            if ( MC::isBottomMeson(pdg_id) ) { return -pdg_sign; }
+            if ( MC::isCharmMeson(pdg_id) ) { return pdg_sign; }
+            return 0;
+        }
+
+        int get_origin_extended_label(int origin_label, const xAOD::TruthParticle* truth_particle) {
+            // origin label signed by the PDG ID sign of the b/c quark or tau the particle comes from
+            int flavour = 0;
+            switch (origin_label) {
+                case InDet::ExclusiveOrigin::FromB:
+                    flavour = MC::BQUARK;
+                    break;
+                case InDet::ExclusiveOrigin::FromBC:
+                case InDet::ExclusiveOrigin::FromC:
+                    flavour = MC::CQUARK;
+                    break;
+                case InDet::ExclusiveOrigin::FromTau:
+                    flavour = MC::TAU;
+                    break;
+                default:
+                    return origin_label;
+            }
+            const int sign = get_flavour_sign(get_flavour_parent(truth_particle, flavour));
+            // quarkonia have no flavour sign and stay unsigned
+            return sign == 0 ? origin_label : sign * origin_label;
         }
 
         int get_truth_type(const xAOD::TruthParticle* truth_particle) {

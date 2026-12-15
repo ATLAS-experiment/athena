@@ -36,6 +36,7 @@ namespace FlavorTagDiscriminants {
     ATH_CHECK( m_TruthPVsKey.initialize() );
 
     ATH_CHECK( m_dec_origin_label.initialize() );
+    ATH_CHECK( m_dec_origin_extended_label.initialize() );
     ATH_CHECK( m_dec_type_label.initialize() );
     ATH_CHECK( m_dec_source_label.initialize() );
     ATH_CHECK( m_dec_vertex_index.initialize() );
@@ -73,6 +74,7 @@ namespace FlavorTagDiscriminants {
 
     // instantiate decorators
     SG::WriteDecorHandle<TPC, int> dec_origin_label(m_dec_origin_label, ctx);
+    SG::WriteDecorHandle<TPC, int> dec_origin_extended_label(m_dec_origin_extended_label, ctx);
     SG::WriteDecorHandle<TPC, int> dec_type_label(m_dec_type_label, ctx);
     SG::WriteDecorHandle<TPC, int> dec_source_label(m_dec_source_label, ctx);
     SG::WriteDecorHandle<TPC, int> dec_vertex_index(m_dec_vertex_index, ctx);
@@ -91,6 +93,7 @@ namespace FlavorTagDiscriminants {
       // c-hadrons are exempt and always labelled so we can trace the b->c decay chains
       if ( (!MC::isStable(truth_particle) or truth_particle->pt() < 500) and !truth_particle->isCharmHadron()) {
         dec_origin_label(*truth_particle) = InDet::ExclusiveOrigin::Pileup;
+        dec_origin_extended_label(*truth_particle) = InDet::ExclusiveOrigin::Pileup;
         dec_type_label(*truth_particle) = TruthDecoratorHelpers::TruthType::Label::NoTruth;
         dec_source_label(*truth_particle) = TruthDecoratorHelpers::TruthSource::Label::NoTruth;
         tp_truth_vertices.push_back(nullptr);
@@ -109,6 +112,7 @@ namespace FlavorTagDiscriminants {
 
       int truth_origin_label = InDet::ExclusiveOrigin::getExclusiveOrigin(truth_origin);
       dec_origin_label(*truth_particle) = truth_origin_label;
+      dec_origin_extended_label(*truth_particle) = TruthDecoratorHelpers::get_origin_extended_label(truth_origin_label, truth_particle);
 
       int truth_source_label = TruthDecoratorHelpers::get_source_type(truth_origin);
       dec_source_label(*truth_particle) = truth_source_label;

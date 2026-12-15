@@ -60,6 +60,9 @@ namespace FlavorTagDiscriminants {
     WDHK m_dec_origin_label {
       this, "dec_ftagTruthOriginLabel", m_TrackContainerKey, "ftagTruthOriginLabel",
         "Exclusive origin label of the track"};
+    WDHK m_dec_origin_extended_label {
+      this, "dec_ftagTruthOriginExtendedLabel", m_TrackContainerKey, "ftagTruthOriginExtendedLabel",
+        "Exclusive origin label of the track signed by the PDG ID sign of the b/c quark or tau of the parent"};
     WDHK m_dec_type_label {
       this, "dec_ftagTruthTypeLabel", m_TrackContainerKey, "ftagTruthTypeLabel",
         "Exclusive truth type label of the track"};

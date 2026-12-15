@@ -43,6 +43,9 @@ namespace FlavorTagDiscriminants {
         bool is_weakly_decaying_hadron(const xAOD::TruthParticle* truth_particle);
         bool is_weakly_decaying_hadron(const xAOD::TruthParticle* truth_particle, int flavour);
         const xAOD::TruthParticle* get_parent_hadron(const xAOD::TruthParticle* truth_particle, bool user_called=true, int depth=0);
+        const xAOD::TruthParticle* get_flavour_parent(const xAOD::TruthParticle* truth_particle, int flavour, bool user_called=true, int depth=0);
+        int get_flavour_sign(const xAOD::TruthParticle* parent);
+        int get_origin_extended_label(int origin_label, const xAOD::TruthParticle* truth_particle);
 
         const xAOD::TruthVertex* get_truth_vertex(const xAOD::TruthParticle* truth );
         float get_distance(const xAOD::TruthVertex* vertex_A, const xAOD::TruthVertex* vertex_B);

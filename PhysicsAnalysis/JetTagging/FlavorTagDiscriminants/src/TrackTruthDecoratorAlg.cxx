@@ -45,6 +45,7 @@ namespace FlavorTagDiscriminants {
 
     // Initialize decorators
     ATH_CHECK( m_dec_origin_label.initialize() );
+    ATH_CHECK( m_dec_origin_extended_label.initialize() );
     ATH_CHECK( m_dec_type_label.initialize() );
     ATH_CHECK( m_dec_source_label.initialize() );
     ATH_CHECK( m_dec_vertex_index.initialize() );
@@ -86,6 +87,7 @@ namespace FlavorTagDiscriminants {
     // instantiate decorators
     using WDH = SG::WriteDecorHandle<TPC, int>;
     WDH dec_origin_label(m_dec_origin_label, ctx);
+    WDH dec_origin_extended_label(m_dec_origin_extended_label, ctx);
     WDH dec_type_label(m_dec_type_label, ctx);
     WDH dec_source_label(m_dec_source_label, ctx);
     WDH dec_vertex_index(m_dec_vertex_index, ctx);
@@ -99,10 +101,12 @@ namespace FlavorTagDiscriminants {
       
       // for the origin label we need to start from the track object (to label fake tracks)
       int trackTruthOrigin = m_trackTruthOriginTool->getTrackOrigin(track);
-      dec_origin_label(*track) = InDet::ExclusiveOrigin::getExclusiveOrigin(trackTruthOrigin);
+      int origin_label = InDet::ExclusiveOrigin::getExclusiveOrigin(trackTruthOrigin);
+      dec_origin_label(*track) = origin_label;
 
       // everything else is already decorated to the associated truth particle
       const auto truth = m_trackTruthOriginTool->getTruth(track);
+      dec_origin_extended_label(*track) = TruthDecoratorHelpers::get_origin_extended_label(origin_label, truth);
       // ATLASRECTS-8290: replace m_uid with HepMC::uniqueID
       dec_uniqueID(*track) = truth ? m_uid(*truth) : HepMC::UNDEFINED_ID;
       dec_parent_uniqueID(*track) = truth ? acc_parent_uniqueID(*truth) : HepMC::UNDEFINED_ID;
