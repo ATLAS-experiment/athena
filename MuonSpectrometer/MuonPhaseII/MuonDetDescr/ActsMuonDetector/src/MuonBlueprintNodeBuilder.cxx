@@ -549,15 +549,17 @@ MuonBlueprintNodeBuilder::getPassiveMaterialSurfaces(const Acts::GeometryContext
         backSurface->assignSurfaceMaterial(preparePassiveMaterial(*bounds, bBins1, bBins2, 
                                          std::format("Material{:}BackDisc{:}", layIdx, aSide ? 'A' : 'C' )));
       }
+      // The front surface is the one with the lowest z: the face closest to the interaction point on the A side
+      // but the outermost face on the C side. The ids follow the inner / outer order on both sides.
       if (layIdx == LayIdx::Inner) {
         auto geoId = Acts::GeometryIdentifier{}.withVolume(s_muonBarrelId);
-        frontSurface->assignGeometryId(geoId.withSensitive(aSide ? 5 : 1));
-        backSurface->assignGeometryId(geoId.withSensitive(aSide ? 2: 3));
+        frontSurface->assignGeometryId(geoId.withSensitive(aSide ? 5 : 3));
+        backSurface->assignGeometryId(geoId.withSensitive(aSide ? 2: 1));
       } else if (layIdx == LayIdx::Middle) {
         auto geoId = Acts::GeometryIdentifier{}.withVolume(aSide ? 
                           s_muonEndcapMiddleAId : s_muonEndcapMiddleCId);
-        frontSurface->assignGeometryId(geoId.withSensitive(1));
-        backSurface->assignGeometryId(geoId.withSensitive(2)); 
+        frontSurface->assignGeometryId(geoId.withSensitive(aSide ? 1 : 2));
+        backSurface->assignGeometryId(geoId.withSensitive(aSide ? 2 : 1));
       }
       surfaces.push_back(frontSurface);
       surfaces.push_back(backSurface);
