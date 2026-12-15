@@ -78,8 +78,9 @@ def TauCaloAlgCfg(flags):
     # Schedule electronic noise cond alg (needed for LC weights)
     result.merge(CaloNoiseCondAlgCfg(flags,"electronicNoise"))
 
-    from CaloRec.CaloTopoClusterConfig import caloTopoCoolFolderCfg
-    result.merge(caloTopoCoolFolderCfg(flags))
+    if flags.GeoModel.Run <= LHCPeriod.Run3:
+        from CaloRec.CaloTopoClusterConfig import caloTopoCoolFolderCfg
+        result.merge(caloTopoCoolFolderCfg(flags))
 
     from LArBadChannelTool.LArBadChannelConfig import LArBadChannelCfg
     result.merge(LArBadChannelCfg(flags))
@@ -99,7 +100,9 @@ def TauCaloAlgCfg(flags):
     CaloTopoForTausMaker.ClusterCorrectionTools += [result.popToolsAndMerge(tauTools.TauCaloClusterBadChannelCfg(flags))]
     CaloTopoForTausMaker.ClusterCorrectionTools += [result.popToolsAndMerge(tauTools.TauCaloClusterMomentsMakerCfg(flags))]
 
-    if flags.Calo.TopoCluster.doTopoClusterLocalCalib:
+
+    # additional config for LCTopo calibration  
+    if flags.GeoModel.Run <= LHCPeriod.Run3:
         CaloTopoForTausMaker.ClusterCorrectionTools += [result.popToolsAndMerge(tauTools.TauCaloClusterLocalCalibCfg(flags)),
                                                         result.popToolsAndMerge(tauTools.TauCaloOOCCalibCfg(flags)),
                                                         result.popToolsAndMerge(tauTools.TauCaloOOCPi0CalibCfg(flags)),
@@ -397,7 +400,7 @@ def TauConfigTest(flags=None):
 
         flags = initConfigFlags()
 
-        flags.Input.Files = defaultTestFiles.RDO_RUN3 
+        flags.Input.Files = defaultTestFiles.RDO_RUN3
         flags.IOVDb.GlobalTag = defaultConditionsTags.RUN3_MC 
 
         flags.Output.AODFileName = "AOD.pool.root"
