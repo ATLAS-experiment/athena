@@ -421,6 +421,7 @@ StatusCode FPGAClusterConverter::createPixelCluster(const FPGATrackSimHit& h,con
   cl.setRDOlist(rdoList);
   cl.globalPosition() = globalPosition; 
   cl.setChannelsInPhiEta(siWidth.colRow()[0], siWidth.colRow()[1]);
+  cl.setWidthInPhi(static_cast<float>(siWidth.widthPhiRZ()[0]));
   cl.setWidthInEta(static_cast<float>(siWidth.widthPhiRZ()[1]));
   ATH_MSG_DEBUG("\t\txaod width in eta " << cl.widthInEta());
 
@@ -635,6 +636,10 @@ StatusCode FPGAClusterConverter::createSCTCluster(const FPGATrackSimHit& h, cons
   cl.setRDOlist(rdoList);
   cl.globalPosition() = globalPosition;
   cl.setChannelsInPhi(siWidth.colRow()[0]);
+  // the width in the local measurement coordinate, angular on annulus modules
+  cl.setWidthInPhi(static_cast<float>(sDE->isBarrel()
+                     ? width
+                     : siWidth.colRow()[0] * static_cast<const InDetDD::StripStereoAnnulusDesign&>(sDE->design()).phiPitchPhi()));
   
   return StatusCode::SUCCESS;
 }

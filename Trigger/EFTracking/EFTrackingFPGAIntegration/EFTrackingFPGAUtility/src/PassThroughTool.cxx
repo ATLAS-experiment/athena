@@ -538,7 +538,6 @@ StatusCode PassThroughTool::getInputClusterData(
         }
 
         cache.totalCharge = xAOD::xAODInDetMeasurement::Utilities::computeTotalCharge(*pc->at(i));
-        cache.energyLoss = pc->at(i)->energyLoss();
         cache.isSplit = false;
         cache.splitProbability1 = 0;
         cache.splitProbability2 = 0;

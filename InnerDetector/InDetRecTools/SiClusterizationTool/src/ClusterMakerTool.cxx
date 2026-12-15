@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //***************************************************************************
@@ -114,6 +114,7 @@ public:
 	m_cluster->setTotalCharge( xAOD::xAODInDetMeasurement::Utilities::computeTotalCharge(*m_cluster) );
 	m_cluster->setLVL1A(lvl1a);
 	m_cluster->setChannelsInPhiEta(width.colRow()[0], width.colRow()[1]);
+	m_cluster->setWidthInPhi(static_cast<float>(width.widthPhiRZ()[0]));
 	m_cluster->setWidthInEta(static_cast<float>(width.widthPhiRZ()[1]));
 
 	return m_cluster;

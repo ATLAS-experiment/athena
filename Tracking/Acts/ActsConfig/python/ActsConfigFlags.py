@@ -108,6 +108,13 @@ class PixelCalibrationStrategy(FlagEnum):
         return self in (PixelCalibrationStrategy.AnalogueClusteringBeforeSelection,
                         PixelCalibrationStrategy.NNClustering)
 
+    def usesOmegas(self):
+        """whether the charge interpolation needs the cluster omegas"""
+        return self in (PixelCalibrationStrategy.AnalogueClusteringBeforeSelection,
+                        PixelCalibrationStrategy.AnalogueClustering,
+                        PixelCalibrationStrategy.NNClusteringBeforeSelection,
+                        PixelCalibrationStrategy.NNClustering)
+
 # Flag for strip calibration strategy during track finding
 # - use cluster as is (Uncalibrated)
 # - use strip pitch / sqrt(12) as error either before selecting
@@ -225,6 +232,8 @@ def createActsConfigFlags():
     actscf.addFlag("Acts.Clusters.RetrieveChargeInformation", True)
     actscf.addFlag("Acts.Clusters.StripClusteringErrorMode", StripClusteringErrorMode.PITCH,type=StripClusteringErrorMode)
     actscf.addFlag("Acts.Clusters.UsePixelBroadErrors", False)
+    # Store the pixel cluster omegas, needed by the charge interpolation
+    actscf.addFlag("Acts.Clusters.ComputeOmegas", lambda pcf: pcf.Acts.PixelCalibrationStrategy.usesOmegas())
 
     # SpacePoint
     actscf.addFlag('Acts.SpacePoints.useBeamSpotConstraintStrips', True)

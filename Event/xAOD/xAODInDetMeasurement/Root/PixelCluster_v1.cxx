@@ -64,6 +64,28 @@ void xAOD::PixelCluster_v1::setChargelist(std::span<float> charges) {
 AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::PixelCluster_v1, float, totalCharge,
 				     setTotalCharge)
 
+const SG::AuxElement::Accessor<float>
+    xAOD::PixelCluster_v1::s_omegaPhiAcc("omegaPhi");
+const SG::AuxElement::Accessor<float>
+    xAOD::PixelCluster_v1::s_omegaEtaAcc("omegaEta");
+
+bool xAOD::PixelCluster_v1::hasOmegas() const {
+    return s_omegaPhiAcc.isAvailable(*this) and s_omegaEtaAcc.isAvailable(*this);
+}
+
+float xAOD::PixelCluster_v1::omegaPhi() const {
+    return s_omegaPhiAcc(*this);
+}
+
+float xAOD::PixelCluster_v1::omegaEta() const {
+    return s_omegaEtaAcc(*this);
+}
+
+void xAOD::PixelCluster_v1::setOmegas(float omegaPhi, float omegaEta) {
+    s_omegaPhiAcc(*this) = omegaPhi;
+    s_omegaEtaAcc(*this) = omegaEta;
+}
+
 AUXSTORE_PRIMITIVE_GETTER(xAOD::PixelCluster_v1, int, channelsInPhi)
 
 AUXSTORE_PRIMITIVE_GETTER(xAOD::PixelCluster_v1, int, channelsInEta)
@@ -76,15 +98,10 @@ void xAOD::PixelCluster_v1::setChannelsInPhiEta(int channelsInPhi,
     chanEtaAcc(*this) = channelsInEta;
 }
 
+AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::PixelCluster_v1, float, widthInPhi,
+                                     setWidthInPhi)
 AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::PixelCluster_v1, float, widthInEta,
                                      setWidthInEta)
-
-
-
-
-
-AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::PixelCluster_v1, float, energyLoss,
-                                     setEnergyLoss)
 
 AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::PixelCluster_v1, int, lvl1a,
                                      setLVL1A)

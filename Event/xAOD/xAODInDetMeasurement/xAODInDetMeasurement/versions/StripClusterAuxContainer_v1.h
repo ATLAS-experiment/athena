@@ -37,6 +37,7 @@ class StripClusterAuxContainer_v1 : public AuxContainerBase {
     std::vector<xAOD::ArrayFloat3> globalPosition;
     AUXVAR_JAGGEDVEC_DECL(Identifier::value_type,rdoList);
     std::vector<int> channelsInPhi;
+    std::vector<float> widthInPhi;
     /// @}
 };
 }  // namespace xAOD

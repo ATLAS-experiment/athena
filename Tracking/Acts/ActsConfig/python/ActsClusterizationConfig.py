@@ -97,6 +97,7 @@ def ActsPixelClusteringToolCfg(flags,
         kwargs.setdefault("PixelLorentzAngleTool", acc.popToolsAndMerge( ITkPixelLorentzAngleToolCfg(flags) ))
 
     kwargs.setdefault('UseWeightedPosition', flags.Acts.Clusters.UseWeightedPosition)
+    kwargs.setdefault('ComputeOmegas', flags.Acts.Clusters.ComputeOmegas)
 
     #Always use broad errors if cosmics
     kwargs.setdefault('UseBroadErrors', flags.Acts.Clusters.UsePixelBroadErrors or flags.Beam.Type is BeamType.Cosmics)

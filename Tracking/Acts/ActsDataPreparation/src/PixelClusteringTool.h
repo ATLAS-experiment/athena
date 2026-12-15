@@ -75,6 +75,13 @@ private:
    using ClusterProxy = InPlaceClusterization::ClusterProxy<const typename IClusteringToolType::CellContainer>;
    using Cell = typename IClusteringToolType::CellContainer::Cell;
 
+   // aux variables filled per event, the omega columns stay empty unless requested
+   struct EventDataCache {
+      xAOD::PixelCluster::ClusterVars vars;
+      SG::Accessor<float>::span omegaPhi;
+      SG::Accessor<float>::span omegaEta;
+   };
+
    std::span<typename IClusteringToolType::CellContainer::Cell>
    unpackRDOs(const ActsTrk::RDOContainerTraits<T_RDOContainer>::PerModuleRDOs &RDOs,
               const InDet::SiDetectorElementStatus& pixelDetElStatus,
@@ -89,7 +96,7 @@ private:
                           const PixelChargeCalibCondData *calibData,
                           const PixelChargeCalibCondData::CalibrationStrategy calibStrategy,
                           const double lorentz_shift,
-                          xAOD::PixelCluster::ClusterVars& clusterVars) const;
+                          EventDataCache& cache) const;
 
   ToolHandle< ISiLorentzAngleTool > m_pixelLorentzAngleTool {this, "PixelLorentzAngleTool", "", "Tool to retreive Lorentz angle of Pixel"};
   
@@ -102,6 +109,7 @@ private:
   Gaudi::Property<bool> m_useWeightedPos {this, "UseWeightedPosition", false};
   Gaudi::Property<bool> m_broadErrors {this, "UseBroadErrors", false};
   Gaudi::Property<bool> m_checkGanged {this, "CheckGanged", false};
+  Gaudi::Property<bool> m_computeOmegas {this, "ComputeOmegas", false, "Store the charge sharing fractions of the cluster"};
   Gaudi::Property<bool> m_isITk {this, "isITk", true, "True if running in ITk"};
   const PixelID* m_pixelID {nullptr};
 };

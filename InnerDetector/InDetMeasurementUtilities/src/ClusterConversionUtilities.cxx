@@ -100,7 +100,9 @@ namespace TrackingUtilities {
     xaodCluster.setTotalCharge( xAOD::xAODInDetMeasurement::Utilities::computeTotalCharge(xaodCluster) );
     xaodCluster.setLVL1A(indetCluster.LVL1A());
     xaodCluster.setChannelsInPhiEta(width.colRow()[0], width.colRow()[1]);
+    xaodCluster.setWidthInPhi(static_cast<float>(width.widthPhiRZ()[0]));
     xaodCluster.setWidthInEta(static_cast<float>(width.widthPhiRZ()[1]));
+    xaodCluster.setOmegas(indetCluster.omegax(), indetCluster.omegay());
 
     return StatusCode::SUCCESS;
   }
@@ -149,6 +151,11 @@ namespace TrackingUtilities {
     xaodCluster.setRDOlist(RDOs);
     xaodCluster.globalPosition() = globalPosition;
     xaodCluster.setChannelsInPhi(width.colRow()[0]);
+    // the width in the local measurement coordinate, angular on annulus modules
+    const auto* annulus = (isITk and not element.isBarrel())
+      ? dynamic_cast<const InDetDD::StripStereoAnnulusDesign*>(&element.design()) : nullptr;
+    xaodCluster.setWidthInPhi(annulus ? static_cast<float>(width.colRow()[0] * annulus->phiPitchPhi())
+                                      : static_cast<float>(width.widthPhiRZ()[0]));
 
     return StatusCode::SUCCESS;
   }

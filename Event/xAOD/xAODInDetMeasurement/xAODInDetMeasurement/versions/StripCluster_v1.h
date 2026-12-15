@@ -41,9 +41,11 @@ class StripCluster_v1 : public UncalibratedMeasurement_v1 {
     SG::ConstAccessor<SG::JaggedVecElt<Identifier::value_type> >::element_type
     rdoList() const;
 
-    /// Returns the dimensions of the cluster in numbers of channels in phi (x),
-    /// respectively
+    /// Returns the number of strips of the cluster
     int channelsInPhi() const;
+    /// Returns the length of the cluster across the strips, in the unit of the
+    /// local measurement coordinate (mm, or rad on annulus modules)
+    float widthInPhi() const;
 
     /// @}
 
@@ -59,8 +61,10 @@ class StripCluster_v1 : public UncalibratedMeasurement_v1 {
     /// Setter with std::move if the value_type is already available
     void setRDOlist(std::span<Identifier::value_type> rdolist);
 
-   /// Sets the dimensions of the cluster in numbers of channels in phi (x)
+   /// Sets the number of strips of the cluster
     void setChannelsInPhi(int channelsInPhi);
+    /// Sets the length of the cluster across the strips
+    void setWidthInPhi(float widthInPhi);
 
     /// @}
     static const SG::Accessor<SG::JaggedVecElt<Identifier::value_type> > rdoListAcc() { return s_rdoListAcc; }

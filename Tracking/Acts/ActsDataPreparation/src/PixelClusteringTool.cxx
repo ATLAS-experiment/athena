@@ -96,6 +96,7 @@ StatusCode PixelClusteringToolImpl<T_RDOContainer>::initialize()
   ATH_MSG_DEBUG("   " << m_useWeightedPos );
   ATH_MSG_DEBUG("   " << m_broadErrors );
   ATH_MSG_DEBUG("   " << m_checkGanged );
+  ATH_MSG_DEBUG("   " << m_computeOmegas );
     
   ATH_CHECK(this->m_pixelLorentzAngleTool.retrieve());
 
@@ -189,8 +190,9 @@ PixelClusteringToolImpl<T_RDOContainer>::makeCluster(size_t icluster,
                                                  const PixelChargeCalibCondData *calibData,
                                                  const PixelChargeCalibCondData::CalibrationStrategy calibStrategy,
                                                  const double lorentzShift,
-                                                 xAOD::PixelCluster::ClusterVars& clusterVars) const
-{ 
+                                                 EventDataCache& cache) const
+{
+  xAOD::PixelCluster::ClusterVars& clusterVars = cache.vars;
   Amg::Vector2D pos_acc(0,0);
   float tot_acc = 0.f;
   //to start, set max to the min possible int and min to the max possible int
@@ -218,6 +220,8 @@ PixelClusteringToolImpl<T_RDOContainer>::makeCluster(size_t icluster,
   std::optional<Identifier::value_type> first_rdo_id;
   int cluster_lvl1min = std::numeric_limits<int>::max();
   float totalCharge = 0.f;
+  // charges of the first and last row and column, for the omegas
+  float qRowMin = 0.f, qRowMax = 0.f, qColMin = 0.f, qColMax = 0.f;
   
   using CellProxy = InPlaceClusterization::CellProxy<const typename IClusteringToolType::CellContainer>;
   for (CellProxy cellProxy : cluster) {
@@ -293,18 +297,30 @@ PixelClusteringToolImpl<T_RDOContainer>::makeCluster(size_t icluster,
     if (row>rowmax) {
        rowmax=row;
        rowmax_diode = si_param;
+       qRowMax = charge;
+    } else if (row==rowmax) {
+       qRowMax += charge;
     }
     if (row<rowmin) {
        rowmin=row;
        rowmin_diode = si_param;
+       qRowMin = charge;
+    } else if (row==rowmin) {
+       qRowMin += charge;
     }
     if (col>colmax) {
        colmax=col;
        colmax_diode = si_param;
+       qColMax = charge;
+    } else if (col==colmax) {
+       qColMax += charge;
     }
     if (col<colmin) {
        colmin=col;
        colmin_diode = si_param;
+       qColMin = charge;
+    } else if (col==colmin) {
+       qColMin += charge;
     }
 
     // We compute the digital position as a sum of all RDO positions
@@ -379,7 +395,12 @@ PixelClusteringToolImpl<T_RDOContainer>::makeCluster(size_t icluster,
   clusterVars.lvl1a[icluster] = cluster_lvl1min;
   clusterVars.channelsInPhi[icluster] = rowWidth;
   clusterVars.channelsInEta[icluster] = colWidth;
+  clusterVars.widthInPhi[icluster] = phiWidth;
   clusterVars.widthInEta[icluster] = etaWidth;
+  if (m_computeOmegas) {
+    cache.omegaPhi[icluster] = qRowMin + qRowMax > 0.f ? qRowMax / (qRowMin + qRowMax) : -1.f;
+    cache.omegaEta[icluster] = qColMin + qColMax > 0.f ? qColMax / (qColMin + qColMax) : -1.f;
+  }
     
   return StatusCode::SUCCESS;
 }
@@ -423,7 +444,12 @@ template <typename T_RDOContainer>
 std::any PixelClusteringToolImpl<T_RDOContainer>::createEventDataCache(xAOD::PixelClusterContainer& cont,
                                                    [[maybe_unused]] std::size_t nClusterRDOs) const
 {
-  return std::any (xAOD::PixelCluster::ClusterVars (cont, nClusterRDOs));
+  EventDataCache cache{xAOD::PixelCluster::ClusterVars(cont, nClusterRDOs), {}, {}};
+  if (m_computeOmegas) {
+    cache.omegaPhi = xAOD::PixelCluster::omegaPhiAcc().getDataSpan(cont);
+    cache.omegaEta = xAOD::PixelCluster::omegaEtaAcc().getDataSpan(cont);
+  }
+  return std::any(std::move(cache));
 }
 
 
@@ -462,8 +488,8 @@ PixelClusteringToolImpl<T_RDOContainer>::makeClusters(
   IdentifierHash idHash = element.identifyHash();
   double lorentzShift = m_pixelLorentzAngleTool->getLorentzShift(idHash, ctx);
 
-  auto* clusterVars = std::any_cast<xAOD::PixelCluster::ClusterVars> (&cache);
-  if (!clusterVars) throw std::bad_any_cast();
+  auto* eventDataCache = std::any_cast<EventDataCache> (&cache);
+  if (!eventDataCache) throw std::bad_any_cast();
 
   std::optional<RDOCollectionAdapter<T_RDOContainer> > rdos_optional(RDOCollectionAdapter<T_RDOContainer>::make(rdoContainer,idHash));
   if (!rdos_optional.has_value()) return StatusCode::FAILURE;
@@ -484,7 +510,7 @@ PixelClusteringToolImpl<T_RDOContainer>::makeClusters(
                            calibData,
                            calibrationStrategy,
                            lorentzShift,
-                           *clusterVars));
+                           *eventDataCache));
   }
   
   return StatusCode::SUCCESS;

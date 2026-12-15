@@ -86,7 +86,7 @@ private:
                           const InDetDD::SiDetectorElement& element,
                           const InDetDD::SiDetectorDesign& design,
                           const double lorentzShift,
-                          Eigen::Matrix<float,1,1>& localCov,
+                          const Eigen::Matrix<float,1,1>& pitchCov,
                           StripAuxDataCache &auxDataCache) const;
 
     StringProperty m_timeBinStr{this, "timeBins", ""};
