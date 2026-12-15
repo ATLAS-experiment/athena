@@ -40,6 +40,9 @@ namespace FlavorTagDiscriminants {
     SG::WriteDecorHandleKey< xAOD::TruthParticleContainer > m_dec_origin_label {
       this, "ftagTruthOriginLabel", m_TruthContainerKey, "ftagTruthOriginLabel",
         "Exclusive origin label of the truth particle"};
+    SG::WriteDecorHandleKey< xAOD::TruthParticleContainer > m_dec_origin_extended_label {
+      this, "ftagTruthOriginExtendedLabel", m_TruthContainerKey, "ftagTruthOriginExtendedLabel",
+        "Exclusive origin label signed by the PDG ID sign of the b/c quark or tau of the parent"};
     SG::WriteDecorHandleKey< xAOD::TruthParticleContainer > m_dec_type_label {
       this, "ftagTruthTypeLabel", m_TruthContainerKey, "ftagTruthTypeLabel",
         "Exclusive truth type label of the truth particle"};
