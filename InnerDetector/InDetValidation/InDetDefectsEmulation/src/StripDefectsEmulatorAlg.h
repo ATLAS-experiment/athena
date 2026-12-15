@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef InDet_StripDefectsEmulatorAlg_H
 #define InDet_StripDefectsEmulatorAlg_H
@@ -53,9 +53,8 @@ namespace InDet {
                                         InDetRawDataCollection<SCT_RDORawData> &dest) {
             unsigned int n_new=0u;
             assert( rdo.getGroupSize() > 0);
-
             // search for all defects starting from the first strip in the group (search is performed in ascending order)
-            StripModuleHelper::KEY_TYPE rdo_start_key = module_helper.hardwareCoordinates(row_idx_aka_phi, col_idx_aka_eta);
+            StripModuleHelper::KEY_TYPE rdo_start_key = module_helper.makeDefectKey(row_idx_aka_phi, col_idx_aka_eta);
             auto [defect_iter, end_iter] =emulated_defects.lower_bound(idHash, rdo_start_key);
 
             // split strip groups if it overlaps with defects:

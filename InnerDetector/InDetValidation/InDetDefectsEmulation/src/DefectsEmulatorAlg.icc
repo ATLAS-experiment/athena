@@ -127,7 +127,7 @@ namespace InDet{
                    auto col_idx = id_helper.col_index(rdoID);
                    unsigned int nConsecutiveRows = id_helper.nConsecutiveRows(*rdo);
                    for (unsigned int row_seq_i=0; row_seq_i<nConsecutiveRows; ++row_seq_i) {
-                      unsigned int key = module_helper.hardwareCoordinates(row_idx+row_seq_i,col_idx);
+                      unsigned int key = module_helper.makeDefectKey(row_idx+row_seq_i,col_idx);
                       auto iter = std::lower_bound(sorted_keys.begin(), sorted_keys.end(), key);
                       if (iter == sorted_keys.end()) {
                          sorted_keys.push_back(key);
@@ -164,7 +164,7 @@ namespace InDet{
                 unsigned int cell_idx=CLHEP::RandFlat::shoot(rndmEngine,n_cells); // %pixels;
                 unsigned int row_idx = cell_idx % module_helper.rows();
                 unsigned int col_idx = cell_idx / module_helper.rows();
-                unsigned int key = module_helper.hardwareCoordinates(row_idx,col_idx);
+                unsigned int key = module_helper.makeDefectKey(row_idx,col_idx);
                 if (emulatedDefects->isDefect(module_helper, idHash, row_idx, col_idx)) {
                    ++n_defect_noise_hits;
                    break;

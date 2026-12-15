@@ -613,14 +613,14 @@ namespace InDet{
                                                                                        (helper.nSensorRows() - group_size -1)),
                                                             static_cast<unsigned int>(helper.nSensorRows() - group_size - 1));
                          unsigned int sensor_col = getSensorColumn(helper, cell_idx);
-                         key_range = std::make_pair( helper.hardwareCoordinates(sensor_row,
-                                                                                sensor_col),
-                                                     helper.hardwareCoordinates(sensor_row+group_size,
-                                                                                sensor_col));
+                         key_range = std::make_pair( helper.makeDefectKey(sensor_row,
+                                                                          sensor_col),
+                                                     helper.makeDefectKey(sensor_row+group_size,
+                                                                          sensor_col));
                       }
                       else {
-                         key_range= T_ModuleHelper::makeRangeForMask(helper.hardwareCoordinates(getSensorRow(helper, cell_idx),
-                                                                                                getSensorColumn(helper, cell_idx)),
+                         key_range= T_ModuleHelper::makeRangeForMask(helper.makeDefectKey(getSensorRow(helper, cell_idx),
+                                                                                          getSensorColumn(helper, cell_idx)),
                                                                      masks[mask_i]);
                       }
                       auto defect_type = T_ModuleHelper::makeDefectTypeKey(mask_i);
@@ -776,11 +776,14 @@ namespace InDet{
                                if (row_range[0] < row_range[1] && row_range[0] <hwa_rows) {
                                   // create corner defects for one column
                                   std::pair<typename T_ModuleHelper::KEY_TYPE, typename T_ModuleHelper::KEY_TYPE> key_range{
-                                     helper.swapOfflineRowsColumns() ? helper.hardwareCoordinates(col_i, std::min(row_range[0],helper.nSensorColumns()-1u))
-                                     : helper.hardwareCoordinates(std::min(row_range[0],helper.nSensorRows()-1u),col_i),
-                                     helper.swapOfflineRowsColumns() ? helper.hardwareCoordinates(col_i, std::min(row_range[1]-1, helper.nSensorColumns()-1u))
-                                     : helper.hardwareCoordinates(std::min(row_range[1]-1,helper.nSensorRows()-1u),col_i)
+                                     helper.swapOfflineRowsColumns() ? helper.makeDefectKey(col_i, std::min(row_range[0],helper.nSensorColumns()-1u))
+                                     : helper.makeDefectKey(std::min(row_range[0],helper.nSensorRows()-1u),col_i),
+                                     helper.swapOfflineRowsColumns() ? helper.makeDefectKey(col_i, std::min(row_range[1]-1, helper.nSensorColumns()-1u))
+                                     : helper.makeDefectKey(std::min(row_range[1]-1,helper.nSensorRows()-1u),col_i)
                                   };
+                                  if (helper.makeBaseKey(key_range.first)>helper.makeBaseKey(key_range.second)) {
+                                     std::swap(key_range.first, key_range.second);
+                                  }
 
                                   auto defect_type = T_ModuleHelper::makeDefectTypeKey(masks.size()>1 ? 1 : 0);
                                   key_range.first |= defect_type;
