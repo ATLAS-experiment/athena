@@ -132,8 +132,8 @@ set(FTAG_LATEST_CDI_RUN3_PCFT xAODBTaggingEfficiency/13p6TeV/MC23_2026_05_13_GN2
 # Hence using 
 # LOG_IGNORE_PATTERN "^PathResolver +ERROR Locating dev file" 
 set(FTAG_XBB_LATEST_JSON_RUN2And3 dev/xAODBTaggingEfficiency/13And13p6TeV/MC20And23_2026-08-05_GN3XPV01_HbbOnly_bJR10v01_noSFs_NominalMass_v00.json)
-set(FTAG_XCC_LATEST_JSON_RUN2 dev/xAODBTaggingEfficiency/13TeV/MC20_2026-08-13_GN3XPV01_HccWithHbbVeto_bJR10v01_noSFs_v00.json)
-set(FTAG_XCC_LATEST_JSON_RUN3 dev/xAODBTaggingEfficiency/13p6TeV/MC23_2026-08-13_GN3XPV01_HccWithHbbVeto_bJR10v01_noSFs_v00.json)
+set(FTAG_XCC_LATEST_JSON_RUN2 dev/xAODBTaggingEfficiency/13TeV/MC20_2026-12-02_GN3XPV01_HccWithHbbVeto_bJR10v01_noSFs_v00.json)
+set(FTAG_XCC_LATEST_JSON_RUN3 dev/xAODBTaggingEfficiency/13p6TeV/MC23_2026-12-02_GN3XPV01_HccWithHbbVeto_bJR10v01_noSFs_v00.json)
 
 # Test for Athena, AthAnalysis and AnalysisBase
 
