@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # can be added as a post include to a Reco_tf
 #   --postInclude "PixelDefectsEmulatorPostInclude.emulateITkPixelDefectsDefault"
@@ -52,7 +52,8 @@ def emulateITkPixelDefects(flags,
                            MaxRandomPositionAttempts: int=10,
                            HistogramGroupName: str="ITkPixelDefects",
                            HistogramFileName: str="itk_pixel_defects_opt1.root",
-                           PropagateDefectsToStatus=True) :
+                           PropagateDefectsToStatus=True,
+                           MinCellDefectSizeForPropagation=0) :
     """
     Schedule conditions algorithm for emulated ITk pixel defects, and algorithms to drop RDOs overlapping with the emulated defects.
     ModulePattern: criteria to match modules, which are lists of n-tuples where every two numbers of each n-tuple define a range
@@ -69,10 +70,14 @@ def emulateITkPixelDefects(flags,
     NoiseShape: binned PDF (i.e. list of fractions) to create tot values for spurious hits.
     CornerDefectParamsPerPattern: parameters for corner defects per pattern can be created with e.g. makeCornerDefectParam
     NCornerDefectFractionsPerPattern: fractions of 1,..4 corner defects
+    DefectsInputFiles: If not empty read (and merge) defects from the given list of input files.
+    DefectsOutputFile: If not empty write final set of defects to the given file (extension .json, or for RNTuple .root, which is recommended given the potential size)
     FillHistogramsPerPattern: if True histograms are filled per module pattern
     FillEtaPhiHistogramsPerPattern: if True also fill xy, and rz histograms of defects per module.
     HistogramGroupName: None (disables histogramming) or the histogram group name must be unique
     HistogramFileName: None (disables histogramming) or a file name for writing the histograms.
+    PropagateDefectsToStatus: if True propagate defects to the detector element status which enables some defect mitigation
+    MinCellDefectSizeForPropagation: if not zero, propagate cell defects if they cover a cell range of at least this size.
     """
 
     from InDetDefectsEmulation.PixelDefectsEmulatorConfig import (
@@ -125,7 +130,8 @@ def emulateITkPixelDefects(flags,
         cfg.merge(ITkPixelDefectsEmulatorToDetectorElementStatusCondAlgCfg(flags,
                                                                            name="ITkPixelDefectsEmulatorToDetectorElementStatusCondAlg",
                                                                            EmulatedDefectsKey="ITkPixelEmulatedDefects",
-                                                                           WriteKey="ITkPixelDetectorElementStatusFromEmulatedDefects"))
+                                                                           WriteKey="ITkPixelDetectorElementStatusFromEmulatedDefects",
+                                                                           MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation))
         pixel_det_el_status_cond_alg=cfg.getCondAlgo("ITkPixelDetectorElementStatusCondAlgNoByteStreamErrors")
         pixel_det_el_status_cond_alg.ConditionsSummaryTool.PixelDetElStatusCondDataBaseKey="ITkPixelDetectorElementStatusFromEmulatedDefects"
 
@@ -491,6 +497,7 @@ def emulateITkPixelDefectsOneCC(flags,
                                 DefectsInputFiles=[],
                                 DefectsOutputFile=None,
                                 PropagateDefectsToStatus=True,
+                                MinCellDefectSizeForPropagation=0,
                                 HistogramFileName=None,
                                 FrontEndCCDefectProbBarrel=None,
                                 FrontEndCCDefectProbEndcap=None,
@@ -535,6 +542,7 @@ def emulateITkPixelDefectsOneCC(flags,
                                   FillHistogramsPerPattern=True,
                                   FillEtaPhiHistogramsPerPattern=True,
                                   PropagateDefectsToStatus=PropagateDefectsToStatus,
+                                  MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation,
                                   HistogramFileName=HistogramFileName)
 
 
@@ -549,6 +557,7 @@ def emulateITkPixelDefectsPoisson(flags,
                                   DefectsInputFiles=[],
                                   DefectsOutputFile=None,
                                   PropagateDefectsToStatus=True,
+                                  MinCellDefectSizeForPropagation=0,
                                   HistogramFileName=None,
                                   FrontEndCCDefectProbBarrel=None,
                                   FrontEndCCDefectProbEndcap=None,
@@ -593,6 +602,7 @@ def emulateITkPixelDefectsPoisson(flags,
                                   FillHistogramsPerPattern=True,
                                   FillEtaPhiHistogramsPerPattern=True,
                                   PropagateDefectsToStatus=PropagateDefectsToStatus,
+                                  MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation,
                                   HistogramFileName=HistogramFileName)
 
 def emulateITkPixelDefectsDefault(flags,
@@ -606,6 +616,7 @@ def emulateITkPixelDefectsDefault(flags,
                                   DefectsInputFiles=[],
                                   DefectsOutputFile=None,
                                   PropagateDefectsToStatus=True,
+                                  MinCellDefectSizeForPropagation=0,
                                   HistogramFileName=None,
                                   FrontEndCCDefectProbBarrel=None,
                                   FrontEndCCDefectProbEndcap=None,
@@ -623,6 +634,7 @@ def emulateITkPixelDefectsDefault(flags,
                                   DefectsInputFiles=DefectsInputFiles,
                                   DefectsOutputFile=DefectsOutputFile,
                                   PropagateDefectsToStatus=PropagateDefectsToStatus,
+                                  MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation,
                                   HistogramFileName=HistogramFileName,
                                   FrontEndCCDefectProbBarrel=FrontEndCCDefectProbBarrel,
                                   FrontEndCCDefectProbEndcap=FrontEndCCDefectProbEndcap,

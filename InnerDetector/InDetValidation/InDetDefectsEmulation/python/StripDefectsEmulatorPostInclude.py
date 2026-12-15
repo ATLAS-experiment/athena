@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 # can be added as a post include to a Reco_tf
 #   --postInclude "StripDefectsEmulatorPostInclude.emulateITkStripDefectsDefault"
@@ -89,12 +89,21 @@ def emulateITkStripDefects(flags,
                            FillEtaPhiHistogramsPerPattern: bool=True,
                            HistogramGroupName: str="ITkStripDefects",
                            HistogramFileName: str=None,
-                           PropagateDefectsToStatus=True) :
+                           PropagateDefectsToStatus=True,
+                           MinCellDefectSizeForPropagation=0) :
     """
     Schedule algorithms to create ITk strip defect conditions data and to emulate
     defects by dropping ITk strip RDOs overlapping with such defects. ModuleDefectProb controls the number of
     defect strip modules and DefectProb the number of defect strips. If a strip group is overlapping with
     a single strip defect, the strip group will be split.
+    DefectsInputFiles: If not empty read (and merge) defects from the given list of input files.
+    DefectsOutputFile: If not empty write final set of defects to the given file (extension .json, or for RNTuple .root, which is recommended given the potential size)
+    FillHistogramsPerPattern: if True histograms are filled per module pattern
+    FillEtaPhiHistogramsPerPattern: if True also fill xy, and rz histograms of defects per module.
+    HistogramGroupName: None (disables histogramming) or the histogram group name must be unique
+    HistogramFileName: None (disables histogramming) or a file name for writing the histograms.
+    PropagateDefectsToStatus: if True propagate defects to the detector element status which enables some defect mitigation
+    MinCellDefectSizeForPropagation: if not zero, propagate cell defects if they cover a cell range of at least this size.
     """
 
     from InDetDefectsEmulation.StripDefectsEmulatorConfig import (
@@ -243,7 +252,8 @@ def emulateITkStripDefects(flags,
         cfg.merge(ITkStripDefectsEmulatorToDetectorElementStatusCondAlgCfg(flags,
                                                                            name="ITkStripDefectsEmulatorToDetectorElementStatusCondAlg",
                                                                            EmulatedDefectsKey="ITkStripEmulatedDefects",
-                                                                           WriteKey="ITkStripDetectorElementStatusFromEmulatedDefects"))
+                                                                           WriteKey="ITkStripDetectorElementStatusFromEmulatedDefects",
+                                                                           MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation))
         strip_det_el_status_cond_alg=cfg.getCondAlgo("ITkStripDetectorElementStatusCondAlgNoByteStreamErrors")
         strip_det_el_status_cond_alg.ConditionsSummaryTool.SCTDetElStatusCondDataBaseKey="ITkStripDetectorElementStatusFromEmulatedDefects"
 
@@ -256,7 +266,8 @@ def emulateITkStripDefectsDefault(flags,
                                   DefectsInputFiles=[],
                                   DefectsOutputFile=None,
                                   HistogramFileName: str=None,
-                                  PropagateDefectsToStatus=True) :
+                                  PropagateDefectsToStatus=True,
+                                  MinCellDefectSizeForPropagation=False) :
             emulateITkStripDefects(flags,cfg,
                                StripDefectProb=StripDefectProb,
                                ModuleDefectProb=ModuleDefectProb,
@@ -265,4 +276,5 @@ def emulateITkStripDefectsDefault(flags,
                                DefectsInputFiles=DefectsInputFiles,
                                DefectsOutputFile=DefectsOutputFile,
                                HistogramFileName=HistogramFileName,
-                               PropagateDefectsToStatus=PropagateDefectsToStatus)
+                               PropagateDefectsToStatus=PropagateDefectsToStatus,
+                               MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation)

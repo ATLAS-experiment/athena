@@ -70,6 +70,8 @@ namespace InDet {
 
       SG::ReadCondHandleKey<T_EmulatedDefects> m_emulatedDefectsKey
          {this, "EmulatedDefectsKey", "", "Key of the emulated defects input collection"};
+      Gaudi::Property<unsigned int> m_minDefectRangeForPropagation
+         {this, "MinCellDefectSizeForPropagation", 0, "0 no propagation or the minimum number of consecuitve defect cells of propagated defects."};
 
    };
 }
