@@ -148,6 +148,17 @@ def LLP1KernelCfg(flags, name='LLP1Kernel', **kwargs):
     from BTagging.FlavorTaggingConfig import FlavorTaggingCfg
     acc.merge(FlavorTaggingCfg(flags, 'AntiKt4EMTopoJets'))
 
+    # Quirk pair fit, needs MC reconstructed with Tracking.writeXAODSpacePoints
+    if flags.Derivation.LLP.doQuirkTracks:
+        from InDetQuirkTracking.QuirkTrackFinderConfig import (
+            QuirkTrackFinderCfg)
+        from DerivationFrameworkLLP.QuirkTruthSelectorConfig import (
+            QuirkTruthCandidateSelectorCfg)
+        toolKwargs = {"QuirkMassGeV": flags.Derivation.LLP.QuirkMassGeV}
+        selector = acc.popToolsAndMerge(QuirkTruthCandidateSelectorCfg(flags))
+        acc.merge(QuirkTrackFinderCfg(flags, toolKwargs=toolKwargs,
+                                      CandidateSelector=selector))
+
     # VrtSecInclusive
     from VrtSecInclusive.VrtSecInclusiveConfig import VrtSecInclusiveCfg
 
@@ -1106,6 +1117,10 @@ def LLP1Cfg(flags):
     StaticContent += ["xAOD::VertexContainer#SoftBVrtClusterTool_Loose_Vertices"]
     StaticContent += ["xAOD::VertexAuxContainer#SoftBVrtClusterTool_Loose_VerticesAux." + excludedVertexAuxData]
     StaticContent += ["xAOD::JetContainer#AntiKt10EMTopoRCJets", "xAOD::JetAuxContainer#AntiKt10EMTopoRCJetsAux.-PseudoJet"]
+
+    if flags.Derivation.LLP.doQuirkTracks:
+        StaticContent += ["xAOD::TrackParticleContainer#InDetQuirkTrackParticles"]
+        StaticContent += ["xAOD::TrackParticleAuxContainer#InDetQuirkTrackParticlesAux."]
 
     for wp in LLP1VrtSecInclusiveSuffixes:
         StaticContent += ["xAOD::VertexContainer#VrtSecInclusive_SecondaryVertices" + wp]
