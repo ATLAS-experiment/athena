@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 
 def isPrimaryPass(flags) -> bool:
     if not flags.hasCategory("Tracking.ActiveConfig"):
@@ -9,6 +9,11 @@ def isPrimaryPass(flags) -> bool:
         return True
     # For ACTS the convention is respected: ITk{extension} + Pass
     return f"ITk{flags.Tracking.ActiveConfig.extension}" == flags.Tracking.ITkPrimaryPassConfig.value
+
+def isFastPrimaryPass(flags) -> bool:
+    if flags.hasCategory("Tracking.ActiveConfig") and flags.Tracking.ActiveConfig.extension in ["ActsValidateF100", "ActsValidateF150"] and flags.Tracking.doITkFastTracking:
+        return True
+    return flags.Tracking.doITkFastTracking and isPrimaryPass(flags)
 
 def isValidationPass(flags) -> bool:
     return "Validate" in flags.Tracking.ActiveConfig.extension
@@ -58,6 +63,15 @@ def extractTrackingPasses(flags) -> list:
     # for the time being we still technically allow for a list, but we should move to a single value eventually
     if len(flags.Tracking.recoChain) != 1:
         raise ValueError(f"Conflicting reco configuration: Tracking.recoChain should have only one element but we found {flags.Tracking.recoChain}")
+    
+    # Quick check about fast tracking configuration
+    from TrkConfig.TrkConfigFlags import ITkPrimaryPassConfig
+    if flags.Tracking.ITkPrimaryPassConfig is ITkPrimaryPassConfig.Acts:
+        if not flags.Tracking.doITkFastTracking:
+            raise ValueError(f"Main pass is set to Acts Fast Tracking but Tracking.doITkFastTracking is set to {flags.Tracking.doITkFastTracking}")
+    else:
+        if flags.Tracking.doITkFastTracking:
+            raise ValueError(f"Main pass is NOT set to Fast Tracking but Tracking.doITkFastTracking is set to {flags.Tracking.doITkFastTracking}")
 
     # Check the ambiguity resolution strategy
     if flags.Acts.doAmbiguityResolution:
@@ -118,8 +132,15 @@ def getListOfGeneratedTrackParticles(flags) -> list[str]:
         # Add the seed tracks
         if currentFlags.Tracking.ActiveConfig.storeTrackSeeds:
             # pixel seeds
-            generatePixelSegments = currentFlags.Tracking.ActiveConfig.useITkPixelSeeding
-            generateStripSegments = currentFlags.Tracking.ActiveConfig.useITkStripSeeding
+            generatePixelSegments = currentFlags.Detector.EnableITkPixel
+            generateStripSegments = currentFlags.Detector.EnableITkStrip
+            
+            # For conversion pass we do not process pixels
+            if currentFlags.Tracking.ActiveConfig.extension == "ActsConversion" or currentFlags.Tracking.ActiveConfig.isLargeD0:
+                generatePixelSegments = False
+                # For main pass disable strips if fast tracking configuration
+            elif isFastPrimaryPass(currentFlags):
+                generateStripSegments = False
 
             if generatePixelSegments:
                 generateTrackCollections += [f'SiSPSeedSegments{currentFlags.Tracking.ActiveConfig.extension}PixelTrackParticles']
