@@ -45,7 +45,7 @@ namespace Rec {
         /** Run 3 replacement of the matching tool: the navigation of the isolated msonly leg points to containers
             which are not written out, so the muons are compared to the stored trigger muons by dR. Neither the
             isolation of the matched muon nor the narrow-scan cone are checked. */
-        char matchRun3(const std::array<xAOD::Muon, 2>& muons, size_t iChain,
+        char matchRun3(const std::array<const xAOD::IParticle*, 2>& muons, size_t iChain,
                        const xAOD::MuonContainer& roiMuons, const xAOD::MuonContainer& fsMuons) const;
 
     protected:
