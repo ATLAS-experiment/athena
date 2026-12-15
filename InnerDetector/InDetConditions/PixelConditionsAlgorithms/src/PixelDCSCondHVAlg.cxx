@@ -18,7 +18,7 @@ StatusCode PixelDCSCondHVAlg::initialize() {
 
   
   ATH_CHECK(m_readKey.initialize(SG::AllowEmpty));
-  ATH_CHECK(m_moduleDataKey.initialize(!m_readKey.empty()));
+  ATH_CHECK(m_moduleDataKey.initialize(!m_readKey.empty() && !m_moduleDataKey.empty()));
   ATH_CHECK(m_writeKey.initialize());
 
   return StatusCode::SUCCESS;
@@ -45,13 +45,16 @@ StatusCode PixelDCSCondHVAlg::execute(const EventContext& ctx) const {
   if (m_readKey.empty()) {
     writeCdo -> useDefault(true);
   } else {
-    SG::ReadCondHandle<PixelModuleData> modDataHdl(m_moduleDataKey,ctx);
-    const PixelModuleData* modData=(*modDataHdl);
-    if (modData == nullptr) {
-      ATH_MSG_FATAL("Null PixelModuleData for " << modDataHdl.key());
-      return StatusCode::FAILURE;
+    if (!m_moduleDataKey.empty()) {
+      SG::ReadCondHandle<PixelModuleData> modDataHdl(m_moduleDataKey, ctx);
+      const PixelModuleData* modData = *modDataHdl;
+      if (modData == nullptr) {
+        ATH_MSG_FATAL("Null PixelModuleData for " << modDataHdl.key());
+        return StatusCode::FAILURE;
+      }
+      ATH_MSG_INFO("Range of input PixelModule data is " << modDataHdl.getRange());
+      writeCdo->defaultVoltage(modData->getDefaultBiasVoltage());
     }
-    ATH_MSG_INFO("Range of input PixelModule data is " << modDataHdl.getRange()); 
     SG::ReadCondHandle<CondAttrListCollection> readHandle(m_readKey, ctx);
     const CondAttrListCollection* readCdo = *readHandle; 
     if (readCdo==nullptr) {
@@ -67,8 +70,8 @@ StatusCode PixelDCSCondHVAlg::execute(const EventContext& ctx) const {
     ATH_MSG_INFO("Range of DCS input is " << rangeW);
 
     // Read HV info
-    std::string param("HV");
-    writeCdo -> defaultVoltage(modData->getDefaultBiasVoltage());
+    const std::string param("HV");
+    
     for (const auto & attrList : *readCdo) {
       const CondAttrListCollection::ChanNum &channelNumber = attrList.first;
       const CondAttrListCollection::AttributeList &payload = attrList.second;
