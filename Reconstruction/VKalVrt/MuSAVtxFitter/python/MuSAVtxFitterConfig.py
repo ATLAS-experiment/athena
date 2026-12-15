@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -26,6 +26,53 @@ def MuSAVtxFitterToolConfig(flags, name="MuSAVtxFitterTool", **kwargs):
     acc.setPrivateTools(CompFactory.Rec.MuSAVtxFitterTool(name,**kwargs))
     return acc
 
+# narrow-scan chains matched to the MuSA vertex muons, including EMPTY/UNPAIRED background chains
+MuSAVtxNScanTriggersRun2 = [
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU4_EMPTY",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan03_noComb",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan05_noComb",
+    "HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan03_noComb_L1MU6_EMPTY",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_NONISO",
+    "HLT_mu20_msonly_mu10noL1_msonly_nscan05_noComb_L1MU6_EMPTY",
+    "HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_NONISO",
+    "HLT_mu20_msonly_mu12noL1_msonly_nscan03_noComb_L1MU6_EMPTY",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb_L1MU4_UNPAIRED_NONISO",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan03_noComb_L1MU6_EMPTY",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_NONISO",
+    "HLT_mu20_msonly_mu15noL1_msonly_nscan05_noComb_L1MU6_EMPTY",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_noComb_L1MU4_EMPTY",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_noComb_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan05_L1MU20_J40",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan05_L1MU20_XE30",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU20_J40",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU20_XE30",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan05_L1MU4_UNPAIRED_ISO",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan05_L1MU6_EMPTY",
+    "HLT_mu20_msonly_mu6noL1_msonly_nscan05_L1MU6_EMPTY",
+]
+
+MuSAVtxNScanTriggersRun3 = [
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L1MU14FCH_EMPTY",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L1MU14FCH_UNPAIRED_ISO",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L110DR-MU14FCH-MU5VF_EMPTY",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L110DR-MU14FCH-MU5VF_UNPAIRED_ISO",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L110DR-MU14FCH-MU5VF",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L1MU14FCH_jJ90",
+    "HLT_mu6_msonly_iloosems_mu6noL1_msonly_nscan40_L1jMJJ-500-NFF",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan40_L1MU14FCH_jXE80",
+    "HLT_mu20_msonly_iloosems_mu6noL1_msonly_nscan_L1MU14FCH",
+]
+
 #default MuSAVtxFitter configuration
 def MuSAVtxFitterConfig(flags, name="MuSAVtxFitter", **kwargs): 
     acc = ComponentAccumulator()
@@ -42,7 +89,21 @@ def MuSAVtxFitterConfig(flags, name="MuSAVtxFitter", **kwargs):
     if "MuSAVtxToolName" not in kwargs:
         from MuSAVtxFitter.MuSAVtxFitterConfig import MuSAVtxFitterToolConfig
         kwargs.setdefault("MuSAVtxToolName", acc.popToolsAndMerge(MuSAVtxFitterToolConfig(flags)))
-        
+
+    if flags.Trigger.EDMVersion >= 3:
+        missing = [key for key in ("HLT_Muons_RoI", "HLT_Muons_FS") if key not in flags.Input.Collections]
+        if missing:
+            from AthenaCommon.Logging import logging
+            logging.getLogger(name).warning("Disabling the trigger matching, not in the input: %s", ", ".join(missing))
+        else:
+            kwargs.setdefault("TriggerChains", MuSAVtxNScanTriggersRun3)
+            from TrigDecisionTool.TrigDecisionToolConfig import TrigDecisionToolCfg
+            kwargs.setdefault("TrigDecisionTool", acc.getPrimaryAndMerge(TrigDecisionToolCfg(flags)))
+    elif flags.Trigger.EDMVersion == 2:
+        kwargs.setdefault("TriggerChains", MuSAVtxNScanTriggersRun2)
+        from TriggerMatchingTool.TriggerMatchingToolConfig import TriggerMatchingToolCfg
+        kwargs.setdefault("TrigMatchingTool", acc.popToolsAndMerge(TriggerMatchingToolCfg(flags)))
+
     acc.addEventAlgo(CompFactory.Rec.MuSAVtxFitter(name, **kwargs))
         
     return acc
