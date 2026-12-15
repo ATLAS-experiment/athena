@@ -38,24 +38,24 @@ template <class T_KeyHelper, class T_Coordinates>
 auto makeKey(const T_KeyHelper &helper, const T_Coordinates &coordinates) {
    if constexpr(std::is_same_v<T_Coordinates, std::array<int16_t,2> >) {
       assert(coordinates[0]>=0 && coordinates[1]>=0);
-      return helper.hardwareCoordinates(static_cast<unsigned int>(coordinates[0]),static_cast<unsigned int>(coordinates[1]));
+      return helper.makeDefectKey(static_cast<unsigned int>(coordinates[0]),static_cast<unsigned int>(coordinates[1]));
    }
    if constexpr(std::is_same_v<T_Coordinates, std::array<uint16_t,2> >) {
-      return helper.hardwareCoordinates(coordinates[0],coordinates[1]);
+      return helper.makeDefectKey(coordinates[0],coordinates[1]);
    }
    else if constexpr(std::is_same_v<T_Coordinates, std::array<int16_t,1> >) {
       assert(coordinates[0]>=0);
-      return helper.hardwareCoordinates(static_cast<unsigned int>(coordinates[0]),0u);
+      return helper.makeDefectKey(static_cast<unsigned int>(coordinates[0]),0u);
    }
    else if constexpr(std::is_same_v<T_Coordinates, std::array<uint16_t,1> >) {
-      return helper.hardwareCoordinates(coordinates[0],0u);
+      return helper.makeDefectKey(coordinates[0],0u);
    }
    else if constexpr(std::is_same_v<T_Coordinates, int16_t>) {
       assert( coordinates>=0);
-      return helper.hardwareCoordinates(static_cast<unsigned int>(coordinates), 0u);
+      return helper.makeDefectKey(static_cast<unsigned int>(coordinates), 0u);
    }
    else if constexpr(std::is_same_v<T_Coordinates, uint16_t>) {
-      return helper.hardwareCoordinates(coordinates, 0u);
+      return helper.makeDefectKey(coordinates, 0u);
    }
 }
 
@@ -351,11 +351,11 @@ std::array<int16_t,2> shiftRow( const InDet::PixelModuleHelper &helper,
    std::array<int16_t,2> tmp { static_cast<int16_t>(coordinates[0] + static_cast<int16_t>(row_offset)) ,coordinates[1] };
    if (tmp[0]<0) {
       tmp[0]+=helper.rowsPerCircuit();
-      tmp[1]-=1;
+      tmp[1]+=1;
    }
    else if (static_cast<unsigned int>(tmp[0])>=helper.rowsPerCircuit()) {
       tmp[0]-=helper.rowsPerCircuit();
-      tmp[1]+=1;
+      tmp[1]-=1;
    }
    assert( tmp[0]>=0 && tmp[1]>=0 );
    return tmp;
@@ -407,12 +407,12 @@ int main(int argc, char **argv) {
                                  makeCoordinates(60u,0u),
                                  makeCoordinates(58u,0u)
                               } ),
-                       extend(true, pixel_key_helper.makeKey(false,0,0,56),
-                              true, pixel_key_helper.makeKey(false,0,0,63),
+                       extend(false, pixel_key_helper.makeKey(false,0,0,383-56),
+                              false, pixel_key_helper.makeKey(false,0,0,383-63),
                               option,
                               std::vector< InDet::PixelModuleHelper::KEY_TYPE > {
-                                 pixel_key_helper.makeKey(false,0,0,58),
-                                 pixel_key_helper.makeKey(true,0,0,60)
+                                 pixel_key_helper.makeKey(false,0,0,383-60),
+                                 pixel_key_helper.makeKey(true,0,0,383-58)
                               }
                               ));
       singleInsertTest(pixel_key_helper,
@@ -424,12 +424,12 @@ int main(int argc, char **argv) {
                                  makeCoordinates(60u,0u),
                                  makeCoordinates(61u,0u)
                               } ),
-                       extend(true, pixel_key_helper.makeKey(false,0,0,56),
-                              true, pixel_key_helper.makeKey(false,0,0,63),
+                       extend(false, pixel_key_helper.makeKey(false,0,0,383-56),
+                              false, pixel_key_helper.makeKey(false,0,0,383-63),
                               option,
                               std::vector< InDet::PixelModuleHelper::KEY_TYPE > {
-                                 pixel_key_helper.makeKey(false,0,0,59),
-                                 pixel_key_helper.makeKey(true,0,0,61)
+                                 pixel_key_helper.makeKey(false,0,0,383-61),
+                                 pixel_key_helper.makeKey(true,0,0,383-59)
                               }
                               ));
    }
@@ -469,7 +469,7 @@ int main(int argc, char **argv) {
                std::array<InDet::PixelModuleHelper::KEY_TYPE,5> key;
                unsigned int idx=0;
                for (const auto &a_pos : pos) {
-                  key[idx++] = pixel_key_helper.hardwareCoordinates(a_pos[0],a_pos[1]);
+                  key[idx++] = pixel_key_helper.makeDefectKey(a_pos[0],a_pos[1]);
                }
                std::array<unsigned int,5> index{0,1,2,3,4};
                assert( key.size() == pos.size() && index.size()==key.size());
@@ -645,11 +645,11 @@ int main(int argc, char **argv) {
                   auto [pos_start_ref, pos_end_ref, defect_type ] = elm;
                   std::array<int16_t,2> pos_start = pos_start_ref;
                   std::array<int16_t,2> pos_end = pos_end_ref;
-                  key.push_back(pixel_key_helper.hardwareCoordinates(pos_start[0],pos_start[1]) | InDet::PixelModuleHelper::makeDefectTypeKey(defect_type));
+                  key.push_back(pixel_key_helper.makeDefectKey(pos_start[0],pos_start[1]) | InDet::PixelModuleHelper::makeDefectTypeKey(defect_type));
                   if (gVerbose) {
                      std::cout << "DEBUG add key " << pos_start[0] << " " << pos_start[1] << " ->  " << std::hex << key.back() << std::dec << std::endl;
                   }
-                  key.push_back(pixel_key_helper.hardwareCoordinates(pos_end[0],pos_end[1]) | InDet::PixelModuleHelper::makeDefectTypeKey(defect_type));
+                  key.push_back(pixel_key_helper.makeDefectKey(pos_end[0],pos_end[1]) | InDet::PixelModuleHelper::makeDefectTypeKey(defect_type));
                   // if (pixel_key_helper.getRow(key.back())==0u && pixel_key_helper.getColumn(key.back())>0) {
                   //    key.back() = pixel_key_helper.makeKey(false, pixel_key_helper.getChip(key.back()),
                   //                                          pixel_key_helper.getColumn(key.back())-1,
@@ -667,6 +667,7 @@ int main(int argc, char **argv) {
                });
 
                std::array<  std::tuple<std::array<int16_t,2>, std::array<int16_t,2>, unsigned int>,2 > outer_pos;
+
                outer_pos[0] = pos.at(0);
                outer_pos[1] = pos.at(pos.size()-1);
                assert( pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[0])))
@@ -675,7 +676,8 @@ int main(int argc, char **argv) {
                        <= pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<1>(outer_pos[1])))
                        && pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<1>(outer_pos[0])))
                        <= pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[1]))));
-               if (pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[0]))) > pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[1])))) {
+               if (  pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[0])))
+                   > pixel_key_helper.makeBaseKey(makeKey(pixel_key_helper, std::get<0>(outer_pos[1])))) {
                   std::swap(outer_pos[0],outer_pos[1]);
                }
                pos.erase(pos.begin());
