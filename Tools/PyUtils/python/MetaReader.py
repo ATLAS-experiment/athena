@@ -745,7 +745,8 @@ def read_metadata(filenames, file_type = None, mode = 'lite', promote = None, me
                     for name, content in persistent_instances.items():
                         key = name
                         if hasattr(content, 'm_folderName'):
-                            key = content.m_folderName
+                            # copy to a Python string: the C++ string belongs to the tree's object
+                            key = str(content.m_folderName)
 
                         # Some transition AODs contain both the Run2 and Run3 metadata formats. We only wish to read the Run3 format if such a file is encountered.
                         has_r3_trig_meta = ('TriggerMenuJson_HLT' in persistent_instances or 'DataVector<xAOD::TriggerMenuJson_v1>_TriggerMenuJson_HLT' in persistent_instances)
@@ -1484,7 +1485,9 @@ def _extract_fields_ef(value):
     result = {}
 
     for ef_element in value:
-        result[ef_element.first] = ef_element.second.className()
+        # copy to Python strings: the C++ strings belong to the reader's entry, which is
+        # freed when the next file is read
+        result[str(ef_element.first)] = str(ef_element.second.className())
 
     return result
 
