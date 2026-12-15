@@ -50,7 +50,7 @@ def createCaloConfigFlags():
     ccf.addFlag("Calo.TopoCluster.addCalibrationHitDecoration",False)
     ccf.addFlag("Calo.TopoCluster.doCalibHitMoments",False)
     ccf.addFlag("Calo.TopoCluster.writeCalibHitClusterMoments",False)
-    # number of truth particles kept per cluster in the calibration-hit decorations
+    # number of truth particles kept per cluster in all calibration-hit decorations
     ccf.addFlag("Calo.TopoCluster.CalibHitNumTruthParticles",20)
     # also decorate clusters with the in-time pile-up calibration hits (needs Digitization.KeepPileUpCalibHits)
     ccf.addFlag("Calo.TopoCluster.doPileUpCalibHitMoments",False)
