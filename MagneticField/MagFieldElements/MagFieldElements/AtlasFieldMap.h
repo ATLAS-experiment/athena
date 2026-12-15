@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -21,8 +21,9 @@
 #include "MagFieldElements/BFieldMeshZR.h"
 #include "MagFieldElements/BFieldZone.h"
 
-#include <iostream>
-#include <memory>
+#include <string>
+#include <vector>
+#include <numbers> //for pi in the .icc file
 
 // forward declarations
 class TFile;
@@ -70,9 +71,6 @@ private:
   // slow zone search is used during initialization to build the LUT
   BFieldZone* findZoneSlow(double z, double r, double phi);
 
-  // utility functions used by readMap
-  int read_packed_data(std::istream& input, std::vector<int>& data) const;
-  int read_packed_int(std::istream& input, int& n) const;
   void buildLUT();
   void buildZR();
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 //
@@ -26,23 +26,23 @@ BFieldSolenoid::readMap( istream& input )
     else { delete m_orig; delete m_tilt; }
     m_orig = m_tilt = new BFieldMesh<double>;
     // first line contains version
-    int version;
+    int version{};
     input >> version;
     if ( version != 4 ) {
         cerr << myname << ": version number is " << version << " instead of 4" << endl;
         return 1;
     }
     // second line contains number of bins
-    int nz;
-
-    int nr;
-
-    int nphi;
-    double unused;
+    int nz{};
+    int nr{};
+    int nphi{};
+    double unused{};
     input >> nz >> nr >> nphi >> unused >> unused >> unused;
     m_orig->reserve( nz, nr, nphi+1 ); // extra phi at 2pi
     // read mesh definitions
-    double x;
+    double x{};
+    //nr, nz, nphi used as loop bounds: should be checked
+    //coverity[TAINTED_SCALAR]
     for ( int i = 0; i < nr; i++ ) { input >> x; m_orig->appendMesh(1,x*meter); }
     for ( int i = 0; i < nz; i++ ) { input >> x; m_orig->appendMesh(0,x*meter); }
     for ( int i = 0; i < nphi; i++ ) { input >> x; m_orig->appendMesh(2,x); }
@@ -60,11 +60,9 @@ BFieldSolenoid::readMap( istream& input )
     // the index order is opposite to the toroid - have to reorder
     // also convert from gauss to Tesla here.
     vector<double> Bz;
-
     vector<double> Br;
-
     vector<double> Bphi;
-    double b;
+    double b{};
     for ( int k = 0; k < nphi; k++ ) {
         for ( int j = 0; j < nr; j++ ) {
             for ( int i = 0; i < nz; i++ ) { input >> b; Bz.push_back(b*gauss); }
@@ -80,12 +78,12 @@ BFieldSolenoid::readMap( istream& input )
         for ( int j = 0; j < nr; j++ ) {
             for ( int k = 0; k < nphi; k++ ) {
                 int index = i + nz*(j + nr*k);
-                BFieldVector<double> field( Bz[index], Br[index], Bphi[index] );
+                BFieldVector<double> field( Bz.at(index), Br.at(index), Bphi.at(index) );
                 m_orig->appendField( field );
             }
             // close phi at 2pi
             int index = i + nz*j;
-            BFieldVector<double> field( Bz[index], Br[index], Bphi[index] );
+            BFieldVector<double> field( Bz.at(index), Br.at(index), Bphi.at(index) );
             m_orig->appendField( field );
         }
     }

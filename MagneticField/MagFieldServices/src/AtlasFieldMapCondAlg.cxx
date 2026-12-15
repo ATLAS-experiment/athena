@@ -345,11 +345,11 @@ MagField::AtlasFieldMapCondAlg::updateFieldMap(const EventContext& ctx,
   // determine the map to load
   std::string mapFile;
   if (cache.solenoidOn() && cache.toroidOn())
-    mapFile = fullMapFilename;
+    mapFile = std::move(fullMapFilename);
   else if (cache.solenoidOn())
-    mapFile = soleMapFilename;
+    mapFile = std::move(soleMapFilename);
   else if (cache.toroidOn())
-    mapFile = toroMapFilename;
+    mapFile = std::move(toroMapFilename);
   else {
     // all magnets OFF. no need to read map
     return StatusCode::SUCCESS;
