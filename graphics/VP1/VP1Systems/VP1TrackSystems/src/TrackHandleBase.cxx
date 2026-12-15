@@ -62,6 +62,10 @@
 #include "GeoPrimitives/AmgStringHelpers.h"
 #include "GeoPrimitives/GeoPrimitives.h"
 #include "MuonReadoutGeometry/MuonDetectorManager.h"
+#include "MuonReadoutGeometryR4/MuonDetectorManager.h"
+#include "MuonReadoutGeometryR4/MuonReadoutElement.h"
+#include "StoreGate/StoreGateSvc.h"
+#include "VP1Base/VP1AthenaPtrs.h"
 #include "MuonReadoutGeometry/MdtReadoutElement.h"
 #include "MuonReadoutGeometry/RpcReadoutElement.h"
 #include "MuonReadoutGeometry/TgcReadoutElement.h"
@@ -1961,34 +1965,53 @@ void AssocObjAttachmentHandle::detachNodes( SoNode*simple, SoNode*detailed )
     m_d->ensureDetached();
 }
 
-  const MuonGM::MuonReadoutElement* TrackHandleBase::getMuonReadoutElement(const Trk::RIO_OnTrack& mb) const {
-    const MuonGM::MuonReadoutElement* re = nullptr;
-    switch (TrkObjToString::type(&mb)){
-      case TrkObjToString::MDT:
-        re = VP1DetInfo::muonDetMgr()->getMdtReadoutElement(mb.identify());
-        break;
-      case TrkObjToString::CSC:
-        re = VP1DetInfo::muonDetMgr()->getCscReadoutElement(mb.identify());
-        break;
-      case TrkObjToString::RPC:
-        re = VP1DetInfo::muonDetMgr()->getRpcReadoutElement(mb.identify());
-        break;
-      case TrkObjToString::TGC:
-        re = VP1DetInfo::muonDetMgr()->getTgcReadoutElement(mb.identify());
-        break;
-      case TrkObjToString::sTGC:
-        re = VP1DetInfo::muonDetMgr()->getsTgcReadoutElement(mb.identify());
-        break;
-      case TrkObjToString::MM:
-        re = VP1DetInfo::muonDetMgr()->getMMReadoutElement(mb.identify());
-        break;
-      default:
-        VP1Msg::message("TrackHandleBase::getReadoutElement:: Unable to find matching readoutElement");
-    }
-    return re;
+GeoPVConstLink TrackHandleBase::muonChamberVolume(const Trk::RIO_OnTrack& measurement) const
+{
+  const auto type = TrkObjToString::type(&measurement);
+  using enum TrkObjToString::MeasurementType;
+  if (type != MDT && type != RPC && type != TGC && type != CSC && type != MM && type != sTGC)
+    return {};
+
+  const Identifier id = measurement.identify();
+  if (!id.is_valid())
+    return {};
+
+  static const auto* r4Manager =
+    VP1AthenaPtrs::detectorStore()->tryConstRetrieve<MuonGMR4::MuonDetectorManager>("MuonR4");
+  if (r4Manager && type != CSC) {
+    if (const auto* element = r4Manager->getReadoutElement(id))
+      return element->getMaterialGeom()->getParent();
   }
 
+  const auto* legacyManager = VP1DetInfo::muonDetMgr();
+  if (!legacyManager) {
+    if (!r4Manager) {
+      static const bool warned = [this] {
+        collHandle()->systemBase()->message(
+          "WARNING: Muon chamber highlighting is unavailable for these tracks.");
+        VP1Msg::message(
+          "WARNING: VP1 Tracks could not retrieve the MuonR4 or legacy Muon detector manager "
+          "while processing collection " + collHandle()->name() +
+          ". VP1 will skip identifying and highlighting the muon chambers crossed by these tracks.");
+        return true;
+      }();
+      (void)warned;
+    }
+    return {};
+  }
 
+  const MuonGM::MuonReadoutElement* element = nullptr;
+  switch (type) {
+    case MDT: element = legacyManager->getMdtReadoutElement(id); break;
+    case CSC: element = legacyManager->getCscReadoutElement(id); break;
+    case RPC: element = legacyManager->getRpcReadoutElement(id); break;
+    case TGC: element = legacyManager->getTgcReadoutElement(id); break;
+    case sTGC: element = legacyManager->getsTgcReadoutElement(id); break;
+    case MM: element = legacyManager->getMMReadoutElement(id); break;
+    default: break;
+  }
+  return element ? element->getMaterialGeom()->getParent() : GeoPVConstLink{};
+}
 
 //____________________________________________________________________
 QList<AssociatedObjectHandleBase*> TrackHandleBase::getVisibleMeasurements() const

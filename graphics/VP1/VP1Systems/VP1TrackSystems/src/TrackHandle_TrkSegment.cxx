@@ -73,15 +73,13 @@ void TrackHandle_TrkSegment::ensureTouchedMuonChambersInitialised() const
     return;
   }
   const Trk::MeasurementBase* meas;
-  const MuonGM::MuonReadoutElement* muonDetEl;
   std::vector < const Trk::MeasurementBase * >::const_iterator tsos_iter, tsos_end(m_segment->containedMeasurements().end());
   for (tsos_iter = m_segment->containedMeasurements().begin(); tsos_iter != tsos_end; ++tsos_iter) {
     meas = *tsos_iter;
     const Trk::RIO_OnTrack* rio = dynamic_cast<const Trk::RIO_OnTrack*>(meas);
     if (rio) {
-      muonDetEl = getMuonReadoutElement(*rio);
-      if (muonDetEl)
-        registerTouchedMuonChamber(muonDetEl->getMaterialGeom()->getParent());
+      if (const auto chamber = muonChamberVolume(*rio))
+        registerTouchedMuonChamber(chamber);
     }
   }
 }

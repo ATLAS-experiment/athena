@@ -5,6 +5,7 @@
 import contextlib
 import io
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -89,6 +90,35 @@ class VP1AlgConfigTest(unittest.TestCase):
         alg = cfg.getEventAlgo("VP1EventDisplayAlg")
         self.assertTrue(alg.EmptyInput)
         self.assertEqual(alg.ExtrapolatorTool.getName(), "")
+
+    def test_xrootd_input_reaches_athena_configuration(self):
+        class ReachedDetectorConfiguration(Exception):
+            pass
+
+        url = "root://eosatlas.cern.ch:1094//eos/atlas/example.pool.root"
+        with tempfile.NamedTemporaryFile(suffix=".pool.root") as local:
+            cases = [
+                ([url], [url]),
+                ([f"--filesInput={local.name},{url}"], [local.name, url]),
+            ]
+            for options, expected in cases:
+                with self.subTest(options=options), \
+                     patch("sys.argv", ["vp1", "--online", *options]), \
+                     patch("AthenaConfiguration.DetectorConfigFlags.setupDetectorFlags",
+                           side_effect=ReachedDetectorConfiguration) as setup:
+                    with self.assertRaises(ReachedDetectorConfiguration):
+                        SetupVP1()
+                    self.assertEqual(setup.call_args.args[0].Input.Files, expected)
+                    self.assertTrue(setup.call_args.kwargs["use_metadata"])
+
+    def test_missing_local_input_after_xrootd_url(self):
+        url = "root://eosatlas.cern.ch:1094//eos/atlas/example.pool.root"
+        with tempfile.TemporaryDirectory() as directory:
+            missing = os.path.join(directory, "missing.pool.root")
+            with patch("sys.argv", ["vp1", "--online", f"--filesInput={url},{missing}"]), \
+                 self.assertRaises(SystemExit) as result:
+                SetupVP1()
+            self.assertEqual(result.exception.code, 1)
 
     def test_standard_empty_input_launch(self):
         self.check_empty_input_launch()

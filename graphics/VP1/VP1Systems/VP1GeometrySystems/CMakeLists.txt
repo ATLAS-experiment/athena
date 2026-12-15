@@ -42,7 +42,8 @@ atlas_add_library( VP1GeometrySystems
    PRIVATE_DEFINITIONS ${CLHEP_DEFINITIONS}
    LINK_LIBRARIES ${COIN3D_LIBRARIES} GeoModelCore::GeoModelKernel MuonReadoutGeometry 
                   TruthUtils xAODTruth VP1Base GL Qt5::Core Qt5::Widgets
-   PRIVATE_LINK_LIBRARIES ${CLHEP_LIBRARIES} GeoModelUtilities VP1HEPVis VP1Utils Qt5::Gui )
+   PRIVATE_LINK_LIBRARIES ${CLHEP_LIBRARIES} GeoModelUtilities MuonReadoutGeometryR4 StoreGateLib
+                          VP1HEPVis VP1Utils Qt5::Gui )
 
 # Enable Qt support for cppcheck:
 if( CMAKE_CXX_CPPCHECK )

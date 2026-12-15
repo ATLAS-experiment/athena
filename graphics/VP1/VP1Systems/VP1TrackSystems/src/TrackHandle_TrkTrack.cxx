@@ -108,19 +108,11 @@ void TrackHandle_TrkTrack::ensureTouchedMuonChambersInitialiasedFromMeas( const 
     const Trk::CompetingRIOsOnTrack* crot = dynamic_cast<const Trk::CompetingRIOsOnTrack*>(meas);
 
     // for competing ROTs, it is expected that these are in the same DE. If this turns out not to be the case, need to loop & recursively call this method. EJWM
-    if (crot)
+    if (crot && crot->numberOfContainedROTs() != 0)
       meas=&(crot->rioOnTrack(0));
-    if (!VP1TrackSanity::isSafe(meas)) {
-      if (VP1Msg::verbose())
-        VP1Msg::messageVerbose("TrackHandle_TrkTrack WARNING: Skipping unsafe TSOS for touched muon chamber determination.");
-      return;
-    }
-
-    const Trk::RIO_OnTrack* rio = dynamic_cast<const Trk::RIO_OnTrack*>(meas);
-    if (rio) {
-      const MuonGM::MuonReadoutElement* muonDetEl = getMuonReadoutElement(*rio);
-      if (muonDetEl)
-        registerTouchedMuonChamber(muonDetEl->getMaterialGeom()->getParent());
+    if (const auto* rio = dynamic_cast<const Trk::RIO_OnTrack*>(meas)) {
+      if (const auto chamber = muonChamberVolume(*rio))
+        registerTouchedMuonChamber(chamber);
     }
   }
 }
