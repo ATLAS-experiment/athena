@@ -41,3 +41,6 @@ void xAOD::StripCluster_v1::setRDOlist(const std::vector<Identifier>& rdoList) {
 
 AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::StripCluster_v1, int, channelsInPhi,
                                      setChannelsInPhi)
+
+AUXSTORE_PRIMITIVE_SETTER_AND_GETTER(xAOD::StripCluster_v1, float, widthInPhi,
+                                     setWidthInPhi)

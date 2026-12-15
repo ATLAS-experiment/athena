@@ -48,9 +48,18 @@ class PixelCluster_v1 : public UncalibratedMeasurement_v1 {
     int channelsInPhi() const;
     int channelsInEta() const;
 
-    /// Returns the width of the cluster in phi (x) and eta (y) directions,
-    /// respectively
+    /// Returns the bounding box length of the cluster in mm in phi (x) and eta
+    /// (y) directions, respectively
+    float widthInPhi() const;
     float widthInEta() const;
+
+    /// Returns whether the charge sharing fractions are stored. They are
+    /// optional and only written when requested in the clustering.
+    bool hasOmegas() const;
+    /// Returns the charge of the last row (column) over the sum of the
+    /// charges of the first and last row (column), or -1 if undefined
+    float omegaPhi() const;
+    float omegaEta() const;
 
     /// Returns the list of ToT of the channels building the cluster
     SG::ConstAccessor<SG::JaggedVecElt<int> >::element_type
@@ -61,9 +70,6 @@ class PixelCluster_v1 : public UncalibratedMeasurement_v1 {
     chargeList() const;
     /// Returns the sum of the charges of the channels building the cluster
     float totalCharge() const;
-
-    /// Return the energy loss in the cluster in MeV
-    float energyLoss() const;
 
     /// Return the LVL1 accept
     int lvl1a() const;
@@ -86,8 +92,13 @@ class PixelCluster_v1 : public UncalibratedMeasurement_v1 {
     /// eta (y) directions
     void setChannelsInPhiEta(int channelsInPhi, int channelsInEta);
 
-    /// Sets the width of the cluster in eta (y) direction
+    /// Sets the bounding box length of the cluster in mm in phi (x) and eta (y)
+    /// directions
+    void setWidthInPhi(float widthInPhi);
     void setWidthInEta(float widthInEta);
+
+    /// Sets the charge sharing fractions in phi (rows) and eta (columns)
+    void setOmegas(float omegaPhi, float omegaEta);
 
     /// Sets the list of ToT of the channels building the cluster
     void setToTlist(const std::vector<int>& tots);
@@ -99,20 +110,21 @@ class PixelCluster_v1 : public UncalibratedMeasurement_v1 {
     /// Sets the total charge
     void setTotalCharge(float totalCharge);
 
-    /// Sets the energy loss in the cluster in MeV
-    void setEnergyLoss(float dEdX);
-
     /// Sets the LVL1 accept
     void setLVL1A(int lvl1a);
 
     static const SG::Accessor<SG::JaggedVecElt<Identifier::value_type> > rdoListAcc() { return s_rdoListAcc; }
     static const SG::Accessor<SG::JaggedVecElt<int> > totListAcc() { return s_totListAcc; }
     static const SG::Accessor<SG::JaggedVecElt<float> > chargeListAcc() { return s_chargeListAcc; }
+    static const SG::Accessor<float>& omegaPhiAcc() { return s_omegaPhiAcc; }
+    static const SG::Accessor<float>& omegaEtaAcc() { return s_omegaEtaAcc; }
     /// @}
 protected:
     static const SG::Accessor<SG::JaggedVecElt<Identifier::value_type> > s_rdoListAcc;
     static const SG::Accessor<SG::JaggedVecElt<int> > s_totListAcc;
     static const SG::Accessor<SG::JaggedVecElt<float> > s_chargeListAcc;
+    static const SG::Accessor<float> s_omegaPhiAcc;
+    static const SG::Accessor<float> s_omegaEtaAcc;
 public:
     /// @name Create a structure of raw pointers for fast filling.
     /// @{
@@ -133,6 +145,7 @@ public:
       AUXSTORE_VARSTRUCT_VAR(xAOD::ArrayFloat3,                    globalPosition);
       AUXSTORE_VARSTRUCT_VAR(int,                                  channelsInPhi);
       AUXSTORE_VARSTRUCT_VAR(int,                                  channelsInEta);
+      AUXSTORE_VARSTRUCT_VAR(float,                                widthInPhi);
       AUXSTORE_VARSTRUCT_VAR(float,                                widthInEta);
       AUXSTORE_VARSTRUCT_VAR(float,                                totalCharge);
       AUXSTORE_VARSTRUCT_VAR(int,                                  lvl1a);

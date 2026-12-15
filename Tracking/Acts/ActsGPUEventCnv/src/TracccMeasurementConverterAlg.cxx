@@ -313,6 +313,7 @@ StatusCode TracccMeasurementConverterAlg::execute(const EventContext& ctx) const
         xaod_pcl->setRDOlist(std::move(rdoList));
         xaod_pcl->setChannelsInPhiEta(siWidth.colRow()[0],
                                     siWidth.colRow()[1]);
+        xaod_pcl->setWidthInPhi(static_cast<float>(siWidth.widthPhiRZ()[0]));
         float width_phiRZ = static_cast<float>(siWidth.widthPhiRZ()[1]);
         xaod_pcl->setWidthInEta(width_phiRZ);
 
@@ -424,6 +425,10 @@ StatusCode TracccMeasurementConverterAlg::execute(const EventContext& ctx) const
         xaod_scl->setIdentifier(rdoList.front().get_compact());
         xaod_scl->setRDOlist(std::move(rdoList));
         xaod_scl->setChannelsInPhi(siWidth.colRow()[0]);
+        // the width in the local measurement coordinate, angular on annulus modules
+        xaod_scl->setWidthInPhi(static_cast<float>(pDE->isBarrel()
+            ? siWidth.widthPhiRZ()[0]
+            : siWidth.colRow()[0] * static_cast<const InDetDD::StripStereoAnnulusDesign*>(design)->phiPitchPhi()));
 
       }
       measToStripCl[i] = strip_idx;

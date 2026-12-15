@@ -13,5 +13,6 @@ StripClusterAuxContainer_v1::StripClusterAuxContainer_v1()
     AUX_MEASUREMENTVAR(localCovariance, 1);
     AUX_VARIABLE(globalPosition);
     AUX_VARIABLE(channelsInPhi);
+    AUX_VARIABLE(widthInPhi);
 }
 }  // namespace xAOD

@@ -8,7 +8,10 @@ namespace TrackingUtilities {
 
   std::pair<float, float> computeOmegas(const xAOD::PixelCluster& cluster,
 					const PixelID& pixelID)
-  {    
+  {
+    if (cluster.hasOmegas()) {
+      return {cluster.omegaPhi(), cluster.omegaEta()};
+    }
     SG::ConstAccessor<SG::JaggedVecElt<Identifier::value_type> >::element_type
        rdo_list_cluster = cluster.rdoList();
     SG::ConstAccessor<SG::JaggedVecElt<float> >::element_type

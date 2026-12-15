@@ -310,7 +310,7 @@ StripClusteringTool::makeCluster(size_t icluster,
                                  const InDetDD::SiDetectorElement& element,
                                  const InDetDD::SiDetectorDesign& design,
                                  const double lorentzShift,
-                                 Eigen::Matrix<float,1,1>& localCov,
+                                 const Eigen::Matrix<float,1,1>& pitchCov,
                                  StripAuxDataCache &auxDataCache) const
 {
     auto [localPos, globalPos]
@@ -325,6 +325,8 @@ StripClusteringTool::makeCluster(size_t icluster,
     // If requiring broad errors, use the cluster size as error -
     // TODO use SiWidth to get the right cluster size as I'm assuming equal strip pitch
     std::size_t size = clusterProxy.size();
+    // the pitch covariance is shared by all clusters of the module, so scale a copy
+    Eigen::Matrix<float,1,1> localCov = pitchCov;
     if (m_errorStrategy == 1)   {// use width
       
       localCov *= size*size;
@@ -352,6 +354,11 @@ StripClusteringTool::makeCluster(size_t icluster,
     cl.globalPosition() = globalPos;     
     
     cl.setChannelsInPhi(size);
+    // the pitch in the local measurement coordinate, angular on annulus modules
+    const float stripPitch = (m_isITk and not element.isBarrel())
+      ? static_cast<const InDetDD::StripStereoAnnulusDesign&>(design).phiPitchPhi()
+      : element.phiPitch(Amg::Vector2D{localPos(0,0), 0.});
+    cl.setWidthInPhi(size * stripPitch);
 
     unsigned int n_rdos = auxDataCache.rdoList.getBeginIndex(icluster);
     Identifier waferId=element.identify();
