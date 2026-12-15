@@ -16,8 +16,7 @@ def ITkPixelChargeToTConversionCfg(flags, name='ITkPixelChargeToTConversion', **
     from PixelReadoutGeometry.PixelReadoutGeometryConfig import ITkPixelReadoutManagerCfg
     acc = ITkPixelReadoutManagerCfg(flags)
 
-    from PixelConditionsAlgorithms.ITkPixelConditionsConfig import ITkPixelModuleConfigCondAlgCfg, ITkPixelChargeCalibCondAlgCfg
-    acc.merge(ITkPixelModuleConfigCondAlgCfg(flags))
+    from PixelConditionsAlgorithms.ITkPixelConditionsConfig import ITkPixelChargeCalibCondAlgCfg
     acc.merge(ITkPixelChargeCalibCondAlgCfg(flags))
     
     kwargs.setdefault("PixelClusterContainer", "ITkPixelClusters")
