@@ -190,6 +190,12 @@ class RemoteExecHiveEventLoopMgr : public AthenaHiveEventLoopMgr {
       this, "PortFile", "", "If set, the bound port is written to this file once the server is up. Lets a test client discover a port chosen by the OS"};
   Gaudi::Property<int> m_maxMessageBytes{
       this, "MaxMessageBytes", 256 * 1024 * 1024, "Largest request or reply the server will accept."};
+  Gaudi::Property<int> m_rpcCompletionQueues{
+      this, "RpcCompletionQueues", 0, "Completion queues the gRPC server receives requests on. 0 keeps gRPC's default (1)"};
+  Gaudi::Property<int> m_rpcMinPollers{
+      this, "RpcMinPollers", 0, "Minimum polling threads per gRPC completion queue. 0 keeps gRPC's default (1)"};
+  Gaudi::Property<int> m_rpcMaxPollers{
+      this, "RpcMaxPollers", 0, "Maximum polling threads per gRPC completion queue. 0 keeps gRPC's default (2)"};
   Gaudi::Property<size_t> m_queueLimit{
       this, "QueueLimit", 128, "Maximum number of queued requests before clients are told the server is overloaded"};
 

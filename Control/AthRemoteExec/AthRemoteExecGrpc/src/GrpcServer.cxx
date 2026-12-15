@@ -73,7 +73,8 @@ class GrpcServer::Impl final : public athremoteexec::v1::SequenceExecutor::Servi
   }
 
   int start(const std::string& address, int port, size_t queueLimit,
-            int maxMessageBytes, MessageFn message) {
+            int maxMessageBytes, MessageFn message,
+            const Server::Threading& threading) {
     {
       std::lock_guard<std::mutex> lock(m_mutex);
       m_queueLimit = queueLimit > 0 ? queueLimit : 1;
@@ -86,6 +87,16 @@ class GrpcServer::Impl final : public athremoteexec::v1::SequenceExecutor::Servi
     // transport error with no useful diagnosis on either side.
     builder.SetMaxReceiveMessageSize(maxMessageBytes);
     builder.SetMaxSendMessageSize(maxMessageBytes);
+    using Option = grpc::ServerBuilder::SyncServerOption;
+    if (threading.completionQueues > 0) {
+      builder.SetSyncServerOption(Option::NUM_CQS, threading.completionQueues);
+    }
+    if (threading.minPollers > 0) {
+      builder.SetSyncServerOption(Option::MIN_POLLERS, threading.minPollers);
+    }
+    if (threading.maxPollers > 0) {
+      builder.SetSyncServerOption(Option::MAX_POLLERS, threading.maxPollers);
+    }
     builder.AddListeningPort(address + ":" + std::to_string(port),
                              grpc::InsecureServerCredentials(), &boundPort);
     builder.RegisterService(this);
@@ -204,9 +215,10 @@ void GrpcServer::setMenu(std::vector<SequenceInfo> menu) {
 }
 
 int GrpcServer::start(const std::string& address, int port, size_t queueLimit,
-                  int maxMessageBytes, MessageFn message) {
+                      int maxMessageBytes, MessageFn message,
+                      const Threading& threading) {
   return m_impl->start(address, port, queueLimit, maxMessageBytes,
-                       std::move(message));
+                       std::move(message), threading);
 }
 
 bool GrpcServer::pop(std::unique_ptr<Job>& job) {
