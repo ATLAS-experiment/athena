@@ -432,10 +432,11 @@ class MuonWorkingPointEfficiencyConfig (ConfigBlock) :
 
             isRun3 = config.geometry() >= LHCPeriod.Run3
             if isRun3:
-                recoRelease = '250418_Preliminary_r24run3' if self.useLRT else '251211_Preliminary_r24run3'
+                recoRelease = '250418_Preliminary_r24run3' if self.useLRT else '261209_Preliminary_fullRun3'
+                defaultRelease = '261209_Preliminary_fullRun3' if config.campaign() is Campaign.MC23g else '251211_Preliminary_r24run3'
             else:
                 recoRelease = '240620_LRT_r22run2' if self.useLRT else '230213_Preliminary_r22run2_loosefix'
-            defaultRelease = '251211_Preliminary_r24run3' if isRun3 else '230213_Preliminary_r22run2_loosefix'
+                defaultRelease = '230213_Preliminary_r22run2_loosefix'
 
             # (enabled, algorithm name suffix, working point, decoration prefix, calibration release)
             sfConfigs = [

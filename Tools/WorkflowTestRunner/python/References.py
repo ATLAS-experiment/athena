@@ -36,7 +36,7 @@ references_map = {
     "data_PHYS_Run2": "v110",
     "data_PHYSLITE_Run2": "v69",
     "data_PHYS_Run3": "v128",
-    "data_PHYSLITE_Run3": "v88",
+    "data_PHYSLITE_Run3": "v89",
     "mc_PHYS_Run2": "v151",
     "mc_PHYSLITE_Run2": "v77",
     "mc_PHYS_Run3": "v163",
