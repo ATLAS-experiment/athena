@@ -33,6 +33,7 @@ def CaloCalibHitDecoratorFullEnergyTool(flags, name="CaloCalibClusterDecoratorTo
         "CaloClusterWriteDecorHandleKey_NLeadingTruthParticles",
         "CaloCalTopoClusters." + flags.Calo.TopoCluster.CalibrationHitDecorationName + "_Full"
     )
+    kwargs.setdefault("NumTruthParticles", flags.Calo.TopoCluster.CalibHitNumTruthParticles)
     TruthAttributerTool = CompFactory.CaloCalibClusterTruthAttributerTool
     truth_tool = TruthAttributerTool("CaloCalibClusterTruthAttributerTool")
     truth_tool.storeFullTruthEnergy = True
@@ -53,6 +54,7 @@ def CaloCalibHitDecoratorToolOOC(flags, name="CaloCalibClusterDecoratorToolOOC",
         "CaloClusterWriteDecorHandleKey_NLeadingTruthParticlesT",
         "CaloCalTopoClusters." + flags.Calo.TopoCluster.CalibrationHitDecorationName + "_OOC_T",
     )
+    kwargs.setdefault("NumTruthParticles", flags.Calo.TopoCluster.CalibHitNumTruthParticles)
 
     DecoratorTool = CompFactory.CaloCalibClusterDecoratorToolOOC
     decoratorTool = DecoratorTool(name,**kwargs,ExtraInputs =  {('CaloCellContainer','StoreGateSvc+AllCalo')})
@@ -70,6 +72,7 @@ def CaloCalibHitDecoratorToolDM(flags, name="CaloCalibClusterDecoratorToolDM", *
         "CaloClusterWriteDecorHandleKey_NLeadingTruthParticlesDM",
         "CaloCalTopoClusters." + flags.Calo.TopoCluster.CalibrationHitDecorationName + "_DM",
     )
+    kwargs.setdefault("NumTruthParticles", flags.Calo.TopoCluster.CalibHitNumTruthParticles)
 
     DecoratorTool = CompFactory.CaloCalibClusterDecoratorToolDM
     decoratorTool = DecoratorTool(
@@ -546,6 +549,16 @@ def CaloTopoClusterCfg(
                 caloCalibDecoratorPU.TruthAttributerTool.pileUpHits = True
                 CaloTopoCluster.ClusterCorrectionTools += [caloCalibTruthMapMakerPU, caloCalibDecoratorPU]
 
+                caloCalibDecoratorFullEnergyPU = CaloCalibHitDecoratorFullEnergyTool(
+                    flags, "CaloCalibClusterDecoratorTool_PU_Full",
+                    IdentifierToCalibHitsMapName="IdentifierToCalibHitsMap_PU",
+                    CaloClusterWriteDecorHandleKey_NLeadingTruthParticles=(
+                        clustersname + "." + flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PU_Full"
+                    ),
+                )
+                caloCalibDecoratorFullEnergyPU.TruthAttributerTool.pileUpHits = True
+                CaloTopoCluster.ClusterCorrectionTools += [caloCalibDecoratorFullEnergyPU]
+
             if flags.Calo.TopoCluster.writeCalibHitPresamplerExtra:
                 # energy a 1/fSampl presampler correction would add to _Visible
                 from LArConfiguration.LArElecCalibDBConfig import LArElecCalibDBCfg
@@ -697,6 +710,7 @@ def CaloTopoClusterCfg(
                     ]
        if flags.Calo.TopoCluster.doPileUpCalibHitMoments:
            AODMoments += [flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PU_Visible"]
+           AODMoments += [flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PU_Full"]
        if flags.Calo.TopoCluster.writeCalibHitPresamplerExtra:
            AODMoments += [flags.Calo.TopoCluster.CalibrationHitDecorationName + "_PresamplerExtra"]
            if flags.Calo.TopoCluster.doPileUpCalibHitMoments:
