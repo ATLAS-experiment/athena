@@ -8,7 +8,7 @@ hadronic tau ID from a single derivation, instead of one format per group.
 
 | Derivation | Main use | Notes |
 | --- | --- | --- |
-| `HID1` | Main unskimmed derivation for hadronic-identification studies | MC only. The union of the `FTAG1` content and the jet content of `JETM2`. Keeps the full track, vertex, jet, tau, truth and flavour-tagging content of `FTAG1` together with the extra jet reconstruction, low-level constituent inputs and substructure content of `JETM2`. |
+| `HID1` | Main unskimmed derivation for hadronic-identification studies | MC only, the configuration stops with an error on data input. The union of the `FTAG1` content and the jet content of `JETM2`. Keeps the full track, vertex, jet, tau, truth and flavour-tagging content of `FTAG1` together with the extra jet reconstruction, low-level constituent inputs and substructure content of `JETM2`. |
 
 `HID1` is meant to replace `FTAG1` and `JETM2` once it has been validated, so
 please add new content here rather than to those formats.
@@ -30,10 +30,11 @@ format:
 Where the two source formats disagreed, `HID1` takes the more inclusive option:
 
 - No truth thinning. `HID1` follows `FTAG1` and applies no truth thinning.
-- Jet trigger content is written, following `FTAG1`. `JETM2` writes no trigger
-  content at all.
 - Containers that `FTAG1` writes with all variables and `JETM2` with smart
   slimming are written with all variables.
+
+The exception is the trigger content: `HID1` follows `JETM2` and writes only the
+compulsory trigger decision and configuration keys.
 
 ## Running it
 
@@ -102,8 +103,7 @@ follow those when making changes to/adding code.
   `".".join([container] + variables)`, rather than writing one long dotted string.
   The lists can then be shared and combined between containers.
 - Keep derivation-specific content grouped in clearly labeled sections:
-  flavour-tagging content, jet content, Run-4 additions, trigger content, and
-  output stream setup.
+  flavour-tagging content, jet content, Run-4 additions, and output stream setup.
 - Put standard output-variable definitions in the shared content modules whenever
   the content is reusable across derivations.
 

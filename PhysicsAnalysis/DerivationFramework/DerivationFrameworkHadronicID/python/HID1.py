@@ -20,6 +20,7 @@ from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.Enums import LHCPeriod, MetadataCategory
 from DerivationFrameworkCore.SlimmingHelper import SlimmingHelper
 from DerivationFrameworkEGamma.ElectronsCPDetailedContent import ElectronsCPDetailedContent
+from DerivationFrameworkFlavourTag.BTaggingContent import TauGhostLabelContent
 from DerivationFrameworkFlavourTag.FtagBaseContent import (
     add_baseline_slimming_allvariables,
     add_baseline_slimming_smartcollections,
@@ -27,12 +28,7 @@ from DerivationFrameworkFlavourTag.FtagBaseContent import (
     add_extra_variables_to_slimming_helper,
     add_truth_to_slimming_helper,
     add_truth_vertex_decorations,
-    trigger_matching,
-    trigger_setup,
     update_append_to_dictionary_in_slimming_helper,
-)
-from DerivationFrameworkFlavourTag.FtagDerivationConfig import (
-    HLTJetFTagDecorationCfg,
 )
 from DerivationFrameworkFlavourTag.FtagVRJetConfig import (
     VR_JET_APPEND_TO_DICTIONARY,
@@ -62,6 +58,7 @@ from JetRecConfig.JetRecConfig import JetRecCfg
 from JetRecConfig.StandardLargeRJets import AntiKt10TruthDressedWZSoftDrop
 from JetRecConfig.StandardSmallRJets import AntiKt4LCTopo
 from OutputStreamAthenaPool.OutputStreamConfig import OutputStreamCfg
+from ParticleJetTools.TauGhostLabelConfig import TauGhostLabelCfg
 from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
 
 if TYPE_CHECKING:
@@ -89,6 +86,16 @@ GN3_LATENT_VARS = [
     "GN3EPCLV01SimpleFlip_Latent128",
     "GN3EPCLV01SimpleFlip_Latent64",
     "GN3EPCLV01SimpleFlip_Latent32",
+]
+
+# Brought in by the jet and e/gamma CP content but not needed for the taggers
+DROPPED_EVENT_SHAPES = [
+    "Kt4EMPFlowNeutEventShape",
+    "Kt4EMTopoOriginEventShape",
+    "NeutralParticleFlowIsoCentralEventShape",
+    "NeutralParticleFlowIsoForwardEventShape",
+    "TopoClusterIsoCentralEventShape",
+    "TopoClusterIsoForwardEventShape",
 ]
 
 
@@ -156,6 +163,7 @@ def _add_ftag_content(
 
     if tau_as_smart_collection:
         slimming_helper.SmartCollections += ["TauJets"]
+        slimming_helper.ExtraVariables += TauGhostLabelContent()
     else:
         slimming_helper.AllVariables += [
             "TauJets",
@@ -179,23 +187,22 @@ def _add_ftag_content(
 
     slimming_helper.ExtraVariables += ["AntiKt4TruthJets.constituentLinks"]
 
-    # Truth labelling for the topo-cluster jets, which are not smart-slimmed here
-    for jet_collection in ["AntiKt4EMTopoJets", "AntiKt4LCTopoJets"]:
-        slimming_helper.ExtraVariables.append(
-            ".".join(
-                [
-                    jet_collection,
-                    "HadronConeExclTruthLabelID",
-                    "HadronGhostTruthLabelID",
-                    "GhostBHadronsFinal",
-                    "GhostCHadronsFinal",
-                    "GhostTausFinal",
-                    "ConeExclBHadronsFinal",
-                    "ConeExclCHadronsFinal",
-                    "ConeExclTausFinal",
-                ]
-            )
+    # Truth labelling for the LCTopo jets, which their smart content does not keep
+    slimming_helper.ExtraVariables.append(
+        ".".join(
+            [
+                "AntiKt4LCTopoJets",
+                "HadronConeExclTruthLabelID",
+                "HadronGhostTruthLabelID",
+                "GhostBHadronsFinal",
+                "GhostCHadronsFinal",
+                "GhostTausFinal",
+                "ConeExclBHadronsFinal",
+                "ConeExclCHadronsFinal",
+                "ConeExclTausFinal",
+            ]
         )
+    )
 
     # Extra ITk, HGTD and EMTopo jet content available with Run-4 inputs
     if flags.GeoModel.Run >= LHCPeriod.Run4:
@@ -220,10 +227,6 @@ def _add_ftag_content(
     if flags.BTagging.Pseudotrack:
         slimming_helper.AllVariables += ["InDetPseudoTrackParticles"]
 
-    # Run jet labelling for trigger jets
-    if flags.Trigger.EDMVersion == 3 and flags.Input.isMC:
-        acc.merge(HLTJetFTagDecorationCfg(flags))
-
 
 def _add_jet_content(
     flags: AthConfigFlags,
@@ -234,7 +237,6 @@ def _add_jet_content(
     slimming_helper.SmartCollections += [
         "EventInfo",
         "Photons",
-        "AntiKt4EMTopoJets",
     ]
 
     # Low-level inputs
@@ -267,7 +269,6 @@ def _add_jet_content(
                 "constituentLinks",
             ]
         ),
-        "AntiKt4EMTopoJets.IsoFixedCone5Pt.IsoFixedCone5PtPUsub.constituentLinks",
         f"{LARGE_R_JETS}.SizeParameter.GhostTrack.constituentLinks",
         "GSFTrackParticles.particleHypothesis.vx.vy.vz",
         "PrimaryVertices.x.y.z.covariance.trackWeights",
@@ -292,45 +293,44 @@ def _add_jet_content(
 
     addOriginCorrectedClustersToSlimmingTool(slimming_helper, writeLC=True, writeEM=True)
 
-    if flags.Input.isMC:
-        slimming_helper.AllVariables += [
-            "TruthTopQuarkWithDecayParticles",
-            "TruthTopQuarkWithDecayVertices",
-        ]
+    slimming_helper.AllVariables += [
+        "TruthTopQuarkWithDecayParticles",
+        "TruthTopQuarkWithDecayVertices",
+    ]
 
-        slimming_helper.SmartCollections += [
-            "AntiKt4TruthWZJets",
-            "AntiKt10TruthJets",
-            "AntiKt10TruthDressedWZSoftDropBeta100Zcut10Jets",
-        ]
+    slimming_helper.SmartCollections += [
+        "AntiKt4TruthWZJets",
+        "AntiKt10TruthJets",
+        "AntiKt10TruthDressedWZSoftDropBeta100Zcut10Jets",
+    ]
 
-        slimming_helper.ExtraVariables += [
-            "AntiKt10TruthSoftDropBeta100Zcut10Jets.SizeParameter.constituentLinks",
-            "AntiKt10TruthDressedWZSoftDropBeta100Zcut10Jets.constituentLinks",
-            "AntiKt10TruthDressedWZJets.constituentLinks",
-            "AntiKt10TruthJets.constituentLinks",
-            "AntiKt4TruthWZJets.IsoFixedCone5Pt.constituentLinks",
-            "AntiKt4TruthDressedWZJets.IsoFixedCone5Pt.constituentLinks",
-            ".".join(
-                [
-                    LARGE_R_JETS,
-                    "GhostTQuarksFinalCount",
-                    "GhostHBosonsCount",
-                    "GhostZBosonsCount",
-                    "GhostWBosonsCount",
-                ]
-            ),
-            ".".join(
-                [
-                    LARGE_R_JETS,
-                    "GhostTQuarksFinalPt",
-                    "GhostHBosonsPt",
-                    "GhostZBosonsPt",
-                    "GhostWBosonsPt",
-                ]
-            ),
-            f"{LARGE_R_JETS}.GhostBHadronsFinalPt.GhostCHadronsFinalPt",
-        ]
+    slimming_helper.ExtraVariables += [
+        "AntiKt10TruthSoftDropBeta100Zcut10Jets.SizeParameter.constituentLinks",
+        "AntiKt10TruthDressedWZSoftDropBeta100Zcut10Jets.constituentLinks",
+        "AntiKt10TruthDressedWZJets.constituentLinks",
+        "AntiKt10TruthJets.constituentLinks",
+        "AntiKt4TruthWZJets.IsoFixedCone5Pt.constituentLinks",
+        "AntiKt4TruthDressedWZJets.IsoFixedCone5Pt.constituentLinks",
+        ".".join(
+            [
+                LARGE_R_JETS,
+                "GhostTQuarksFinalCount",
+                "GhostHBosonsCount",
+                "GhostZBosonsCount",
+                "GhostWBosonsCount",
+            ]
+        ),
+        ".".join(
+            [
+                LARGE_R_JETS,
+                "GhostTQuarksFinalPt",
+                "GhostHBosonsPt",
+                "GhostZBosonsPt",
+                "GhostWBosonsPt",
+            ]
+        ),
+        f"{LARGE_R_JETS}.GhostBHadronsFinalPt.GhostCHadronsFinalPt",
+    ]
 
 
 def _drop_track_variables(item_list: list[str], variables: list[str]) -> list[str]:
@@ -344,6 +344,11 @@ def _drop_track_variables(item_list: list[str], variables: list[str]) -> list[st
         return item + sep + dropped
 
     return [drop(item) for item in item_list]
+
+
+def _drop_containers(item_list: list[str], containers: list[str]) -> list[str]:
+    """Drop containers, with their aux stores, from the output item list."""
+    return [item for item in item_list if item.split("#")[1].split("Aux.")[0] not in containers]
 
 
 def HID1KernelCfg(
@@ -374,7 +379,6 @@ def HID1CoreCfg(
     name_tag: str = "HID1",
     extra_SmartCollections: list[str] | None = None,
     extra_AllVariables: list[str] | None = None,
-    trigger_lists_helper: TriggerListsHelper | None = None,
     keep_truth_collections: bool = True,
     keep_track_covariance_offdiag: bool = True,
     tau_as_smart_collection: bool = False,
@@ -428,17 +432,15 @@ def HID1CoreCfg(
         extra_append_to_dictionary=VR_JET_APPEND_TO_DICTIONARY,
     )
 
-    # Trigger content
-    trigger_setup(slimming_helper=slimming_helper)
-    trigger_matching(
-        flags=flags,
-        slimming_helper=slimming_helper,
-        trigger_lists_helper=trigger_lists_helper,
-    )
-
     # Output stream
     item_list = slimming_helper.GetItemList()
     item_list = _drop_track_variables(item_list, POORMAN_IP_VARS)
+
+    # The EMTopo jets come back through the shared FTAG content, but are only kept for Run 4
+    dropped_containers = list(DROPPED_EVENT_SHAPES)
+    if flags.GeoModel.Run < LHCPeriod.Run4:
+        dropped_containers.append("AntiKt4EMTopoJets")
+    item_list = _drop_containers(item_list, dropped_containers)
 
     if not keep_track_covariance_offdiag:
         item_list = _drop_track_variables(item_list, ["definingParametersCovMatrixOffDiag"])
@@ -478,29 +480,27 @@ def HID1ExtraContentCfg(flags: AthConfigFlags) -> ComponentAccumulator:
     """Configure extra reconstructed jet content for HID1."""
     acc = ComponentAccumulator()
 
-    jet_list = [AntiKt4LCTopo]
-    if flags.Input.isMC:
-        jet_list += [AntiKt10TruthDressedWZSoftDrop]
-
-    for jet_def in jet_list:
+    for jet_def in [AntiKt4LCTopo, AntiKt10TruthDressedWZSoftDrop]:
         acc.merge(JetRecCfg(flags, jet_def))
+
+    # The tau seed jets are not in the AOD, so the taus get their own ghost labels
+    acc.merge(TauGhostLabelCfg(flags))
 
     # Variable-R EMPFlow jets (low-pT-wide, shrinking to 0.4) + soft-lepton association
     acc.merge(VRFtagJetsCfg(flags))
 
     # More detailed truth information
-    if flags.Input.isMC:
-        acc.merge(AddTopQuarkAndDownstreamParticlesCfg(flags))
-        acc.merge(
-            AddTruthCollectionNavigationDecorationsCfg(
-                flags,
-                TruthCollections=[
-                    "TruthTopQuarkWithDecayParticles",
-                    "TruthBosonsWithDecayParticles",
-                ],
-                prefix="Top",
-            )
+    acc.merge(AddTopQuarkAndDownstreamParticlesCfg(flags))
+    acc.merge(
+        AddTruthCollectionNavigationDecorationsCfg(
+            flags,
+            TruthCollections=[
+                "TruthTopQuarkWithDecayParticles",
+                "TruthBosonsWithDecayParticles",
+            ],
+            prefix="Top",
         )
+    )
 
     return acc
 
@@ -510,6 +510,9 @@ def HID1Cfg(
     name_tag: str = "HID1",
 ) -> ComponentAccumulator:
     """Configure the full HID1 derivation."""
+    if not flags.Input.isMC:
+        raise RuntimeError("DAOD_HID1 is an MC-only format and cannot run on data")
+
     acc = ComponentAccumulator()
 
     trigger_lists_helper = TriggerListsHelper(flags)
@@ -527,7 +530,6 @@ def HID1Cfg(
         HID1CoreCfg(
             flags=flags,
             name_tag=name_tag,
-            trigger_lists_helper=trigger_lists_helper,
         )
     )
 
