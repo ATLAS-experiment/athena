@@ -90,6 +90,9 @@ def CombinedTrackingPassFlagSets(flags, resetCache=False):
         if flags.Tracking.useITkFTF:
             flagsLRT = flags.cloneAndReplace("Tracking.ActiveConfig",
                                              "Tracking.ITkFTFLargeD0Pass")
+        elif flags.Tracking.doITkFastTracking:
+            flagsLRT = flags.cloneAndReplace("Tracking.ActiveConfig",
+                                             "Tracking.ITkLargeD0FastPass")
         else:
             flagsLRT = flags.cloneAndReplace("Tracking.ActiveConfig",
                                              "Tracking.ITkLargeD0Pass")
@@ -164,7 +167,9 @@ def ITkStoreTrackSeparateContainerCfg(flags,
             TrackContainerName=TrackContainer,
             xAODTrackParticlesFromTracksContainerName=(
                 "InDet" + extension + "TrackParticles"),
-            ClusterSplitProbabilityName=ClusterSplitProbContainer,
+            ClusterSplitProbabilityName=(
+                "" if flags.Tracking.doITkFastTracking else
+                ClusterSplitProbContainer),
             AssociationMapName=""))
     else:
         # Workflows that use Acts Tracks
@@ -341,7 +346,8 @@ def ITkTrackFinalCfg(flags,
         InputCombinedITkTracks += [flags.Overlay.BkgPrefix + TrackContainer]
     
     from TrkConfig.TrkConfigFlags import TrackingComponent
-    skipClusterMerge = (TrackingComponent.GNNChain in flags.Tracking.recoChain and (not flags.Tracking.GNN.doAmbiResolution))
+    doGNNWithoutAmbiReso = (TrackingComponent.GNNChain in flags.Tracking.recoChain and (not flags.Tracking.GNN.doAmbiResolution))
+    skipClusterMerge = doGNNWithoutAmbiReso or flags.Tracking.doITkFastTracking
     # This merges track collections
     from TrkConfig.TrkTrackCollectionMergerConfig import (
         ITkTrackCollectionMergerAlgCfg)
@@ -433,7 +439,8 @@ def ITkExtendedPRDInfoCfg(flags):
             ITkStripPrepDataToxAODCfg as StripPrepDataToxAODCfg)
 
     from TrkConfig.TrkConfigFlags import TrackingComponent
-    skipClusterMerge = (TrackingComponent.GNNChain in flags.Tracking.recoChain and (not flags.Tracking.GNN.doAmbiResolution))
+    doGNNWithoutAmbiReso = (TrackingComponent.GNNChain in flags.Tracking.recoChain and (not flags.Tracking.GNN.doAmbiResolution))
+    skipClusterMerge = doGNNWithoutAmbiReso or flags.Tracking.doITkFastTracking
 
     result.merge(PixelPrepDataToxAODCfg(
         flags,

@@ -18,10 +18,10 @@ def ActsSpacePointCacheCreatorAlgCfg(flags,
 def ActsPixelSpacePointToolCfg(flags,
                                name: str = "ActsPixelSpacePointTool",
                                **kwargs: dict) -> ComponentAccumulator:
-    from InDetConfig.ITkActsHelpers import isPrimaryPass
+    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
 
     acc = ComponentAccumulator()
-    if isPrimaryPass(flags):
+    if isFastPrimaryPass(flags):
         kwargs.setdefault('UseMaxVariance', True)
     acc.setPrivateTools(CompFactory.ActsTrk.PixelSpacePointFormationTool(name, **kwargs))
     return acc

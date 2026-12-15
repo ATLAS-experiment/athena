@@ -25,6 +25,7 @@ actsTracking = True
 run.flags += [f'Trigger.useActsTracking={actsTracking}',
              f'Acts.GsfRefitActs={actsTracking}',
              f'Acts.useCache={actsTracking}',
+             'Tracking.doITkFastTracking=True',
              'Trigger.doRuntimeNaviVal=True',
              'ITk.doTruth=False',
              'Tracking.doTruth=False',
