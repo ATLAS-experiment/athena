@@ -6,8 +6,6 @@
 #include "StoreGate/ReadHandle.h"
 #include "StoreGate/WriteHandle.h"
 
-#include <vecmem/containers/device_vector.hpp>
-
 #include <memory>
 #include <stdexcept>
 
@@ -16,9 +14,6 @@ namespace ActsTrk {
 StatusCode TracccTrkParamConverterAlg::initialize()
 {
     ATH_MSG_DEBUG("Initializing.");
-
-    ATH_CHECK(m_hostMR.retrieve());
-    ATH_CHECK(m_copy.retrieve());
 
     ATH_CHECK(m_inputPackedTrkParamsKey.initialize());
     ATH_CHECK(m_inputPixelClustersKey.initialize());
@@ -57,20 +52,14 @@ StatusCode TracccTrkParamConverterAlg::execute(const EventContext& ctx) const
     auto stripMeasMap = SG::makeHandle(m_inputMeasToStripClKey, ctx);
     ATH_CHECK(stripMeasMap.isValid());
 
-    // ---- Copy the DEVICE resident packed track parameters to host, in one copy ----
+    // ---- Retrieve the HOST resident packed track parameters ----
+    // These are copied from device by the TracccTrkParamDeviceConverterAlg
     auto packedTrkParams = SG::makeHandle(m_inputPackedTrkParamsKey, ctx);
     ATH_CHECK(packedTrkParams.isValid());
-
-    auto copy = m_copy->copy(ctx);
-
-    TracccTrkParamBuffer packedTrkParamsBuffer{copy->get_size(*packedTrkParams), m_hostMR->mr()};
-    copy->setup(packedTrkParamsBuffer)->ignore();
-    (*copy)(*packedTrkParams, packedTrkParamsBuffer)->wait();
-
-    const vecmem::device_vector<const TracccTrkParam> packed_trk_params(packedTrkParamsBuffer);
+    const TracccTrkParamHostCollection& packed_trk_params = *packedTrkParams;
 
     const std::size_t nSeeds = packed_trk_params.size();
-    ATH_MSG_DEBUG("Read the packed track parameters of " << nSeeds << " seeds from device.");
+    ATH_MSG_DEBUG("Read the packed track parameters of " << nSeeds << " seeds.");
 
     // ---- Write the HOST resident containers the CKF reads ----
     auto paramsHandle = SG::makeHandle(m_outputTrackParamsKey, ctx);

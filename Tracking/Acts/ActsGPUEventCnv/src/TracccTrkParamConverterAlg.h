@@ -11,8 +11,6 @@
 #include "ActsGPUEvent/TracccTrkParam.h"
 #include "src/TracccTrkParamConversionHelper.h"
 
-#include "AthDeviceInterfaces/IMemoryResourceTool.h"
-#include "AthDeviceInterfaces/ICopyTool.h"
 #include "ActsGeometryInterfaces/ITrackingGeometrySvc.h"
 
 #include "xAODInDetMeasurement/PixelClusterContainer.h"
@@ -22,7 +20,8 @@
 #include "ActsEvent/TrackParametersContainer.h"
 
 #include "GaudiKernel/ServiceHandle.h"
-#include "GaudiKernel/ToolHandle.h"
+
+#include <atomic>
 
 namespace ActsTrk {
 
@@ -31,11 +30,11 @@ namespace ActsTrk {
  *
  * @brief Algorithm converting the track parameters packed on device (TracccTrkParamDeviceConverterAlg) to the host containers the CKF reads
  *
- * This algorithm copies the TracccTrkParam records, i.e. the track parameters estimated on
- * device for each traccc seed and the measurement indices of each seed, to the host in
- * one copy. It converts them into
+ * This algorithm only deals with host objects. It reads the TracccTrkParam records, i.e. the
+ * track parameters estimated on device for each traccc seed and the measurement indices of
+ * each seed, already copied to the host by the TracccTrkParamDeviceConverterAlg. It converts them into
  * an ActsTrk::BoundTrackParametersContainer and an index-aligned ActsTrk::SeedMeasurementsContainer,
- * which the CPU track finding can use as seeds instead of space point seeds.
+ * which the CPU track finding can use as instead of seeds.
  * Neither the traccc space points nor the traccc seeds are needed on the host.
  * It works under the assumption that the traccc measurements have already been converted
  * to xAOD clusters by the TracccMeasurementConverterAlg, together with the maps
@@ -55,10 +54,10 @@ public:
 
 private:
 
-  /// @name The input device resident packed track parameters (TracccTrkParam)
-  SG::ReadHandleKey<TracccTrkParamBuffer> m_inputPackedTrkParamsKey{
+  /// @name The input host resident packed track parameters (TracccTrkParam)
+  SG::ReadHandleKey<TracccTrkParamHostCollection> m_inputPackedTrkParamsKey{
       this, "InputPackedTrkParams", "",
-      "Input buffer with the packed track parameters and measurement indices of each seed"};
+      "Input host collection with the packed track parameters and measurement indices of each seed"};
 
   /// @name The input host resident clusters converted from traccc and the index maps
   /// {@
@@ -85,13 +84,6 @@ private:
       this, "OutputSeedMeasurements", "",
       "Output measurements of the seeds, index-aligned with the track parameters"};
   /// @}
-
-  /// @name The host memory resource tool to use for memory allocations
-  ToolHandle<AthDevice::IMemoryResourceTool> m_hostMR{
-    this, "HostMR", "", "Host memory resource tool"};
-  /// @name The copy tool used for copying data from device
-  ToolHandle<AthDevice::ICopyTool> m_copy{
-      this, "CopyProviderTool", "", "Vecmem copy provider tool"};
 
   ServiceHandle<ActsTrk::ITrackingGeometrySvc> m_trackingGeometrySvc{this, "TrackingGeometrySvc", "ActsTrackingGeometrySvc"};
   /// Detray -> ACTS surface map built by the ACTS Detray plugin, owned by the TrackingGeometrySvc
