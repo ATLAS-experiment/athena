@@ -16,6 +16,8 @@ Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 #include <charconv>
 
 namespace {
+  // trigger muons closer than this are the same object stored in both HLT containers
+  constexpr double s_sameTrigMuonDR = 0.005;
   // accessors for vertex links
   const SG::Accessor<std::vector<ElementLink<xAOD::TrackParticleContainer>>> acc_MSTPLinks("MuSAVtx_MSTPLinks");
   const SG::Accessor<std::vector<ElementLink<xAOD::MuonContainer>>> acc_MuonLinks("MuSAVtx_MuonLinks");
@@ -114,31 +116,37 @@ StatusCode MuSAVtxFitter::initialize()
 
 }
 
-char MuSAVtxFitter::matchRun3(const std::array<xAOD::Muon, 2>& muons, size_t iChain,
+char MuSAVtxFitter::matchRun3(const std::array<const xAOD::IParticle*, 2>& muons, size_t iChain,
                               const xAOD::MuonContainer& roiMuons, const xAOD::MuonContainer& fsMuons) const
 {
     if (!m_trigDecTool->isPassed(m_triggerChains[iChain])) return 0;
 
     const auto [firstPt, noL1Pt] = m_trigPtThresholds[iChain];
-    auto matches = [this](const xAOD::Muon& muon, const xAOD::Muon& trigMuon, double minPt) {
+    auto matches = [this](const xAOD::IParticle& muon, const xAOD::Muon& trigMuon, double minPt) {
         return trigMuon.pt() > minPt && muon.p4().DeltaR(trigMuon.p4()) < m_triggerMatchDR;
     };
-    std::array<bool, 2> firstLeg{};
-    std::array<std::vector<size_t>, 2> fsMatches;
+    std::array<std::vector<const xAOD::Muon*>, 2> firstLeg, noL1Leg;
     for (size_t i = 0; i < muons.size(); ++i) {
-        firstLeg[i] = std::ranges::any_of(roiMuons, [&](const xAOD::Muon* m) { return matches(muons[i], *m, firstPt); });
+        for (const xAOD::Muon* m : roiMuons) {
+            if (matches(*muons[i], *m, firstPt)) firstLeg[i].push_back(m);
+        }
         for (const xAOD::Muon* m : fsMuons) {
-            if (matches(muons[i], *m, noL1Pt)) fsMatches[i].push_back(m->index());
+            if (matches(*muons[i], *m, noL1Pt)) noL1Leg[i].push_back(m);
         }
     }
     char mask = 0;
-    if (firstLeg[0] || !fsMatches[0].empty()) mask |= 1;
-    if (firstLeg[1] || !fsMatches[1].empty()) mask |= 2;
-    // pair: two different full-scan muons, as the RoI muons are mostly stored in both containers
-    const bool distinct = std::ranges::any_of(fsMatches[0], [&](size_t first) {
-        return std::ranges::any_of(fsMatches[1], [first](size_t second) { return first != second; });
-    });
-    if (distinct && (firstLeg[0] || firstLeg[1])) mask |= 4;
+    for (size_t i = 0; i < muons.size(); ++i) {
+        if (!firstLeg[i].empty() || !noL1Leg[i].empty()) mask |= (1 << i);
+    }
+    // pair: one muon on the first leg, the other on the noL1 leg, matched to different trigger muons
+    auto distinct = [](const xAOD::Muon* a, const xAOD::Muon* b) { return a->p4().DeltaR(b->p4()) > s_sameTrigMuonDR; };
+    for (size_t i = 0; i < muons.size(); ++i) {
+        for (const xAOD::Muon* first : firstLeg[i]) {
+            if (std::ranges::any_of(noL1Leg[1 - i], [&](const xAOD::Muon* second) { return distinct(first, second); })) {
+                return mask | 4;
+            }
+        }
+    }
     return mask;
 }
 
@@ -209,29 +217,37 @@ StatusCode MuSAVtxFitter::fillCollections(std::vector<MuSAVtxFitterTool::WrkVrt>
             }
         }
 
-        // match with the extrapolated MS track, the offline direction of combined muons can be pulled off by the ID track
-        std::array<xAOD::Muon, 2> msMuons;
-        for (size_t i = 0; i < msMuons.size(); ++i) {
-            const xAOD::Muon* muon = workVertex.muonCandidates[i];
-            const xAOD::TrackParticle* meTrk = muon->trackParticle(xAOD::Muon::ExtrapolatedMuonSpectrometerTrackParticle);
-            const xAOD::IParticle* probe = meTrk ? static_cast<const xAOD::IParticle*>(meTrk) : muon;
-            msMuons[i].makePrivateStore();
-            msMuons[i].setP4(probe->pt(), probe->eta(), probe->phi());
-        }
-        for (size_t iChain = 0; iChain < m_triggerChains.size(); ++iChain) {
-            const std::string& chain = m_triggerChains[iChain];
-            if (roiTrigMuons) {
-                m_trigMatchAccessors[iChain](*MuSAVertex) = matchRun3(msMuons, iChain, *roiTrigMuons, *fsTrigMuons);
-                continue;
+        if (!m_triggerChains.empty()) {
+            // match with the extrapolated MS track, the offline direction of combined muons can be pulled off by the ID track
+            std::array<const xAOD::IParticle*, 2> probes{};
+            for (size_t i = 0; i < probes.size(); ++i) {
+                const xAOD::Muon* muon = workVertex.muonCandidates[i];
+                const xAOD::TrackParticle* meTrk = muon->trackParticle(xAOD::Muon::ExtrapolatedMuonSpectrometerTrackParticle);
+                probes[i] = meTrk ? static_cast<const xAOD::IParticle*>(meTrk) : muon;
             }
-            const xAOD::Muon* mu1 = &msMuons[0];
-            const xAOD::Muon* mu2 = &msMuons[1];
-            char mask = 0;
-            if (m_matchTool->match(*mu1, chain, m_triggerMatchDR)) mask |= 1;
-            if (m_matchTool->match(*mu2, chain, m_triggerMatchDR)) mask |= 2;
-            // the pair needs two different trigger muons, only possible if both match on their own
-            if (mask == 3 && m_matchTool->match({mu1, mu2}, chain, m_triggerMatchDR)) mask |= 4;
-            m_trigMatchAccessors[iChain](*MuSAVertex) = mask;
+            // the Run 2 matching tool needs muon objects, the Run 3 matching only uses the kinematics
+            std::array<xAOD::Muon, 2> msMuons;
+            if (!roiTrigMuons) {
+                for (size_t i = 0; i < msMuons.size(); ++i) {
+                    msMuons[i].makePrivateStore();
+                    msMuons[i].setP4(probes[i]->pt(), probes[i]->eta(), probes[i]->phi());
+                }
+            }
+            for (size_t iChain = 0; iChain < m_triggerChains.size(); ++iChain) {
+                const std::string& chain = m_triggerChains[iChain];
+                if (roiTrigMuons) {
+                    m_trigMatchAccessors[iChain](*MuSAVertex) = matchRun3(probes, iChain, *roiTrigMuons, *fsTrigMuons);
+                    continue;
+                }
+                const xAOD::Muon* mu1 = &msMuons[0];
+                const xAOD::Muon* mu2 = &msMuons[1];
+                char mask = 0;
+                if (m_matchTool->match(*mu1, chain, m_triggerMatchDR)) mask |= 1;
+                if (m_matchTool->match(*mu2, chain, m_triggerMatchDR)) mask |= 2;
+                // the pair needs two different trigger muons, only possible if both match on their own
+                if (mask == 3 && m_matchTool->match({mu1, mu2}, chain, m_triggerMatchDR)) mask |= 4;
+                m_trigMatchAccessors[iChain](*MuSAVertex) = mask;
+            }
         }
 
         MuSAVertex->setPosition(workVertex.pos);
