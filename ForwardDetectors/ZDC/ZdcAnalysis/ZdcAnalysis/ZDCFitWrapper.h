@@ -12,6 +12,7 @@
 #include <TF1.h>
 #include <TFitResult.h>
 #include <TFitResultPtr.h>
+#include <iostream>
 #include <memory>
 #include <cmath>
 #include <stdexcept>
