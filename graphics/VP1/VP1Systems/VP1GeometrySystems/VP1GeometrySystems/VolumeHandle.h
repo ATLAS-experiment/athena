@@ -81,6 +81,7 @@ public:
   // Selection filters disable ether propagation to preserve explicit child states.
   void setState( const VP1GeoFlags::VOLSTATE& state, bool autoExpandEther = true );
   void reset();//Set state of volume and all daughters to contracted
+  void contractToEnvelope();
   bool isAttached() const;
   void contractDaughtersRecursively();
 

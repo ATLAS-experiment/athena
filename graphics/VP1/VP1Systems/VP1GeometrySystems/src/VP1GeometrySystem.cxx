@@ -45,6 +45,8 @@
 #include <Inventor/nodes/SoCylinder.h>
 #include <Inventor/nodes/SoFont.h>
 
+#include <algorithm>
+
 #include "GeoModelKernel/GeoVolumeCursor.h"
 #include "GeoModelKernel/GeoPrintGraphAction.h"
 #include "GeoModelUtilities/GeoModelExperiment.h"
@@ -55,6 +57,8 @@
 #include "VP1Utils/VP1SGAccessHelper.h"
 #include "VP1Utils/VP1DetInfo.h"
 #include "MuonReadoutGeometry/MuonDetectorManager.h"
+#include "MuonReadoutGeometryR4/MuonDetectorManager.h"
+#include "VP1Base/VP1AthenaPtrs.h"
 #include "MuonReadoutGeometry/MdtReadoutElement.h"
 #include "MuonReadoutGeometry/CscReadoutElement.h"
 #include "MuonReadoutGeometry/TgcReadoutElement.h"
@@ -263,7 +267,7 @@ public:
 
   //Check all tubes in chamber and returns directions parallel with a tube which is closest to present camera direction (as well as the "up" directions of that tube):
   std::pair<SbVec3f,SbVec3f> getClosestMuonDriftTubeDirections(const SbVec3f& cameraDirection, const SbVec3f& cameraUpDirection, VolumeHandle * chamberhandle );
-  std::pair<SbVec3f,SbVec3f> getClosestCSCOrTGCEdgeDirections(const SbVec3f& cameraDirection, VolumeHandle * chamberhandle );
+  std::pair<SbVec3f,SbVec3f> getClosestChamberAxisDirections(const SbVec3f& cameraDirection, VolumeHandle * chamberhandle );
   VolumeHandle * previousAlignedChamberHandle;
 
   //For letting other systems know what is the appropriate data projections:
@@ -800,6 +804,8 @@ void VP1GeometrySystem::checkboxChanged()
     SbBool save = sw->enableNotify(false);
     if (sw->getNumChildren()==0) {
       m_d->buildSystem(subsys);
+      if (m_d->controller->autoAdaptMuonChambersToEventData())
+        adaptMuonChambersToEventData();
       m_d->phisectormanager->updateRepresentationsOfVolsAroundZAxis();//
     }
     if (sw->whichChild.getValue() != SO_SWITCH_ALL)
@@ -1172,6 +1178,44 @@ void VP1GeometrySystem::Imp::buildSystem(SubSystemInfo* si)
 		  volhandle_subsysdata->ref();
 
 		  const bool hasMuonChambers=si->hasMuonChambers();
+
+          // The SQLite R4 geometry groups stations under assembly volumes.
+          // Use the placement name to classify each station and retain its world transform.
+          auto addR4Stations = [&](auto&& visit, const GeoPVConstLink& parent,
+                                   const auto& parentTransform) -> void {
+            int childIndex = 0;
+            for (GeoVolumeCursor child(parent); !child.atEnd(); child.next(), ++childIndex) {
+              const auto volume = child.getVolume();
+              const auto& logName = volume->getLogVol()->getName();
+              const auto transform = parentTransform * child.getTransform();
+              if (logName == "AssemblyLV") {
+                visit(visit, volume, transform);
+              } else if (logName == "LogVolMuonStation" &&
+                         (si->flag == VP1GeoFlags::MuonEndcapStationNSW
+                            ? child.getName().starts_with("NSW_")
+                            : si->childrenRegExpNameCompatible(child.getName()))) {
+                auto* sharedData = new VolumeHandleSharedData(controller, si->flag,
+                  &sonodesep2volhandle, parent, phisectormanager, mat_top,
+                  matVisAttributes, volVisAttributes, controller->zappedVolumeListModel(),
+                  controller->volumeTreeBrowser(), m_textSep, detVisAttributes->outlineColour(si->matname));
+                SbMatrix matrix;
+                VP1LinAlgUtils::transformToMatrix(Amg::EigenTransformToCLHEP(transform), matrix);
+                auto* handle = new VolumeHandle(sharedData, nullptr, volume, childIndex,
+                                                VolumeHandle::MUONCHAMBER_DIRTY, matrix);
+                muonchambers_pv2handles[volume] = handle;
+                si->vollist.push_back(handle);
+              }
+            }
+          };
+          if (hasMuonChambers || si->flag == VP1GeoFlags::MuonEndcapStationNSW) {
+            for (GeoVolumeCursor child(it->pV); !child.atEnd(); child.next()) {
+              if (child.getVolume()->getLogVol()->getName() == "AssemblyLV") {
+                const auto worldTransform = Amg::CLHEPTransformToEigen(it->xf);
+                addR4Stations(addR4Stations, child.getVolume(),
+                              worldTransform * child.getTransform());
+              }
+            }
+          }
 
 		  GeoVolumeCursor av(it->pV);
       //unsigned int count=0;
@@ -1637,6 +1681,42 @@ void VP1GeometrySystem::reiconizeToShowSpecificMuonChambers(const std::set<GeoPV
 void VP1GeometrySystem::Imp::updateTouchedMuonChamber(VolumeHandle * chamberhandle )
 {
   std::string stationname = chamberhandle->getNameStdString();
+  if (stationname == "LogVolMuonStation") {
+    chamberhandle->initialiseChildren();
+    const auto begin = chamberhandle->childrenBegin();
+    const auto end = chamberhandle->childrenEnd();
+    const auto isMdtMultilayer = [](const VolumeHandle* child) {
+      return child->hasName("MDTEnvelopeLog");
+    };
+    const bool hasMdt = std::any_of(begin, end, isMdtMultilayer);
+    const auto style = controller->muonChamberAdaptionStyle();
+    if (hasMdt && !(style & VP1GeoFlags::OpenMDTChambers)) {
+      chamberhandle->contractToEnvelope();
+    } else if (hasMdt) {
+      // Start with every descendant detached, then open only the requested levels.
+      chamberhandle->contractToEnvelope();
+      for (auto child = begin; child != end; ++child) {
+        const bool isRpc = (*child)->hasName("RpcChamber") || (*child)->getNameTag().contains("_RPC");
+        const bool showChild = isMdtMultilayer(*child) ||
+                               (isRpc && !(style & VP1GeoFlags::HideRPCVolumes));
+        // An open station shows its readout volumes. Support volumes such as
+        // DedLogVol can overlap the multilayer envelopes in the display.
+        if (!showChild)
+          (*child)->setState(VP1GeoFlags::ZAPPED, false);
+      }
+      chamberhandle->setState(VP1GeoFlags::EXPANDED, false);
+      if (!(style & VP1GeoFlags::HideMDTTubes)) {
+        for (auto child = begin; child != end; ++child) {
+          if (isMdtMultilayer(*child))
+            (*child)->setState(VP1GeoFlags::EXPANDED, false);
+        }
+      }
+    } else {
+      chamberhandle->setState(VP1GeoFlags::EXPANDED);
+    }
+    chamberhandle->setMuonChamberDirty(false);
+    return;
+  }
   if (stationname.empty()) {
     theclass->message("Warning: Asked to handle muon chamber (station) with empty name!");
     return;
@@ -1693,7 +1773,7 @@ void VP1GeometrySystem::Imp::updateTouchedMuonChamber(VolumeHandle * chamberhand
       }
       chamberhandle->setState(VP1GeoFlags::EXPANDED);
     } else {
-      chamberhandle->reset();
+      chamberhandle->contractToEnvelope();
     }
   } else {
     if (firstletter=='C') {
@@ -1785,23 +1865,30 @@ void VP1GeometrySystem::orientViewToMuonChamber(const GeoPVConstLink& chamberPV)
   if (!m_d->sceneroot)
     return;
 
-  //Find relevant muon subsystem info:
-  Imp::SubSystemInfo * subsys = m_d->chamberPVToMuonSubSystemInfo(chamberPV);
-  if (!subsys) {
-    message("Error: Asked to orient view to chamber volume '"
-	    +QString(chamberPV->getLogVol()->getName().c_str())
-	    +"', which doesn't fit the known format of any chamber!");
+  if (!chamberPV)
+    return;
+
+  auto itChamber = m_d->muonchambers_pv2handles.find(chamberPV);
+  Imp::SubSystemInfo* subsys = nullptr;
+  if (itChamber != m_d->muonchambers_pv2handles.end()) {
+    const auto flag = itChamber->second->subsystem();
+    for (auto* candidate : m_d->subsysInfoList) {
+      if (candidate->flag == flag) {
+        subsys = candidate;
+        break;
+      }
+    }
+  } else {
+    subsys = m_d->chamberPVToMuonSubSystemInfo(chamberPV);
+  }
+
+  if (!subsys || !subsys->soswitch) {
+    message("WARNING: Could not locate the geometry subsystem for muon chamber volume '" +
+            QString::fromStdString(chamberPV->getLogVol()->getName()) + "'.");
     return;
   }
 
-  //Subsystem must be available:
-  if (!subsys->soswitch) {//NB: Could as well look at checkbox enabled state instead of whether sw pointer is null.
-    message("Warning: Asked to orient view to muon chamber volume which is not available. Perhaps muon geometry was not built?");
-    return;
-  }
-
-  //Find handle for the muon chamber (possibly ensure that relevant muon subsystem is build):
-  std::map<PVConstLink,VolumeHandle*>::iterator itChamber = m_d->muonchambers_pv2handles.find(chamberPV);
+  // Build the relevant legacy subsystem on demand when there is no handle yet.
   if (itChamber==m_d->muonchambers_pv2handles.end()) {
     //Probably the muon relevant muon system was not initialised. Build and try again:
     m_d->buildSystem(subsys);
@@ -1820,7 +1907,8 @@ void VP1GeometrySystem::orientViewToMuonChamber(const GeoPVConstLink& chamberPV)
   std::string name = chamberHandle->getNameStdString();
 
   bool isCSCOrTGC = name.size()>=2 && ( (name[0]=='C' && name[1]=='S') || (name[0]=='T') );
-  if (!isCSCOrTGC&&!(name.size()>=1&&(name[0]=='E'||name[0]=='B'))) {
+  const bool isR4Station = name == "LogVolMuonStation";
+  if (!isR4Station && !isCSCOrTGC && !(name.size()>=1&&(name[0]=='E'||name[0]=='B'))) {
     //Neither CSC, TGC or MDT:
     message("orientViewToMuonChamber Warning: Not CSC, TGC or MDT station!");
     return;
@@ -1834,7 +1922,8 @@ void VP1GeometrySystem::orientViewToMuonChamber(const GeoPVConstLink& chamberPV)
     subsys->soswitch->whichChild = SO_SWITCH_ALL;
 
   VP1GeoFlags::VOLSTATE oldChamberState = chamberHandle->state();
-  chamberHandle->setState(VP1GeoFlags::CONTRACTED);
+  const bool wasDirty = chamberHandle->muonChamberDirty();
+  chamberHandle->setState(VP1GeoFlags::CONTRACTED, !isR4Station);
 
   SoSeparator * chambersep = chamberHandle->nodeSoSeparator();
   if (chambersep) {
@@ -1853,15 +1942,15 @@ void VP1GeometrySystem::orientViewToMuonChamber(const GeoPVConstLink& chamberPV)
       camrot.multVec(cameraUpVec, cameraUpVec);
 
       std::pair<SbVec3f,SbVec3f> chamberdirections;
-      if (isCSCOrTGC) {
-	//CSC/TGC chamber - look at top TRD shape for directions
-	chamberdirections = m_d->getClosestCSCOrTGCEdgeDirections(cameraDir,chamberHandle);
+      if (isR4Station || isCSCOrTGC) {
+        // Use the chamber placement axes for R4 stations and CSC/TGC chambers.
+	chamberdirections = m_d->getClosestChamberAxisDirections(cameraDir,chamberHandle);
       } else {
 	//MDT chamber - look at tubes for direction
 	chamberdirections = m_d->getClosestMuonDriftTubeDirections(cameraDir,cameraUpVec,chamberHandle);
       }
       SbVec3f newdirection = - chamberdirections.first;
-      SbVec3f newup(cameraUpVec);
+      SbVec3f newup(isR4Station ? chamberdirections.second : cameraUpVec);
       const float epsilon(0.00001f);
       if (m_d->previousAlignedChamberHandle==chamberHandle&&cameraDir.equals(newdirection,epsilon)) {
 	//If we already zoomed in the direction of the chamber,
@@ -1906,7 +1995,9 @@ void VP1GeometrySystem::orientViewToMuonChamber(const GeoPVConstLink& chamberPV)
     }
   }
 
-  chamberHandle->setState(oldChamberState);
+  chamberHandle->setState(oldChamberState, !isR4Station);
+  if (isR4Station)
+    chamberHandle->setMuonChamberDirty(wasDirty);
   if (soswitch_val!=SO_SWITCH_ALL)
     subsys->soswitch->whichChild.setValue(soswitch_val);
   if (save) {
@@ -1970,10 +2061,10 @@ std::pair<SbVec3f,SbVec3f>  VP1GeometrySystem::Imp::getClosestMuonDriftTubeDirec
 }
 
 //_____________________________________________________________________________________
-std::pair<SbVec3f,SbVec3f> VP1GeometrySystem::Imp::getClosestCSCOrTGCEdgeDirections( const SbVec3f& cameraDirection,
+std::pair<SbVec3f,SbVec3f> VP1GeometrySystem::Imp::getClosestChamberAxisDirections( const SbVec3f& cameraDirection,
 										VolumeHandle * chamberhandle )
 {
-  // It turns out that the correct chamber directions for CSC/TGC chambers is the y and z axes.
+  // Consider both directions along each local chamber axis.
   std::vector<SbVec3f> directions;
   directions.push_back(SbVec3f(0.0f,1.0f,0.0f));
   directions.push_back(SbVec3f(0.0f,-1.0f,0.0f));
@@ -1995,23 +2086,17 @@ std::pair<SbVec3f,SbVec3f> VP1GeometrySystem::Imp::getClosestCSCOrTGCEdgeDirecti
   //Find the one closest to the camera:
   SbVec3f chamberDir(-cameraDirection);
   float smallestcosangle(1.1);
+  bool alongLocalX = false;
   for (unsigned i = 0; i<directions.size();++i) {
     if (directions.at(i).dot(cameraDirection)<smallestcosangle) {
       smallestcosangle = directions.at(i).dot(cameraDirection);
       chamberDir = directions.at(i);
+      alongLocalX = i >= 4;
     }
   }
 
-  //cameraUpDirection should always (0,1,0) transformed to global
-  //coordinates:
-  SbVec3f chamberUp;
-  float x,y,z;
-  chamberDir.getValue(x,y,z);
-  if (x!=0.0f) {
-    rotation.multVec(SbVec3f(0.0f,1.0f,0.0f),chamberUp);
-  } else {
-    rotation.multVec(SbVec3f(1.0f,0.0f,0.0f),chamberUp);
-  }
+  // Choose an up vector perpendicular to the selected local viewing axis.
+  const SbVec3f chamberUp = alongLocalX ? directions[0] : directions[4];
 
   //Done:
   return std::pair<SbVec3f,SbVec3f>(chamberDir,chamberUp);
@@ -2213,7 +2298,14 @@ void VP1GeometrySystem::Imp::ensureInitPV2MuonStationMap()
 
   const MuonGM::MuonDetectorManager * mgr = VP1DetInfo::muonDetMgr();
   if (!mgr) {
-    VP1Msg::message("WARNING: Could not get muon detector manager to construct volume -> muon station map!");
+    const auto* detStore = VP1AthenaPtrs::detectorStore();
+    if (detStore && detStore->tryConstRetrieve<MuonGMR4::MuonDetectorManager>("MuonR4")) {
+      VP1Msg::message("Using the Run 4 muon detector manager for track-driven chamber display. "
+                      "Legacy muon station details are unavailable with this geometry.");
+    } else {
+      VP1Msg::message("WARNING: No muon detector manager was found. "
+                      "Muon station details are unavailable.");
+    }
     return;
   }
   if (mgr->nMdtRE()) {

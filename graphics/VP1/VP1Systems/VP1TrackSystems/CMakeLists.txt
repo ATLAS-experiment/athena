@@ -23,7 +23,7 @@ atlas_add_library( VP1TrackSystems VP1TrackSystems/*.h src/*.cxx
    PRIVATE_LINK_LIBRARIES ${CLHEP_LIBRARIES} ${COIN3D_LIBRARIES} ActsEventLib AthContainers ActsCalibratorsLib 
                           AtlasDetDescr EventPrimitives ForwardRegion_SimEv InDetIdentifier InDetPrepRawData 
                           InDetRIO_OnTrack InDetReadoutGeometry InDetSimEvent MuonChamberT0s 
-                          MuonIdHelpersLib MuonPrepRawData MuonRIO_OnTrack MuonReadoutGeometry 
+                          MuonIdHelpersLib MuonPrepRawData MuonRIO_OnTrack MuonReadoutGeometry MuonReadoutGeometryR4
                           MuonRecHelperToolsLib MuonSegment MuonSimEvent Particle PixelReadoutGeometryLib 
                           SCT_ReadoutGeometry StoreGateLib TRT_ReadoutGeometry TrkCompetingRIOsOnTrack 
                           TrkDetElementBase TrkExInterfaces TrkFitterInterfaces TrkMaterialOnTrack TrkMeasurementBase 

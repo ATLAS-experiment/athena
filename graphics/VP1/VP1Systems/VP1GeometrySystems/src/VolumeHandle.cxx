@@ -483,6 +483,19 @@ void VolumeHandle::setState( const VP1GeoFlags::VOLSTATE& state, bool autoExpand
 
 
 //____________________________________________________________________
+void VolumeHandle::contractToEnvelope()
+{
+  // Contract parents first and suppress ether auto-expansion while resetting
+  // their descendants. An already contracted child can still be attached.
+  setState(VP1GeoFlags::CONTRACTED, false);
+  if (haveParentsNotExpanded())
+    m_d->detach();
+
+  for (VolumeHandle* child : m_children)
+    child->contractToEnvelope();
+}
+
+//____________________________________________________________________
 void VolumeHandle::contractDaughtersRecursively()
 {
   if (!childrenAreInitialised())

@@ -27,6 +27,51 @@ User's support: for all requests and reports, feel free to file a JIRA ticket on
 Mailing list - feel free to send us any questions about VP1 and related topics: https://atlas-vp1.web.cern.ch/atlas-vp1/home/contacts/
 
  
+### Input files and geometry-only sessions
+
+| Input | Example | How VP1 opens it |
+| --- | --- | --- |
+| One local POOL file | `vp1 /data/myESD.pool.root` | VP1 checks that the path exists and Athena reads the file and its metadata. |
+| One POOL file on EOS | `vp1 'root://eosatlas.cern.ch:1094//eos/atlas/path/myESD.pool.root'` | VP1 passes the URL to Athena, which opens it through XRootD using the session's EOS access. |
+| Multiple POOL files | `vp1 --filesInput='/data/first.pool.root,root://eosatlas.cern.ch:1094//eos/atlas/path/second.pool.root'` | Use a comma-separated list. Local paths are checked individually and XRootD URLs are passed through. |
+| Geometry only | `vp1` or `vp1 --phaseII` | VP1 opens without event input. Use `--phaseII` to select the default Run 4 geometry tag. |
+
+Both the positional filename and `--filesInput` accept `root://` URLs.
+Athena reports remote access errors, including unavailable files and missing
+EOS credentials. Use the same Athena flags for local and remote inputs,
+including the SQLite options below.
+
+### Selecting SQLite geometry
+
+After setting up Athena, pass the SQLite geometry options as Athena flag
+assignments on the VP1 command line. Use the database that was used to
+reconstruct the input ESD.
+
+```bash
+vp1 myESD.pool.root GeoModel.SQLiteDB=True \
+    "GeoModel.SQLiteDBFullPath=/path/to/geometry.db"
+```
+
+`GeoModel.SQLiteDB=True` enables the SQLite geometry reader.
+`GeoModel.SQLiteDBFullPath` selects the database file. With a POOL input
+file, VP1 uses its metadata for autoconfiguration and accepts explicit
+Athena flag overrides such as these. Use `--phaseII` only for launches
+without an input file, where it selects the default Run 4 geometry tag.
+
+#### Advanced example with the Muon R4 combined reconstruction test
+
+For an ESD produced by `runR4_MuonCombRecoSPOTTest.sh` using its default
+geometry, resolve the same database with the Athena helper used by the test.
+This example requires access to `atlas-nightlies.cern.ch` on CVMFS.
+
+```bash
+geometry_db=$(python -c 'from MuonGeoModelTestR4.testGeoModel import MuonPhaseIITestDefaults as d; print(d.GEODB_R4)') &&
+vp1 myESD.pool.root GeoModel.SQLiteDB=True "GeoModel.SQLiteDBFullPath=$geometry_db"
+```
+
+Use the exact database path from the reconstruction job if it used a custom
+database or a different release's test default.
+
 ### Event display approvals
 
 For event displays which are not part of any physics paper and which you want to use for public usage (press release, multimedia, conference, talk, ...), you can ask an express approval on this dedicated JIRA project: https://its.cern.ch/jira/projects/ATLDISPLAY/summary

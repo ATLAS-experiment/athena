@@ -398,11 +398,11 @@ def SetupVP1():
             import sys
             sys.exit(2)
 
-        # Now just check file exists, or fail gracefully
+        # Check local files here. Athena resolves XRootD URLs when reading input.
         from os import path
 
         for file in flags.Input.Files:
-            if not path.exists(flags.Input.Files[0]):
+            if not file.startswith("root://") and not path.exists(file):
                 _logger.warning("Input file '%s' does not exist", file)
                 import sys
                 sys.exit(1)

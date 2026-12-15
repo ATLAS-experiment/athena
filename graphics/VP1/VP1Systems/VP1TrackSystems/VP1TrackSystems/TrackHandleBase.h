@@ -118,7 +118,7 @@ public:
   virtual unsigned getNsTGCHits() const { return 0; }
   virtual unsigned getNMuonPrecisionHits() const { return getNMDTHits() + getNCSCHits(); } // This should really only count eta csc hits. 
   virtual const Trk::FitQuality* getFitQuality() const {return nullptr;}
-  virtual const MuonGM::MuonReadoutElement* getMuonReadoutElement(const Trk::RIO_OnTrack& mb) const;
+  GeoPVConstLink muonChamberVolume(const Trk::RIO_OnTrack& measurement) const;
 
   QList<AssociatedObjectHandleBase*>  getVisibleMeasurements() const;
   TrackCommonFlags::TSOSPartsFlags shownTSOSParts() const;
