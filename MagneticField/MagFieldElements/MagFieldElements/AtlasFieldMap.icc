@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 namespace MagField {
@@ -25,7 +25,7 @@ MagField::AtlasFieldMap::findBFieldZone(double z, double r, double phi) const
     }
     // phi
     int iphi =
-      int(m_invq[2] * (phi + M_PI)); // index to LUT - minimum phi is -pi
+      int(m_invq[2] * (phi + std::numbers::pi)); // index to LUT - minimum phi is -pi
     iphi = m_edgeLUT[2][iphi];       // tentative index from LUT
     if (phi > m_edge[2][iphi + 1]) {
       iphi++;

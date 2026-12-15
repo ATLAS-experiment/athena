@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -16,7 +16,7 @@
 #include "TFile.h"
 #include "TTree.h"
 
-
+#include <cmath>
 
 //
 // read the map from a ROOT file.
@@ -143,8 +143,7 @@ MagField::AtlasFieldMap::initializeMap(TFile* rootfile,
   // read all tree and store
   for (int i = 0; i < tree->GetEntries(); i++) {
     tree->GetEntry(i);
-    BFieldZone z(id, zmin, zmax, rmin, rmax, phimin, phimax, bscale);
-    m_zone.push_back(z);
+    m_zone.emplace_back(id, zmin, zmax, rmin, rmax, phimin, phimax, bscale);
     m_zone.back().reserve(nmeshz, nmeshr, nmeshphi);
     for (int j = 0; j < ncond; j++) {
       double p1[3];
@@ -234,15 +233,15 @@ MagField::AtlasFieldMap::buildLUT()
       e[1] = m_zone[i].max(j);
       for (int k = 0; k < 2; k++) {
         // for the phi edge, fit into [-pi,pi]
-        if (j == 2 && e[k] > M_PI) {
-          e[k] -= 2.0 * M_PI;
+        if (j == 2 && e[k] > std::numbers::pi) {
+          e[k] -= 2.0 * std::numbers::pi;
         }
         m_edge[j].push_back(e[k]);
       }
     }
     // add -pi and +pi to phi, just in case
-    m_edge[2].push_back(-M_PI);
-    m_edge[2].push_back(M_PI);
+    m_edge[2].push_back(-std::numbers::pi);
+    m_edge[2].push_back(std::numbers::pi);
     // sort
     sort(m_edge[j].begin(), m_edge[j].end());
     // remove duplicates
@@ -366,7 +365,7 @@ MagField::AtlasFieldMap::buildZR()
       double Br = 0.0;
       double Bz = 0.0;
       for (int iphi = 0; iphi < nphi; iphi++) {
-        double phi = double(iphi) / double(nphi) * 2. * M_PI;
+        double phi = double(iphi) / double(nphi) * 2. * std::numbers::pi;
         double xyz[3];
         xyz[0] = r * cos(phi);
         xyz[1] = r * sin(phi);
