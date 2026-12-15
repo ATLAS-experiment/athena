@@ -80,8 +80,8 @@ private:
     193.0 * CLHEP::MeV  // FCAL3 High gain
   };
   float m_ADCtoMeVHEC[2]{
-    136.0 / 9.8 * CLHEP::MeV, // HEC 1 Medium gain from Monika.  Need / 9.8  ??
-    136.0 / 9.8 * CLHEP::MeV  // HEC 2 Medium gain from Monika.  Need / 9.8  ??
+    static_cast<float>(136.0 / 9.8 * CLHEP::MeV), // HEC 1 Medium gain from Monika.  Need / 9.8  ??
+    static_cast<float>(136.0 / 9.8 * CLHEP::MeV)  // HEC 2 Medium gain from Monika.  Need / 9.8  ??
   };
   float m_ADCtoMeVEMECInner[2]{
     20.0 * CLHEP::MeV, // EMEC IW s=1  High gain : fixed 18/8/2004 RMcP
