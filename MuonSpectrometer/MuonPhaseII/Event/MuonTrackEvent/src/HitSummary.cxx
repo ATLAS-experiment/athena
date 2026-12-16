@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "MuonTrackEvent/HitSummary.h"
 
@@ -20,6 +20,16 @@ namespace MuonR4{
             case TriggerEta: return "TriggerEta";
             case TriggerPhi: return "TriggerPhi";
             case sTgcPad: return "sTgcPad";
+            case nCategories: return "nCategories";
+        }
+        return "Unknown";
+    }
+    std::string HitSummary::toString(const NswCategory c) {
+        switch (c) {
+            using enum NswCategory;
+            case MmHits: return "MM";
+            case sTgcEta: return "sTgcEta";
+            case sTgcPhi: return "sTgcPhi";
             case nCategories: return "nCategories";
         }
         return "Unknown";
@@ -59,6 +69,21 @@ namespace MuonR4{
         return m_counts[translate(cat, status, layer, isSmall)];
     }
 
+    HitSummary::value_type
+        HitSummary::nswValue(const NswCategory cat, const Status status) const {
+        const unsigned idx = Muon::MuonStationIndex::toInt(Status::MaxValue) * Muon::MuonStationIndex::toInt(cat)
+                          + Muon::MuonStationIndex::toInt(status);
+        assert(idx < m_nswCounts.size());
+        return m_nswCounts[idx];
+    }
+    HitSummary::value_type&
+        HitSummary::nswValue(const NswCategory cat, const Status status) {
+        const unsigned idx = Muon::MuonStationIndex::toInt(Status::MaxValue) * Muon::MuonStationIndex::toInt(cat)
+                          + Muon::MuonStationIndex::toInt(status);
+        assert(idx < m_nswCounts.size());
+        return m_nswCounts[idx];
+    }
+
     void HitSummary::print(std::ostream& ostr) const {
         using ColumnArray_t = std::array<std::string, 6>;
         std::vector<ColumnArray_t> summaryTable{ColumnArray_t{"layer", "sector", "type",
@@ -81,6 +106,17 @@ namespace MuonR4{
                                                             std::to_string(outlier), std::to_string(hole)});
                 }
             }
+        }
+        /// Append the dedicated NSW counters (only if there are any)
+        for (const auto cat : {NswCategory::MmHits, NswCategory::sTgcEta, NswCategory::sTgcPhi}) {
+            const unsigned onTrk = nswValue(cat, Status::OnTrack);
+            const unsigned outlier = nswValue(cat, Status::Outlier);
+            const unsigned hole = nswValue(cat, Status::Hole);
+            if (onTrk + outlier + hole == 0u) {
+                continue;
+            }
+            summaryTable.emplace_back(ColumnArray_t{"NSW", "-", toString(cat), std::to_string(onTrk),
+                                                    std::to_string(outlier), std::to_string(hole)});
         }
         std::array<std::size_t, 6> widths{};
         for (const ColumnArray_t& row : summaryTable) {

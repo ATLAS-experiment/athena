@@ -105,7 +105,9 @@ def TruthHitSummaryAlgCfg(flags, name="MuonTruthHitSummaryAlg", **kwargs):
     from MuonTrackFindingAlgs.TrackFindingConfig import TrackSummaryToolCfg, TrackSummaryLockCfg
     kwargs.setdefault("SummaryTool", result.popToolsAndMerge(TrackSummaryToolCfg(flags,  
                                                                 fillHoles=False, fillOutliers=False, 
-                                                                recomputeSegment =False)))
+                                                                recomputeSegment =False,
+                                                                ### Segment-level summary carries no NSW counts
+                                                                fillNswCounts = False)))
     ### Schedule 
     kwargs.setdefault("ExtraOutputs", [('xAOD::TruthParticleContainer', 'MuonTruthParticles.truthHitSummary')])
     result.merge(TrackSummaryLockCfg(flags, inContainer="MuonTruthParticles", fillHoles = False, 

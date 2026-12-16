@@ -46,7 +46,10 @@ def LRT_MuonCombinedStacoAlgCfg(flags, name="MuonCombinedStacoAlgR4_LRT", **kwar
 
 def MuonCombinedFitAlgCfg(flags, name="MuonCombinedFitAlg", **kwargs):
     result = ComponentAccumulator()
-    kwargs.setdefault("fitMETracks", flags.Muon.buildMETrack)
+    ### Protection, the ME track should not be built it in the trigger ...
+    if flags.Muon.MuonTrigger and kwargs.get("fitMETracks", False):
+        raise RuntimeError("fitMETracks=True is not supported in the trigger (Muon.MuonTrigger is set)")
+    kwargs.setdefault("fitMETracks", flags.Muon.buildMETrack and not flags.Muon.MuonTrigger)
     from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
     result.merge(ActsTrackingGeometrySvcCfg(flags))
     from MuonTrackFindingAlgs.TrackFindingConfig import MSTrackFitterCfg, MSExtrapolatorCfg
@@ -150,5 +153,14 @@ def MuonCreatorAlgCfg(flags, name="MuonCreatorAlgR4", **kwargs):
         kwargs.setdefault("ClusterContainerName", "")
     kwargs.setdefault("CaloClusterCellLinkName", kwargs.get("ClusterContainerName", "MuonClusterCollection") + "_links")
     the_alg = CompFactory.MuonCombinedR4.MuonCreatorAlg(name, **kwargs)
+    result.addEventAlgo(the_alg, primary = True)
+    return result
+
+def MuonPrecisionLayerDecorAlgCfg(flags, name="MuonPrecisionLayerDecorAlgR4", **kwargs):
+    """Decorates the muons with numberOfPrecisionLayers, numberOfPrecisionHoleLayers &
+       isSmallGoodSectors evaluated from the persisted hit summary. Must run after the muon
+       container is created."""
+    result = ComponentAccumulator()
+    the_alg = CompFactory.MuonCombinedR4.PrecisionLayerDecorAlg(name, **kwargs)
     result.addEventAlgo(the_alg, primary = True)
     return result

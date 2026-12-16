@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef MUONTRACKFINDINGTOOLS_TRACKSUMMARYTOOL_H
 #define MUONTRACKFINDINGTOOLS_TRACKSUMMARYTOOL_H
@@ -93,6 +93,9 @@ namespace MuonR4 {
             Gaudi::Property<bool> m_fillHoles{this, "fillHoles", true};
             /** @brief Toggle whether outlier states shall be copied to the xAOD object */
             Gaudi::Property<bool> m_fillOutliers{this, "fillOutliers", true};
+            /** @brief Toggle whether the NSW counts (MMHits & the inclusive sTgcEtaHits decoration)
+             *         shall be copied to the xAOD object */
+            Gaudi::Property<bool> m_fillNsw{this, "fillNswCounts", true};
             /** @brief Toggle whether the segment summary shall be recomputed */
             Gaudi::Property<bool> m_reDoSegments{this, "recomputeSegment", true};
     };

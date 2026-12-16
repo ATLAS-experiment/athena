@@ -122,6 +122,9 @@ namespace MuonCombinedR4 {
         combTag->setIdTrack(tag.idTrack());
         combTag->setMsTrack(tag.msTrack());
         combTag->setSegments(tag.segments());
+        /** Refit the muon measurements of the combined track to obtain the ME track
+         *  at the perigee (no-op unless fitMETracks is set) */
+        buildMETrack(*combTag, ship);
         return combTag;
     }
     void CombinedFitAlg::buildMETrack(MuonR4::MuonTag& combinedTag,

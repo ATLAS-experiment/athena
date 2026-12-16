@@ -1,7 +1,7 @@
 
 
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #ifndef MUONTRACKEVENT_HITSUMMARY_H
 #define MUONTRACKEVENT_HITSUMMARY_H
@@ -19,7 +19,9 @@ namespace MuonR4{
      *         are categorized by MS layer (Inner / Middle / Outer / Extended),
      *         by whether the hit is a precision, trigger eta or trigger phi hit & 
      *         by their contribution to the track fit.
-     *         Note: Barrel extended is counted under the Extended category */
+     *         Note: Barrel extended is counted under the Extended category
+     *         NSW hits (MM & sTgc strips) are counted as Precision hits in the Inner layer (as in Run 3)
+     *         and are additionally counted per technology in a dedicated NSW block */
     struct HitSummary{
             using value_type = std::uint8_t;
             /** @brief Abrivation of the layer index */
@@ -42,8 +44,21 @@ namespace MuonR4{
                 Hole,              /// Expected hit but missing
                 MaxValue                
             };
+            /** @brief Dedicated NSW counters per technology */
+            enum class NswCategory: std::uint8_t {
+                MmHits = 0,          /// All MicroMegas hits
+                sTgcEta,             /// sTgc strip hits
+                sTgcPhi,             /// sTgc wire hits
+                nCategories
+            };
             /** @brief Converts the hit category to a string */
             static std::string toString(const HitCategory c);
+            /** @brief Converts the NSW category to a string */
+            static std::string toString(const NswCategory c);
+
+            friend std::ostream& operator<<(std::ostream& ostr, const NswCategory c) {
+                return (ostr<<toString(c));
+            }
 
             friend std::ostream& operator<<(std::ostream& ostr, const HitCategory c) {
                 return (ostr<<toString(c));
@@ -74,6 +89,10 @@ namespace MuonR4{
                               const Status status,
                               const LayerIndex layer,
                               const bool isSmall);
+            /** @brief Returns the NSW counter for a given NSW category & fit contribution */
+            value_type nswValue(const NswCategory cat, const Status status) const;
+            /** @brief Returns the NSW counter for a given NSW category & fit contribution to modify it */
+            value_type& nswValue(const NswCategory cat, const Status status);
             /** @brief Output string stream operator */
             friend std::ostream& operator<<(std::ostream& ostr, const HitSummary& sum){
                 sum.print(ostr);
@@ -98,10 +117,15 @@ namespace MuonR4{
                                                       Acts::toUnderlying(Status::MaxValue) * 2>;
 
             Counter_t m_counts{};
+            /** @brief Storage of the dedicated NSW counters */
+            using NswCounter_t = std::array<value_type, Acts::toUnderlying(NswCategory::nCategories) *
+                                                        Acts::toUnderlying(Status::MaxValue)>;
+            NswCounter_t m_nswCounts{};
     };
 }
 ACTS_OSTREAM_FORMATTER(MuonR4::HitSummary::Status);
 ACTS_OSTREAM_FORMATTER(MuonR4::HitSummary::HitCategory);
+ACTS_OSTREAM_FORMATTER(MuonR4::HitSummary::NswCategory);
 
 
 #endif
