@@ -31,11 +31,11 @@ def ActsToTrkConverterToolCfg(flags,
     from MuonConfig.MuonGeometryConfig import MuonIdHelperSvcCfg
     kwargs.setdefault("MuonIdHelperSvc", acc.getPrimaryAndMerge(MuonIdHelperSvcCfg(flags)) if setupMuon else "")
 
-    from TrkConfig.TrkTrackSummaryToolConfig import CombinedSummaryToolCfg, InDetTrackSummaryToolCfg
+    from TrkConfig.TrkTrackSummaryToolConfig import CombinedSummaryToolCfg, ITkTrackSummaryToolNoHoleSearchCfg
     if setupMuon:
         kwargs.setdefault('SummaryTool', acc.getPrimaryAndMerge(CombinedSummaryToolCfg(flags)))
     else:
-        kwargs.setdefault('SummaryTool', acc.getPrimaryAndMerge(InDetTrackSummaryToolCfg(flags)))
+        kwargs.setdefault('SummaryTool', acc.getPrimaryAndMerge(ITkTrackSummaryToolNoHoleSearchCfg(flags)))
     if setupMuon and (flags.Detector.GeometryRPC or flags.Detector.GeometryTGC):
         from MuonConfig.MuonRIO_OnTrackCreatorToolConfig import TriggerChamberClusterOnTrackCreatorCfg
         kwargs.setdefault("CompetingRotCreator", acc.getPrimaryAndMerge(TriggerChamberClusterOnTrackCreatorCfg(flags)))
