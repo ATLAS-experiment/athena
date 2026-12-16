@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -14,7 +14,7 @@
 #define LARGEOENDCAP_EMECCONSTRUCTION_H
 
 #include "AthenaBaseComps/AthMessaging.h"
-#include<vector>
+#include <vector>
 #include <string>
 class GeoFullPhysVol;
 class GeoMaterial;
@@ -42,19 +42,19 @@ namespace LArGeo {
     void setOuterVariant(const std::string &v){ m_outerWheelVariant = v; }
 
   private:
-    bool        m_fullGeo;  // true->FULL, false->RECO
+    bool        m_fullGeo{true};  // true->FULL, false->RECO
 
-    bool	    m_isTB;
-    bool	    m_hasInnerWheel;
-    bool	    m_hasOuterWheel;
+    bool	    m_isTB{false};
+    bool	    m_hasInnerWheel{true};
+    bool	    m_hasOuterWheel{true};
 
     std::string m_innerWheelVariant;
     std::string m_outerWheelVariant;
 
     static void place_custom_solids(
         GeoIntrusivePtr<GeoFullPhysVol>fullPV,
-        std::vector<std::string> &absorbers,
-        std::vector<std::string> &electrodes,
+        const std::vector<std::string> &absorbers,
+        const std::vector<std::string> &electrodes,
         int multilayered_absorbers,
         const GeoMaterial *Absorber, const GeoMaterial *Electrode,
         const GeoMaterial *Glue, const GeoMaterial *Lead
