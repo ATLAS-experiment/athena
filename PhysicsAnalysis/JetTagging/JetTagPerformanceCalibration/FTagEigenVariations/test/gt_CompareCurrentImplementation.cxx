@@ -46,6 +46,13 @@ using ftag::ev::reduce;
 using ftag::ev::reductionQuality;
 namespace cdi = ftag::ev::cdi;
 
+struct Case {
+  std::string file;
+  std::string operatingPoint;
+  std::string label;
+  std::string name() const { return std::format("{} {} {}", file.substr(file.rfind('/') + 1), operatingPoint, label); }
+};
+
 namespace {
 
   const std::string tagger = "GN2v01";
@@ -62,13 +69,6 @@ namespace {
                                                               {"C", "extrapolation_pt_c_Eigen*"},
                                                               {"T", "extrapolation_pt_c_Eigen*"},
                                                               {"Light", "extrapolation_pt_l_Eigen*"}};
-
-  struct Case {
-    std::string file;
-    std::string operatingPoint;
-    std::string label;
-    std::string name() const { return std::format("{} {} {}", file.substr(file.rfind('/') + 1), operatingPoint, label); }
-  };
 
   std::vector<Case> cases() {
     std::vector<Case> out;

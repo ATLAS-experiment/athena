@@ -202,7 +202,7 @@ TEST(FTagEigenRecompositionTool, ExclusionsApply) {
   ASSERT_TRUE(all->initialize().isSuccess());
   ASSERT_TRUE(excluded->initialize().isSuccess());
   const std::vector<std::string>& sources = (*all)->recomposition("Light").sources;
-  ASSERT_NE(std::ranges::find(sources, "FT_EFF_Generator"), sources.end());
+  ASSERT_NE(std::ranges::find(sources, std::string("FT_EFF_Generator")), sources.end());
   EXPECT_EQ((*excluded)->recomposition("Light").sources.size(), sources.size() - 1);
 }
 
