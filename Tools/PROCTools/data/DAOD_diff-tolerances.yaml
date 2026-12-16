@@ -1,17 +1,4 @@
 # formating examples for (rel, abs) tolerance
 # MyBranch: 0.002
 # .*: [0.001, 0.003]
-AntiKt4EMPFlowJetsAuxDyn\.QGTransformer_ConstScore: 1.0e-4
-AntiKt4EMPFlowJetsAuxDyn\.bJR4v01_pt: 1.0e-4
-AntiKt10UFOCSSKSoftDropBeta100Zcut10JetsAuxDyn.bJR10v00Ext_mass: [1.0e-4, 2.5e-3]
-AntiKt10UFOCSSKSoftDropBeta100Zcut10JetsAuxDyn.bJR10v00Ext_pt: [1.0e-4, 2.5e-3]
-AntiKt10UFOCSSKSoftDropBeta100Zcut10JetsAuxDyn\.bJR10v01.*: 1.0e-4
-AntiKt10UFOCSSKSoftDropBeta100Zcut10JetsAuxDyn\.TopTransformer.*: 1.0e-4
-AntiKt10UFOCSSKSoftDropBeta100Zcut10JetsAuxDyn\.WTransformer.*: 1.0e-4
-# PHYSLITE
-AnalysisJetsAuxDyn\.QGTransformer_ConstScore: 1.0e-4
-AnalysisJetsAuxDyn\.GN.*: 1.0e-4
-AnalysisLargeRJetsAuxDyn\.bJR10v01.*: 1.0e-4
-AnalysisLargeRJetsAuxDyn\.GN.*: 1.0e-4
-AnalysisLargeRJetsAuxDyn\.TopTransformer.*: 1.0e-4
-AnalysisLargeRJetsAuxDyn\.WTransformer.*: 1.0e-4
+TestBranch: 0.001
