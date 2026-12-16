@@ -24,7 +24,15 @@
 
 #include "GaudiKernel/StatusCode.h"
 
+// Suppress uninitialized variable warning seen in boost qi headers
+#ifdef __GNUC__
+# pragma GCC diagnostic push
+# pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 #include <Gaudi/Parsers/Factory.h>
+#ifdef __GNUC__
+# pragma GCC diagnostic pop
+#endif
 
 //Suppress the warning that comes up from simply including Factory.h.
 
