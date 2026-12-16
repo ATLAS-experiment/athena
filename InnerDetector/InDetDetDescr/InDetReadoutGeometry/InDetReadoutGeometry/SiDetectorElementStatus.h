@@ -130,10 +130,9 @@ namespace InDet {
           }, std::as_const(m_badCells)->at(hash));
        }
        bool isCellGood(IdentifierHash hash, unsigned int cell_key) const {
+          assert(m_badCells);
           if (m_badCells->empty()) return true;
-          assert( m_badCells);
-          return std::visit([cell_key,
-                             this](const auto &badCells) -> bool {
+          return std::visit([cell_key](const auto &badCells) -> bool {
              using BadCellContainer_t = std::decay_t<decltype(badCells)>;
              assert( BadCellContainer_t::baseKey(cell_key) == cell_key);
              return !badCells.isInList(static_cast<typename BadCellContainer_t::value_type>(cell_key));
