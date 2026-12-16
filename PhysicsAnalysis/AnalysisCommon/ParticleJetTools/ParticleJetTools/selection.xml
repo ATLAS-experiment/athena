@@ -17,4 +17,8 @@
   <class name="JetTruthLabelingTool" />
   <class name="JetPileupLabelingTool" />
   <class name="JetQuarkChargeLabelingTool" />
+  <!-- Large R jet truth labels, for use in python configuration -->
+  <namespace name="LargeRJetTruthLabel" />
+  <enum name="LargeRJetTruthLabel::TypeEnum" />
+  <function pattern="LargeRJetTruthLabel::*" />
 </lcgdict>
