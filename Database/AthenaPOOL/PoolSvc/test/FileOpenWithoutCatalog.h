@@ -5,11 +5,11 @@
 #ifndef FILEOPENWITHOUTCATALOG_H
 #define FILEOPENWITHOUTCATALOG_H
 
-#include <string>
-#include <vector>
-
 #include "PersTestBase.h"
 #include "SimpleTestClass.h"
+
+#include <string>
+#include <vector>
 
 class TestDriver : public PersTestBase {
 public:

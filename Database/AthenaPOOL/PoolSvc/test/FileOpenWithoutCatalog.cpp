@@ -4,19 +4,20 @@
 
 #include "FileOpenWithoutCatalog.h"
 
-#include <filesystem>
-#include <iostream>
-#include <memory>
-#include <sstream>
-#include <stdexcept>
-
 #include "../src/FileCatalogUtils.h"
 #include "../src/SessionTool.h"
+
 #include "GaudiKernel/StatusCode.h"
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/FileDescriptor.h"
+
+#include <filesystem>
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
 
 int main() {
   try {

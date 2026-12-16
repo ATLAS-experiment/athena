@@ -5,10 +5,10 @@
 #ifndef FILECATALOGOPERATIONS_H
 #define FILECATALOGOPERATIONS_H
 
-#include <string>
-
 #include "PersTestBase.h"
 #include "SimpleTestClass.h"
+
+#include <string>
 
 class Token;
 

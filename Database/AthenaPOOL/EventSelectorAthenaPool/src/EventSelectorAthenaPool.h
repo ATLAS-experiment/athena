@@ -144,10 +144,6 @@ private: // internal member functions
    StatusCode reinit() const;
    /// Return pointer to new Collection
    std::unique_ptr<Collection> getCollection(bool throwIncidents = false) const;
-   /// Open a collection by name
-   StatusCode openCollection(std::string& inputCollection,
-                             std::unique_ptr<Collection>& poolCollection,
-                             std::string* lastError = nullptr) const;
    /// Disconnect current collection DB if open
    void disconnectCollection() const;
    /// Search for event with number evtNum.
@@ -206,7 +202,6 @@ private: // properties
    Gaudi::CheckedProperty<uint32_t> m_initTimeStamp{this, "InitialTimeStamp", 0, ""};
    Gaudi::Property<uint32_t> m_timeStampInterval{this, "TimeStampInterval", 0, ""};
 
-   mutable std::atomic_long m_curCollection{};
    mutable std::vector<int> m_numEvt ATLAS_THREAD_SAFE;
    mutable std::vector<int> m_firstEvt ATLAS_THREAD_SAFE;
 

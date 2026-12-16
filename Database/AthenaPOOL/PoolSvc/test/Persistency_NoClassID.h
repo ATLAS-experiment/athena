@@ -5,10 +5,10 @@
 #ifndef NOCLASSID_H
 #define NOCLASSID_H
 
+#include "PersTestBase.h"
+
 #include <string>
 #include <vector>
-
-#include "PersTestBase.h"
 
 class Token;
 

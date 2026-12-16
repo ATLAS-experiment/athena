@@ -6,13 +6,14 @@
    FCcmd.cpp -- FileCatalog command line tool to list or manipulate entries in a FileCatalog XML file
 */
 
-#include <exception>
-#include <memory>
-
 #include "../src/FileCatalogUtils.h"
+
 #include "GaudiKernel/Bootstrap.h"
 #include "GaudiKernel/ISvcLocator.h"
 #include "StorageSvc/SimpleUtilityBase.h"
+
+#include <exception>
+#include <memory>
 
 using std::cerr, std::cout, std::endl;
 using std::string;

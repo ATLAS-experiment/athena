@@ -9,7 +9,7 @@
 
 #include "EventSelectorAthenaPool.h"
 #include "EventContextAthenaPool.h"
-#include "Collection.h"
+#include "PoolSvc/Collection.h"
 
 #include "AthenaPoolUtilities/AthenaAttributeList.h"
 #include "PersistentDataModel/Token.h"
@@ -188,7 +188,6 @@ StatusCode EventSelectorAthenaPool::reinit() const {
 
    // Initialize InputCollectionsIterator
    m_inputCollectionsIterator = m_inputCollectionsProp.value().begin();
-   m_curCollection = 0;
    if (!m_firstEvt.empty()) {
       m_firstEvt[0] = 0;
    }
@@ -237,7 +236,6 @@ StatusCode EventSelectorAthenaPool::reinit() const {
    }
    if (!m_poolCollection) { // no event selected in any collection
       m_inputCollectionsIterator = m_inputCollectionsProp.value().begin();
-      m_curCollection = 0;
       m_poolCollection = getCollection();
       if (!m_poolCollection) {
          return StatusCode::SUCCESS;
@@ -271,7 +269,6 @@ StatusCode EventSelectorAthenaPool::reinit() const {
 StatusCode EventSelectorAthenaPool::start() {
    disconnectCollection();
    m_inputCollectionsIterator = m_inputCollectionsProp.value().begin();
-   m_curCollection = 0;
    m_poolCollection = getCollection(true);
    if (!m_poolCollection) {
       ATH_MSG_INFO("No Events found in any Input Collections");
@@ -573,8 +570,9 @@ StatusCode EventSelectorAthenaPool::seek(Context& /*ctxt*/, int evtNum) const {
    }
 
    long newColl = findEvent(evtNum);
-   if (newColl == -1 && evtNum >= m_firstEvt[m_curCollection] && evtNum < m_evtCount - 1) {
-      newColl = m_curCollection;
+   auto curCollection = std::distance(m_inputCollectionsProp.value().begin(), m_inputCollectionsIterator);
+   if (newColl == -1 && evtNum >= m_firstEvt[curCollection] && evtNum < m_evtCount - 1) {
+      newColl = curCollection;
    }
    if (newColl == -1) {
       m_poolCollection.reset();
@@ -582,30 +580,28 @@ StatusCode EventSelectorAthenaPool::seek(Context& /*ctxt*/, int evtNum) const {
       m_inputFileGuard.reset();
       return StatusCode::RECOVERABLE;
    }
-   if (newColl != m_curCollection) {
+   if (newColl != curCollection) {
       if (!m_keepInputFilesOpen.value()) {
          disconnectCollection();
       } else {
          m_poolCollection.reset();
       }
-      m_curCollection = newColl;
+      m_inputCollectionsIterator = m_inputCollectionsProp.value().begin();
+      m_inputCollectionsIterator += newColl;
+      curCollection = newColl;
       try {
          ATH_MSG_DEBUG("Seek to item: \""
-	         <<  m_inputCollectionsProp.value()[m_curCollection]
+	         <<  m_inputCollectionsProp.value()[curCollection]
 	         << "\" from the collection list.");
          // Reset input collection iterator to the right place
-         m_inputCollectionsIterator = m_inputCollectionsProp.value().begin();
-         m_inputCollectionsIterator += m_curCollection;
-         std::string collName = m_inputCollectionsProp.value()[m_curCollection];
-         StatusCode sc = openCollection(collName, m_poolCollection);
-         if (!sc.isSuccess() || !m_poolCollection) {
-            m_poolCollection.reset();
-            ATH_MSG_ERROR("seek: Unable to initialize Collection.");
-            return StatusCode::FAILURE;
+         m_poolCollection = getCollection(false);
+         if (!m_poolCollection) {
+            ATH_MSG_INFO("seek: Reached end of Input.");
+            m_inputFileGuard.reset();
+            return StatusCode::RECOVERABLE;
          }
-         m_curCollectionName = collName;
          EventContextAthenaPool* beginIter = new EventContextAthenaPool(this);
-         m_evtCount = m_firstEvt[m_curCollection];
+         m_evtCount = m_firstEvt[curCollection];
          next(*beginIter).ignore();
          ATH_MSG_DEBUG("Token " << m_poolCollection->eventRef().toString());
       } catch (std::exception &e) {
@@ -615,7 +611,7 @@ StatusCode EventSelectorAthenaPool::seek(Context& /*ctxt*/, int evtNum) const {
       }
    }
 
-   if (m_poolCollection->seek(evtNum - m_firstEvt[m_curCollection]) == 0) {
+   if (m_poolCollection->seek(evtNum - m_firstEvt[curCollection]) == 0) {
       m_poolCollection.reset();
       ATH_MSG_ERROR("Did not find event, evtNum = " << evtNum);
       return StatusCode::FAILURE;
@@ -634,31 +630,13 @@ int EventSelectorAthenaPool::curEvent (const Context& /*ctxt*/) const {
 // Note: passing -1 for evtNum will always yield failure,
 // but this can be used to force filling in the entire m_numEvt array.
 int EventSelectorAthenaPool::findEvent(int evtNum) const {
-   for (std::size_t i = 0, imax = m_numEvt.size(); i < imax; i++) {
-      if (m_numEvt[i] == -1) {
-         std::string collName = m_inputCollectionsProp.value()[i];
-         std::string lastError;
-         std::unique_ptr<Collection> coll;
-         StatusCode status = openCollection(collName, coll, &lastError);
-         if (!status.isSuccess()) {
-            break;
-         }
-         int collection_size = 0;
-         if (coll) {
-            collection_size = coll->size();
-         }
-         else {
-            ATH_MSG_ERROR( lastError );
-         }
-         if (i > 0) {
-            m_firstEvt[i] = m_firstEvt[i - 1] + m_numEvt[i - 1];
-         } else {
-            m_firstEvt[i] = 0;
-         }
-         m_numEvt[i] = collection_size;
+   for (m_inputCollectionsIterator = m_inputCollectionsProp.value().begin(); m_inputCollectionsIterator != m_inputCollectionsProp.value().end(); ++m_inputCollectionsIterator) {
+      auto curCollection = std::distance(m_inputCollectionsProp.value().begin(), m_inputCollectionsIterator);
+      if (m_numEvt[curCollection] == -1) {
+         getCollection(false);
       }
-      if (evtNum >= m_firstEvt[i] && evtNum < m_firstEvt[i] + m_numEvt[i]) {
-         return(i);
+      if (evtNum >= m_firstEvt[curCollection] && evtNum < m_firstEvt[curCollection] + m_numEvt[curCollection]) {
+         return(curCollection);
       }
    }
    return(-1);
@@ -671,31 +649,6 @@ int EventSelectorAthenaPool::size(Context& /*ctxt*/) const {
    return std::accumulate(m_numEvt.begin(), m_numEvt.end(), 0);
 }
 //__________________________________________________________________________
-StatusCode EventSelectorAthenaPool::openCollection(std::string& inputCollection,
-                                                   std::unique_ptr<Collection>& poolCollection,
-                                                   std::string* lastError) const {
-   if (!inputCollection.starts_with("PFN:")
-       && !inputCollection.starts_with("LFN:")
-       && !inputCollection.starts_with("FID:")) {
-      inputCollection = std::format("PFN:{}", inputCollection);
-   }
-   StatusCode sc = m_poolSvc->connectCollection(inputCollection, "Input", IPoolSvc::kInputStream);
-   try {
-      auto fileDescr = m_poolSvc->getInputFileDescriptor(IPoolSvc::kInputStream, inputCollection);
-      poolCollection = std::make_unique<Collection>(fileDescr, msgSvc());
-      if (lastError) lastError->clear();
-   } catch (const std::exception &e) {
-      if (lastError) {
-         *lastError = std::format("Failed to open collection '{}': {}", inputCollection, e.what());
-      }
-      poolCollection.reset();
-   }
-   if (sc.isRecoverable() || poolCollection == nullptr) {
-      return m_poolSvc->checkCollection(inputCollection, IPoolSvc::kInputStream, poolCollection == nullptr);
-   }
-   return StatusCode::SUCCESS;
-}
-//__________________________________________________________________________
 void EventSelectorAthenaPool::disconnectCollection() const {
    if (m_poolCollection) {
       if (!m_curCollectionName.empty()) {
@@ -706,41 +659,35 @@ void EventSelectorAthenaPool::disconnectCollection() const {
    }
 }
 //__________________________________________________________________________
-std::unique_ptr<Collection>
-EventSelectorAthenaPool::getCollection(bool throwIncidents) const {
+std::unique_ptr<Collection> EventSelectorAthenaPool::getCollection(bool throwIncidents) const {
    while (m_inputCollectionsIterator != m_inputCollectionsProp.value().end()) {
-      if (m_curCollection != 0) {
-         m_numEvt[m_curCollection] = m_evtCount - m_firstEvt[m_curCollection];
-         m_curCollection++;
-         m_firstEvt[m_curCollection] = m_evtCount;
-      }
+      auto curCollection = std::distance(m_inputCollectionsProp.value().begin(), m_inputCollectionsIterator);
       ATH_MSG_DEBUG("Try item: \"" << *m_inputCollectionsIterator << "\" from the collection list.");
-      std::string collName = *m_inputCollectionsIterator;
-      std::unique_ptr<Collection> coll;
-      StatusCode status = openCollection(collName, coll);
-      if (!status.isSuccess()) {
-         if (!status.isRecoverable()) {
-            ATH_MSG_ERROR("Unable to initialize Collection.");
-            throw GaudiException("Unable to read: " + *m_inputCollectionsIterator, name(), StatusCode::FAILURE);
-         } else {
-            ATH_MSG_ERROR("Unable to open: " << *m_inputCollectionsIterator);
-            throw GaudiException("Unable to open: " + *m_inputCollectionsIterator, name(), StatusCode::FAILURE);
+      std::string inputCollection = *m_inputCollectionsIterator;
+      if (!inputCollection.starts_with("PFN:")
+          && !inputCollection.starts_with("LFN:")
+          && !inputCollection.starts_with("FID:")) {
+         inputCollection = std::format("PFN:{}", inputCollection);
+      }
+      std::unique_ptr<Collection> coll = m_poolSvc->getCollection(inputCollection, "Input");;
+      if (!coll) { //collection w/o events
+         ATH_MSG_DEBUG("No events found in: " << *m_inputCollectionsIterator << " skipped!!!");
+         if (throwIncidents && m_processMetadata.value()) {
+            // Scoped guard: fires BeginInputFile now, EndInputFile at scope exit
+            auto guard = InputFileIncidentGuard::begin(*m_incidentSvc, name(),
+                           *m_inputCollectionsIterator, {},
+                           "eventless " + *m_inputCollectionsIterator);
          }
+         m_poolSvc->disconnectDb(*m_inputCollectionsIterator).ignore();
+         m_numEvt[curCollection] = 0;
+         ++m_inputCollectionsIterator;
       } else {
-         if (!coll) {
-            ATH_MSG_DEBUG("No events found in: " << *m_inputCollectionsIterator << " skipped!!!");
-            if (throwIncidents && m_processMetadata.value()) {
-               // Scoped guard: fires BeginInputFile now, EndInputFile at scope exit
-               auto guard = InputFileIncidentGuard::begin(*m_incidentSvc, name(),
-                              *m_inputCollectionsIterator, {},
-                              "eventless " + *m_inputCollectionsIterator);
-            }
-            m_poolSvc->disconnectDb(*m_inputCollectionsIterator).ignore();
-            ++m_inputCollectionsIterator;
-         } else {
-            m_curCollectionName = collName;
-            return coll;
+         m_numEvt[curCollection] = coll->size();
+         if (curCollection > 0) {
+            m_firstEvt[curCollection] = std::accumulate(m_numEvt.begin(), m_numEvt.begin() + curCollection, 0);
          }
+         m_curCollectionName = inputCollection;
+         return coll;
       }
    }
    return nullptr;
@@ -845,8 +792,7 @@ StatusCode EventSelectorAthenaPool::io_finalize() {
    Files are identified by SG::SourceID (string GUID).
    When there are no more events from a file, see if it can be closed.
 */
-void EventSelectorAthenaPool::handle(const Incident& inc)
-{
+void EventSelectorAthenaPool::handle(const Incident& inc) {
    SG::SourceID fid;
    if (inc.type() == IncidentType::BeginProcessing) {
      if ( Atlas::hasExtendedEventContext(inc.context()) ) {
@@ -886,8 +832,7 @@ void EventSelectorAthenaPool::handle(const Incident& inc)
    m_guid is not pointing to it and there are no events from it being processed
    (if the EventLoopMgr was not firing Begin/End incidents, this will just close the DB)
 */
-bool EventSelectorAthenaPool::disconnectIfFinished( const SG::SourceID &fid ) const
-{
+bool EventSelectorAthenaPool::disconnectIfFinished( const SG::SourceID &fid ) const {
    if( m_activeEventsPerSource.find(fid) != m_activeEventsPerSource.end() 
            && m_activeEventsPerSource[fid] <= 0 && m_guid != fid ) {
       // Explicitly disconnect file corresponding to old FID to release memory.

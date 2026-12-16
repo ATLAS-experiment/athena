@@ -3,15 +3,16 @@
 */
 #include "PersTestBase.h"
 
-#include <filesystem>
-
 #include "../src/FileCatalogUtils.h"
 #include "../src/SessionTool.h"
+
 #include "AthenaKernel/getMessageSvc.h"
 #include "DataModelRoot/RootType.h"
 #include "GaudiKernel/ISvcLocator.h"
 #include "GaudiKernel/System.h"
 #include "PersistentDataModel/Token.h"
+
+#include <filesystem>
 
 PersTestBase::PersTestBase(const std::string& testname, const std::string& catname)
     : AthMessaging(testname),

@@ -5,15 +5,15 @@
 #ifndef POOLSVC_SESSIONTOOL_H
 #define POOLSVC_SESSIONTOOL_H
 
-#include <map>
-#include <memory>
-#include <set>
-#include <string>
-
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "DataModelRoot/RootType.h"
 #include "GaudiKernel/IFileMgr.h"
 #include "GaudiKernel/ToolHandle.h"
+
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
 
 namespace Gaudi { class IFileCatalog; }
 

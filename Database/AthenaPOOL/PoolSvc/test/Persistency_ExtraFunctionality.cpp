@@ -3,13 +3,14 @@
 */
 #include "Persistency_ExtraFunctionality.h"
 
-#include <memory>
-#include <stdexcept>
-
 #include "../src/SessionTool.h"
+
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbType.h"
+
+#include <memory>
+#include <stdexcept>
 
 int main() {
   try {

@@ -2,13 +2,14 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-#include <memory>
-
 #include "../src/FileCatalogUtils.h"
+
 #include "CxxUtils/checker_macros.h"
 #include "GaudiKernel/Bootstrap.h"
 #include "GaudiKernel/ISvcLocator.h"
 #include "StorageSvc/SimpleUtilityBase.h"
+
+#include <memory>
 
 class ATLAS_NOT_THREAD_SAFE InsertFileToCatalogApplication : public SimpleUtilityBase {
 public:

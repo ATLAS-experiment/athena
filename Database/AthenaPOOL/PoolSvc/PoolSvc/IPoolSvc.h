@@ -10,13 +10,13 @@
  *  @author Peter van Gemmeren <gemmeren@anl.gov>
  **/
 
-#include <string>
-
 #include "DataModelRoot/RootType.h"
 #include "GaudiKernel/IFileMgr.h"
 #include "GaudiKernel/IService.h"
-#include "StorageSvc/FileDescriptor.h"
 
+#include <string>
+
+class Collection;
 class DbType;
 class Placement;
 class Token;
@@ -60,12 +60,6 @@ public:  // Non-static members
   /// @return size of the map of all labelled input contexts.
   virtual unsigned int getInputContextMapSize() const = 0;
 
-  /// @return descriptor of an input file that has already been connected, see connectCollection.
-  /// Throws std::runtime_error if the file is not connected.
-  /// @param contextId [IN] id of the input context.
-  /// @param connection [IN] file name, optionally prefixed with PFN:, LFN: or FID:
-  virtual FileDescriptor getInputFileDescriptor(unsigned int contextId, const std::string& connection) = 0;
-
   /// @return void
   /// @param shareCat [IN] bool to share the file catalog.
   virtual void setShareMode(bool shareCat) = 0;
@@ -82,18 +76,12 @@ public:  // Non-static members
   /// @param type [OUT] string filetype of database
   virtual void lookupBestPfn(const std::string& dbID, std::string& pfn, std::string& type) const = 0;
 
-  /// @return status of connect
+  /// @return pointer to Collection
   /// @param connection [IN] string containing the connection.
   /// @param collectionName [IN] string containing the persistent name of the collection.
   /// @param contextId [IN] id for PoolSvc persistency service to use for input.
-  virtual StatusCode connectCollection(const std::string& connection, const std::string& collectionName,
-                                       unsigned int contextId = IPoolSvc::kInputStream) = 0;
-
-  /// @return status of check
-  /// @param connection [IN] string containing the connection.
-  /// @param contextId [IN] id for PoolSvc persistency service to use for input.
-  /// @param noContainer [IN] if no collection was found check whether file exists or had no events
-  virtual StatusCode checkCollection(const std::string& connection, unsigned int contextId, bool noContainer) = 0;
+  virtual std::unique_ptr<Collection> getCollection(const std::string& connection, const std::string& collectionName,
+                                                    unsigned int contextId = IPoolSvc::kInputStream) = 0;
 
   /// @return a shared Token ptr for a container entry.
   /// @param connection [IN] string containing the connection/file name.
