@@ -28,16 +28,14 @@ StatusCode CP::TrigGlobalEfficiencyAlg::makeEgammaTools(
     std::map<std::string, std::string>& legsPerTool)
 {
   const auto nameForDefaultSF = ITrigGlobalEfficiencyCorrectionTool::toolnameForDefaultScaleFactor();
-  int nTools = 0;
   for (const auto &[trigKey, triggers] : legsPerKey) {
     if (trigKey == nameForDefaultSF) {  // no tool needed in this case
       auto [itr, added] = legsPerTool.emplace(nameForDefaultSF, triggers);
       if (!added) itr->second += "," + triggers;
       continue;
     }
-    nTools++;
     for (bool isSFTool : {true, false}) { // one tool instance for efficiencies, another for scale factors
-      asg::AsgToolConfig config(toolNamePrefix + std::to_string(isSFTool) + "_" + std::to_string(nTools) + toolNameSuffix);
+      asg::AsgToolConfig config(toolNamePrefix + std::to_string(isSFTool) + "_" + trigKey + toolNameSuffix);
       ANA_CHECK(setToolProperties(config));
       ANA_CHECK(config.setProperty("TriggerKey", isSFTool ? trigKey : "Eff_" + trigKey ));
       ANA_CHECK(config.setProperty("ForceDataType", PATCore::ParticleDataType::Full));
