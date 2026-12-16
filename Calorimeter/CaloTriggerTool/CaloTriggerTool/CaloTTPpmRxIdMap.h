@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CALOTRIGGERTOOL_CALOTTPPMRXIDMAP_H
@@ -47,7 +47,8 @@ public:
   L1CaloCoolChannelId rxToPpmId(const L1CaloRxCoolChannelId& rxChannelId) const;
 
   /** return the persistified map */
-  CaloTTPpmRxId_P* getP() ;
+  CaloTTPpmRxId_P* getP();
+  const CaloTTPpmRxId_P* getP() const;
 
   /**  initialize from POOL */
   void set(  const CaloTTPpmRxId_P& t ) ; // initialize from POOL

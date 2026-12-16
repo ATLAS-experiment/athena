@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef CALOTRIGGERTOOL_CALOTTONATTRIDMAP_H
@@ -74,6 +74,7 @@ public:
 
   /** return the persistified map */
   CaloTTOnAttrId_P* getP() ;
+  const CaloTTOnAttrId_P* getP() const;
 
   /**  initialize from POOL */
   void set(  const CaloTTOnAttrId_P& t ) ; // initialize from POOL
