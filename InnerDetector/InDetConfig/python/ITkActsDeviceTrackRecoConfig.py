@@ -219,12 +219,25 @@ def ITkActsDeviceTrackRecoCfg(flags, *, previousExtension=None):
         ))
 
         from ActsGPUPatternRecognition.ActsGPUPatternRecognitionConfig import DeviceTrkParamEstimationAlgCfg, DeviceTrackFindingAlgCfg
+
+        # Use the defaults of the CPU TrackParamsEstimationTool, and the
+        # same variance inflation flag (the traccc defaults differ, e.g. 1 degree
+        # instead of 0.1 degree for phi and theta)
+        from AthenaConfiguration.ComponentFactory import CompFactory
+        cpuTpe = CompFactory.ActsTrk.TrackParamsEstimationTool
+        cpuCovariance = {name: cpuTpe.getDefaultProperty(name)
+                        for name in ("sigmaLoc0", "sigmaLoc1", "sigmaPhi", "sigmaTheta",
+                                    "sigmaQOverP", "sigmaT0", "initialSigmaPtRel")}
+
         acc.merge(DeviceTrkParamEstimationAlgCfg(flags,
             InputTracccSpacepoints="TracccPixelSpacepointCollection",
             InputTracccMeasurements="TracccMeasurementCollection",
             InputTracccSeeds="TracccPixelSeedCollection",
             InputTracccMagField="TracccMagneticField",
             OutputTracccTrackParameters="TracccTrackParameterCollection",
+            sigmaQOverPt=0.,  # the CPU tool has no q/pt term
+            initialVarInflation=flags.Acts.initialVarInflation,
+            **cpuCovariance,
         ))
 
         acc.merge(DeviceTrackFindingAlgCfg(flags,
