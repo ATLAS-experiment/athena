@@ -142,9 +142,9 @@ namespace MuonValR4{
         VectorBranch<float>{parent.tree(), std::format("{:}_maxPrecChiSq{:}", parent.name(), stIdx)},
         m_stIdx{stIdx},
         m_precMinChi2{makeVector<float>(parent, std::format("{:}_minPrecChiSq{:}", parent.name(), stIdx))},
+        m_precAvgChi2{makeVector<float>(parent, std::format("{:}_avgPrecChiSq{:}", parent.name(), stIdx))},
         m_trigMinChi2{makeVector<float>(parent, std::format("{:}_minTrigChiSq{:}", parent.name(), stIdx))},
         m_trigMaxChi2{makeVector<float>(parent, std::format("{:}_maxTrigChiSq{:}", parent.name(), stIdx))},
-        m_precAvgChi2{makeVector<float>(parent, std::format("{:}_avgPrecChiSq{:}", parent.name(), stIdx))},
         m_trigAvgChi2{makeVector<float>(parent, std::format("{:}_avgTrigChiSq{:}", parent.name(), stIdx))}{}
 
     void StationPullBranch::push_back(const xAOD::IParticle* p) {
@@ -163,7 +163,7 @@ namespace MuonValR4{
         }
         auto actsTrk = ActsTrk::getActsTrack(*trk);       
         for (const auto state :  actsTrk->trackStates()) {
-            if (!state.hasUncalibratedSourceLink() || !state.hasSmoothed() || !state.hasProjector()) {
+            if (!state.hasUncalibratedSourceLink() || state.typeFlags().isOutlier()) {
                 continue;
             }
             const auto* meas = ActsTrk::detail::xAODUncalibMeasCalibrator::unpack(state.getUncalibratedSourceLink());
@@ -174,7 +174,7 @@ namespace MuonValR4{
             }
             const Muon::IMuonIdHelperSvc* idHelperSvc = muonMeas->readoutElement()->idHelperSvc();
             const StIndex stIdx = idHelperSvc->stationIndex(muonMeas->identify());
-            if (stIdx == m_stIdx){
+            if (stIdx != m_stIdx){
                 continue;
             }
             const float chi2 = state.chi2();
@@ -191,10 +191,14 @@ namespace MuonValR4{
             }
         }
         m_precMinChi2->push_back(minChi2Prec.value_or(0.f));
-        m_trigMinChi2->push_back(minChi2Trig.value_or(0.f));
-        m_trigMaxChi2->push_back(maxChi2Trig.value_or(0.f));
         m_precAvgChi2->push_back(nStatesPrec > 0 ? sumChi2Prec / nStatesPrec : 0.f);
-        m_trigAvgChi2->push_back(nStatesTrig > 0 ? sumChi2Trig / nStatesTrig : 0.f);
+        if (m_trigAvgChi2) {
+            m_trigAvgChi2->push_back(nStatesTrig > 0 ? sumChi2Trig / nStatesTrig : 0.f);
+        } if (m_trigMinChi2) { 
+            m_trigMinChi2->push_back(minChi2Trig.value_or(0.f)); 
+        } if (m_trigMaxChi2) { 
+            m_trigMaxChi2->push_back(maxChi2Trig.value_or(0.f)); 
+        }
         push_back(maxChi2Prec.value_or(0.f));
     }
     void StationPullBranch::push_back(const xAOD::IParticle& p) { push_back(&p); }
