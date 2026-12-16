@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARRAWCONDITIONS_LARSHAPECOMPLETE_H
@@ -46,13 +46,13 @@ class LArShapeComplete: public ILArShape,
   
 
   // retrieving time offset using onlineID
-  virtual  float timeOffset(const HWIdentifier&  CellID, int gain) const;
+  virtual  float timeOffset(const HWIdentifier&  CellID, int gain) const override;
 
   //For the TB / cosmic case: retrieve the number of time-bins (aka "phases")
-  virtual unsigned nTimeBins(const HWIdentifier&  CellID, int gain) const;
+  virtual unsigned nTimeBins(const HWIdentifier&  CellID, int gain) const override;
  
   //For the TB / cosmic case: retrieve the witdth of the time bin (default 24 bins in 25 ns)
-  virtual float timeBinWidth(const HWIdentifier&  CellID, int gain) const;
+  virtual float timeBinWidth(const HWIdentifier&  CellID, int gain) const override;
   
   // set method filling the data members individually (if one
   // wants to fill this class not using the DB)  

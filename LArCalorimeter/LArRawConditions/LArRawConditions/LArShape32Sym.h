@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2018 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARRAWCONDITIONS_LARSHAPE32SYM_H
@@ -22,12 +22,21 @@ class LArShape32Sym: public ILArShape {
   virtual ~LArShape32Sym( );
 
    // retrieving Shape using online ID
-  virtual ShapeRef_t Shape   (const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0 ) const;
-  virtual ShapeRef_t ShapeDer(const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0) const;
+  virtual ShapeRef_t Shape   (const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0 ) const override;
+  virtual ShapeRef_t ShapeDer(const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0) const override;
   
   // retrieving Shape using offline ID
   virtual ShapeRef_t Shape   (const Identifier&  CellID, int gain, int tbin = 0, int mode = 0) const;
   virtual ShapeRef_t ShapeDer(const Identifier&  CellID, int gain, int tbin = 0, int mode = 0) const;
+
+  // retrieving time offset using online ID (always 0)
+  virtual float timeOffset(const HWIdentifier&  CellID, int gain) const override;
+
+  // number of time-bins (aka "phases"), always 1
+  virtual unsigned nTimeBins(const HWIdentifier&  CellID, int gain) const override;
+
+  // width of the time bin (single bin of 25 ns)
+  virtual float timeBinWidth(const HWIdentifier&  CellID, int gain) const override;
 
  private: 
   const LArMCSym* m_mcSym;

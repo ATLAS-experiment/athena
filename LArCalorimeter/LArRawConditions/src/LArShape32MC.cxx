@@ -1,18 +1,8 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArRawConditions/LArShape32MC.h" 
-
-LArShape32MC::LArShape32MC() :CONTAINER()
-{ } 
-
-
-StatusCode LArShape32MC::initialize(){
-  return (CONTAINER::initialize()); 
-}
-
-LArShape32MC::~LArShape32MC() {}
 
 
 /* Fill transient object in ATHENA *****************************************
@@ -49,4 +39,16 @@ LArShape32MC::ShapeDer(const HWIdentifier&,
   std::cout << "LArShape32MC is deprecated. Use LArShape32Sym" << std::endl;
   std::abort();
   return LArShape32MC::ShapeRef_t();
+}
+
+float LArShape32MC::timeOffset(const HWIdentifier&, int) const {
+  return 0;
+}
+
+unsigned LArShape32MC::nTimeBins(const HWIdentifier&, int) const {
+  return 1;
+}
+
+float LArShape32MC::timeBinWidth(const HWIdentifier&, int) const {
+  return 25.;
 }

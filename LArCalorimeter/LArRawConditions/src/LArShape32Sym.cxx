@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2018 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "LArRawConditions/LArShape32Sym.h"
@@ -44,4 +44,16 @@ ILArShape::ShapeRef_t LArShape32Sym::ShapeDer(const Identifier& id, int gain,
   HWIdentifier symhwid=m_mcSym->ZPhiSymOfl(id);
   const LArShapeP1& t = m_shapeComplete->get(symhwid,gain);
   return t.m_vShapeDer;
+}
+
+float LArShape32Sym::timeOffset(const HWIdentifier&, int) const {
+  return 0;
+}
+
+unsigned LArShape32Sym::nTimeBins(const HWIdentifier&, int) const {
+  return 1;
+}
+
+float LArShape32Sym::timeBinWidth(const HWIdentifier&, int) const {
+  return 25.;
 }

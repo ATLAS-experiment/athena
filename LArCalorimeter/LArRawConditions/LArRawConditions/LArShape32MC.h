@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2018 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARRAWCONDITIONS_LARSHAPE32MC_H
@@ -31,14 +31,22 @@ class LArShape32MC: public ILArShape,
   typedef ILArShape::ShapeRef_t ShapeRef_t;
   typedef LArConditionsContainer<LArShapeP1> CONTAINER ;
 
-  LArShape32MC();
-  
-  virtual ~LArShape32MC( );
-  virtual StatusCode initialize( );
+  using CONTAINER::CONTAINER;  
+  virtual ~LArShape32MC( ) =default;
+  using CONTAINER::initialize;
   
   // retrieving Shape using online ID
-  virtual  ShapeRef_t Shape   (const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0 ) const ;
-  virtual  ShapeRef_t ShapeDer(const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0) const ;
+  virtual  ShapeRef_t Shape   (const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0 ) const override;
+  virtual  ShapeRef_t ShapeDer(const HWIdentifier&  CellID, int gain, int tbin = 0, int mode = 0) const override;
+
+  // retrieving time offset using online ID (always 0)
+  virtual float timeOffset(const HWIdentifier&  CellID, int gain) const override;
+
+  // number of time-bins (aka "phases"), always 1
+  virtual unsigned nTimeBins(const HWIdentifier&  CellID, int gain) const override;
+
+  // width of the time bin (single bin of 25 ns)
+  virtual float timeBinWidth(const HWIdentifier&  CellID, int gain) const override;
   
   // set method filling the data members individually (if one
   // wants to fill this class not using the DB)
