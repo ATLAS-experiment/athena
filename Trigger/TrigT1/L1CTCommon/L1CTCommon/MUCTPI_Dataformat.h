@@ -62,10 +62,8 @@ namespace LVL1::MUCTPIDataformat {
   static constexpr uint32_t SL_TO_MUCTPI_COINTYPE_TILE_SHIFT = 3;
   static constexpr uint32_t SL_TO_MUCTPI_COINTYPE_TILE_MASK = 0x1;
 
-  // Placeholder conversion of the raw 8-bit pT value to GeV, linear from 0 (raw 0) to SL_TO_MUCTPI_PT_MAX_GEV (raw max)
-  // The SL to MUCTPI format maps 0-100 GeV onto bins of equal width in 1/pT
-  static constexpr float SL_TO_MUCTPI_PT_MAX_GEV = 100.0f;
-  static constexpr float SL_TO_MUCTPI_PT_MAX_RAW = static_cast<float>(SL_TO_MUCTPI_PT_VAL_MASK);
+  // Width of one step of the raw 8-bit pT value, which maps 0-127.5 GeV linearly (raw 0-255)
+  static constexpr float SL_TO_MUCTPI_PT_BIN_WIDTH_GEV = 0.5f;
 
   //
   // Shifts and masks for MUCTPI readout data format
