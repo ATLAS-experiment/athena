@@ -226,13 +226,15 @@ def ITkActsDeviceTrackRecoCfg(flags, *, previousExtension=None):
             InputTracccMagField="TracccMagneticField",
             OutputTracccTrackParameters="TracccTrackParameterCollection",
         ))
-
+        
         acc.merge(DeviceTrackFindingAlgCfg(flags,
             InputTracccMeasurements="TracccMeasurementCollection",
             InputTracccMagField="TracccMagneticField",
             InputTracccTrackParameters="TracccTrackParameterCollection",
             InputTracccDetectorGeometry="TracccDeviceDetectorGeometry",
             OutputTracccTracks="TracccTrackCollection",
+            maxTrackCandidatesPerTrack = 32, # n max surfaces a track can encounter
+            chi2Max = flags.Tracking.ActiveConfig.Xi2maxSigma[0]**2,
         ))
 
         # The Triton backend returns the raw tracks to be converted by the client
