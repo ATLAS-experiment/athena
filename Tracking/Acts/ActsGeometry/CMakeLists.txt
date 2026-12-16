@@ -19,6 +19,7 @@ atlas_add_library( ActsGeometryLib
                    src/ActsLayerBuilder.cxx
                    src/ActsStrawLayerBuilder.cxx
                    src/ActsHGTDLayerBuilder.cxx                   
+                   src/CaloSurfaceTags.cxx
                    src/ContextUtility.cxx
                    src/CylinderUtils.cxx
                    src/util/*.cxx
@@ -36,6 +37,7 @@ atlas_add_library( ActsGeometryLib
                    AthenaKernel
                    CaloDetDescrLib
                    CaloDetDescrUtils
+                   CaloGeoHelpers
                    GaudiKernel
                    GeoModelUtilities
                    GeoPrimitives

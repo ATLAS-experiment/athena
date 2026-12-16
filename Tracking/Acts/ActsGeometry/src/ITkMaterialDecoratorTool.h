@@ -12,7 +12,7 @@
 
 namespace ActsTrk {
     /** @brief Mutable tracking geometry visitor to load the material on the tracking surfaces
-     *         inside the ITk.
+     *         inside the ITk and the HGTD (volume IDs of detail::GeoVolIds::isItkHgtdVolume).
      *         The material map is read with the ACTS Json plugin from a versioned or legacy Json/Cbor
      *         file, optionally zstd compressed; the encoding and the compression are detected from the
      *         file contents. Root material maps are not supported. */

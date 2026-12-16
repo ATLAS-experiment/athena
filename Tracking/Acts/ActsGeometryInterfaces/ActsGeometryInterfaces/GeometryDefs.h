@@ -81,6 +81,18 @@ namespace ActsTrk {
         constexpr std::size_t s_muonEndcapCId = 82;
         constexpr std::size_t s_muonEndcapMiddleAId = 83;
         constexpr std::size_t s_muonEndcapMiddleCId = 84;
+        /** @brief Whether a volume ID belongs to the beam pipe, the ITk or the HGTD */
+        constexpr bool isItkHgtdVolume(const std::size_t volumeId) {
+            return volumeId >= s_beamPipeVolumeId && volumeId <= s_hgtdEnvelopeId;
+        }
+        /** @brief Whether a volume ID belongs to the Calorimeter */
+        constexpr bool isCaloVolume(const std::size_t volumeId) {
+            return volumeId >= s_caloEnvelopeID && volumeId <= s_caloEndcapCId;
+        }
+        /** @brief Whether a volume ID belongs to the muon system */
+        constexpr bool isMuonVolume(const std::size_t volumeId) {
+            return volumeId >= s_muonBarrelId && volumeId <= s_muonEndcapMiddleCId;
+        }
     }
     namespace detail{
         /** @brief */
