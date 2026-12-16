@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARRAWCONDITIONS_LARRAMP1P
@@ -23,12 +23,11 @@
 class LArRampP1
 {
 public: 
-
-    LArRampP1() {} 
-    LArRampP1(const std::vector<float>& vRamp) : m_vRamp(vRamp) {} 
+    LArRampP1() {}
+    LArRampP1(const std::vector<float>& vRamp) : m_vRamp(vRamp) {}
+    LArRampP1(std::vector<float>&& vRamp) : m_vRamp(std::move(vRamp)) {}
     bool isEmpty() const { return (m_vRamp.size() == 0); }
     std::vector<float> m_vRamp;
-
 };
 
 #endif 
