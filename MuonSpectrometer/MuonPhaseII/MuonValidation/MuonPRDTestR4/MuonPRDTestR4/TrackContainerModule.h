@@ -56,7 +56,8 @@ namespace MuonValR4{
             virtual void operator+=(const xAOD::IParticle* p) override;
             virtual void operator+=(const xAOD::IParticle& p) override;  
     };
-    /** @brief Store the largest pulls per station */
+    /** @brief Store the largest, minimal and the average chi2 per statios
+     *         Only muon hits, not marked as outlier are considered */
     class StationPullBranch : public MuonVal::VectorBranch<float>,
                               virtual public MuonVal::IParticleDecorationBranch {
     
@@ -72,10 +73,15 @@ namespace MuonValR4{
         private:
             /** @brief The station index */
             StIndex m_stIdx{StIndex::StIndexMax};
+            /** @brief Store the minimum chi2 from precision hits */
             std::shared_ptr<MuonVal::VectorBranch<float>> m_precMinChi2{};
-            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigMinChi2{};
-            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigMaxChi2{};
+            /** @brief Store the maximu averge chi2 from precision hits */
             std::shared_ptr<MuonVal::VectorBranch<float>> m_precAvgChi2{};
+            /** @brief Store minimum chi2 from precision from trigger hits */
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigMinChi2{};
+            /** @brief Store maximum chi2 from precision from trigger hits */
+            std::shared_ptr<MuonVal::VectorBranch<float>> m_trigMaxChi2{};
+            /** @brief Store average chi2 from precision from trigger hits */
             std::shared_ptr<MuonVal::VectorBranch<float>> m_trigAvgChi2{};
     };
 }
