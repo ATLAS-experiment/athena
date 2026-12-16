@@ -176,9 +176,6 @@ StatusCode SmoothedTopTagger::decorate( const xAOD::JetContainer& jets ) const {
   /// Create asg::AcceptData object
   asg::AcceptData acceptData( &m_acceptInfo );
 
-  /// Reset the AcceptData cut results
-  ATH_CHECK( resetCuts( acceptData ) );
-
   /// Calculate NSubjettiness and ECF ratios
   decorateJSSRatios(jets);
 
@@ -187,6 +184,9 @@ StatusCode SmoothedTopTagger::decorate( const xAOD::JetContainer& jets ) const {
   
   // loop over jets
   for(const xAOD::Jet* jet : jets){
+
+    /// Reset the AcceptData cut results per each jet
+    ATH_CHECK( resetCuts( acceptData ) );
 
     /// Check basic kinematic selection
     bool pass_kin_range = passKinRange(*jet);

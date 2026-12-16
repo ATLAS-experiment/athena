@@ -33,13 +33,16 @@ def qgTagAlgCfg(configFlags,
     wps_file = 'QGTagger_WPs_' + run + '.root'
     wps_histo = "QGTransformer_ConstScore__" + WP + "WP"
 
+    # the q/g histograms are binned in pT [MeV] and |eta|, while "pt" alone would be read in GeV
+    histo_pt = {"Name": "pt", "isJetVar": True, "Scale": 1.}
+
     # configure the histogram reader
     tool_args = {}
 
     histo2D = HistoInputCfg(configFlags, "histo2D",
                             inputFile = PathResolver.FindCalibFile(calib_path + '/' + wps_file),
                             histName = wps_histo,
-                            varX = "pt", varY = "eta",
+                            varX = histo_pt, varY = "abseta",
                             InterpType="None")
 
     tool_args.setdefault("HistoReader2D", histo2D)
@@ -82,10 +85,11 @@ def qgTagAlgCfg(configFlags,
                 # input SF file
                 sfs_file = 'SF_' + eff + '_' + parton + '_' + run + '.root'
 
-                histo2D[parton + '_' + eff] = HistoInputCfg(configFlags, "histo2D",
+                # the readers need different names, otherwise they all get the configuration of the last one
+                histo2D[parton + '_' + eff] = HistoInputCfg(configFlags, "histo2D_" + parton + "_" + eff,
                                                             inputFile = PathResolver.FindCalibFile(calib_path + '/' + sfs_file),
                                                             histName = sfs_histo,
-                                                            varX = "pt", varY = "eta",
+                                                            varX = histo_pt, varY = "abseta",
                                                             InterpType="None")
                 sfs_tool_args.setdefault("HistoReader2D_" + parton + "_" + eff, histo2D[parton + '_' + eff])
 

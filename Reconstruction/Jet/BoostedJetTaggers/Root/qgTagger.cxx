@@ -72,14 +72,14 @@ namespace BJT{
     /// Create asg::AcceptData object
     asg::AcceptData acceptData(&m_acceptInfo);
 
-    /// Reset the AcceptData cut results
-    ATH_CHECK(resetCuts(acceptData));
-
     // tagger score accessor
     const SG::ConstAccessor<float> Score(m_decorationName + "_ConstScore");
 
     // loop over jets
     for(const xAOD::Jet* jet : jets){
+
+      /// Reset the AcceptData cut results per each jet
+      ATH_CHECK(resetCuts(acceptData));
 
       /// Check basic kinematic selection
       bool pass_kin_range = passKinRange(*jet);
