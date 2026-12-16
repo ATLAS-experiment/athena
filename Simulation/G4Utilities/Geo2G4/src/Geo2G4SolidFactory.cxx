@@ -540,7 +540,7 @@ for(int i=0; i<nVertices; i++)
 
 
  
-	std::string customName = customShape->asciiData();
+	const std::string & customName = customShape->asciiData();
 	customSolidMap::const_iterator it = customSolids.find(customName);
 	if(it!=customSolids.end())
 	  theSolid = it->second;

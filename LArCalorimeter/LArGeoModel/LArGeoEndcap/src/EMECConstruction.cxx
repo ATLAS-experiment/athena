@@ -601,8 +601,8 @@ void LArGeo::EMECConstruction::setFullGeo(bool flag)
 // Place the custom accordion volumes into the liquid argon
 void LArGeo::EMECConstruction::place_custom_solids(
     GeoIntrusivePtr<GeoFullPhysVol>fullPV,
-    std::vector<std::string> &absorbers,
-    std::vector<std::string> &electrodes,
+    const std::vector<std::string> &absorbers,
+    const std::vector<std::string> &electrodes,
     int multilayered_absorbers,
     const GeoMaterial *Absorber, const GeoMaterial *Electrode,
     const GeoMaterial *Glue, const GeoMaterial *Lead
