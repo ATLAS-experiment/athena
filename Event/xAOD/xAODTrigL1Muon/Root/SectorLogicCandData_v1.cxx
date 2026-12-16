@@ -4,6 +4,7 @@
 
 // System include(s):
 #include <sstream>
+#include <stdexcept>
 
 // xAOD include(s):
 #include "xAODCore/AuxStoreAccessorMacros.h"
@@ -12,11 +13,10 @@
 #include "xAODTrigL1Muon/versions/SectorLogicCandData_v1.h"
 
 // Trigger include(s):
+#include "L1CTCommon/MUCTPI_Constants.h"
 #include "L1CTCommon/MUCTPI_Dataformat.h"
 
 namespace xAOD {
-
-   
 
    // Default constructor just creates empty AuxElement
    SectorLogicCandData_v1::SectorLogicCandData_v1()
@@ -46,8 +46,9 @@ namespace xAOD {
    const std::string SectorLogicCandData_v1::dump() const {
       std::ostringstream s;
       s << "\n*BEGIN* xAOD::SectorLogicCandData" << std::endl;
-      s << "   System:                            " << (system() ? "TGC" : "RPC") << std::endl;
-      s << "   Side:                              " << (side() ? "C" : "A") << std::endl;
+      s << "   System:                            " << systemName(system()) << std::endl;
+      s << "   Side:                              " << sideName(side()) << std::endl;
+      s << "   MSP:                               " << (hasValidBoardNumber() ? (msp() ? "MSP_1" : "MSP_0") : "invalid board number") << std::endl;
       s << "   Board ID:                          " << boardID() << std::endl;
       s << "   Board Number:                      " << boardNumber() << std::endl;
       s << "   Fiber ID:                          " << fiberID() << std::endl;
@@ -64,9 +65,14 @@ namespace xAOD {
       if (system() == RPC) {
          s << "   RPC coincidence type:              " << rpcCoinType() << std::endl;
       } else {
-         s << "   NSW / RPC BIS78 / TGC-EIL4 flags:      " << nswCoin() << " / " << rpcBis78Coin() << " / " << tgcEil4Coin() << std::endl;
+         s << "   NSW/BIS78/EIL4 flags:              " << nswCoin() << " / " << rpcBis78Coin() << " / " << tgcEil4Coin() << std::endl;
       }
       s << "   Presence of Tile coincidence:      " << (tileCoin() ? "Yes" : "No") << std::endl;
+      const std::vector<std::string> issues = checkForIssues();
+      s << "   Valid:                             " << (issues.empty() ? "Yes" : "No") << std::endl;
+      for (const std::string& issue : issues) {
+         s << "   Issue:                             " << issue << std::endl;
+      }
       s << "*END* xAOD::SectorLogicCandData" << std::endl;
       return s.str();
    }
@@ -101,7 +107,79 @@ namespace xAOD {
       return sideBit ? C : A;
    }
 
-   // Get the sector logic board number of the candidate (RPC: 1-16, TGC: 1-24; 0 means not set)
+   // Get the index of the MSP associated with the candidate
+   SectorLogicCandData_v1::MSP SectorLogicCandData_v1::msp() const {
+      if (!hasValidBoardNumber()) {
+         throw std::out_of_range("SectorLogicCandData_v1::msp(): invalid sector logic board number " + std::to_string(boardNumber()) + " for " + systemName(system()));
+      }
+      const uint8_t mspIndex = (system() == TGC) ? LVL1::MUCTPIConstants::TGC_SL_BOARD_TO_MSP[boardNumber()] : LVL1::MUCTPIConstants::RPC_SL_BOARD_TO_MSP[boardNumber()];
+      return mspIndex ? MSP_1 : MSP_0;
+   }
+
+   // Check that the sector logic board number is in the valid range (RPC: 0-17, TGC: 0-23)
+   bool SectorLogicCandData_v1::hasValidBoardNumber() const {
+      return boardNumber() < numberOfBoards(system());
+   }
+
+   // Check that the fiber ID is in the valid range of the board (RPC: 0-1 or 0 for the split sectors, TGC: 0-2)
+   bool SectorLogicCandData_v1::hasValidFiberID() const {
+      return fiberID() < numberOfLinks(system(), boardNumber());
+   }
+
+   // Check the candidate for contents that are not allowed by the SL to MUCTPI data format, with one message per issue
+   std::vector<std::string> SectorLogicCandData_v1::checkForIssues() const {
+      std::vector<std::string> issues;
+      const std::string name = systemName(system());
+      if (!hasValidBoardNumber()) {
+         issues.push_back("Invalid sector logic board number " + std::to_string(boardNumber())
+                           + " for " + name + " (valid: 0-" + std::to_string(numberOfBoards(system()) - 1) + ")");
+      }
+      if (!hasValidFiberID()) {
+         issues.push_back("Invalid fiber ID " + std::to_string(fiberID()) + " for " + name
+                           + " (valid: 0-" + std::to_string(numberOfLinks(system(), boardNumber()) - 1) + ")");
+      }
+      return issues;
+   }
+
+   // Get the front-panel position (0-51) within the MSP of the candidate's SL link
+   // This is the board's first link plus the fiber ID
+   unsigned SectorLogicCandData_v1::mspLinkPosition() const {
+      if (!hasValidBoardNumber() || !hasValidFiberID()) {
+         throw std::out_of_range("SectorLogicCandData_v1::mspLinkPosition(): invalid board number " + std::to_string(boardNumber())
+                                  + " or fiber ID " + std::to_string(fiberID()) + " for " + systemName(system()));
+      }
+      const uint16_t board = boardNumber();
+      const unsigned firstLink = (system() == TGC) ? LVL1::MUCTPIConstants::TGC_SL_BOARD_TO_MSP_FIRST_LINK[board]
+                                                   : LVL1::MUCTPIConstants::RPC_SL_BOARD_TO_MSP_FIRST_LINK[board];
+      return firstLink + fiberID();
+   }
+
+   // Number of sector logic boards of a muon system
+   uint16_t SectorLogicCandData_v1::numberOfBoards(MuonSystem system) {
+      return (system == TGC) ? LVL1::MUCTPIConstants::NUMBER_OF_TGC_SL_BOARDS : LVL1::MUCTPIConstants::NUMBER_OF_RPC_SL_BOARDS;
+   }
+
+   // Number of links from one sector logic board to the MUCTPI
+   // An invalid RPC board number gets the largest number of links of an RPC board
+   uint16_t SectorLogicCandData_v1::numberOfLinks(MuonSystem system, uint16_t boardNumber) {
+      if (system == TGC) return LVL1::MUCTPIConstants::NUMBER_OF_LINKS_PER_TGC_SL;
+      if (boardNumber >= LVL1::MUCTPIConstants::NUMBER_OF_RPC_SL_BOARDS) {
+         return LVL1::MUCTPIConstants::NUMBER_OF_LINKS_PER_RPC_SL;
+      }
+      return LVL1::MUCTPIConstants::RPC_SL_BOARD_NUMBER_OF_LINKS[boardNumber];
+   }
+
+   // Name of a muon system
+   std::string SectorLogicCandData_v1::systemName(MuonSystem system) {
+      return (system == TGC) ? "TGC" : "RPC";
+   }
+
+   // Name of a detector side
+   std::string SectorLogicCandData_v1::sideName(Side side) {
+      return (side == C) ? "C" : "A";
+   }
+
+   // Get the sector logic board number of the candidate (RPC: 0-17, TGC: 0-23; board 0 covers trigger sector 0)
    uint16_t SectorLogicCandData_v1::boardNumber() const {
       return (boardID() >> LVL1::MUCTPIDataformat::SL_TO_MUCTPI_BOARD_ID_NUMBER_SHIFT) & LVL1::MUCTPIDataformat::SL_TO_MUCTPI_BOARD_ID_NUMBER_MASK;
    }
@@ -111,9 +189,9 @@ namespace xAOD {
       return (candWord() >> LVL1::MUCTPIDataformat::SL_TO_MUCTPI_PT_VAL_SHIFT) & LVL1::MUCTPIDataformat::SL_TO_MUCTPI_PT_VAL_MASK;
    }
 
-   // Get float pT value from raw pT bits (placeholder linear conversion until the real mapping is known)
+   // Get float pT value from raw pT bits (steps of 0.5 GeV)
    float SectorLogicCandData_v1::pT() const {
-      return static_cast<float>(rawPt()) * LVL1::MUCTPIDataformat::SL_TO_MUCTPI_PT_MAX_GEV / LVL1::MUCTPIDataformat::SL_TO_MUCTPI_PT_MAX_RAW;
+      return static_cast<float>(rawPt()) * LVL1::MUCTPIDataformat::SL_TO_MUCTPI_PT_BIN_WIDTH_GEV;
    }
 
    // Get the Charge from word

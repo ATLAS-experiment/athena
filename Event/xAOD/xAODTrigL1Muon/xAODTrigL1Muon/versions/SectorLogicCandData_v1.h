@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <string>
 #include <cmath>
+#include <vector>
 
 // EDM include(s):
 #include "AthContainers/AuxElement.h"
@@ -119,10 +120,56 @@ namespace xAOD {
     Side side() const;
 
     /**
+    * @brief Retrieve the identifier of the MSP that processes this candidate
+    * @return MSP identifier (index of the MSP within the side)
+    * @throw std::out_of_range if the board number is not valid (see hasValidBoardNumber)
+    */
+    MSP msp() const;
+
+    /**
     * @brief Retrieve the sector logic board number
-    * @return Sector logic board number (RPC: 1-16, TGC: 1-24)
+    * @return Sector logic board number (RPC: 0-17, TGC: 0-23, board 0 covers trigger sector 0)
     */
     uint16_t boardNumber() const;
+
+    /**
+    * @brief Check whether the sector logic board number is in the valid range for the muon system
+    * @return true if the board number is 0-17 for RPC or 0-23 for TGC
+    */
+    bool hasValidBoardNumber() const;
+
+    /**
+    * @brief Check whether the fiber ID is in the valid range for the sector logic board
+    * @return true if the fiber ID is 0-1 for RPC (0 for the boards of the split sectors 10 and 14) or 0-2 for TGC
+    */
+    bool hasValidFiberID() const;
+
+    /**
+    * @brief Check the candidate for contents that are not allowed by the SL to MUCTPI data format
+    * @return One message per issue, empty if the candidate has no issue
+    */
+    std::vector<std::string> checkForIssues() const;
+
+    /**
+    * @brief Retrieve the front-panel position within its MSP of the SL link that the candidate arrived on
+    * @return Link position (0-51)
+    * @throw std::out_of_range if the board number or the fiber ID is not valid (see hasValidBoardNumber, hasValidFiberID)
+    */
+    unsigned mspLinkPosition() const;
+
+    /**
+    * @brief Get the name of a muon system
+    * @param system Muon system (RPC or TGC)
+    * @return "RPC" or "TGC"
+    */
+    static std::string systemName(MuonSystem system);
+
+    /**
+    * @brief Get the name of a detector side
+    * @param side Detector side (A or C)
+    * @return "A" or "C"
+    */
+    static std::string sideName(Side side);
 
     /**
     * @brief Retrieve the bunch crossing identifier offset
@@ -253,6 +300,21 @@ namespace xAOD {
     static constexpr float ETA_MAX_RAW = 16383.0f;
     static constexpr float PHI_MAX = 2.0f * M_PI;
     static constexpr float PHI_MAX_RAW = 511.0f;
+
+    /**
+    * @brief Get the number of sector logic boards of a muon system
+    * @param system Muon system (RPC or TGC)
+    * @return Number of boards (RPC: 18, TGC: 24)
+    */
+    static uint16_t numberOfBoards(MuonSystem system);
+
+    /**
+    * @brief Get the number of links from one sector logic board to the MUCTPI
+    * @param system Muon system (RPC or TGC)
+    * @param boardNumber Board number, an invalid RPC board number gives the largest number of links of an RPC board
+    * @return Number of links (RPC: 2, or 1 for the two boards of each of the split sectors 10 and 14, TGC: 3)
+    */
+    static uint16_t numberOfLinks(MuonSystem system, uint16_t boardNumber);
 
   }; // class SectorLogicCandData_v1
 
