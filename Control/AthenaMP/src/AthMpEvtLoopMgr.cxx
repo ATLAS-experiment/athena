@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "AthMpEvtLoopMgr.h"
@@ -47,7 +47,7 @@ StatusCode AthMpEvtLoopMgr::initialize()
 {
   ATH_MSG_DEBUG("in initialize() ... ");
 
-  Gaudi::Concurrency::ConcurrencyFlags::setNumProcs(m_nWorkers);
+  Gaudi::Concurrency::ConcurrencyManager::setNumProcs(m_nWorkers);
 
   SmartIF<IProperty> prpMgr(serviceLocator());
   if(!prpMgr.isValid()) {
