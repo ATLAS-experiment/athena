@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CaloDetDescrUtils/CaloSuperCellUtils.h"
@@ -240,6 +240,8 @@ void updateDescriptors(CaloSuperCellDetDescrManager* mgr
     CaloDetDescriptor* desc = const_cast<CaloDetDescriptor*>(elt->descriptor());
     int ndx = descr_index (desc, mgr);
     assert (ndx >= 0 && ndx < (int)descr_minmax.size());
+    //checked in dbg
+    //coverity[NEGATIVE_RETURNS]
     DescrMinMax& mm = descr_minmax[ndx];
 
     int dz_den = desc->is_lar_hec() ? 1 : 2;

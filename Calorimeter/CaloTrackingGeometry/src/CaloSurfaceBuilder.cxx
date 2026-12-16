@@ -50,6 +50,7 @@
 
 #include <algorithm> //for std::min, std::max
 #include <cmath>
+#include <tuple> //std::ignore
 
 CaloSurfaceBuilder::CaloSurfaceBuilder(const std::string& type,
                                        const std::string& name,
@@ -441,7 +442,7 @@ CaloSurfaceBuilder::get_cylinder_surface(
     for (const CaloDetDescriptor* reg : calo_dd->tile_descriptors_range()) {
       if (reg) {
         if (reg->getSampling(0) == sample && reg->calo_sign() * side > 0) {
-          result = reg->get_cylinder_surface(htrans, radius, hphi, hl, depth);
+          std::ignore = reg->get_cylinder_surface(htrans, radius, hphi, hl, depth);
           if (hl > hlength)
             hlength = hl;
           hphi = .5 * reg->dphi() * reg->n_phi();
