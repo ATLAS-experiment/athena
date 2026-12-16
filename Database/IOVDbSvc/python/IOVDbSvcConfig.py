@@ -145,6 +145,8 @@ def addFolderList(flags, listOfFolderInfoTuple, extensible=False, db=None, modif
                 fs = f'<db>sqlite://;schema={detDb};dbname={dbName}</db> {fs}'
             elif detDb.startswith("crest_fs:"):
                 fs = f'<db>{detDb}</db> {fs}'
+            elif os.path.isdir(detDb):
+                fs = f'<db>crest_fs:{detDb}</db> {fs}'
             else:
                 raise ConfigurationError(f'Error, db shorthand {detDb} not known, nor found as sqlite file')
             # Append database string to folder-name

@@ -117,7 +117,7 @@ datamodel_run_test (CondReadWriteCool
 datamodel_run_test (CondReadWriteCrestFS
   COMMAND athena.py
   ARG "CondReadWrite.py --condDB=crestfs"
-  EXTRA_IGNORE "|--host="
+  EXTRA_IGNORE "|--host=|tmp"
 )
 
 datamodel_run_test (xAODTestWriteThinned)
