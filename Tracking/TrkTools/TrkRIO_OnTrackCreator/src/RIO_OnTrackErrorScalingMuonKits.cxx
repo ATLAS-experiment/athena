@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "RIO_OnTrackErrorScalingKit.h"
 #include "MuonRIO_OnTrack/MuonEtaPhiRIO_OnTrackErrorScaling.h"
@@ -14,9 +14,8 @@ public:
     m_names=new CharPtr_t[MuonEtaPhiRIO_OnTrackErrorScaling::kNParamTypes];
     for (unsigned int idx=0; idx< MuonEtaPhiRIO_OnTrackErrorScaling::kNParamTypes; ++idx ) {
       std::string tmp( prefix + " " + MuonEtaPhiRIO_OnTrackErrorScaling::paramNames()[idx] );
-      tmp.shrink_to_fit();
-      m_names[idx]=new char[ tmp.capacity() ];
-      strncpy( m_names[idx], tmp.c_str(), tmp.capacity() );
+      m_names[idx]=new char[ tmp.size()+1 ];
+      strncpy( m_names[idx], tmp.c_str(), tmp.size()+1 );
     }
   }
   ~MuonEtaPhiRIO_OnTrackErrorScalingKit() {
