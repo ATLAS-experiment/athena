@@ -1,10 +1,11 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef ATHENAMP_ATHMPEVTLOOPMGR_H
 #define ATHENAMP_ATHMPEVTLOOPMGR_H
 
+#include "GaudiKernel/ConcurrencyFlags.h"
 #include "GaudiKernel/IEventProcessor.h"
 #include "AthenaBaseComps/AthService.h"
 #include "GaudiKernel/ToolHandle.h"
@@ -18,7 +19,8 @@ class ISvcLocator;
 
 class ATLAS_NOT_THREAD_SAFE AthMpEvtLoopMgr : public extends<AthService,
                                                              IEventProcessor,
-                                                             AthenaInterprocess::IMPRunStop>
+                                                             AthenaInterprocess::IMPRunStop,
+                                                             Gaudi::Concurrency::ConcurrencyManager>
 {
  public:
   AthMpEvtLoopMgr(const std::string& name, ISvcLocator* svcLocator);
