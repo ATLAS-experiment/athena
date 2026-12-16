@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef ACTSTRK_TRACKTRUTHMATCHINGBASEALG_H
@@ -337,6 +337,7 @@ namespace ActsTrk
      mutable std::array< std::size_t, kNCounter > m_counter ATLAS_THREAD_SAFE {};
      mutable std::vector< int >                   m_pdgId ATLAS_THREAD_SAFE;
      mutable BaseStat<TrackFindingValidationDetailedStat> m_detailedStat ATLAS_THREAD_SAFE;
+     size_t m_max_pdg_id_slots = 0;
 
      /// @brief check that bins are in increasing order.
      /// will cause a FATAL error if bins are not in increasing order.

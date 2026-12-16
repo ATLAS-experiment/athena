@@ -377,7 +377,7 @@ namespace ActsTrk
      int abs_pdg_id = std::min(std::abs(pdg_id), s_pdgIdMax);
      std::vector< int >::const_iterator iter = std::find(m_pdgId.begin(), m_pdgId.end(), abs_pdg_id);
      if (iter == m_pdgId.end()){
-        if (m_pdgId.size() < m_pdgId.capacity()) {
+        if (m_pdgId.size() < m_max_pdg_id_slots) {
            std::lock_guard<std::mutex> lock(m_statMutex); // @TODO pdg id list specific mutex ?
            // make sure that the pdg id still does not exist.
            iter = std::find(m_pdgId.begin(), m_pdgId.end(), abs_pdg_id);
@@ -390,7 +390,7 @@ namespace ActsTrk
            iter=m_pdgId.begin();
         }
      }
-     return   (m_pdgId.capacity()) * static_cast<std::size_t>(pt_bin_iter - m_statPtBins.begin())
+     return   m_max_pdg_id_slots * static_cast<std::size_t>(pt_bin_iter - m_statPtBins.begin())
             + (iter - m_pdgId.begin());
   }
 
@@ -425,6 +425,7 @@ namespace ActsTrk
                           (m_statPtBins.size() + 2) * (m_statEtaBins.size() + 2),
                           (m_statPtBins.size() + 2) * max_pdg_id_slots);
 
+    m_max_pdg_id_slots = max_pdg_id_slots;
     m_pdgId.reserve(max_pdg_id_slots);
     m_pdgId.push_back(1000000000);
   }
