@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CaloTriggerTool/CaloTTOnAttrIdMap.h"
@@ -140,6 +140,10 @@ unsigned int CaloTTOnAttrIdMap::module_type( HWIdentifier channelId ) const {
 }
 
 CaloTTOnAttrId_P* CaloTTOnAttrIdMap::getP() {
+        return &m_persData;
+}
+
+const CaloTTOnAttrId_P* CaloTTOnAttrIdMap::getP() const {
         return &m_persData;
 }
 

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CaloTriggerTool/CaloTTOnOffIdMap.h"
@@ -136,6 +136,10 @@ Identifier CaloTTOnOffIdMap::cnvToIdentifier(const HWIdentifier & sid, bool bQui
 }
 
 CaloTTOnOffId_P* CaloTTOnOffIdMap::getP() {
+        return &m_persData;
+}
+
+const CaloTTOnOffId_P* CaloTTOnOffIdMap::getP() const {
         return &m_persData;
 }
 

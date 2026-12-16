@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CaloTriggerTool/CaloTTPpmRxIdMap.h"
@@ -101,6 +101,10 @@ L1CaloCoolChannelId CaloTTPpmRxIdMap::rxToPpmId(const L1CaloRxCoolChannelId& rxC
 }
 
 CaloTTPpmRxId_P* CaloTTPpmRxIdMap::getP() {
+        return &m_persData;
+}
+
+const CaloTTPpmRxId_P* CaloTTPpmRxIdMap::getP() const {
         return &m_persData;
 }
 
