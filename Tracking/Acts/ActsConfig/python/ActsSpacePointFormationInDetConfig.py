@@ -92,7 +92,6 @@ def ActsIDPixelSpacePointFormationAlgCfg(flags,
     kwargs.setdefault('ExtraOutputs',
                       [('xAOD::SpacePointContainer' , f'StoreGateSvc+{kwargs["PixelSpacePoints"]}.measurements')])
 
-    kwargs.setdefault('PixelDetectorElements','PixelDetectorElementCollection')
 
     if useCache:
         kwargs.setdefault('SPCacheBackend', 'ActsPixelSpacePointCache_Back')

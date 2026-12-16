@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef ACTSTRK_DATAPREPARATION_PIXELSPACEPOINTFORMATIONALG_H
@@ -11,12 +11,8 @@
 
 #include "StoreGate/ReadHandleKey.h"
 #include "StoreGate/WriteHandleKey.h"
-#include "StoreGate/ReadCondHandleKey.h"
 
 #include "ActsToolInterfaces/IPixelSpacePointFormationTool.h"
-#include "ActsEvent/ContextUtility.h"
-
-#include "InDetReadoutGeometry/SiDetectorElementCollection.h"
 
 #include "xAODInDetMeasurement/PixelClusterContainer.h"
 #include "xAODInDetMeasurement/SpacePointContainer.h"
@@ -32,7 +28,7 @@ namespace ActsTrk {
     /// This version of PixelSpacePointFormationAlg uses xAOD pixel clusters
     /// to find space points in the ITk pixeldetectors.
     /// Pixel space points are obtained directly from the clusters,
-    /// with needed evaluation of the space point covariance terms
+    /// the variances are chosen by the seeders
     /// Space points are then recorded to storegate as ActsTrk::SpacePoint
     /// into an ActsTrk::SpacePointContainer.
     template <bool useCache>
@@ -61,12 +57,6 @@ namespace ActsTrk {
         SG::ReadHandleKey<xAOD::PixelClusterContainer> m_pixelClusterContainerKey{this, "PixelClusters", "", "name of the input pixel cluster container"};
         //@}
 
-        /// @name Input condition data using SG::ReadCondHandleKey
-        //@{
-        /// To get detector elements
-        SG::ReadCondHandleKey<InDetDD::SiDetectorElementCollection> m_pixelDetEleCollKey{this, "PixelDetectorElements", "ITkPixelDetectorElementCollection", "Key of input SiDetectorElementCollection for Pixel"};
-        //@}
-
         ///@name Output data using SG::WriteHandleKey
         //@{
 	      SG::WriteHandleKey<xAOD::SpacePointContainer> m_pixelSpacePointContainerKey {this, "PixelSpacePoints", "", "name of the output pixel space point container"};
@@ -79,11 +69,6 @@ namespace ActsTrk {
         /// For monitoring
         ToolHandle<GenericMonitoringTool> m_monTool{this, "MonTool", "", "Monitoring tool"};
         //@}
-
-        /// Only used, and only initialized, if the space point formation tool
-        /// reports that it needs a geometry context
-        ActsTrk::ContextUtility m_ctxProvider{this};
-        bool m_useGeometryContext{false};
 
         using Cache_IDC = typename Cache::Handles<xAOD::SpacePoint>::IDC;
         using Cache_BackendUpdateHandleKey = typename Cache::Handles<xAOD::SpacePoint>::BackendUpdateHandleKey;

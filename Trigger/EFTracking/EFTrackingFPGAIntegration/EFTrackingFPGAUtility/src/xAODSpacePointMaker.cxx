@@ -128,8 +128,6 @@ StatusCode xAODSpacePointMaker::makePixelSpacePointContainer(
         sp->setSpacePoint(
             spAux.elementIdList[i],
             globalPosition,
-            spAux.varianceR[i],
-            spAux.varianceZ[i],
             std::vector<const xAOD::UncalibratedMeasurement*>()); // Empty vector
 
         // Create ElementLink to the pixel cluster
@@ -294,8 +292,6 @@ StatusCode xAODSpacePointMaker::makeStripSpacePointContainer(
         ssp->setSpacePoint(
             std::move(elementIds),
             globalPosition, 
-            sspAux.varianceR.at(i), 
-            sspAux.varianceZ.at(i),
             std::vector<const xAOD::UncalibratedMeasurement*>(),  // Empty vector of strip measurements
             topHalfStripLength,
             bottomHalfStripLength,

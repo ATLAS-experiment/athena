@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "SpacePointAnalysisAlg.h"
@@ -168,21 +168,13 @@ namespace ActsTrk {
 						 [] (const auto* spacePoint) -> double
 						 { return spacePoint->z(); });
 
-    auto monitor_cov_r = Monitored::Collection("globalCovR", *inputSpacePointCollection,
-					       [] (const auto* spacePoint) -> double
-					       { return spacePoint->varianceR(); }); 
-    auto monitor_cov_z = Monitored::Collection("globalCovZ", *inputSpacePointCollection,
-					       [] (const auto* spacePoint) -> double
-					       { return spacePoint->varianceZ(); }); 
-
     fill(m_monGroupName.value(),
 	 monitor_barrelEndcap, monitor_layerDisk,
 	 monitor_phiModule, monitor_etaModule, monitor_sideModule,
 	 monitor_isInnermost, monitor_isNextToInnermost,
 	 monitor_isOverlap,
 	 monitor_eta, monitor_perp,
-	 monitor_globalX, monitor_globalY, monitor_globalZ,
-	 monitor_cov_r, monitor_cov_z);
+	 monitor_globalX, monitor_globalY, monitor_globalZ);
     
     return StatusCode::SUCCESS;
   }

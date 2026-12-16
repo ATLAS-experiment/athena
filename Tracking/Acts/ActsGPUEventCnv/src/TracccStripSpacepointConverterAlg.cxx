@@ -204,7 +204,7 @@ StatusCode TracccStripSpacepointConverterAlg::execute(const EventContext& ctx) c
       }
       output->at(i)->setSpacePoint(
           std::vector<xAOD::DetectorIDHashType>{top->identifierHash(), bottom->identifierHash()}, position,
-          sp.radius_variance(), sp.z_variance(), {top, bottom}, shape.top_half_length, shape.bottom_half_length,
+          {top, bottom}, shape.top_half_length, shape.bottom_half_length,
           toEigen(shape.top_direction), toEigen(shape.bottom_direction), toEigen(shape.center_distance),
           toEigen(shape.top_center));
     }

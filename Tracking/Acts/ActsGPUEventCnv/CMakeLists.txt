@@ -23,6 +23,7 @@ set( _libraries
   traccc::device_common
   GaudiKernel
   AthenaBaseComps
+  ActsGeometryLib
   ActsGeometryInterfacesLib
   ActsGPUInterfacesLib
   ActsGPUEventLib

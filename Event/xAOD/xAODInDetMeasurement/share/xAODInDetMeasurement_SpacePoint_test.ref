@@ -7,8 +7,6 @@ Global x = 1
 Global y = 0
 Global z = 32
 Global Radius = 1
-varianceR = 0.21
-varianceZ = 0.34
 measurementIndices = 0
  --------- STRIP SPACE POINT  ------------ 
 Identifier Hash = 123485 123486
@@ -19,8 +17,6 @@ Global x = 1
 Global y = 0
 Global z = 32
 Global Radius = 1
-varianceR = 0.21
-varianceZ = 0.34
 measurementIndices = 0, 1
 topHalfStripLength = 1.2
 bottomHalfStripLength = 0.32

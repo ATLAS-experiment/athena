@@ -267,9 +267,9 @@ namespace ActsTrk {
 
                         // depending on the index you are processing, you save the space point in the correct container
                         if (currentIndex==otherSideIndex) {
-                          ATH_CHECK( makeStripSpacePoint(spacePoints, stripInfo, currentStripInfo, beamSpotVertex, isEndcap, limit, slimit) );
+                          ATH_CHECK( makeStripSpacePoint(spacePoints, stripInfo, currentStripInfo, beamSpotVertex, limit, slimit) );
                         } else {
-                          ATH_CHECK( makeStripSpacePoint(overlapSpacePoints, stripInfo, currentStripInfo, beamSpotVertex, isEndcap, limit, slimit) );
+                          ATH_CHECK( makeStripSpacePoint(overlapSpacePoints, stripInfo, currentStripInfo, beamSpotVertex, limit, slimit) );
                         }
                     }
                 }
@@ -340,7 +340,7 @@ namespace ActsTrk {
                         continue;
 
                     for(auto& stripInfo : stripPhiInfos) {
-                      ATH_CHECK( makeStripSpacePoint(overlapSpacePoints, *stripInfo, currentStripInfo, beamSpotVertex, isEndcap, limit, slimit) );
+                      ATH_CHECK( makeStripSpacePoint(overlapSpacePoints, *stripInfo, currentStripInfo, beamSpotVertex, limit, slimit) );
                     }
                 }
             }
@@ -365,9 +365,9 @@ namespace ActsTrk {
                 for(auto& stripInfo : stripInfos) {
                     // depending on the index you are processing, you save the space point in the correct container
                     if (currentIndex==otherSideIndex) {
-                      ATH_CHECK( makeStripSpacePoint(spacePoints, stripInfo, currentStripInfo, beamSpotVertex, isEndcap, limit, slimit) );
+                      ATH_CHECK( makeStripSpacePoint(spacePoints, stripInfo, currentStripInfo, beamSpotVertex, limit, slimit) );
                     } else {
-                      ATH_CHECK( makeStripSpacePoint(overlapSpacePoints, stripInfo, currentStripInfo, beamSpotVertex, isEndcap, limit, slimit) );
+                      ATH_CHECK( makeStripSpacePoint(overlapSpacePoints, stripInfo, currentStripInfo, beamSpotVertex, limit, slimit) );
                     }
                 }
             }
@@ -377,19 +377,8 @@ namespace ActsTrk {
 
     StripSP StripSpacePointFormationToolBase::makeStripSP(const Eigen::Matrix<double, 3, 1>& globalPosition,
                                                           const StripInformationHelper& firstInfo,
-                                                          const StripInformationHelper& secondInfo,
-                                                          bool isEndcap)
+                                                          const StripInformationHelper& secondInfo)
     {
-        // evaluation of the local covariance
-        // Lines taken from SCT_SpacePoint::setupLocalCovarianceSCT()
-        constexpr float deltaY = 0.0004; // roughly pitch of SCT (80 mu) / sqrt(12)
-        constexpr float covTerm = 1600.*deltaY;
-
-        Eigen::Matrix<float, 2, 1> variance(0.1f, 8.f*covTerm);
-        // Swap r/z covariance terms for endcap clusters
-        if ( isEndcap )
-            std::swap( variance(0, 0), variance(1, 0) );
-
         // evaluation of measurement details
         double topHalfStripLength = 0.5*firstInfo.stripDirection().norm();
         Eigen::Matrix<double, 3, 1> topStripDirection = -firstInfo.stripDirection()/(2.*topHalfStripLength);
@@ -403,8 +392,6 @@ namespace ActsTrk {
         StripSP toAdd;
         toAdd.idHashes = {firstInfo.idHash(), secondInfo.idHash()};
         toAdd.globPos = globalPosition.cast<float>();
-        toAdd.cov_r = variance(0,0);
-        toAdd.cov_z = variance(1,0);
         toAdd.measurementIndexes = std::array<std::size_t,2> ({firstInfo.clusterIndex(), secondInfo.clusterIndex()});
         toAdd.topHalfStripLength = static_cast<float>(topHalfStripLength);
         toAdd.bottomHalfStripLength = static_cast<float>(bottomHalfStripLength);

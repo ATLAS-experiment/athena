@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef ACTS_STRIP_SPACE_POINT_VALIDATION_PLOTS_H
@@ -57,12 +57,6 @@ namespace ActsTrk {
 
     TH1* m_global_z_barrel {};
     TH1* m_global_z_endcap {};
-
-    TH1* m_globalCovR_barrel {};
-    TH1* m_globalCovR_endcap {};
-
-    TH1* m_globalCovZ_barrel {};
-    TH1* m_globalCovZ_endcap {};
 
     TH2* m_global_xy_barrel {};
     TH2* m_global_xy_endcap {};

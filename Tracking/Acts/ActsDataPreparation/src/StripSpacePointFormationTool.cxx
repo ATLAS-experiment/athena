@@ -13,7 +13,6 @@ namespace ActsTrk {
        const StripInformationHelper& firstInfo,
        const StripInformationHelper& secondInfo,
        const Amg::Vector3D& /*beamSpotVertex*/,
-       bool isEndcap,
        double limit,
        double slimit) const
     {
@@ -74,7 +73,7 @@ namespace ActsTrk {
 
         Eigen::Matrix<double, 3, 1> globalPosition(m_useTopSp ? secondInfo.position(m) : firstInfo.position(m));
 
-        collection.push_back(makeStripSP(globalPosition, firstInfo, secondInfo, isEndcap));
+        collection.push_back(makeStripSP(globalPosition, firstInfo, secondInfo));
 
         return StatusCode::SUCCESS;
     }

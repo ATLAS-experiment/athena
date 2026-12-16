@@ -899,8 +899,6 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
     int unmatched_reference_sp = 0;
     int sp_global_pos_diff_1mm = 0;
     int sp_global_pos_diff_5mm = 0;
-    int sp_variance_r_diff = 0;
-    int sp_variance_z_diff = 0;
 
     std::vector<std::pair<const xAOD::SpacePoint*, const xAOD::SpacePoint*>>
         sp_matches;
@@ -994,31 +992,6 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
         if (pos_diff > 5.0)
             sp_global_pos_diff_5mm++;
 
-        // Calculate covariance difference
-        ATH_MSG_DEBUG("Spacepoint cov and radius: ");
-        ATH_MSG_DEBUG("  Monitored r/z and radius: ("
-                      << monitored_sp->varianceR() << ", "
-                      << monitored_sp->varianceZ() << ", " << monitored_sp->radius()
-                      << ")");
-        ATH_MSG_DEBUG("  Reference r/z and radius: (" << reference_sp->varianceR() << ", "
-                                                 << reference_sp->varianceZ() << ", "
-                                                 << reference_sp->radius() << ")");
-        ATH_MSG_DEBUG("  Δcov_r = "
-                      << monitored_sp->varianceR() - reference_sp->varianceR()
-                      << ", Δcov_z = "
-                      << monitored_sp->varianceZ() - reference_sp->varianceZ()
-                      << ", Δradius = "
-                      << monitored_sp->radius() - reference_sp->radius());
-
-        if (reference_sp->varianceR() > 0 &&
-            std::abs(monitored_sp->varianceR() - reference_sp->varianceR()) /
-                reference_sp->varianceR() > 0.1)
-            sp_variance_r_diff++;
-        if (reference_sp->varianceZ() > 0 &&
-            std::abs(monitored_sp->varianceZ() - reference_sp->varianceZ()) /
-                reference_sp->varianceZ() > 0.1)
-            sp_variance_z_diff++;
-
     }
 
     unmatched_reference_sp = referenceSpacepoints->size() - matched_reference_sp.size();
@@ -1040,14 +1013,6 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
                   << sp_global_pos_diff_5mm << " ("
                   << (matched_sp > 0 ? 100.0 * sp_global_pos_diff_5mm / matched_sp : 0.0) << "%)");
     ATH_MSG_DEBUG("============================================================");
-    ATH_MSG_DEBUG("PIXEL SPACEPOINT VARIANCE COMPARISON:");
-    ATH_MSG_DEBUG("  Spacepoints with >10% variance R difference: "
-                  << sp_variance_r_diff << " (" << (matched_sp > 0 ? 100.0 * sp_variance_r_diff / matched_sp : 0.0)
-                  << "%)");
-    ATH_MSG_DEBUG("  Spacepoints with >10% variance Z difference: "
-                  << sp_variance_z_diff << " (" << (matched_sp > 0 ? 100.0 * sp_variance_z_diff / matched_sp : 0.0)
-                  << "%)");
-    ATH_MSG_DEBUG("============================================================");
 
     m_nMonSp += t_n_sp;
     m_nRefSp += a_n_sp;
@@ -1056,8 +1021,6 @@ StatusCode ActsClusterComparisonAlg::validatePixelSpacepoints(
     m_nUnmatchedRefSp += unmatched_reference_sp;
     m_nSpPosDiff1mm += sp_global_pos_diff_1mm;
     m_nSpPosDiff5mm += sp_global_pos_diff_5mm;
-    m_nSpVarRDiff += sp_variance_r_diff;
-    m_nSpVarZDiff += sp_variance_z_diff;
 
     return StatusCode::SUCCESS;
 }
@@ -1139,12 +1102,10 @@ StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
     }
   }
 
-  // Coordinate/variance checks are separate from cluster-pair matching:
+  // Coordinate checks are separate from cluster-pair matching:
   // a matched pair can still expose a numerical difference in SP formation.
   std::size_t posDiff1mm = 0;
   std::size_t posDiff5mm = 0;
-  std::size_t varianceRDiff = 0;
-  std::size_t varianceZDiff = 0;
   double distanceSum = 0.;
   double distanceSquaredSum = 0.;
   double maxDistance = 0.;
@@ -1182,12 +1143,6 @@ StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
     }
     posDiff1mm += distance > 1.0;
     posDiff5mm += distance > 5.0;
-    if (referenceSp->varianceR() > 0.f) {
-      varianceRDiff += std::abs(monitoredSp->varianceR() - referenceSp->varianceR()) / referenceSp->varianceR() > 0.1;
-    }
-    if (referenceSp->varianceZ() > 0.f) {
-      varianceZDiff += std::abs(monitoredSp->varianceZ() - referenceSp->varianceZ()) / referenceSp->varianceZ() > 0.1;
-    }
   }
 
   const std::size_t unmatchedReference = reference->size() - matchedReference.size();
@@ -1206,10 +1161,6 @@ StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
                 << ", RMS=" << (matches.empty() ? 0. : std::sqrt(distanceSquaredSum / matches.size())));
   ATH_MSG_DEBUG("  Spacepoints with global pos diff > 1 mm: " << posDiff1mm << " (" << percentage(posDiff1mm) << "%)");
   ATH_MSG_DEBUG("  Spacepoints with global pos diff > 5 mm: " << posDiff5mm << " (" << percentage(posDiff5mm) << "%)");
-  ATH_MSG_DEBUG("  Spacepoints with >10% variance R difference: " << varianceRDiff << " (" << percentage(varianceRDiff)
-                                                                  << "%)");
-  ATH_MSG_DEBUG("  Spacepoints with >10% variance Z difference: " << varianceZDiff << " (" << percentage(varianceZDiff)
-                                                                  << "%)");
   ATH_MSG_DEBUG("============================================================");
 
   if (overlap) {
@@ -1220,8 +1171,6 @@ StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
     m_nUnmatchedRefStripOverlapSp += unmatchedReference;
     m_nStripOverlapSpPosDiff1mm += posDiff1mm;
     m_nStripOverlapSpPosDiff5mm += posDiff5mm;
-    m_nStripOverlapSpVarRDiff += varianceRDiff;
-    m_nStripOverlapSpVarZDiff += varianceZDiff;
   } else {
     m_nMonStripSp += monitored->size();
     m_nRefStripSp += reference->size();
@@ -1230,8 +1179,6 @@ StatusCode ActsClusterComparisonAlg::validateStripSpacepoints(
     m_nUnmatchedRefStripSp += unmatchedReference;
     m_nStripSpPosDiff1mm += posDiff1mm;
     m_nStripSpPosDiff5mm += posDiff5mm;
-    m_nStripSpVarRDiff += varianceRDiff;
-    m_nStripSpVarZDiff += varianceZDiff;
   }
   return StatusCode::SUCCESS;
 }
@@ -1309,22 +1256,12 @@ StatusCode ActsClusterComparisonAlg::finalize()
                     << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpPosDiff5mm.value() / m_nMatchedSp.value() : 0.0)
                     << "%)");
         ATH_MSG_INFO("ValSum ============================================================");
-        ATH_MSG_INFO("ValSum PIXEL SPACEPOINT VARIANCE COMPARISON:");
-        ATH_MSG_INFO("ValSum   Spacepoints with >10% variance R difference: "
-                    << m_nSpVarRDiff << " ("
-                    << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpVarRDiff.value() / m_nMatchedSp.value() : 0.0)
-                    << "%)");
-        ATH_MSG_INFO("ValSum  Spacepoints with >10% variance Z difference: "
-                    << m_nSpVarZDiff << " ("
-                    << (m_nMatchedSp.value() > 0 ? 100.0 * m_nSpVarZDiff.value() / m_nMatchedSp.value() : 0.0)
-                    << "%)");
-        ATH_MSG_INFO("ValSum ============================================================");
     }
     if (m_checkStripSpacepoints) {
       const auto printStripSpacepointSummary =
           [this](const char* label, const auto& monitored, const auto& reference, const auto& matched,
                  const auto& unmatchedMonitored, const auto& unmatchedReference, const auto& posDiff1mm,
-                 const auto& posDiff5mm, const auto& varianceRDiff, const auto& varianceZDiff) {
+                 const auto& posDiff5mm) {
             const auto percentage = [&matched](const auto& count) {
               return matched.value() > 0 ? 100. * count.value() / matched.value() : 0.;
             };
@@ -1341,21 +1278,16 @@ StatusCode ActsClusterComparisonAlg::finalize()
                                                                               << percentage(posDiff1mm) << "%)");
             ATH_MSG_INFO("ValSum   Spacepoints with global pos diff > 5 mm: " << posDiff5mm << " ("
                                                                               << percentage(posDiff5mm) << "%)");
-            ATH_MSG_INFO("ValSum   Spacepoints with >10% variance R difference: " << varianceRDiff << " ("
-                                                                                  << percentage(varianceRDiff) << "%)");
-            ATH_MSG_INFO("ValSum   Spacepoints with >10% variance Z difference: " << varianceZDiff << " ("
-                                                                                  << percentage(varianceZDiff) << "%)");
             ATH_MSG_INFO(
                 "ValSum "
                 "============================================================");
           };
       printStripSpacepointSummary("STANDARD STRIP", m_nMonStripSp, m_nRefStripSp, m_nMatchedStripSp,
                                   m_nUnmatchedMonStripSp, m_nUnmatchedRefStripSp, m_nStripSpPosDiff1mm,
-                                  m_nStripSpPosDiff5mm, m_nStripSpVarRDiff, m_nStripSpVarZDiff);
+                                  m_nStripSpPosDiff5mm);
       printStripSpacepointSummary("OVERLAP STRIP", m_nMonStripOverlapSp, m_nRefStripOverlapSp, m_nMatchedStripOverlapSp,
                                   m_nUnmatchedMonStripOverlapSp, m_nUnmatchedRefStripOverlapSp,
-                                  m_nStripOverlapSpPosDiff1mm, m_nStripOverlapSpPosDiff5mm, m_nStripOverlapSpVarRDiff,
-                                  m_nStripOverlapSpVarZDiff);
+                                  m_nStripOverlapSpPosDiff1mm, m_nStripOverlapSpPosDiff5mm);
     }
 
     return StatusCode::SUCCESS;

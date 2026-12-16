@@ -18,6 +18,10 @@
 #include "AthDeviceInterfaces/ICopiesTool.h"
 
 #include "xAODInDetMeasurement/SpacePointContainer.h"
+#include "ActsCalibrators/xAODUncalibMeasSurfAcc.h"
+#include "ActsEvent/SpacePointVariance.h"
+#include "ActsGeometry/ContextUtility.h"
+#include "ActsGeometryInterfaces/ITrackingGeometrySvc.h"
 #include "SGTools/StlVectorClids.h"
 
 #include <atomic>
@@ -98,6 +102,24 @@ private:
       "The memory resources tool to use for allocating memory on the host and the device"};
   ToolHandle<AthDevice::ICopiesTool> m_copiesTool{
       this, "CopiesTool", "", "Tool that provides host and device copy objects"};
+  /// @}
+
+  /// @name The space point variances, chosen for the traccc seeding
+  /// {@
+  Gaudi::Property<std::string> m_pixelVarianceModel{
+      this, "PixelVarianceModel", "SingleCell",
+      "Pixel space point variance: box of a SingleCell or of the whole cluster "
+      "(Broad) projected onto z and r, or the scaled eta Width variance split "
+      "by the module normal"};
+  Gaudi::Property<bool> m_useMaxVariance{this, "UseMaxVariance", false,
+                                         "Cap the pixel space point variances"};
+  Gaudi::Property<float> m_maxVarianceZ{this, "MaxVarianceZ", 0.0014f};
+  Gaudi::Property<float> m_maxVarianceR{this, "MaxVarianceR", 0.015f};
+  ServiceHandle<ActsTrk::ITrackingGeometrySvc> m_trackingGeometrySvc{
+      this, "TrackingGeometrySvc", "ActsTrackingGeometrySvc"};
+  ActsTrk::ContextUtility m_ctxProvider{this};
+  detail::xAODUncalibMeasSurfAcc m_surfaceAccessor{};
+  SpacePointVarianceConfig m_varianceCfg{};
   /// @}
 
   /// The object counter for debug prints in finalize method

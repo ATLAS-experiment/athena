@@ -8,6 +8,7 @@
 
 #include "xAODInDetMeasurement/SpacePoint.h"
 #include "xAODMeasurementBase/MeasurementDefs.h"
+#include "Acts/Surfaces/Surface.hpp"
 
 #include <limits>
 #include <memory>
@@ -34,6 +35,19 @@ StatusCode xAODToTracccSpacePointConverterAlg::initialize()
   ATH_CHECK(m_MRs.retrieve());
   ATH_CHECK(m_copiesTool.retrieve());
 
+  ATH_CHECK(m_trackingGeometrySvc.retrieve());
+  m_surfaceAccessor = detail::xAODUncalibMeasSurfAcc(m_trackingGeometrySvc.get());
+  ATH_CHECK(m_ctxProvider.initialize());
+  const auto pixelModel = pixelVarianceModelFromName(m_pixelVarianceModel.value());
+  if (not pixelModel) {
+    ATH_MSG_FATAL("Unknown PixelVarianceModel " << m_pixelVarianceModel.value());
+    return StatusCode::FAILURE;
+  }
+  m_varianceCfg.pixelModel = *pixelModel;
+  m_varianceCfg.useMaxVariance = m_useMaxVariance;
+  m_varianceCfg.maxVarianceZ = m_maxVarianceZ;
+  m_varianceCfg.maxVarianceR = m_maxVarianceR;
+
   ATH_MSG_DEBUG("Successfully initialized");
   return StatusCode::SUCCESS;
 }
@@ -53,6 +67,8 @@ StatusCode xAODToTracccSpacePointConverterAlg::execute(const EventContext& ctx) 
     if (clusterIdx >= clusterToMeas.size()) clusterToMeas.resize(clusterIdx + 1, invalidIndex);
     clusterToMeas[clusterIdx] = measIdx;
   }
+
+  const Acts::GeometryContext gctx = m_ctxProvider.getGeometryContext(ctx);
 
   std::vector<SG::ReadHandle<xAOD::SpacePointContainer>> spacePointHandles =
       m_inputSpacePointKeys.makeHandles(ctx);
@@ -135,8 +151,17 @@ StatusCode xAODToTracccSpacePointConverterAlg::execute(const EventContext& ctx) 
       sp.measurement_index_1() = idx1;
       sp.measurement_index_2() = idx2;
       sp.global() = {xsp->x(), xsp->y(), xsp->z()};
-      sp.z_variance() = xsp->varianceZ();
-      sp.radius_variance() = xsp->varianceR();
+      const Acts::Surface* surface = m_surfaceAccessor.get(xmeas.front());
+      if (surface == nullptr) {
+        ATH_MSG_FATAL("No ACTS surface for the measurement with identifier hash "
+                      << xmeas.front()->identifierHash());
+        return StatusCode::FAILURE;
+      }
+      // position and direction are unused by plane and disc surfaces
+      const Acts::Vector2 varianceZR = spacePointVarianceZR(
+          *xsp, surface->referenceFrame(gctx, Acts::Vector3::Zero(), Acts::Vector3::Zero()), m_varianceCfg);
+      sp.z_variance() = static_cast<float>(varianceZR[0]);
+      sp.radius_variance() = static_cast<float>(varianceZR[1]);
       if (writeStripCalibrations) {
         if (type == xAOD::UncalibMeasType::StripClusterType) {
           // Strip geometry for the strip aware triplet finding, in the global

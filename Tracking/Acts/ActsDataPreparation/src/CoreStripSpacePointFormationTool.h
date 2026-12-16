@@ -42,7 +42,6 @@ namespace ActsTrk {
                                                const StripInformationHelper& firstInfo,
                                                const StripInformationHelper& secondInfo,
                                                const Amg::Vector3D& beamSpotVertex,
-                                               bool isEndcap,
                                                double limit,
                                                double slimit) const override;
 

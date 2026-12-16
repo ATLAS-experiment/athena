@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "src/StripSpacePointValidationPlots.h"
@@ -42,12 +42,6 @@ namespace ActsTrk {
     m_global_z_barrel = Book1D("global_z_barrel", m_type + "SpacePoint_global_z_barrel;Global z [mm];Entries;", 100, -3000, 3000, false);
     m_global_z_endcap = Book1D("global_z_endcap", m_type + "SpacePoint_global_z_endcap;Global z [mm];Entries;", 100, -3000, 3000, false);
     
-    m_globalCovR_barrel = Book1D("globalCovR_barrel", m_type + "SpacePoint_globalCovR_barrel; Global Cov R;Entries;", 50, 0, 6, false);
-    m_globalCovR_endcap = Book1D("globalCovR_endcap", m_type + "SpacePoint_globalCovR_endcap; Global Cov R;Entries;", 50, 0, 6, false);
-
-    m_globalCovZ_barrel = Book1D("globalCovZ_barrel", m_type + "SpacePoint_globalCovZ_barrel; Global Cov Z;Entries;", 50, 0, 6, false);
-    m_globalCovZ_endcap = Book1D("globalCovZ_endcap", m_type + "SpacePoint_globalCovZ_endcap; Global Cov Z;Entries;", 50, 0, 6, false);
-
     m_topHalfStripLength_barrel = Book1D("topHalfStripLength_barrel", m_type + "SpacePoint_topHalfStripLength_barrel;lenght;Entries;", 100, 0, 35, false);
     m_topHalfStripLength_endcap = Book1D("topHalfStripLength_endcap", m_type + "SpacePoint_topHalfStripLength_endcap;lenght;Entries;", 100, 0, 35, false);
 
@@ -116,9 +110,6 @@ namespace ActsTrk {
       m_global_y_barrel->Fill(globalPos(1, 0), beamSpotWeight);
       m_global_z_barrel->Fill(globalPos(2, 0), beamSpotWeight);
       
-      m_globalCovR_barrel->Fill(spacePoint->varianceR(), beamSpotWeight);
-      m_globalCovZ_barrel->Fill(spacePoint->varianceZ(), beamSpotWeight);
-      
       m_global_xy_barrel->Fill(globalPos(0, 0), globalPos(1, 0), beamSpotWeight);
       m_global_zr_barrel->Fill(globalPos(2, 0), globalPosition.perp(), beamSpotWeight);
       
@@ -139,9 +130,6 @@ namespace ActsTrk {
       m_global_x_endcap->Fill(globalPos(0, 0), beamSpotWeight);
       m_global_y_endcap->Fill(globalPos(1, 0), beamSpotWeight);
       m_global_z_endcap->Fill(globalPos(2, 0), beamSpotWeight);
-      
-      m_globalCovR_endcap->Fill(spacePoint->varianceR(), beamSpotWeight);
-      m_globalCovZ_endcap->Fill(spacePoint->varianceZ(), beamSpotWeight);
       
       m_global_xy_endcap->Fill(globalPos(0, 0), globalPos(1, 0), beamSpotWeight);
       m_global_zr_endcap->Fill(globalPos(2, 0), globalPosition.perp(), beamSpotWeight);

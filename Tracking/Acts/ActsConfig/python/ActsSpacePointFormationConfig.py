@@ -18,11 +18,7 @@ def ActsSpacePointCacheCreatorAlgCfg(flags,
 def ActsPixelSpacePointToolCfg(flags,
                                name: str = "ActsPixelSpacePointTool",
                                **kwargs: dict) -> ComponentAccumulator:
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
-
     acc = ComponentAccumulator()
-    if isFastPrimaryPass(flags):
-        kwargs.setdefault('UseMaxVariance', True)
     acc.setPrivateTools(CompFactory.ActsTrk.PixelSpacePointFormationTool(name, **kwargs))
     return acc
 
@@ -30,10 +26,6 @@ def ActsCorePixelSpacePointToolCfg(flags,
                                    name: str = "ActsCorePixelSpacePointTool",
                                    **kwargs: dict) -> ComponentAccumulator:
     acc = ComponentAccumulator()
-
-    from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
-    acc.merge(ActsTrackingGeometrySvcCfg(flags))
-
     acc.setPrivateTools(CompFactory.ActsTrk.CorePixelSpacePointFormationTool(name, **kwargs))
     return acc
 
@@ -165,11 +157,6 @@ def ActsPixelSpacePointFormationAlgCfg(flags,
     if 'SpacePointFormationTool' not in kwargs:
         from ActsConfig.ActsConfigFlags import SpacePointStrategy
         if flags.Acts.PixelSpacePointStrategy is SpacePointStrategy.ActsCore:
-            # The algorithm holds the geometry context this tool needs
-            from ActsAlignmentAlgs.AlignmentAlgsConfig import ActsGeometryContextAlgCfg
-            acc.merge(ActsGeometryContextAlgCfg(flags))
-            # ContextUtility also carries a magnetic field key, which is unused here
-            kwargs.setdefault('MagneticContextKey', '')
             kwargs.setdefault("SpacePointFormationTool", acc.popToolsAndMerge(ActsCorePixelSpacePointToolCfg(flags)))
         else:
             kwargs.setdefault("SpacePointFormationTool", acc.popToolsAndMerge(ActsPixelSpacePointToolCfg(flags)))

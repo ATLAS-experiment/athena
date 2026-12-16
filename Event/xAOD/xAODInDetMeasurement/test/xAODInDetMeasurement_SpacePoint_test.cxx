@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // System include(s):
@@ -57,13 +57,10 @@ void fill(xAOD::SpacePoint& pixel, xAOD::SpacePoint& strip,
   IdentifierHash idHash(idHashVal);
 
   Eigen::Matrix<float,3,1> globalPosition(1, 0, 32);
-  Eigen::Matrix<float,2,1> globalVariance(0.21, 0.34);
   std::vector< const xAOD::UncalibratedMeasurement* > pixel_meas({pclus});
 
   pixel.setSpacePoint( idHash,
 		       globalPosition,
-		       globalVariance(0,0),
-		       globalVariance(1,0),
 		       std::move(pixel_meas));
 
   std::vector< const xAOD::UncalibratedMeasurement* > strip_meas({sclus0, sclus1});
@@ -80,8 +77,6 @@ void fill(xAOD::SpacePoint& pixel, xAOD::SpacePoint& strip,
 
   strip.setSpacePoint( {idHash, idHashs2},
 		       globalPosition,
-                       globalVariance(0,0),
-                       globalVariance(1,0),
 		       std::move(strip_meas),
 		       topHalfStripLength,
 		       bottomHalfStripLength,
@@ -99,8 +94,6 @@ void print(xAOD::SpacePoint& pixel, xAOD::SpacePoint& strip) {
   std::cout << "Global y = " << pixel.y() << std::endl; 
   std::cout << "Global z = " << pixel.z() << std::endl; 
   std::cout << "Global Radius = " << pixel.radius() << std::endl;
-  std::cout << "varianceR = " << pixel.varianceR() << std::endl;
-  std::cout << "varianceZ = " << pixel.varianceZ() << std::endl;
   std::cout << "measurementIndices = " << pixel.measurements().at(0)->index() << std::endl;
 
   std::cout << " --------- STRIP SPACE POINT  ------------ " << std::endl;
@@ -110,8 +103,6 @@ void print(xAOD::SpacePoint& pixel, xAOD::SpacePoint& strip) {
   std::cout << "Global y = " << strip.y() << std::endl;
   std::cout << "Global z = " << strip.z() << std::endl;
   std::cout << "Global Radius = " << strip.radius() << std::endl;
-  std::cout << "varianceR = " << strip.varianceR() << std::endl;
-  std::cout << "varianceZ = " << strip.varianceZ() << std::endl;
   std::cout << "measurementIndices = " << strip.measurements().at(0)->index() << ", " << strip.measurements().at(1)->index() <<std::endl;
   std::cout << "topHalfStripLength = " << strip.topHalfStripLength() << std::endl;
   std::cout << "bottomHalfStripLength = " << strip.bottomHalfStripLength() << std::endl;

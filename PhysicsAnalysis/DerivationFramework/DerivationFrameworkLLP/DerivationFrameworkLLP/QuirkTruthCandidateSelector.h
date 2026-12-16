@@ -53,6 +53,13 @@ namespace DerivationFramework {
         "per space point truth unique IDs, written in reconstruction by "
         "SpacePointTruthDecoratorAlg"};
 
+    Gaudi::Property<double> m_pixelSigmaRPhi{this, "PixelSigmaRPhi", 0.0144,
+        "r-phi resolution of a pixel space point in mm, 50 um / sqrt(12)"};
+    Gaudi::Property<double> m_pixelSigmaLong{this, "PixelSigmaLong", 0.115,
+        "z (barrel) or r (endcap) resolution of a pixel space point in mm, "
+        "400 um / sqrt(12)"};
+    Gaudi::Property<double> m_stripSigmaRPhi{this, "StripSigmaRPhi", 0.023,
+        "r-phi resolution of a strip space point in mm, 80 um / sqrt(12)"};
   };
 
 }  // namespace DerivationFramework
