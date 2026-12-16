@@ -184,8 +184,6 @@ public:
         mutable Gaudi::Accumulators::Counter<> m_nUnmatchedRefSp;
         mutable Gaudi::Accumulators::Counter<> m_nSpPosDiff1mm;
         mutable Gaudi::Accumulators::Counter<> m_nSpPosDiff5mm;
-        mutable Gaudi::Accumulators::Counter<> m_nSpVarRDiff;
-        mutable Gaudi::Accumulators::Counter<> m_nSpVarZDiff;
 
         // Standard strip spacepoint summary
         mutable Gaudi::Accumulators::Counter<> m_nMonStripSp;
@@ -195,8 +193,6 @@ public:
         mutable Gaudi::Accumulators::Counter<> m_nUnmatchedRefStripSp;
         mutable Gaudi::Accumulators::Counter<> m_nStripSpPosDiff1mm;
         mutable Gaudi::Accumulators::Counter<> m_nStripSpPosDiff5mm;
-        mutable Gaudi::Accumulators::Counter<> m_nStripSpVarRDiff;
-        mutable Gaudi::Accumulators::Counter<> m_nStripSpVarZDiff;
 
         // Overlap strip spacepoint summary
         mutable Gaudi::Accumulators::Counter<> m_nMonStripOverlapSp;
@@ -206,8 +202,6 @@ public:
         mutable Gaudi::Accumulators::Counter<> m_nUnmatchedRefStripOverlapSp;
         mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpPosDiff1mm;
         mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpPosDiff5mm;
-        mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpVarRDiff;
-        mutable Gaudi::Accumulators::Counter<> m_nStripOverlapSpVarZDiff;
 
         Gaudi::Property<std::string> m_pixelManagerKey{
             this, "PixelManager", "ITkPixel"};

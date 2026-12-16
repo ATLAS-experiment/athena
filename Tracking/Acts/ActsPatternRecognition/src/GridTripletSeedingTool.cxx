@@ -6,6 +6,7 @@
 
 #include "Acts/SpacePointFormation/detail/StripSpacePointCalibrationImpl.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -23,6 +24,19 @@ GridTripletSeedingTool::GridTripletSeedingTool(const std::string& type,
 
 StatusCode GridTripletSeedingTool::initialize() {
   ATH_MSG_DEBUG("Initializing " << name() << "...");
+
+  ATH_CHECK(m_trackingGeometrySvc.retrieve());
+  m_surfaceAccessor = detail::xAODUncalibMeasSurfAcc(m_trackingGeometrySvc.get());
+  ATH_CHECK(m_ctxProvider.initialize());
+  const auto pixelModel = pixelVarianceModelFromName(m_pixelVarianceModel.value());
+  if (not pixelModel) {
+    ATH_MSG_ERROR("Unknown PixelVarianceModel " << m_pixelVarianceModel.value());
+    return StatusCode::FAILURE;
+  }
+  m_varianceCfg.pixelModel = *pixelModel;
+  m_varianceCfg.useMaxVariance = m_useMaxVariance;
+  m_varianceCfg.maxVarianceZ = m_maxVarianceZ;
+  m_varianceCfg.maxVarianceR = m_maxVarianceR;
 
   ATH_MSG_DEBUG("Properties Summary:");
   ATH_MSG_DEBUG("   " << m_zBinNeighborsTop);
@@ -109,6 +123,10 @@ StatusCode GridTripletSeedingTool::initialize() {
   ATH_MSG_DEBUG("   " << m_rAlign);
   ATH_MSG_DEBUG("   " << m_sigmaError);
   ATH_MSG_DEBUG("   " << m_spacePointVarianceScale);
+  ATH_MSG_DEBUG("   " << m_pixelVarianceModel);
+  ATH_MSG_DEBUG("   " << m_useMaxVariance);
+  ATH_MSG_DEBUG("   " << m_maxVarianceZ);
+  ATH_MSG_DEBUG("   " << m_maxVarianceR);
 
   ATH_MSG_DEBUG(" * Used by seed filter config:");
   ATH_MSG_DEBUG("   " << m_deltaRMin);
@@ -543,7 +561,7 @@ StatusCode GridTripletSeedingTool::createSeedsImpl(
     const std::vector<const xAOD::SpacePointContainer*>& spacePointCollections,
     const Eigen::Vector3f& beamSpotPos, float bFieldInZ,
     ActsTrk::SeedContainer& seedContainer, GridType::Config gridCfg) const {
-  (void)ctx;
+  const Acts::GeometryContext gctx = m_ctxProvider.getGeometryContext(ctx);
 
   gridCfg.bFieldInZ = bFieldInZ;
 
@@ -624,10 +642,12 @@ StatusCode GridTripletSeedingTool::createSeedsImpl(
                                static_cast<float>(sp->y() - beamSpotPos[1])};
       newSp.zr() = std::array<float, 2>{static_cast<float>(sp->z()),
                                         selectedSpacePointsR[spIndex]};
+      Acts::Vector2 varianceZR;
+      ATH_CHECK(spacePointVarianceZR(gctx, *sp, varianceZR));
       newSp.varianceZ() =
-          m_spacePointVarianceScale * static_cast<float>(sp->varianceZ());
+          m_spacePointVarianceScale * static_cast<float>(varianceZR[0]);
       newSp.varianceR() =
-          m_spacePointVarianceScale * static_cast<float>(sp->varianceR());
+          m_spacePointVarianceScale * static_cast<float>(varianceZR[1]);
 
       if (m_useDetailedDoubleMeasurementInfo) {
         const Eigen::Vector3f innerStripHalfVector =
@@ -836,6 +856,28 @@ struct SPGridTraits<Acts::Experimental::SphericalSpacePointGrid> {
 
 };
 
+
+StatusCode GridTripletSeedingTool::spacePointVarianceZR(
+    const Acts::GeometryContext& gctx, const xAOD::SpacePoint& sp,
+    Acts::Vector2& varianceZR) const {
+  if (sp.measurements().empty()) {
+    ATH_MSG_ERROR("Space point without measurements, cannot compute its variances");
+    return StatusCode::FAILURE;
+  }
+  const xAOD::UncalibratedMeasurement* measurement = sp.measurements().front();
+  const Acts::Surface* surface = m_surfaceAccessor.get(measurement);
+  if (surface == nullptr) {
+    ATH_MSG_ERROR("No ACTS surface for the measurement with identifier hash "
+                  << measurement->identifierHash());
+    return StatusCode::FAILURE;
+  }
+  // position and direction are unused by plane and disc surfaces
+  const Acts::RotationMatrix3 rotation = surface->referenceFrame(
+      gctx, Acts::Vector3::Zero(), Acts::Vector3::Zero());
+
+  varianceZR = ActsTrk::spacePointVarianceZR(sp, rotation, m_varianceCfg);
+  return StatusCode::SUCCESS;
+}
 
 StatusCode GridTripletSeedingTool::createSeeds(
   const EventContext& ctx,

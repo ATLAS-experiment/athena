@@ -276,8 +276,6 @@ namespace ActsTrk {
         // make link to Clusters
         cont->at(indexBase+i)->setSpacePoint(std::move(toAdd.idHashes),
             toAdd.globPos,
-            toAdd.cov_r,
-            toAdd.cov_z,
             std::vector< const xAOD::UncalibratedMeasurement* >(
                     {inputClusters->at(toAdd.measurementIndexes[0]),
                      inputClusters->at(toAdd.measurementIndexes[1])}),

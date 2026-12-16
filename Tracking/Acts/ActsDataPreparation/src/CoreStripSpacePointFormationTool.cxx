@@ -63,7 +63,6 @@ namespace ActsTrk {
        const StripInformationHelper& firstInfo,
        const StripInformationHelper& secondInfo,
        const Amg::Vector3D& beamSpotVertex,
-       bool isEndcap,
        double limit,
        double slimit) const
     {
@@ -81,7 +80,7 @@ namespace ActsTrk {
                 return StatusCode::SUCCESS;
             }
             ++m_stat[kNAccepted];
-            collection.push_back(makeStripSP(*cosmic, firstInfo, secondInfo, isEndcap));
+            collection.push_back(makeStripSP(*cosmic, firstInfo, secondInfo));
             return StatusCode::SUCCESS;
         }
 
@@ -102,7 +101,7 @@ namespace ActsTrk {
         }
 
         ++m_stat[kNAccepted];
-        collection.push_back(makeStripSP(position, firstInfo, secondInfo, isEndcap));
+        collection.push_back(makeStripSP(position, firstInfo, secondInfo));
 
         return StatusCode::SUCCESS;
     }

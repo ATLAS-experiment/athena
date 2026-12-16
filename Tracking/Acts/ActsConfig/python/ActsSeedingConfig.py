@@ -8,6 +8,29 @@ from ActsInterop import UnitConstants as ActsUnits
 import AthenaCommon.SystemOfUnits as GaudiUnits
 
 
+# The triplet seeder computes the space point variances from the measurement surfaces
+def ActsSeedingGeometryCfg(flags) -> ComponentAccumulator:
+    acc = ComponentAccumulator()
+    from ActsAlignmentAlgs.AlignmentAlgsConfig import ActsGeometryContextAlgCfg
+    from ActsConfig.ActsGeometryConfig import ActsTrackingGeometrySvcCfg
+    acc.merge(ActsTrackingGeometrySvcCfg(flags))
+    acc.merge(ActsGeometryContextAlgCfg(flags))
+    return acc
+
+def setPixelSpacePointVarianceDefaults(flags, kwargs: dict) -> None:
+    """Pixel space point variance model of a seeder, as the space point formation strategy used to compute them"""
+    from ActsConfig.ActsConfigFlags import PixelSpacePointVarianceModel, SpacePointStrategy
+    from AthenaConfiguration.Enums import BeamType
+    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
+    if flags.Acts.PixelSpacePointStrategy is SpacePointStrategy.ActsTrk:
+        model = PixelSpacePointVarianceModel.Width
+    elif flags.Acts.Clusters.UsePixelBroadErrors or flags.Beam.Type is BeamType.Cosmics:
+        model = PixelSpacePointVarianceModel.Broad
+    else:
+        model = PixelSpacePointVarianceModel.SingleCell
+    kwargs.setdefault("PixelVarianceModel", model.value)
+    kwargs.setdefault("UseMaxVariance", model is PixelSpacePointVarianceModel.Width and isFastPrimaryPass(flags))
+
 # ACTS tools
 def ActsPixelGridTripletSeedingToolCfg(
     flags, name: str = "ActsPixelGridTripletSeedingTool",
@@ -47,6 +70,9 @@ def ActsPixelGridTripletSeedingToolCfg(
                        "HoughVertices" if flags.Tracking.ActiveConfig.useHoughVertexFilter else "")
     kwargs.setdefault("sphericalGrid", flags.Tracking.ActiveConfig.GridType is GridType.Spherical)
     kwargs.setdefault("numEtaNeighbors", flags.Tracking.ActiveConfig.SphericalGridEtaNeighbors)
+
+    setPixelSpacePointVarianceDefaults(flags, kwargs)
+    acc.merge(ActsSeedingGeometryCfg(flags))
     acc.setPrivateTools(CompFactory.ActsTrk.GridTripletSeedingTool(name, **kwargs))
     return acc
 
@@ -168,6 +194,7 @@ def ActsStripGridTripletSeedingToolCfg(flags,
     
     kwargs.setdefault("sphericalGrid", flags.Tracking.ActiveConfig.GridType is GridType.Spherical)
     kwargs.setdefault("numEtaNeighbors", flags.Tracking.ActiveConfig.SphericalGridEtaNeighbors)
+    acc.merge(ActsSeedingGeometryCfg(flags))
     acc.setPrivateTools(CompFactory.ActsTrk.GridTripletSeedingTool(name, **kwargs))
     return acc
 

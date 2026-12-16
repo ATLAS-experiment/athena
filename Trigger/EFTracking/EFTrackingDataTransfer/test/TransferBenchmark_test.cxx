@@ -30,10 +30,6 @@ struct TestData
       }
       globalPosition.push_back(globPosition);
 
-      varianceR.push_back(rand() % 1000);
-
-      varianceZ.push_back(rand() % 1000);
-
       std::vector< const xAOD::UncalibratedMeasurement* > measurementIndex;
       measurementIndex.push_back(nullptr);
       measurementIndexes.push_back(measurementIndex);
@@ -42,8 +38,6 @@ struct TestData
 
   std::vector < unsigned int > elementIdList;
   std::vector < Eigen::Matrix<float,3,1> > globalPosition;
-  std::vector < float > varianceR;
-  std::vector < float > varianceZ;
   std::vector < std::vector< const xAOD::UncalibratedMeasurement* > > measurementIndexes;
 };
 
@@ -67,8 +61,6 @@ void testCopyMechanism(const xAOD::SpacePointContainer& container, const TestDat
   {
     checkResult &= (structure.elementIdList[i] == container[i]->elementIdList()[0]);
     checkResult &= (structure.globalPosition[i] == container[i]->globalPosition());
-    checkResult &= (structure.varianceR[i] == container[i]->varianceR());
-    checkResult &= (structure.varianceZ[i] == container[i]->varianceZ());
     checkResult &= (structure.measurementIndexes[i][0] == container[i]->measurements()[0]);
   }
   if (not checkResult)
@@ -111,8 +103,6 @@ void writeAndReadContainerWithGivenAlgorithm(const F& alg, const TestData& origT
         const auto& sp{*spContainer[i]};
         dataDestination.elementIdList.push_back(sp.elementIdList()[0]);
         dataDestination.globalPosition.push_back(sp.globalPosition());
-        dataDestination.varianceR.push_back(sp.varianceR());
-        dataDestination.varianceZ.push_back(sp.varianceZ());
         dataDestination.measurementIndexes.push_back(sp.measurements());
       }
       const auto stopTime = std::chrono::high_resolution_clock::now();
@@ -133,8 +123,6 @@ void setSpacePointFromNthPosition(xAOD::SpacePointContainer& spContainer, const 
   spContainer[pos]->setSpacePoint(
     testData.elementIdList[pos],
     testData.globalPosition[pos],
-    testData.varianceR[pos],
-    testData.varianceZ[pos],
     std::move(meas)
   );
 }

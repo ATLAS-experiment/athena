@@ -578,8 +578,6 @@ StatusCode PassThroughTool::getInputSpacePointData(
         cache.globalPosition[1] = thisSp->y();
         cache.globalPosition[2] = thisSp->z();
         cache.radius = thisSp->radius();
-        cache.cov_r = thisSp->varianceR();
-        cache.cov_z = thisSp->varianceZ();
 
         // Pass the uncalibrated measurement for later stage of xAOD container
         // creation for spacepoint

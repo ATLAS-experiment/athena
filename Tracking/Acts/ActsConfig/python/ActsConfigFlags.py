@@ -37,6 +37,15 @@ class SpacePointStrategy(FlagEnum):
     ActsTrk = "ActsTrk"
     ActsCore = "ActsCore"
 
+# Pixel space point variances in the triplet seeding
+# SingleCell : box of a single cell projected onto z and r
+# Broad      : box of the whole cluster projected onto z and r
+# Width      : scaled variance of the eta width, split by the module normal (legacy model)
+class PixelSpacePointVarianceModel(FlagEnum):
+    SingleCell = "SingleCell"
+    Broad = "Broad"
+    Width = "Width"
+
 # Define the Ambiguity resolution strategy modes
 # OUTSIDE_TF : run the ambiguity resolution in a separate algorithm
 # END_OF_TF  : run the ambiguity resolution at the end of the track finding, on the track candidate container

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAODINDETMEASUREMENT_VERSION_SPACEPOINT_V1_H
@@ -33,10 +33,6 @@ namespace xAOD {
 
     // radius
     float radius() const;
-
-    /// Returns the variances
-    float varianceR() const;
-    float varianceZ() const;
 
     /// Returns the index of the measurements
     const std::vector< const xAOD::UncalibratedMeasurement* >& measurements() const;
@@ -74,10 +70,6 @@ namespace xAOD {
     /// Set the radius
     void setRadius(float);
 
-    /// Sets the variances
-    void setVarianceR(float);
-    void setVarianceZ(float);
-
     /// Sets the index of the measurements
     void setMeasurements(std::vector< const xAOD::UncalibratedMeasurement* > && value );
 
@@ -88,12 +80,10 @@ namespace xAOD {
 
     void setSpacePoint(DetectorIDHashType idHash,
 		       const Eigen::Matrix<float,3,1>& globPos,
-		       float cov_r, float cov_z,
 		       std::vector< const xAOD::UncalibratedMeasurement* >&& measurementIndexes);
 
     void setSpacePoint(std::vector<DetectorIDHashType>&& idHashes,
 		       const Eigen::Matrix<float,3,1>& globPos,
-		       float cov_r, float cov_z,
 		       std::vector< const xAOD::UncalibratedMeasurement* >&& measurementIndexes,
 		       float topHalfStripLength,
 		       float bottomHalfStripLength,

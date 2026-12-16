@@ -158,8 +158,6 @@ private:
   int *m_SPisOverlap{}; // -1: pixel, 0: strip not overlap, 1: strip overlap eta, 2: strip overlap phi, 3: overlap eta & phi
 
   double *m_SPradius{};
-  double *m_SPcovr{};
-  double *m_SPcovz{};
   // Half length of top half strip
   float *m_SPhl_topstrip{};
   // Half length of bottom half strip

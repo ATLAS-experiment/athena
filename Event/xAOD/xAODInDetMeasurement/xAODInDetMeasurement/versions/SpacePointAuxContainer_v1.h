@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef XAODINDETMEASUREMENT_VERSIONS_SPACEPOINTAUXCONTAINER_V1_H
@@ -29,8 +29,6 @@ namespace xAOD {
     std::vector < std::vector< DetectorIDHashType > > elementIdList;
     std::vector < xAOD::ArrayFloat3 > globalPosition;
     std::vector < float > radius;
-    std::vector < float > varianceR;
-    std::vector < float > varianceZ;
 
     /// @}
   };

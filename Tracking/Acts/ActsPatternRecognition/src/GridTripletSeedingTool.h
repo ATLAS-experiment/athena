@@ -1,11 +1,15 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef ACTSTRK_GRIDTRIPLETSEEDINGTOOL_GRIDTRIPLETSEEDINGTOOL_H
 #define ACTSTRK_GRIDTRIPLETSEEDINGTOOL_GRIDTRIPLETSEEDINGTOOL_H
 
 // ATHENA
+#include "ActsCalibrators/xAODUncalibMeasSurfAcc.h"
+#include "ActsEvent/SpacePointVariance.h"
+#include "ActsGeometry/ContextUtility.h"
+#include "ActsGeometryInterfaces/ITrackingGeometrySvc.h"
 #include "ActsInterop/Logger.h"
 #include "ActsToolInterfaces/ISeedingTool.h"
 #include "AthenaBaseComps/AthAlgTool.h"
@@ -280,6 +284,16 @@ protected:
       this, "spacePointVarianceScale", 1.,
       "scale factor applied to the space point varianceR and varianceZ before "
       "they enter the triplet compatibility check"};
+  // The seeder chooses the space point variances, the xAOD space points carry none
+  Gaudi::Property<std::string> m_pixelVarianceModel{
+      this, "PixelVarianceModel", "SingleCell",
+      "Pixel space point variance: box of a SingleCell or of the whole cluster "
+      "(Broad) projected onto z and r, or the scaled eta Width variance split "
+      "by the module normal"};
+  Gaudi::Property<bool> m_useMaxVariance{this, "UseMaxVariance", false,
+                                         "Cap the pixel space point variances"};
+  Gaudi::Property<float> m_maxVarianceZ{this, "MaxVarianceZ", 0.0014f};
+  Gaudi::Property<float> m_maxVarianceR{this, "MaxVarianceR", 0.015f};
 
   // Seed filter properties
   Gaudi::Property<float> m_impactWeightFactor{
@@ -467,6 +481,17 @@ private:
 
   SG::ReadHandleKey<xAOD::VertexContainer> m_inputHoughVtxKey{
     this, "inputHoughVtx", "", "input vertex container"};
+
+  // (z, r) variances of a space point from its measurements and their surface
+  StatusCode spacePointVarianceZR(const Acts::GeometryContext &gctx,
+                                  const xAOD::SpacePoint &sp,
+                                  Acts::Vector2 &varianceZR) const;
+
+  ServiceHandle<ActsTrk::ITrackingGeometrySvc> m_trackingGeometrySvc{
+      this, "TrackingGeometrySvc", "ActsTrackingGeometrySvc"};
+  ActsTrk::ContextUtility m_ctxProvider{this};
+  detail::xAODUncalibMeasSurfAcc m_surfaceAccessor{};
+  SpacePointVarianceConfig m_varianceCfg{};
 
 };
 

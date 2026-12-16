@@ -88,7 +88,12 @@ def ActsInDetPixelSeedingToolCfg(flags,
 
     kwargs.setdefault("seedConfirmation" , True) 
     kwargs.setdefault("seedConfirmationInFilter", False) 
+    # as the ID pixel space point formation
+    from ActsConfig.ActsConfigFlags import PixelSpacePointVarianceModel
+    kwargs.setdefault("PixelVarianceModel", PixelSpacePointVarianceModel.Width.value)
 
+    from ActsConfig.ActsSeedingConfig import ActsSeedingGeometryCfg
+    acc.merge(ActsSeedingGeometryCfg(flags))
     acc.setPrivateTools(CompFactory.ActsTrk.GridTripletSeedingTool(name, **kwargs))
     return acc
 
@@ -177,6 +182,8 @@ def ActsInDetStripSeedingToolCfg(flags,
     kwargs.setdefault("seedConfForwardMaxZOrigin", 200.0 * ActsUnits.mm)
     kwargs.setdefault("seedConfForwardMinImpact", 1.0 * ActsUnits.mm)
 
+    from ActsConfig.ActsSeedingConfig import ActsSeedingGeometryCfg
+    acc.merge(ActsSeedingGeometryCfg(flags))
     acc.setPrivateTools(CompFactory.ActsTrk.GridTripletSeedingTool(name, **kwargs))
     return acc
 

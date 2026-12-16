@@ -190,6 +190,10 @@ def xAODToTracccSpacePointConverterAlgCfg(flags,
     if any("Strip" in key for key in kwargs["InputSpacePoints"]):
         kwargs.setdefault("OutputStripCalibrations",
                           f"{kwargs['OutputTracccSpacepoints']}StripCalibrations")
+    # the converter chooses the space point variances for the traccc seeding
+    from ActsConfig.ActsSeedingConfig import ActsSeedingGeometryCfg, setPixelSpacePointVarianceDefaults
+    setPixelSpacePointVarianceDefaults(flags, kwargs)
+    acc.merge(ActsSeedingGeometryCfg(flags))
     acc.addEventAlgo(
         CompFactory.ActsTrk.xAODToTracccSpacePointConverterAlg(name, **kwargs))
     return acc    

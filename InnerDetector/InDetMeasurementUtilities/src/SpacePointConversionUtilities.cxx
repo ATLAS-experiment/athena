@@ -15,26 +15,8 @@ namespace TrackingUtilities {
     unsigned int idHash = trkSpacePoint.elementIdList().first;
     const auto& globPos = trkSpacePoint.globalPosition();
     
-    const InDet::SiCluster* c  = static_cast<const InDet::SiCluster*>(trkSpacePoint.clusterList().first);
-    const InDetDD::SiDetectorElement *de = c->detectorElement();
-    const Amg::Transform3D &Tp = de->surface().transform();
-    
-    float r_3 = static_cast<float>( Tp(0,2) );
-    float r_4 = static_cast<float>( Tp(1,2) );
-    float r_5 = static_cast<float>( Tp(2,2) );
-    
-    const Amg::MatrixX& v = c->localCovariance();
-    float f22 = static_cast<float>( v(1,1) );
-    float wid = static_cast<float>( c->width().z() );
-    float cov = wid*wid*.08333;
-    if(cov < f22) cov = f22;
-    float covr = 6 * cov * (r_5*r_5);
-    float covz = 6 * cov * (r_3*r_3 + r_4*r_4);
-    
     xaodSpacePoint.setSpacePoint(idHash,
 				 globPos.cast<float>(),
-				 covr,
-				 covz,
 				 {});
 
     return StatusCode::SUCCESS;
@@ -72,16 +54,8 @@ namespace TrackingUtilities {
     Eigen::Matrix<double, 3, 1> bottomStripDirection = - stripDir_2 / (2. * bottomHalfStripLength);
     Eigen::Matrix<double, 3, 1> stripCenterDistance = stripCenter_1 - stripCenter_2;
     
-    const Amg::MatrixX& v = trkSpacePoint.localCovariance();
-    float f22 = static_cast<float>( v(1,1) );
-    
-    float covr = d0->isBarrel() ? .1 : 8.*f22;
-    float covz = d0->isBarrel() ? 8.*f22 : .1;
-    
     xaodSpacePoint.setSpacePoint({idHashes.first, idHashes.second},
 				 globPos.cast<float>(),
-				 covr,
-				 covz,
 				 {},
 				 topHalfStripLength,
 				 bottomHalfStripLength,

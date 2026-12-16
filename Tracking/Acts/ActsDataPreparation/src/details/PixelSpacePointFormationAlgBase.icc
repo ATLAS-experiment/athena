@@ -1,9 +1,6 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
-
-#include "InDetReadoutGeometry/SiDetectorElement.h"
-#include "PixelReadoutGeometry/PixelModuleDesign.h"
 
 #include "xAODInDetMeasurement/PixelClusterAuxContainer.h"
 
@@ -29,11 +26,7 @@ namespace ActsTrk {
 
     ATH_CHECK( m_pixelClusterContainerKey.initialize() );
     ATH_CHECK( m_pixelSpacePointContainerKey.initialize() );
-    ATH_CHECK( m_pixelDetEleCollKey.initialize() );
     ATH_CHECK( m_spacePointMakerTool.retrieve() );
-
-    m_useGeometryContext = m_spacePointMakerTool->usesGeometryContext();
-    ATH_CHECK( m_ctxProvider.initialize(m_useGeometryContext) );
 
     if ( not m_monTool.empty() )
       ATH_CHECK( m_monTool.retrieve() );
@@ -99,13 +92,6 @@ namespace ActsTrk {
       return StatusCode::SUCCESS;
     }
     
-    SG::ReadCondHandle<InDetDD::SiDetectorElementCollection> pixelDetEleHandle(m_pixelDetEleCollKey, ctx);
-    const InDetDD::SiDetectorElementCollection* pixelElements(*pixelDetEleHandle);
-    if (not pixelDetEleHandle.isValid() or pixelElements==nullptr) {
-      ATH_MSG_FATAL(m_pixelDetEleCollKey.fullKey() << " is not available.");
-      return StatusCode::FAILURE;
-    }
-
     // insertion of big collections
     pixelSpacePoints->push_new(pixelClusters->size(), [] () {return new xAOD::SpacePoint();});
 
@@ -117,9 +103,6 @@ namespace ActsTrk {
     //need to track the index of the spacepoints which are being inserted, so they are continuous and so that the output collection can be trimmed
     unsigned int spIdx = 0;
 
-    Acts::GeometryContext gctx = Acts::GeometryContext::dangerouslyDefaultConstruct();
-    if (m_useGeometryContext) gctx = m_ctxProvider.getGeometryContext(ctx);
-
     for(unsigned int idx=0; idx<pixelClusters->size(); idx++){
       const xAOD::PixelCluster* cluster = pixelClusters->at(idx);
       IdentifierHash idHash = cluster->identifierHash();
@@ -128,20 +111,12 @@ namespace ActsTrk {
         if(cacheHandle->tryAddFromCache(idHash)) continue;
       }
 
-      const InDetDD::SiDetectorElement* pixelElement = pixelElements->getDetectorElement(idHash);
-      if (pixelElement == nullptr) {
-        ATH_MSG_FATAL("Element pointer is nullptr");
-        return StatusCode::FAILURE;
-      }
-
       //get the index of the output spacepoint, when not using the cache this should be equal to the cluster index
       unsigned int thisSpIdx = spIdx++;
 
       ATH_CHECK( m_spacePointMakerTool->producePixelSpacePoint(ctx,
-                                gctx,
                                 *cluster,
-                                *pixelSpacePoints->at(thisSpIdx),
-                                *pixelElement ) );
+                                *pixelSpacePoints->at(thisSpIdx) ) );
 
       if constexpr(useCache){
         //check if the groupIdHash is defined if so and if it has changed then insert the range into the map

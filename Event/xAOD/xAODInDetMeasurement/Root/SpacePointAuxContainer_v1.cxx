@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "xAODInDetMeasurement/versions/SpacePointAuxContainer_v1.h"
@@ -10,8 +10,6 @@ namespace xAOD {
     AUX_VARIABLE(elementIdList);
     AUX_VARIABLE(globalPosition);
     AUX_VARIABLE(radius);
-    AUX_VARIABLE(varianceR);
-    AUX_VARIABLE(varianceZ);
   }
 }
 

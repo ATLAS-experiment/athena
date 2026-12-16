@@ -185,8 +185,6 @@ StatusCode InDet::DumpObjects::initialize() {
     m_SPisOverlap = new int[m_maxSP];
 
     m_SPradius = new double[m_maxSP];
-    m_SPcovr = new double[m_maxSP];
-    m_SPcovz = new double[m_maxSP];
     m_SPhl_topstrip = new float[m_maxSP];
     m_SPhl_botstrip = new float[m_maxSP];
     m_SPtopStripDirection      = new std::vector<std::vector<float>>;
@@ -297,8 +295,6 @@ StatusCode InDet::DumpObjects::initialize() {
     m_nt->Branch("SPCL2_index", m_SPCL2_index, "SPCL2_index[nSP]/I");
     m_nt->Branch("SPisOverlap", m_SPisOverlap, "SPisOverlap[nSP]/I");
     m_nt->Branch("SPradius",m_SPradius, "SPradius[nSP]/D");
-    m_nt->Branch("SPcovr",m_SPcovr, "SPradius[nSP]/D");
-    m_nt->Branch("SPcovz",m_SPcovz, "SPradius[nSP]/D");
     m_nt->Branch("SPhl_topstrip",m_SPhl_topstrip, "SPhl_topstrip[nSP]/F");
     m_nt->Branch("SPhl_botstrip",m_SPhl_botstrip, "SPhl_botstrip[nSP]/F");
     m_nt->Branch("SPtopStripDirection",&m_SPtopStripDirection);
@@ -951,8 +947,6 @@ StatusCode InDet::DumpObjects::execute(const EventContext& ctx) {
 	m_SPy[m_nSP] = sp->globalPosition().y();
 	m_SPz[m_nSP] = sp->globalPosition().z();
 	m_SPradius[m_nSP] = sp->radius();
-	m_SPcovr[m_nSP] = sp->varianceR();
-	m_SPcovz[m_nSP] = sp->varianceZ();
 	m_SPCL1_index[m_nSP] = clusterIDMapIdx[cl->identify()];
 	m_SPCL2_index[m_nSP] = -1;
 	m_SPisOverlap[m_nSP] = -1;
@@ -989,8 +983,6 @@ StatusCode InDet::DumpObjects::execute(const EventContext& ctx) {
 	m_SPy[m_nSP] = sp->globalPosition().y();
 	m_SPz[m_nSP] = sp->globalPosition().z();
 	m_SPradius[m_nSP] = sp->radius();
-	m_SPcovr[m_nSP] = sp->varianceR();
-	m_SPcovz[m_nSP] = sp->varianceZ();
 	m_SPCL1_index[m_nSP] = clusterIDMapIdx[cl_1->identify()];
 	m_SPCL2_index[m_nSP] = clusterIDMapIdx[cl_2->identify()];
 	m_SPisOverlap[m_nSP] = 0;
@@ -1050,8 +1042,6 @@ StatusCode InDet::DumpObjects::execute(const EventContext& ctx) {
 	m_SPy[m_nSP] = sp->globalPosition().y();
 	m_SPz[m_nSP] = sp->globalPosition().z();
 	m_SPradius[m_nSP] = sp->radius();
-	m_SPcovr[m_nSP] = sp->varianceR();
-	m_SPcovz[m_nSP] = sp->varianceZ();
 	m_SPCL1_index[m_nSP] = clusterIDMapIdx[cl_1->identify()];
 	m_SPCL2_index[m_nSP] = clusterIDMapIdx[cl_2->identify()];
 
@@ -1407,8 +1397,6 @@ StatusCode InDet::DumpObjects::finalize() {
     delete[] m_SPCL2_index;
     delete[] m_SPisOverlap;
     delete[] m_SPradius;
-    delete[] m_SPcovr;
-    delete[] m_SPcovz;
     delete[] m_SPhl_topstrip;
     delete[] m_SPhl_botstrip;
     delete   m_SPtopStripDirection;

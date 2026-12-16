@@ -57,8 +57,7 @@ StatusCode TracccPixelSpacepointConverterAlg::execute(const EventContext& ctx) c
       }
       auto point = std::make_unique<xAOD::SpacePoint>();
       output->push_back(point.release());
-      output->back()->setSpacePoint(cluster->identifierHash(), position, sp.radius_variance(), sp.z_variance(),
-                                    {cluster});
+      output->back()->setSpacePoint(cluster->identifierHash(), position, {cluster});
     }
     ATH_MSG_DEBUG("Converted " << output->size() << " GPU pixel spacepoints to " << m_output.key());
     // Publish the container and its auxiliary store only after conversion succeeds.

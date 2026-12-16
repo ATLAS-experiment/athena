@@ -83,9 +83,11 @@ namespace DerivationFramework {
 
         InDet::QuirkSpacePoint qsp;
         qsp.position = pos;
-        qsp.varR = sp->varianceR();
-        qsp.varZ = sp->varianceZ();
         qsp.isStrip = (sp->elementIdList().size() > 1);
+        const double sigmaRPhi = qsp.isStrip ? m_stripSigmaRPhi : m_pixelSigmaRPhi;
+        qsp.varR = sigmaRPhi * sigmaRPhi;
+        // along a strip the fit uses the half strip length
+        if (!qsp.isStrip) qsp.varZ = m_pixelSigmaLong * m_pixelSigmaLong;
         if (!sp->elementIdList().empty()) {
           const IdentifierHash hash = sp->elementIdList().front();
           qsp.isEndcap = qsp.isStrip

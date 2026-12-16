@@ -690,16 +690,9 @@ StatusCode FPGAClusterConverter::createPixelSPs(xAOD::SpacePointContainer& pixel
     // Global position 
     Eigen::Matrix<float, 3, 1> globalPos(p_cl->globalPosition().x(), p_cl->globalPosition().y(), p_cl->globalPosition().z());
 
-    // Covariance
-    // TODO: check if we need to scale covariance based on rotation matrix like in PixelSpacePointFormationTool.cxx
-    const float cov_r = p_cl->localCovariance<2>()(0,0);
-    const float cov_z = p_cl->localCovariance<2>()(1,0);
-
     pixelSPs.back()->setSpacePoint(
       p_cl->identifierHash(),
       globalPos,
-      cov_r,
-      cov_z,
       std::vector< const xAOD::UncalibratedMeasurement* >({ p_cl }) // measurement list
     );
   }
@@ -712,24 +705,8 @@ StatusCode FPGAClusterConverter::createSP(const FPGATrackSimCluster& cl, xAOD::S
 
   const FPGATrackSimHit& clEq = cl.getClusterEquiv();
 
-  const IdentifierHash& hash = clEq.getIdentifierHash();
-
-  // Global position and covariance 
-    
+  // Global position, the variances are chosen by the seeders
   Eigen::Matrix<float,3,1> globalPos(clEq.getX(),clEq.getY(),clEq.getZ());
-
-  // Covariance
-  // TODO: update to ITk? Can it be done as for pixel? (L728-729)?
-  // Lines taken from SCT_SpacePoint::setupLocalCovarianceSCT()
-  float deltaY = 0.0004; // roughly pitch of SCT (80 mu) / sqrt(12)
-  float covTerm = 1600.*deltaY;
-  Eigen::Matrix<float, 2, 1> variance(0.1, 8.*covTerm);
-  const InDetDD::SiDetectorElement* element =  m_SCTManager->getDetectorElement(hash);
-  // Swap r/z covariance terms for endcap clusters
-  if ( element->isEndcap() )
-      std::swap( variance(0, 0), variance(1, 0) );
-  float cov_r = variance(0,0);
-  float cov_z = variance(1,0);
 
   // ***** Get Strips related infos *****
 
@@ -769,8 +746,6 @@ StatusCode FPGAClusterConverter::createSP(const FPGATrackSimCluster& cl, xAOD::S
   sp.setSpacePoint(
     std::move(idHashList),
     globalPos, 
-    cov_r, 
-    cov_z, 
     std::move(measurements),
     topHalfStripLength,
     bottomHalfStripLength,

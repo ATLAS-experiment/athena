@@ -67,14 +67,12 @@ namespace ActsTrk {
         /// @param firstInfo     strip information of the trigger element cluster
         /// @param secondInfo    strip information of the other element cluster
         /// @param beamSpotVertex the vertex the trajectory is assumed to originate from
-        /// @param isEndcap      true if the trigger element is in the endcap
         /// @param limit         1 + StripLengthTolerance
         /// @param slimit        strip length gap tolerance, from offset()
         virtual StatusCode makeStripSpacePoint(std::vector<StripSP>& collection,
                                                const StripInformationHelper& firstInfo,
                                                const StripInformationHelper& secondInfo,
                                                const Amg::Vector3D& beamSpotVertex,
-                                               bool isEndcap,
                                                double limit,
                                                double slimit) const = 0;
 
@@ -82,8 +80,7 @@ namespace ActsTrk {
         /// i.e. everything except the global position.
         static StripSP makeStripSP(const Eigen::Matrix<double, 3, 1>& globalPosition,
                                    const StripInformationHelper& firstInfo,
-                                   const StripInformationHelper& secondInfo,
-                                   bool isEndcap);
+                                   const StripInformationHelper& secondInfo);
 
         /// @name Id helpers
         //@{

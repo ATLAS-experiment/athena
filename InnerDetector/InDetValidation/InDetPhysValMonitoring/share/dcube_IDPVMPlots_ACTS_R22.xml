@@ -162,10 +162,6 @@
 	<hist1D name="global_y_endcap" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="global_z_barrel" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="global_z_endcap" plotopts="" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovR_barrel" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovR_endcap" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovZ_barrel" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovZ_endcap" plotopts="logy" tests="KS" type="TH1F"/>
       </TDirectory>
       <TDirectory name="ITkStripSpacePoints">
 	<hist2D name="global_xy_barrel" plotopts="box" tests="KS" type="TH2F"/>
@@ -191,10 +187,6 @@
 	<hist1D name="global_y_endcap" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="global_z_barrel" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="global_z_endcap" plotopts="" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovR_barrel" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovR_endcap" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovZ_barrel" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovZ_endcap" plotopts="logy" tests="KS" type="TH1F"/>
 	<hist1D name="topHalfStripLength_barrel" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="topHalfStripLength_endcap" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="bottomHalfStripLength_barrel" plotopts="" tests="KS" type="TH1F"/> 
@@ -232,10 +224,6 @@
 	<hist1D name="global_y_endcap" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="global_z_barrel" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="global_z_endcap" plotopts="" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovR_barrel" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovR_endcap" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovZ_barrel" plotopts="logy" tests="KS" type="TH1F"/>
-	<hist1D name="globalCovZ_endcap" plotopts="logy" tests="KS" type="TH1F"/>
 	<hist1D name="topHalfStripLength_barrel" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="topHalfStripLength_endcap" plotopts="" tests="KS" type="TH1F"/>
 	<hist1D name="bottomHalfStripLength_barrel" plotopts="" tests="KS" type="TH1F"/> 

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // EDM include(s):
@@ -49,12 +49,6 @@ float xAOD::SpacePoint_v1::z() const
 {
   return globalPosAcc(*this)[2];
 }
-
-AUXSTORE_PRIMITIVE_SETTER_AND_GETTER( xAOD::SpacePoint_v1, float,
-				      varianceR, setVarianceR )
-
-AUXSTORE_PRIMITIVE_SETTER_AND_GETTER( xAOD::SpacePoint_v1, float,
-				      varianceZ, setVarianceZ )
 
 // replace by handwritten version to avoid vector copy
 // AUXSTORE_OBJECT_SETTER_AND_GETTER( xAOD::SpacePoint_v1, std::vector< const xAOD::UncalibratedMeasurement* >,
@@ -122,20 +116,16 @@ xAOD::SpacePoint_v1::VectorMap xAOD::SpacePoint_v1::topStripCenter() {
 
 void xAOD::SpacePoint_v1::setSpacePoint(DetectorIDHashType idHash,
 					const Eigen::Matrix<float,3,1>& globPos,
-					float cov_r, float cov_z,
 					std::vector< const xAOD::UncalibratedMeasurement* >&& measurements)
 {
   this->setElementIdList({idHash});
   this->globalPosition() = globPos;
   this->setRadius( std::sqrt( globPos(0,0) * globPos(0,0) + globPos(1,0) * globPos(1,0) ) );
-  this->setVarianceR(cov_r);
-  this->setVarianceZ(cov_z);
   this->setMeasurements(std::move(measurements));
 }
 
 void xAOD::SpacePoint_v1::setSpacePoint(std::vector<DetectorIDHashType>&& idHashes,
 					const Eigen::Matrix<float,3,1>& globPos,
-					float cov_r, float cov_z,
 					std::vector< const xAOD::UncalibratedMeasurement* >&& measurements,
 					float topHalfStripLength, 
 					float bottomHalfStripLength,
@@ -147,8 +137,6 @@ void xAOD::SpacePoint_v1::setSpacePoint(std::vector<DetectorIDHashType>&& idHash
   this->setElementIdList(std::move(idHashes));
   this->globalPosition() = globPos;
   this->setRadius( std::sqrt( globPos(0,0) * globPos(0,0) + globPos(1,0) * globPos(1,0) ) );
-  this->setVarianceR(cov_r);
-  this->setVarianceZ(cov_z);
   this->setMeasurements(std::move(measurements));
 
   this->setTopHalfStripLength(topHalfStripLength);
