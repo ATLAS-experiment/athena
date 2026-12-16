@@ -21,6 +21,7 @@
 #include "ParticleJetTools/JetPileupLabelingTool.h"
 #include "ParticleJetTools/JetQuarkChargeLabelingTool.h"
 #include "ParticleJetTools/JetPartonTruthLabel.h"
+#include "ParticleJetTools/LargeRJetLabelEnum.h"
 
 #endif
 
