@@ -16,20 +16,31 @@ def configureFlags(runArgs):
 
     # Input
     if hasattr(runArgs, 'inputBSFile'):
-        log.warning("Enters the inputBSFile if")
+        log.info("Enters the inputBSFile if")
         flags.Input.Files = runArgs.inputBSFile
+
+    if hasattr(runArgs, 'inputRDOFile'):
+        log.info("Enters the inputRDOFile if")
+        flags.Input.Files = runArgs.inputRDOFile
+
+    from TrigEDMConfig.DataScoutingInfo import getDataScoutingTypeFromStream, getDataScoutingStreams
+    if flags.Input.TriggerStream in getDataScoutingStreams():
+       dstype = getDataScoutingTypeFromStream(flags.Input.TriggerStream)
+
 
     # Output
     if hasattr(runArgs, 'outputDAOD_TLAFile'):
         flags.Output.AODFileName = runArgs.outputDAOD_TLAFile
         log.info("---------- Configured DAOD_TLA output")
-        flags.Trigger.AODEDMSet='PhysicsTLA'
+        if not flags.Input.isMC:
+            flags.Trigger.AODEDMSet=dstype
         from AthenaConfiguration.DetectorConfigFlags import allDetectors
         disabled_detectors = allDetectors
     elif hasattr(runArgs, 'outputDAOD_TLAFTAGPEBFile'):
         flags.Output.AODFileName = runArgs.outputDAOD_TLAFTAGPEBFile
         log.info("---------- Configured DAOD_TLAFTAGPEB output")
-        flags.Trigger.AODEDMSet='FTagPEBTLA'
+        if not flags.Input.isMC:
+            flags.Trigger.AODEDMSet=dstype
         disabled_detectors = [
             'TRT',
             'LAr', 'Tile', 'MBTS',
@@ -40,7 +51,8 @@ def configureFlags(runArgs):
     elif hasattr(runArgs, 'outputDAOD_TLADJETPEBFile'):
         flags.Output.AODFileName = runArgs.outputDAOD_TLADJETPEBFile
         log.info("---------- Configured DAOD_TLADJETPEB output")
-        flags.Trigger.AODEDMSet='DarkJetPEBTLA'
+        if not flags.Input.isMC:
+            flags.Trigger.AODEDMSet=dstype
         disabled_detectors = [
             'MBTS',
             'Lucid', 'ZDC', 'ALFA', 'AFP',
@@ -48,7 +60,8 @@ def configureFlags(runArgs):
     elif hasattr(runArgs, 'outputDAOD_TLAEGAMPEBFile'):
         flags.Output.AODFileName = runArgs.outputDAOD_TLAEGAMPEBFile
         log.info("---------- Configured DAOD_TLAEGAMPEB output")
-        flags.Trigger.AODEDMSet='EgammaPEBTLA'
+        if not flags.Input.isMC:
+            flags.Trigger.AODEDMSet=dstype
         disabled_detectors = [
             'MBTS',
             'CSC', 'MDT', 'RPC', 'TGC',
@@ -92,6 +105,10 @@ def configureFlags(runArgs):
     # process pre-include/exec
     processPreInclude(runArgs, flags)
     processPreExec(runArgs, flags)
+
+    if flags.Input.isMC and "TLA" not in flags.Trigger.AODEDMSet:
+        log.error("Need to specify EDM type explicitly for MC!")
+        return
 
     # To respect --athenaopts 
     flags.fillFromArgs()
@@ -140,6 +157,66 @@ def fromRunArgs(runArgs):
     if flags.Trigger.AODEDMSet == 'FTagPEBTLA':
         from TLARecoConfig.FTagPEBRecoConfig import FTagPEBJetTagConfig
         cfg.merge(FTagPEBJetTagConfig(flags))
+
+    #For MC, set up seeded decoding + online CaloCellMaker
+    ebType=flags.Trigger.AODEDMSet
+    roiName='HLT_Roi_Selected_'+ebType
+    if flags.Input.isMC:
+        if flags.Detector.GeometryMDT:
+            cfg.getEventAlgo('MdtRdoToMdtPrepData').DoSeededDecoding=True
+            cfg.getEventAlgo('MdtRdoToMdtPrepData').RoIs=roiName
+        if flags.Detector.GeometryRPC:
+            cfg.getEventAlgo('RpcRdoToRpcPrepData').DoSeededDecoding=True
+            cfg.getEventAlgo('RpcRdoToRpcPrepData').RoIs=roiName
+        if flags.Detector.GeometryTGC:
+            cfg.getEventAlgo('TgcRdoToTgcPrepData').DoSeededDecoding=True
+            cfg.getEventAlgo('TgcRdoToTgcPrepData').RoIs=roiName
+        if flags.Detector.GeometryMM:
+            cfg.getEventAlgo('MM_RdoToMM_PrepData').DoSeededDecoding=True
+            cfg.getEventAlgo('MM_RdoToMM_PrepData').RoIs=roiName
+        if flags.Detector.GeometrysTGC:
+            cfg.getEventAlgo('StgcRdoToStgcPrepData').DoSeededDecoding=True
+            cfg.getEventAlgo('StgcRdoToStgcPrepData').RoIs=roiName
+
+        from AthenaConfiguration.Enums import LHCPeriod
+        if flags.GeoModel.Run >= LHCPeriod.Run4:
+            if flags.Detector.GeometryITkStrip:
+                cfg.getEventAlgo('ActsStripClusterizationAlg').RoIs=roiName
+                from RegionSelector.RegSelToolConfig import regSelTool_ITkStrip_Cfg
+                cfg.getEventAlgo('ActsStripClusterizationAlg').RegSelTool=cfg.popToolsAndMerge(regSelTool_ITkStrip_Cfg(flags))
+
+            if flags.Detector.GeometryITkPixel:
+                cfg.getEventAlgo('ActsPixelClusterizationAlg').RoIs=roiName
+                from RegionSelector.RegSelToolConfig import regSelTool_ITkPixel_Cfg
+                cfg.getEventAlgo('ActsPixelClusterizationAlg').RegSelTool=cfg.popToolsAndMerge(regSelTool_ITkPixel_Cfg(flags))
+
+
+        else:
+            if flags.Detector.GeometryPixel:
+                cfg.getEventAlgo('InDetPixelClusterization').isRoI_Seeded=True
+                cfg.getEventAlgo('InDetPixelClusterization').RoIs=roiName
+                from RegionSelector.RegSelToolConfig import regSelTool_Pixel_Cfg
+                cfg.getEventAlgo('InDetPixelClusterization').RegSelTool=cfg.popToolsAndMerge(regSelTool_Pixel_Cfg(flags))
+            if flags.Detector.GeometrySCT:
+                cfg.getEventAlgo('InDetSCT_Clusterization').isRoI_Seeded=True
+                cfg.getEventAlgo('InDetSCT_Clusterization').RoIs=roiName
+                from RegionSelector.RegSelToolConfig import regSelTool_SCT_Cfg
+                cfg.getEventAlgo('InDetSCT_Clusterization').RegSelTool=cfg.popToolsAndMerge(regSelTool_SCT_Cfg(flags))
+            if flags.Detector.GeometryTRT:
+                cfg.getEventAlgo('InDetTRT_RIO_Maker').isRoI_Seeded=True
+                cfg.getEventAlgo('InDetTRT_RIO_Maker').RoIs=roiName
+                from RegionSelector.RegSelToolConfig import regSelTool_TRT_Cfg
+                cfg.getEventAlgo('InDetTRT_RIO_Maker').RegSelTool=cfg.popToolsAndMerge(regSelTool_TRT_Cfg(flags))
+
+        if flags.Detector.GeometryCalo:
+            from TriggerJobOpts.TriggerTransBSConfig import triggerTransBSCfg_Calo
+            cfg.merge(triggerTransBSCfg_Calo(flags))
+            from TrigCaloRec.TrigCaloRecConfig import hltCaloCellMakerCfg
+            cfg.merge(hltCaloCellMakerCfg(flags,name='RoICaloCellmaker', roisKey=roiName, CellsName='AllCalo'))
+        else:
+            #needed to read SCell container in RDO files (maybe could get away with a more minimal set of algorithms)
+            from TrigT2CaloCommon.TrigCaloDataAccessConfig import trigCaloDataAccessSvcCfg
+            cfg.merge(trigCaloDataAccessSvcCfg(flags))
 
     # setup Metadata writer
     from xAODMetaDataCnv.InfileMetaDataConfig import SetupMetaDataForStreamCfg
