@@ -2,7 +2,15 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
+#if __GNUC__ >= 17
+// Suppress false-positive warning seen in Eigen headers.
+# pragma GCC diagnostic push
+# pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 #include "FTagEigenVariations/EigenDecomposition.h"
+#if __GNUC__ >= 17
+# pragma GCC diagnostic pop
+#endif
 
 #include <cmath>
 #include <format>
