@@ -44,6 +44,8 @@ namespace MuonPRDTest{
             VectorBranch<uint8_t>& m_sector{parent().newVector<uint8_t>(m_name+"_sector")};
             /** @brief MS station of the segment */
             VectorBranch<uint8_t>& m_chamberIdx{parent().newVector<uint8_t>(m_name+"_chamberIdx")};
+            /** @brief The technology index */
+            VectorBranch<uint8_t>& m_techIdx{parent().newVector<uint8_t>(m_name+"_technologyIdx")};
             /** @brief chi 2 of the segment fit */
             VectorBranch<float>& m_chi2{parent().newVector<float>(m_name+"_chi2")};
             /** @brief number of degrees of freedom */

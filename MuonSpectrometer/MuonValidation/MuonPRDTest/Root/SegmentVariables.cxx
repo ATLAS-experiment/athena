@@ -60,6 +60,7 @@ namespace MuonPRDTest {
        m_sector += segment.sector();
        using namespace Muon::MuonStationIndex;
        m_chamberIdx += toInt(segment.chamberIndex());
+       m_techIdx += toInt(segment.technology());
        m_chi2 +=segment.chiSquared();
        m_nDoF +=segment.numberDoF();
 
