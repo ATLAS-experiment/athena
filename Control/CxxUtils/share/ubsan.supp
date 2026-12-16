@@ -26,3 +26,8 @@ null:stl_iterator.h
 #0x000002535540: note: object has invalid vptr
 vptr:shared_ptr_base.h
 
+# Suppress warnings like
+# /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/sw/lcg/releases/ROOT/6.40.02-358d9/x86_64-el9-gcc15-dbg/include/Bytes.h:310:9: runtime error: load of misaligned address 0x0000022aa0a1 for type 'UInt_t', which requires 4 byte alignment
+# ROOT does unaligned reads when reading the file header in TFile::Init
+#   (fUnits is a single byte).
+alignment:Bytes.h
