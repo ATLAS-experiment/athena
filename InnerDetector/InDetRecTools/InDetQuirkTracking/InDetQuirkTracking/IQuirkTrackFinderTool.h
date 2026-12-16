@@ -40,6 +40,7 @@ namespace InDet {
     double logSigma{0.};                     ///< log10(sigma / MeV per mm)
     double chi2Quirk1{-1.};                  ///< this quirk's share of the chi2
     double chi2Quirk2{-1.};
+    std::array<double, 2> meanResidualMm{-1., -1.};  ///< mean 3D distance to the path
     unsigned int nStartingPoints{0};
     // Principal axes of the space points of both quirks about the vertex.
     // These come from the positions alone, before any fit.
