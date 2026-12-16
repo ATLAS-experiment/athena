@@ -7,6 +7,8 @@
 #include "StoreGate/WriteDecorHandle.h"
 #include "xAODTracking/TrackParticleAuxContainer.h"
 
+#include <algorithm>
+
 namespace InDet {
 
   StatusCode QuirkTrackFinderAlg::initialize() {
@@ -16,7 +18,8 @@ namespace InDet {
     ATH_CHECK(m_hardScatter.retrieve());
     ATH_CHECK(m_outKey.initialize());
     for (auto* key : {&m_decLambda, &m_decMass, &m_decLogSigma, &m_decChi2,
-                      &m_decNdof, &m_decChi2Own, &m_decNsp, &m_decNstart,
+                      &m_decNdof, &m_decChi2Own, &m_decNsp, &m_decNpix,
+                      &m_decNstrip, &m_decMeanResidual, &m_decNstart,
                       &m_decPartner, &m_decDriftPhi, &m_decDriftEta,
                       &m_decNormalX, &m_decNormalY, &m_decNormalZ,
                       &m_decAmplitude, &m_decRmsDrift, &m_decRmsTransverse,
@@ -34,7 +37,7 @@ namespace InDet {
     SG::WriteDecorHandle<xAOD::TrackParticleContainer, float>
         decLambda(m_decLambda, ctx), decMass(m_decMass, ctx),
         decLogSigma(m_decLogSigma, ctx), decChi2(m_decChi2, ctx),
-        decChi2Own(m_decChi2Own, ctx),
+        decChi2Own(m_decChi2Own, ctx), decMeanResidual(m_decMeanResidual, ctx),
         decDriftPhi(m_decDriftPhi, ctx), decDriftEta(m_decDriftEta, ctx),
         decNormalX(m_decNormalX, ctx), decNormalY(m_decNormalY, ctx),
         decNormalZ(m_decNormalZ, ctx), decAmplitude(m_decAmplitude, ctx),
@@ -42,6 +45,7 @@ namespace InDet {
         decRmsNormal(m_decRmsNormal, ctx);
     SG::WriteDecorHandle<xAOD::TrackParticleContainer, int>
         decNdof(m_decNdof, ctx), decNsp(m_decNsp, ctx),
+        decNpix(m_decNpix, ctx), decNstrip(m_decNstrip, ctx),
         decNstart(m_decNstart, ctx), decPartner(m_decPartner, ctx);
 
     std::vector<QuirkCandidate> candidates;
@@ -72,6 +76,9 @@ namespace InDet {
       const std::size_t first = out->size();
       for (int i = 0; i < 2; ++i) {
         const Amg::Vector3D& p = (i == 0) ? result.p1 : result.p2;
+        const auto& sps = (i == 0) ? c.spacePoints1 : c.spacePoints2;
+        const int nStrip = std::count_if(sps.begin(), sps.end(),
+                                         [](const auto& sp) { return sp.isStrip; });
         // The fit has no field and cannot measure the charges. They come from
         // the candidate if it has them; otherwise the first set of space
         // points is labelled positive and the second negative.
@@ -97,8 +104,10 @@ namespace InDet {
         decNdof(*tp) = result.ndof;
         decChi2Own(*tp) =
             (i == 0) ? result.chi2Quirk1 : result.chi2Quirk2;
-        decNsp(*tp) = int((i == 0) ? c.spacePoints1.size()
-                                   : c.spacePoints2.size());
+        decNsp(*tp) = int(sps.size());
+        decNpix(*tp) = int(sps.size()) - nStrip;
+        decNstrip(*tp) = nStrip;
+        decMeanResidual(*tp) = result.meanResidualMm[i];
         decNstart(*tp) = int(result.nStartingPoints);
         decDriftPhi(*tp) = result.driftAxis.phi();
         decDriftEta(*tp) = result.driftAxis.eta();

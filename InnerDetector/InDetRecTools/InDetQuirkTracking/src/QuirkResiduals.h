@@ -17,6 +17,7 @@
 #define INDETQUIRKTRACKING_QUIRKRESIDUALS_H
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -209,6 +210,20 @@ inline bool evaluate(const Par& par, const Event& ev, double m0, double scale,
     for (int k = 0; k < nr*NP; ++k)
       if (!std::isfinite(jac[k])) jac[k] = 0.0;
   return true;
+}
+
+// Mean 3D distance of each quirk's hits to its path, mm. With unit resolutions
+// the metric is Euclidean. Negative if there is no usable trajectory.
+inline std::array<double, 2> meanDistance(const Par& par, const Event& event,
+                                          double m0, FitOpts o) {
+  Event ev = event;
+  for (auto* hits : {&ev.hits1, &ev.hits2})
+    for (Hit& h : *hits) h.sig_rphi = h.sig_long = 1.0;
+  o.sig_normal = 1.0;
+  Eigen::Matrix<double, RES_PER_HIT, Eigen::Dynamic> res(RES_PER_HIT, ev.nres()/RES_PER_HIT);
+  if (!evaluate(par, ev, m0, 1.0, o, res.data(), nullptr)) return {-1.0, -1.0};
+  const Eigen::RowVectorXd d = res.colwise().norm();
+  return {d.head(ev.hits1.size()).mean(), d.tail(ev.hits2.size()).mean()};
 }
 
 }  // namespace InDet::QuirkFit

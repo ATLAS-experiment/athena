@@ -70,6 +70,15 @@ namespace InDet {
     SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNsp{this,
         "NSpacePointsDecoration", m_outKey, "quirkNSpacePoints",
         "space points assigned to this quirk"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNpix{this,
+        "NPixelSpacePointsDecoration", m_outKey, "quirkNPixelSpacePoints",
+        "pixel space points assigned to this quirk"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNstrip{this,
+        "NStripSpacePointsDecoration", m_outKey, "quirkNStripSpacePoints",
+        "strip space points assigned to this quirk"};
+    SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decMeanResidual{this,
+        "MeanResidualDecoration", m_outKey, "quirkMeanResidual",
+        "mean 3D distance of this quirk's space points to its path, mm"};
     SG::WriteDecorHandleKey<xAOD::TrackParticleContainer> m_decNstart{this,
         "NStartingPointsDecoration", m_outKey, "quirkPairNStartingPoints",
         "starting points the multistart search used"};

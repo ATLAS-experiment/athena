@@ -107,6 +107,8 @@ namespace InDet {
       result.chi2Quirk2 = res.tail(res.size() - n1).squaredNorm();
     }
 
+    result.meanResidualMm = QuirkFit::meanDistance(r.x, ev, m0, opts);
+
     // sigma = Lambda^2 / hbar c
     result.lambdaEv = std::sqrt(std::pow(10., r.x[6])*Gaudi::Units::hbarc)
                       /Gaudi::Units::eV;
