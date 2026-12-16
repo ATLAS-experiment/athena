@@ -156,25 +156,25 @@ class Trigger {
         return xAOD::Type::Photon;
       return xAOD::Type::Other;
     }
-    if ((tt & TT_ELECTRON_FLAG) && !(tt & TT_X2Y_FLAG))
+    if (static_cast<bool>(tt & TT_ELECTRON_FLAG) && !static_cast<bool>(tt & TT_X2Y_FLAG))
       return xAOD::Type::Electron;
-    if ((tt & TT_PHOTON_FLAG) && (tt & TT_X2Y_FLAG))
+    if (static_cast<bool>(tt & TT_PHOTON_FLAG) && static_cast<bool>(tt & TT_X2Y_FLAG))
       return xAOD::Type::Photon;
     return (tt & TT_MUON_FLAG) ? xAOD::Type::Muon : xAOD::Type::Other;
   }
 
   static constexpr xAOD::Type::ObjectType object2() {
     if (is2Lmix()) {
-      if ((tt & TT_ELECTRON_FLAG) && (tt & TT_MUON_FLAG))
+      if (static_cast<bool>(tt & TT_ELECTRON_FLAG) && static_cast<bool>(tt & TT_MUON_FLAG))
         return xAOD::Type::Muon;
-      if ((tt & (TT_ELECTRON_FLAG | TT_MUON_FLAG)) && (tt & TT_PHOTON_FLAG))
+      if (static_cast<bool>(tt & (TT_ELECTRON_FLAG | TT_MUON_FLAG)) && static_cast<bool>(tt & TT_PHOTON_FLAG))
         return xAOD::Type::Photon;
       return xAOD::Type::Other;
     } else if (!is3Lmix())
       return xAOD::Type::Other;
-    if ((tt & TT_ELECTRON_FLAG) && (tt & TT_X2Y_FLAG))
+    if (static_cast<bool>(tt & TT_ELECTRON_FLAG) && static_cast<bool>(tt & TT_X2Y_FLAG))
       return xAOD::Type::Electron;
-    if ((tt & TT_PHOTON_FLAG) && !(tt & TT_X2Y_FLAG))
+    if (static_cast<bool>(tt & TT_PHOTON_FLAG) && !static_cast<bool>(tt & TT_X2Y_FLAG))
       return xAOD::Type::Photon;
     return (tt & TT_MUON_FLAG) ? xAOD::Type::Muon : xAOD::Type::Other;
   }
