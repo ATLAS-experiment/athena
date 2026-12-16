@@ -32,22 +32,22 @@ class LArShapeFlat: public ILArShape,
   virtual ShapeRef_t Shape(const HWIdentifier&  CellID,
 			   int gain,
 			   int tbin=0,
-			   int mode=0) const ;
+			   int mode=0) const override;
 
   virtual ShapeRef_t ShapeDer(const HWIdentifier&  CellID,
 			      int gain,
 			      int tbin=0,
-			      int mode=0) const ;
+			      int mode=0) const override;
   
   // retrieving time offset using online/offline ID
 
-  virtual  float timeOffset(const HWIdentifier&  CellID, int gain) const;
+  virtual  float timeOffset(const HWIdentifier&  CellID, int gain) const override;
 
   //For the TB / cosmic case: retrieve the number of time-bins (aka "phases")
-  virtual unsigned nTimeBins(const HWIdentifier&  CellID, int gain) const;
+  virtual unsigned nTimeBins(const HWIdentifier&  CellID, int gain) const override;
  
-  //For the TB / cosmic case: retrieve the witdth of the time bin (default 24 bins in 25 ns)
-  virtual float timeBinWidth(const HWIdentifier&  CellID, int gain) const;
+  // width of the time bin (single bin of 25 ns)
+  virtual float timeBinWidth(const HWIdentifier&  CellID, int gain) const override;
 
 };  
 #include "AthenaKernel/CondCont.h"

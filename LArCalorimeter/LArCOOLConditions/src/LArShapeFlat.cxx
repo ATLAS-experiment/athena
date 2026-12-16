@@ -40,6 +40,6 @@ unsigned LArShapeFlat::nTimeBins(const HWIdentifier&, int) const {
 
 
 float LArShapeFlat::timeBinWidth(const HWIdentifier&, int ) const {
-  return (25./24.);
+  return 25.;
 }
 

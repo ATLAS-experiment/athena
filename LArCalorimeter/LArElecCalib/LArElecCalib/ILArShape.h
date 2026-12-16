@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2018 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef LARCONDITIONS_ILARSHAPE_H
@@ -36,7 +36,16 @@ class ILArShape {
                               int gain,
                               int tbin = 0,
                               int mode = 0 )  const = 0 ;
-  
+
+  // time offset of the shape
+  virtual float timeOffset(const HWIdentifier& id, int gain) const = 0;
+
+  // number of time-bins (aka "phases")
+  virtual unsigned nTimeBins(const HWIdentifier& id, int gain) const = 0;
+
+  // width of a time-bin (default 24 bins in 25 ns)
+  virtual float timeBinWidth(const HWIdentifier& id, int gain) const = 0;
+
 } ;
 
 CLASS_DEF( ILArShape,245731716,1) 

@@ -221,6 +221,15 @@ public:
                               int = 0 )  const override
   { std::abort(); }
 
+  virtual float timeOffset(const HWIdentifier&, int) const override
+  { return 0; }
+
+  virtual unsigned nTimeBins(const HWIdentifier&, int) const override
+  { return 1; }
+
+  virtual float timeBinWidth(const HWIdentifier&, int) const override
+  { return 25.; }
+
   TestData m_data;
 };
 
