@@ -8,6 +8,7 @@
 #include "ActsGeometryInterfaces/ISurfacePlacement.h"
 
 #include "xAODMuon/versions/MuonTrackSummaryAccessors_v1.h"
+#include "AthContainers/Decorator.h"
 #include "MuonTrackEvent/TrackingHelpers.h"
 #include "Acts/Utilities/StringHelpers.hpp"
 
@@ -23,6 +24,7 @@ using namespace Muon::MuonStationIndex;
 namespace MuonR4 {
 
     using Cat_t = HitSummary::HitCategory;
+    using Nsw_t = HitSummary::NswCategory;
     using Stat_t = HitSummary::Status;
     using LayerIndex = HitSummary::LayerIndex;
 
@@ -199,6 +201,18 @@ namespace MuonR4 {
                 <<layer<<", small: "<<(small ? "yes" : "no"));
             ++summary.value(cat1, status, layer, small);
         }
+        /** Dedicated NSW counters. The NSW hits stay in the Precision category of the inner layer
+         *  (as in Run 3), but are also counted per technology so that the NSW contribution can
+         *  be evaluated separately. */
+        if (techIdx == TechIdx::MM) {
+            ++summary.nswValue(Nsw_t::MmHits, status);
+        } else if (techIdx == TechIdx::STGC) {
+            if (cat1 == Cat_t::Precision) {
+                ++summary.nswValue(Nsw_t::sTgcEta, status);
+            } else if (cat1 == Cat_t::TriggerPhi) {
+                ++summary.nswValue(Nsw_t::sTgcPhi, status);
+            }
+        }
         if (cat2 != Cat_t::nCategories) {
             ATH_MSG_VERBOSE("Increment "<<cat2<<", "<<status<<", layer: "
                     <<layer<<", small: "<<(small ? "yes" : "no"));
@@ -315,6 +329,14 @@ namespace MuonR4 {
                                             + summary.value(Cat_t::Precision, Stat_t::Outlier, LayerIndex::Extended, true);
         }
 
+        /// Dedicated NSW counts needed to evaluate the NSW precision layer (PrecisionLayerDecorAlg).
+        /// The sTgc eta hits are stored inclusively over both multilayers as plain dynamic decoration.
+        /// The remaining NSW counters (sTgc phi hits, NSW holes) stay in the transient summary.
+        if (m_fillNsw) {
+            static const SG::Decorator<std::uint8_t> dec_sTgcEtaHits{"sTgcEtaHits"};
+            acc(MMHits) = summary.nswValue(Nsw_t::MmHits, Stat_t::OnTrack);
+            dec_sTgcEtaHits(track) = summary.nswValue(Nsw_t::sTgcEta, Stat_t::OnTrack);
+        }
         /// Trigger hits
         acc(innerTriggerEtaHits) = summary.value(Cat_t::TriggerEta, Stat_t::OnTrack, LayerIndex::Inner, true)
                                  + summary.value(Cat_t::TriggerEta, Stat_t::OnTrack, LayerIndex::Inner, false);

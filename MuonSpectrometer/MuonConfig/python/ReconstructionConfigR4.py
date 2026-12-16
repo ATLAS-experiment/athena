@@ -253,6 +253,9 @@ def MuonCombinedReconstructionConfigR4(flags):
     #### create the xAOD muons
     result.merge(MuonCreatorAlgCfg(flags, name = "MuonActsCreatorAlg",
                                           TagKeys=MuonTags))
+    #### evaluate the precision layers from the hit summary
+    from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import MuonPrecisionLayerDecorAlgCfg
+    result.merge(MuonPrecisionLayerDecorAlgCfg(flags))
     #### decorate the muon clusters with the links to the topo clusters needed by MET & PFlow
     if flags.Detector.EnableCalo:
         result.addEventAlgo(CompFactory.ClusterMatching.CaloClusterMatchLinkAlg("MuonActsTCLinks",
@@ -294,6 +297,9 @@ def LRT_MuonCombinedReconstructionConfigR4(flags):
     
     result.merge(MuonCreatorAlgCfg(flags, name = "MuonActsCreatorAlg_LRT",
                                       TagKeys=MuonTags, MuonKey="MuonsLRT", ClusterContainerName=""))
+    from MuonCombinedAlgsR4.MuonCombinedAlgsConfigR4 import MuonPrecisionLayerDecorAlgCfg
+    result.merge(MuonPrecisionLayerDecorAlgCfg(flags, name="MuonPrecisionLayerDecorAlgR4_LRT",
+                                               MuonContainer="MuonsLRT"))
     return result
 
 
