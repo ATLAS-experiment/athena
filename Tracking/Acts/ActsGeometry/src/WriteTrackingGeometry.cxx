@@ -9,10 +9,15 @@
 // PACKAGE
 
 #include "ActsPlugins/Json/TrackingGeometryJsonConverter.hpp"
+#include "Acts/Geometry/Portal.hpp"
+#include "Acts/Geometry/TrackingGeometry.hpp"
+#include "Acts/Geometry/TrackingGeometryVisitor.hpp"
 
 // STL
 #include <fstream>
 #include <iostream>
+#include <map>
+#include <string>
 
 namespace ActsTrk{
 
@@ -49,8 +54,26 @@ StatusCode WriteTrackingGeometry::execute(const EventContext& ctx)  {
   Acts::TrackingGeometryJsonConverter converter{std::move(cfg),  makeActsAthenaLogger(this, name())};
 
 
-  nlohmann::json trackGeo = converter.toJson(tgContext, *m_trackingGeometrySvc->trackingGeometry());
+  const Acts::TrackingGeometry& trackingGeometry = *m_trackingGeometrySvc->trackingGeometry();
+  nlohmann::json trackGeo = converter.toJson(tgContext, trackingGeometry);
 
+  /// The converter does not write the portal tags: list them with the geometry ID of the portal surface
+  struct PortalTagCollector final : public Acts::TrackingGeometryVisitor {
+    std::map<std::string, Acts::GeometryIdentifier> tags{};
+    void visitPortal(const Acts::Portal& portal) override {
+      for (const std::string& tag : portal.tags()) {
+        tags.emplace(tag, portal.surface().geometryId());
+      }
+    }
+  } tagCollector{};
+  trackingGeometry.apply(tagCollector);
+  nlohmann::json portalTags = nlohmann::json::array();
+  for (const auto& [tag, geoId] : tagCollector.tags) {
+    portalTags.push_back({{"tag", tag}, {"geo_id", geoId.value()}});
+    ATH_MSG_DEBUG("Portal tag "<<tag<<": "<<geoId);
+  }
+  trackGeo["portal_tags"] = std::move(portalTags);
+  ATH_MSG_INFO("Write "<<tagCollector.tags.size()<<" portal tags");
 
   outFile<<trackGeo.dump(4);
 

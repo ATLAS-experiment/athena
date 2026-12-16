@@ -8,10 +8,15 @@
 #include "PathResolver/PathResolver.h"
 
 #include "ActsGeometry/MaterialMapJson.h"
+#include "ActsGeometryInterfaces/GeometryDefs.h"
 
 namespace ActsTrk {
 ITkMaterialDecoratorTool::~ITkMaterialDecoratorTool() = default;
 void ITkMaterialDecoratorTool::visitSurface(Acts::Surface& surface) {
+  // Only the ITk and HGTD part of the tracking geometry: the other systems have their own material maps
+  if (!detail::GeoVolIds::isItkHgtdVolume(surface.geometryId().volume())) {
+    return;
+  }
   m_material.apply(surface);
 }
 StatusCode ITkMaterialDecoratorTool::initialize() {

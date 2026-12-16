@@ -7,6 +7,7 @@
 #include "ActsInterop/LoggerUtils.h"
 #include "PathResolver/PathResolver.h"
 #include "ActsGeometry/MaterialMapJson.h"
+#include "ActsGeometryInterfaces/GeometryDefs.h"
 
 
 
@@ -14,7 +15,11 @@ namespace MuonGMR4 {
     MuonMaterialDecoratorTool::~MuonMaterialDecoratorTool() = default;
     
     void MuonMaterialDecoratorTool::visitSurface(Acts::Surface& surface){
-        bool hasMat = surface.hasMaterial(); 
+        // Only the muon system part of the tracking geometry: the other systems have their own material maps
+        if (!ActsTrk::detail::GeoVolIds::isMuonVolume(surface.geometryId().volume())) {
+            return;
+        }
+        bool hasMat = surface.hasMaterial();
         m_material.apply(surface);
         if (hasMat != surface.hasMaterial()) {
             ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" Decorated "<<surface.geometryId()<<" with material");
