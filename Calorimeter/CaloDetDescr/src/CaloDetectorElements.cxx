@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CaloDetDescr/CaloDetectorElements.h"
@@ -13,6 +13,7 @@
 #include "GeoModelUtilities/GeoAlignmentStore.h"
 
 #include "GaudiKernel/SystemOfUnits.h"
+#include <cmath>
 
 namespace {
 
@@ -773,7 +774,10 @@ CaloSuperCellDetectorElement::updateBE
   m_dy = 0;
 
   m_volume = volume;
-
+  if ((detasum == 0.) || (dphisum == 0.))[[unlikely]]{
+    std::cout<<"Divide by zero in CaloSuperCellDetectorElement::updateBE"<<std::endl;
+    return StatusCode::FAILURE;
+  }
   double eta = etasum / detasum;
   double phi = phisum / dphisum;
 
@@ -789,13 +793,17 @@ CaloSuperCellDetectorElement::updateBE
   double r_raw = 0;
   if (is_barrel) {
     r_raw = rz_raw;
+    if (drzsum == 0.)[[unlikely]]{
+      std::cout<<"Divide by zero in CaloSuperCellDetectorElement::updateBE"<<std::endl;
+      return StatusCode::FAILURE;
+    }
     r   = rzsum / drzsum;
 
     m_dr = rz_raw_max - rz_raw_min;
     m_dz = 0;
 
     m_z_raw = rz_raw * std::sinh(eta_raw);
-    m_z = r * sinh(eta);
+    m_z = r * std::sinh(eta);
   }
   else {
     r_raw = rz_raw / std::sinh(eta_raw);

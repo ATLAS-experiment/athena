@@ -434,14 +434,17 @@ CaloClusterMomentsMaker_DigiHSTruth::execute(const EventContext& ctx,
 
 	// specific DigiHSTruth part
 	IdentifierHash hashid=caloDDE->calo_hash() ;
-        if(! hashid.is_valid() ) continue;
-        if(hashid >= (signalCells)->size()) continue;
-        pCell = (*signalCells).findCell(hashid);
+  if(! hashid.is_valid() ) continue;
+  if(hashid >= (signalCells)->size()) continue;
+  pCell = (*signalCells).findCell(hashid);
 	// end specific DigiHSTruth part
-
+  if (!pCell)[[unlikely]]{
+    ATH_MSG_ERROR("Pointer pCell is null.");
+    return StatusCode::FAILURE;
+  }
 	Identifier myId = pCell->ID();
 	const CaloDetDescrElement* myCDDE = pCell->caloDDE();
-  if (!myCDDE){
+  if (!myCDDE)[[unlikely]]{
     ATH_MSG_ERROR("Pointer myCDDE is null.");
     return StatusCode::FAILURE;
   }

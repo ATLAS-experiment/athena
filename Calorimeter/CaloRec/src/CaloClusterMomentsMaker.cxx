@@ -403,6 +403,10 @@ CaloClusterMomentsMaker::execute(const EventContext& ctx,
         const CaloCell* pCell = (*cellIter);
 	Identifier myId = pCell->ID();
 	const CaloDetDescrElement* myCDDE = pCell->caloDDE();
+	if (!myCDDE )[[unlikely]]{
+	  ATH_MSG_WARNING("myCDDE is nullptr");
+	  continue;
+	}
 	double ene = pCell->e();
         if(m_absOpt) ene = std::abs(ene);  
 	double weight = cellIter.weight();//theCluster->getCellWeight(cellIter);
@@ -415,7 +419,7 @@ CaloClusterMomentsMaker::execute(const EventContext& ctx,
 	  }
 	}
 	else {
-	  if ( myCDDE && ! (myCDDE->is_tile()) 
+	  if ( ! (myCDDE->is_tile()) 
 	       && ((pCell->provenance() & 0x2000) == 0x2000) 
 	       && !((pCell->provenance() & 0x0800) == 0x0800)) {
 	    if ( pCell->quality() > m_minBadLArQuality ) {
@@ -424,7 +428,7 @@ CaloClusterMomentsMaker::execute(const EventContext& ctx,
 	    eLAr2  += ene*weight*ene*weight;
 	    eLAr2Q += ene*weight*ene*weight*pCell->quality();
 	  }
-	  if ( myCDDE && myCDDE->is_tile() ) {
+	  if ( myCDDE->is_tile() ) {
 	    uint16_t tq = pCell->quality();
 	    uint8_t tq1 = (0xFF00&tq)>>8; // quality in channel 1
 	    uint8_t tq2 = (0xFF&tq); // quality in channel 2

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // Calo
@@ -1084,8 +1084,8 @@ Calo::CaloTrackingGeometryBuilderImpl::createTrackingGeometry(Trk::TrackingVolum
     indx.push_back(2);
     steps.push_back(keyDim.back().second);
     Trk::BinUtility zBU = Trk::BinUtility(steps, Trk::open, Trk::binZ);
-    layUP[i] = zBU;
-    indexP.push_back(indx);
+    layUP[i] = std::move(zBU);
+    indexP.push_back(std::move(indx));
   }
 
   const Trk::BinnedMaterial crackBinPos(m_crackMaterial, bup, layUP, indexP,

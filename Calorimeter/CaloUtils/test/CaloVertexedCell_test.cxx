@@ -160,7 +160,7 @@ int main()
     std::cerr << "This test can not be run" << std::endl;
     return 0;
   }  
-
+  //coverity[STACK_USE]
   CaloTester tester;
   assert(tester.record_mgr());
   try {

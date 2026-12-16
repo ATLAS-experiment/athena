@@ -234,7 +234,7 @@ void test1 (const CaloCellContainer* cells,
   clust2_check (calc);
 }
 
-
+//coverity[UNCAUGHT_EXCEPT]
 int main()
 {
   ISvcLocator* pSvcLoc;
@@ -245,7 +245,8 @@ int main()
 
   SmartIF<StoreGateSvc> sg{pSvcLoc->service("StoreGateSvc")};
   assert (sg.isValid());
-
+  //Local variable tester uses 26592 bytes of stack space
+  //coverity[STACK_USE]
   CaloTester tester;
   try {
     const CaloCellContainer* cells = fill_cells (tester);
