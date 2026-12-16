@@ -21,7 +21,7 @@
 #include "StoreGate/StoreGateSvc.h"
 
 // Pool
-#include "Collection.h"
+#include "PoolSvc/Collection.h"
 #include "StorageSvc/DbType.h"
 
 #include <vector>
@@ -75,18 +75,8 @@ StatusCode CondProxyProvider::preLoadAddresses(StoreID::type storeID,
          // Prefix with PFN:
          inputCollection = std::format("PFN:{}", inputCollection);
       }
-      StatusCode sc = m_poolSvc->connectCollection(inputCollection, "Input", m_contextId);
-      std::unique_ptr<Collection> poolCollection;
-      try {
-         auto fileDescr = m_poolSvc->getInputFileDescriptor(m_contextId, inputCollection);
-         poolCollection = std::make_unique<Collection>(fileDescr, msgSvc(), Collection::Content::TokenOnly);
-      } catch (const std::exception& e) {
-         ATH_MSG_DEBUG("Failed to open collection '" << inputCollection << "': " << e.what());
-      }
-      if( sc.isRecoverable() || poolCollection == nullptr ) {
-         sc = m_poolSvc->checkCollection(inputCollection, m_contextId, poolCollection == nullptr);
-      }
-      if( !sc.isSuccess() || poolCollection == nullptr ) {
+      std::unique_ptr<Collection> poolCollection = m_poolSvc->getCollection(inputCollection, "Input", m_contextId);
+      if( poolCollection == nullptr ) {
          ATH_MSG_ERROR("Could not open item: \"" << inputCollection << "\" from the collection list.");
          return StatusCode::FAILURE;
       }

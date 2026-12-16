@@ -14,7 +14,7 @@
 #include "DoubleEventSelectorAthenaPool.h"
 
 // Pool
-#include "Collection.h"
+#include "PoolSvc/Collection.h"
 
 #include "PersistentDataModel/AthenaAttributeList.h"
 

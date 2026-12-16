@@ -3,10 +3,8 @@
 */
 #include "Persistency_Functionality.h"
 
-#include <memory>
-#include <stdexcept>
-
 #include "../src/SessionTool.h"
+
 #include "GaudiKernel/StatusCode.h"
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
@@ -15,6 +13,9 @@
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/FileDescriptor.h"
+
+#include <memory>
+#include <stdexcept>
 
 int main() {
   try {

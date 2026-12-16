@@ -9,15 +9,12 @@
 
 #include "PoolSvc.h"
 
-#include <algorithm>
-#include <cctype>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <exception>  // for runtime_error
+#include "FileCatalogUtils.h"
+#include "SessionTool.h"
+
+#include "PoolSvc/Collection.h"
 
 #include "AthenaBaseComps/AthAlgTool.h"
-#include "FileCatalogUtils.h"
 #include "GaudiKernel/Bootstrap.h"
 #include "GaudiKernel/ConcurrencyFlags.h"
 #include "GaudiKernel/IIoComponentMgr.h"
@@ -26,8 +23,15 @@
 #include "PathResolver/PathResolver.h"
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
-#include "SessionTool.h"
 #include "StorageSvc/DbType.h"
+#include "StorageSvc/FileDescriptor.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>  // for runtime_error
 
 bool isNumber(const std::string& s) {
   return !s.empty() && (std::isdigit(s[0]) || s[0] == '+' || s[0] == '-');
@@ -329,24 +333,6 @@ unsigned int PoolSvc::getInputContextMapSize() const {
   return (m_inputContextLabel.size());
 }
 //__________________________________________________________________________
-FileDescriptor PoolSvc::getInputFileDescriptor(unsigned int contextId, const std::string& connection) {
-  if (contextId == m_dbSessionVec.size()) {
-    ATH_MSG_DEBUG("getInputFileDescriptor: On-demand creating new input Stream id = " << contextId);
-    contextId = this->getInputContext("");
-  }
-  if (contextId >= m_dbSessionVec.size()) {
-    ATH_MSG_WARNING("getInputFileDescriptor: Using default input Stream instead of id = " << contextId);
-    contextId = IPoolSvc::kInputStream;
-  }
-  ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-  auto& sesH = m_dbSessionVec[contextId];
-  FileDescriptor* fdH = sesH->connectForRead(connection);
-  if (!fdH) {
-    throw std::runtime_error("Could not retrieve a file descriptor to '" + connection + "'");
-  }
-  return *fdH;
-}
-//__________________________________________________________________________
 void PoolSvc::setShareMode(bool shareCat) {
   m_shareCat = shareCat;
 }
@@ -367,15 +353,14 @@ void PoolSvc::lookupBestPfn(const std::string& dbID, std::string& pfn, std::stri
   FileCatalogUtils::getFirstPFN(*m_catalog, dbID, pfn, type);  // FID -> best PFN
 }
 //__________________________________________________________________________
-StatusCode PoolSvc::connectCollection(const std::string& connection, const std::string& collectionName,
-                                      unsigned int contextId) {
+std::unique_ptr<Collection> PoolSvc::getCollection(const std::string& connection, const std::string& collectionName,
+                                                   unsigned int contextId) {
   ATH_MSG_DEBUG("connectCollection() connection=" << connection << ", name=" << collectionName
                                                   << ", contextID=" << contextId);
   if (contextId >= m_dbSessionVec.size()) {
     ATH_MSG_WARNING("connectCollection: Using default input Stream instead of id = " << contextId);
     contextId = IPoolSvc::kInputStream;
   }
-
   ContextLock lock(contextId, m_pool_mut, m_pers_mut);
   // Check POOL FileCatalog entry.
   bool insertFile = false;
@@ -387,7 +372,6 @@ StatusCode PoolSvc::connectCollection(const std::string& connection, const std::
       ATH_MSG_INFO("File is not in Catalog! Attempt to open it anyway.");
     }
   }
-
   // Check whether Collection Container exists.
   auto& sesH = m_dbSessionVec[contextId];
   FileDescriptor* fdH = sesH->connectForRead(connection);
@@ -414,31 +398,21 @@ StatusCode PoolSvc::connectCollection(const std::string& connection, const std::
       ATH_MSG_DEBUG("Failed to increase maximum virtual TTree size.");
     }
   }
-  if (insertFile) return (StatusCode::RECOVERABLE);
-
-  return (StatusCode::SUCCESS);
-}
-//__________________________________________________________________________
-StatusCode PoolSvc::checkCollection(const std::string& connection, unsigned int contextId, bool noContainer) {
-  ContextLock lock(contextId, m_pool_mut, m_pers_mut);
-  auto& sesH = m_dbSessionVec[contextId];
-  FileDescriptor* fdH = sesH->connectForRead(connection);
-  if (!fdH) {
-    throw std::runtime_error("Could not retrieve a file descriptor to '" + connection + "'");
+  std::unique_ptr<Collection> poolCollection;
+  try {
+    poolCollection = std::make_unique<Collection>(*fdH, msgSvc());
+  } catch (const std::exception& e) {
+    poolCollection.reset();
   }
-  if (!fdH->FID().empty()) {
-    if (noContainer) {
-      return (StatusCode::SUCCESS);  // no events
-    }
-    if (m_attemptCatalogPatch.value()) {
-      std::scoped_lock lock(m_pool_mut);
-      std::string fid = fdH->FID();
+  if (m_attemptCatalogPatch.value() && insertFile) {
+    std::scoped_lock lock(m_pool_mut);
+    std::string fid(fdH->FID());
+    if (!fid.empty()) {
       Gaudi::IFileCatalog* catalog_locked ATLAS_THREAD_SAFE = m_catalog.get();
       FileCatalogUtils::registerPFN(*catalog_locked, connection.substr(4), "ROOT_All", fid);
     }
-    return (StatusCode::SUCCESS);
   }
-  return (StatusCode::FAILURE);
+  return (poolCollection);
 }
 //__________________________________________________________________________
 Token* PoolSvc::getContToken(const std::string& connection, const std::string& collection, const unsigned long ientry) {

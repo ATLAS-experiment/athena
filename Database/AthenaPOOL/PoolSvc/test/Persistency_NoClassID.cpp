@@ -3,16 +3,17 @@
 */
 #include "Persistency_NoClassID.h"
 
-#include <iostream>
-#include <memory>
-#include <sstream>
-#include <stdexcept>
-
 #include "../src/SessionTool.h"
+
 #include "MyTestClass.h"
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbType.h"
+
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
 
 int main() {
   try {

@@ -5,10 +5,10 @@
 #ifndef PERSISTENCY_PARAMETERS_H
 #define PERSISTENCY_PARAMETERS_H
 
+#include "PersTestBase.h"
+
 #include <map>
 #include <string>
-
-#include "PersTestBase.h"
 
 class TestDriver : public PersTestBase {
 public:

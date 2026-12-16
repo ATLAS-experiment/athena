@@ -4,16 +4,17 @@
 
 #include "Persistency_Parameters.h"
 
-#include <iostream>
-#include <memory>
-#include <sstream>
-#include <stdexcept>
-
 #include "../src/SessionTool.h"
+
 #include "GaudiUtils/IFileCatalog.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/FileDescriptor.h"
+
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
 
 int main() {
   try {

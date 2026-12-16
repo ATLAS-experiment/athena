@@ -2,11 +2,9 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
+#include "FileCatalogUtils.h"
 #include "SessionTool.h"
 
-#include <exception>
-
-#include "FileCatalogUtils.h"
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/DbConnection.h"
@@ -16,6 +14,8 @@
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/FileDescriptor.h"
 #include "StorageSvc/IStorageTool.h"
+
+#include <exception>
 
 SessionTool::SessionTool(const std::string& type, const std::string& name, const IInterface* parent)
     : AthAlgTool(type, name, parent), m_catalog(nullptr), m_ageLimit(-1), m_transactionType(Io::INVALID) {}

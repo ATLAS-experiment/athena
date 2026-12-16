@@ -5,10 +5,10 @@
 #ifndef POOLSVC_FILECATALOGUTILS_H
 #define POOLSVC_FILECATALOGUTILS_H
 
-#include <string>
-
 #include "GaudiUtils/IFileCatalog.h"
 #include "GaudiUtils/IFileCatalogMgr.h"
+
+#include <string>
 
 /// Free-standing helpers for operations on Gaudi's file catalog interfaces
 /// (Gaudi::IFileCatalog / Gaudi::IFileCatalogMgr) that have no direct equivalent

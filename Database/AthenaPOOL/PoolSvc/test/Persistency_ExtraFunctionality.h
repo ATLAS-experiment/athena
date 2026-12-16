@@ -5,11 +5,11 @@
 #ifndef TESTDRIVER_H
 #define TESTDRIVER_H
 
-#include <string>
-#include <vector>
-
 #include "PersTestBase.h"
 #include "TestClassSTLContainersExt.h"
+
+#include <string>
+#include <vector>
 
 class Token;
 class DbType;

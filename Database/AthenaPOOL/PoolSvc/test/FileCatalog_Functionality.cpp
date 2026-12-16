@@ -7,6 +7,12 @@
   @author: Zhen Xie
 */
 
+#include "../src/FileCatalogUtils.h"
+
+#include "AthenaKernel/getMessageSvc.h"
+#include "GaudiKernel/Bootstrap.h"
+#include "GaudiKernel/ISvcLocator.h"
+
 #include <cppunit/extensions/HelperMacros.h>
 
 #include <cstdlib>
@@ -14,11 +20,6 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
-
-#include "../src/FileCatalogUtils.h"
-#include "AthenaKernel/getMessageSvc.h"
-#include "GaudiKernel/Bootstrap.h"
-#include "GaudiKernel/ISvcLocator.h"
 
 class FCtest : public CppUnit::TestFixture {
   CPPUNIT_TEST_SUITE(FCtest);
