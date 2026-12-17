@@ -4,7 +4,7 @@
 atlas_subdir( VP1Gui )
 
 # External dependencies:
-find_package( Qt5 COMPONENTS Core OpenGL Gui Network PrintSupport Widgets )
+find_package( Qt5 COMPONENTS Core OpenGL Gui Network PrintSupport Widgets WebSockets )
 find_package( Coin3D )
 find_package( SoQt )
 

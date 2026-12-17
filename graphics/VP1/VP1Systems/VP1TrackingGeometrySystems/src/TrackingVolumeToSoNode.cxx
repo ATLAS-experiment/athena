@@ -32,6 +32,7 @@
 #include "TrkVolumes/SubtractedVolumeBounds.h"
 #include "TrkVolumes/CombinedVolumeBounds.h"
 #include "TrkVolumes/SimplePolygonBrepVolumeBounds.h"
+#include "TrkVolumes/PrismVolumeBounds.h"
 
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
@@ -80,10 +81,18 @@ SoNode*  TrackingVolumeToSoNode::translateTrackingVolume(const Trk::TrackingVolu
  
   }
 
+  if (dynamic_cast<const Trk::PrismVolumeBounds*>(&tvolBounds)) {
+    const GeoShape* shape = getShapeFromBounds(&tvolBounds);
+    SoVisualizeAction action;
+    action.handleShape(shape);
+    sovol = action.getShape();
+  }
+
   const Trk::SubtractedVolumeBounds* tvolSubtrBounds = dynamic_cast<const Trk::SubtractedVolumeBounds*>(&tvolBounds);
   if (tvolSubtrBounds) {
 
     const GeoShape* shape = getShapeFromBounds(tvolSubtrBounds);
+    if (!shape) return nullptr;
 
     SoVisualizeAction* sa = new SoVisualizeAction();
     sa->handleShape(shape);
@@ -94,6 +103,7 @@ SoNode*  TrackingVolumeToSoNode::translateTrackingVolume(const Trk::TrackingVolu
   if (tvolCombBounds) {
 
     const GeoShape* shape = getShapeFromBounds(tvolCombBounds);
+    if (!shape) return nullptr;
 
     SoVisualizeAction* sa = new SoVisualizeAction();
     sa->handleShape(shape);
@@ -217,11 +227,19 @@ const GeoShape* TrackingVolumeToSoNode::getShapeFromBounds(const Trk::VolumeBoun
   const Trk::CylinderVolumeBounds* tvolCylBounds = dynamic_cast<const Trk::CylinderVolumeBounds*>(tvolBounds);
   const Trk::CuboidVolumeBounds* tvolCubBounds = dynamic_cast<const Trk::CuboidVolumeBounds*>(tvolBounds);
   const Trk::TrapezoidVolumeBounds* tvolTrdBounds = dynamic_cast<const Trk::TrapezoidVolumeBounds*>(tvolBounds);
-  //const Trk::DoubleTrapezoidVolumeBounds* tvolDTrdBounds = dynamic_cast<const Trk::DoubleTrapezoidVolumeBounds*>(tvolBounds);
+  const Trk::DoubleTrapezoidVolumeBounds* tvolDTrdBounds = dynamic_cast<const Trk::DoubleTrapezoidVolumeBounds*>(tvolBounds);
   const Trk::BevelledCylinderVolumeBounds* tvolBevCylBounds = dynamic_cast<const Trk::BevelledCylinderVolumeBounds*>(tvolBounds);
   const Trk::SubtractedVolumeBounds* tvolSubtrBounds = dynamic_cast<const Trk::SubtractedVolumeBounds*>(tvolBounds);
   const Trk::CombinedVolumeBounds* tvolCombBounds = dynamic_cast<const Trk::CombinedVolumeBounds*>(tvolBounds);
   const Trk::SimplePolygonBrepVolumeBounds* tvolSpbBounds = dynamic_cast<const Trk::SimplePolygonBrepVolumeBounds*>(tvolBounds);
+
+  if (const auto* prism = dynamic_cast<const Trk::PrismVolumeBounds*>(tvolBounds)) {
+    auto* shape = new GeoSimplePolygonBrep(prism->halflengthZ());
+    for (const auto& vertex : prism->xyVertices()) {
+      shape->addVertex(vertex.first, vertex.second);
+    }
+    return shape;
+  }
 
   if (tvolSpbBounds) {
 
@@ -259,6 +277,20 @@ const GeoShape* TrackingVolumeToSoNode::getShapeFromBounds(const Trk::VolumeBoun
     return trd; 
   }
   
+  if (tvolDTrdBounds) {
+    const double y1 = tvolDTrdBounds->halflengthY1();
+    const double y2 = tvolDTrdBounds->halflengthY2();
+    const double z = tvolDTrdBounds->halflengthZ();
+    const double middleX = tvolDTrdBounds->medHalflengthX();
+    const GeoShape* lower = new GeoTrd(tvolDTrdBounds->minHalflengthX(),
+                                       middleX, z, z, y1);
+    const GeoShape* upper = new GeoTrd(middleX,
+                                       tvolDTrdBounds->maxHalflengthX(), z, z, y2);
+    return new GeoShapeUnion(
+      new GeoShapeShift(lower, GeoTrf::TranslateY3D(-y1) * GeoTrf::RotateX3D(-90*Gaudi::Units::deg)),
+      new GeoShapeShift(upper, GeoTrf::TranslateY3D(y2) * GeoTrf::RotateX3D(-90*Gaudi::Units::deg)));
+  }
+
   if (tvolBevCylBounds) {
     // bevelled cylinder: define subtracted shape and let GeoModel to process it
     double innerR = tvolBevCylBounds->innerRadius();
@@ -298,6 +330,11 @@ const GeoShape* TrackingVolumeToSoNode::getShapeFromBounds(const Trk::VolumeBoun
     }
     const GeoShape* shape1 = getShapeFromBounds(vb1);
     const GeoShape* shape2 = getShapeFromBounds(vb2);
+    if (!shape1 || !shape2) {
+      if (shape1) { shape1->ref(); shape1->unref(); }
+      if (shape2) { shape2->ref(); shape2->unref(); }
+      return nullptr;
+    }
     const GeoShapeShift* shift1 = new GeoShapeShift(shape1, transf1);
     const GeoShapeShift* shift2 = new GeoShapeShift(shape2, transf2);
     const GeoShapeSubtraction* subtr= new GeoShapeSubtraction(shift1, shift2);
@@ -325,6 +362,11 @@ const GeoShape* TrackingVolumeToSoNode::getShapeFromBounds(const Trk::VolumeBoun
     }
     const GeoShape* shape1 = getShapeFromBounds(vb1);
     const GeoShape* shape2 = getShapeFromBounds(vb2);
+    if (!shape1 || !shape2) {
+      if (shape1) { shape1->ref(); shape1->unref(); }
+      if (shape2) { shape2->ref(); shape2->unref(); }
+      return nullptr;
+    }
     const GeoShapeShift* shift1 = new GeoShapeShift(shape1,transf1);
     const GeoShapeShift* shift2 = new GeoShapeShift(shape2,transf2);
     if (tvolCombBounds->intersection()) {
@@ -335,7 +377,8 @@ const GeoShape* TrackingVolumeToSoNode::getShapeFromBounds(const Trk::VolumeBoun
     return uni;
   }
 
-  std::cout << "TrackingVolumeToSoNode::getShapeFromBounds: bounds not recognized" << std::endl;
+  std::cout << "TrackingVolumeToSoNode::getShapeFromBounds: unsupported bounds: ";
+  tvolBounds->dump(std::cout) << std::endl;
 
   return sh;
 }

@@ -78,6 +78,7 @@ public:
   double last_lettersZPos = 0.0;
   double last_lettersVerticalPos = 0.0;
   bool last_showAxes = false;
+  bool last_showAxesLabels = false;
   double last_axesLength = 0.0;
   SbVec3f last_axesPosition;
   double last_relAxesThickness = 0.0;
@@ -262,6 +263,9 @@ GuideSysController::GuideSysController(IVP1System * sys)
   // === Axes ===
   addUpdateSlot(SLOT(possibleChange_showAxes()));
   connectToLastUpdateSlot(m_d->ui.checkBox_coordinateAxes);
+
+  addUpdateSlot(SLOT(possibleChange_showAxesLabels()));
+  connectToLastUpdateSlot(m_d->ui_axes.checkBox_axes_showlabels);
 
   addUpdateSlot(SLOT(possibleChange_axesLength()));
   connectToLastUpdateSlot(m_d->ui_axes.checkBox_axes_shownegativeparts);
@@ -540,6 +544,11 @@ bool GuideSysController::showAxes() const
 }
 
 //____________________________________________________________________
+bool GuideSysController::showAxesLabels() const
+{
+  return m_d->ui_axes.checkBox_axes_showlabels->isChecked();
+}
+
 double GuideSysController::axesLength() const
 {
   return m_d->ui_axes.doubleSpinBox_axes_lengths_m->value()*SYSTEM_OF_UNITS::m *
@@ -927,7 +936,7 @@ bool GuideSysController::showMuonSpectrometer() const
 //____________________________________________________________________
 int GuideSysController::currentSettingsVersion() const
 {
-  return 4;
+  return 5;
 }
 
 //____________________________________________________________________
@@ -960,6 +969,7 @@ void GuideSysController::actualSaveSettings(VP1Serialise&s) const
   s.save(m_d->ui_floorandletters.checkBox_acdesignations);
   //Version 0 output bool here
   s.save(m_d->ui_axes.checkBox_axes_shownegativeparts);
+  s.save(m_d->ui_axes.checkBox_axes_showlabels);
   s.save(m_d->ui_axes.doubleSpinBox_axes_lengths_m);
   s.save(m_d->ui_axes.doubleSpinBox_axes_relthickness);
   s.save(m_d->ui_axes.doubleSpinBox_axes_xpos_m);
@@ -1059,7 +1069,7 @@ void GuideSysController::actualSaveSettings(VP1Serialise&s) const
 //____________________________________________________________________
 void GuideSysController::actualRestoreSettings(VP1Deserialise& s)
 {
-  if (s.version()<0||s.version()>4) {
+  if (s.version()<0||s.version()>5) {
     message("Warning: State data in .vp1 file has unsupported version ("+str(s.version())+")");
     return;
   }
@@ -1093,6 +1103,10 @@ void GuideSysController::actualRestoreSettings(VP1Deserialise& s)
   if (s.version()==0)
     s.ignoreBool();
   s.restore(m_d->ui_axes.checkBox_axes_shownegativeparts);
+  if (s.version() >= 5)
+    s.restore(m_d->ui_axes.checkBox_axes_showlabels);
+  else
+    m_d->ui_axes.checkBox_axes_showlabels->setChecked(false);
   s.restore(m_d->ui_axes.doubleSpinBox_axes_lengths_m);
   s.restore(m_d->ui_axes.doubleSpinBox_axes_relthickness);
   s.restore(m_d->ui_axes.doubleSpinBox_axes_xpos_m);
@@ -1227,6 +1241,7 @@ POSSIBLECHANGE_IMP(showLetters)
 POSSIBLECHANGE_IMP(lettersZPos)
 POSSIBLECHANGE_IMP(lettersVerticalPos)
 POSSIBLECHANGE_IMP(showAxes)
+POSSIBLECHANGE_IMP(showAxesLabels)
 POSSIBLECHANGE_IMP(axesLength)
 POSSIBLECHANGE_IMP(axesPosition)
 POSSIBLECHANGE_IMP(relAxesThickness)

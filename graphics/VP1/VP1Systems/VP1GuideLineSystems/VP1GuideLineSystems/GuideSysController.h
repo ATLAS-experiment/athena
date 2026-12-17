@@ -83,6 +83,7 @@ public:
 
   //Coordinate axis
   bool showAxes() const;
+  bool showAxesLabels() const;
   double axesLength() const;//A negative value means that negative parts will be shown as well
   SbVec3f axesPosition() const;
   double relAxesThickness() const;
@@ -153,6 +154,7 @@ signals:
   void lettersVerticalPosChanged(const double&);
   void peopleVerticalPosChanged(const double&);
   void showAxesChanged(bool);
+  void showAxesLabelsChanged(bool);
   void axesLengthChanged(const double&);
   void axesPositionChanged(const SbVec3f&);
   void relAxesThicknessChanged(const double&);
@@ -209,6 +211,7 @@ private Q_SLOTS:
   void possibleChange_lettersVerticalPos();
   void possibleChange_peopleVerticalPos();
   void possibleChange_showAxes();
+  void possibleChange_showAxesLabels();
   void possibleChange_axesLength();
   void possibleChange_axesPosition();
   void possibleChange_relAxesThickness();

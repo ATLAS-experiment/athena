@@ -37,6 +37,7 @@ public:
   virtual ~VP1CoordinateAxes();
 
 public Q_SLOTS:
+  void setShowLabels(bool);
   void setShown(bool);//will attach/detach itself from attachsep depending on this
   void setLength(const double&);//A negative value means that negative parts will be shown as well
   void setPosition(const SbVec3f&);

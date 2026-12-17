@@ -1,3 +1,4 @@
+<!-- Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration -->
 <ui version="4.0" >
  <class>TrackingGeometryControllerForm</class>
  <widget class="QWidget" name="TrackingGeometryControllerForm" >
@@ -20,19 +21,9 @@
      </property>
      <layout class="QVBoxLayout" >
       <item>
-       <widget class="QLabel" name="label_TrackingGeometrySvcName" >
-        <property name="text" >
-         <string>TrackingGeometrySvcName:</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLineEdit" name="lineEdit_TrackingGeometrySvcName" />
-      </item>
-      <item>
        <widget class="QLabel" name="label_TrackingGeometryName" >
         <property name="text" >
-         <string>TrackingGeometryName:</string>
+         <string>Tracking geometry conditions key:</string>
         </property>
        </widget>
       </item>
@@ -46,7 +37,22 @@
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QPushButton" name="pushButton_SaveReport">
+        <property name="text"><string>Save retrieval report…</string></property>
+        <property name="enabled"><bool>false</bool></property>
+        <property name="toolTip"><string>Save a text report with subsystem counts, volume inventory and availability diagnostics from the successful retrieval.</string></property>
+       </widget>
+      </item>
      </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="label_GeometryAvailability">
+     <property name="textInteractionFlags"><set>Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard</set></property>
+     <property name="text"><string>Load tracking geometry with Retrieve to enable available categories.</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+     <property name="textFormat"><enum>Qt::PlainText</enum></property>
     </widget>
    </item>
    <item>
@@ -282,10 +288,39 @@
        </item>
       </layout>
      </widget>
-     <widget class="QWidget" name="Calorimeter" >
-      <attribute name="label" >
-       <string>Calorimeter</string>
-      </attribute>
+     <widget class="QWidget" name="Calorimeter">
+      <attribute name="label"><string>Calorimeter</string></attribute>
+      <layout class="QVBoxLayout" name="layout_CalorimeterVolumes">
+       <item><widget class="QLabel" name="label_CalorimeterVolumes">
+        <property name="text"><string>Explicit tracking volumes. Individual cells and internal material-bin or sampling boundaries are not shown.</string></property>
+        <property name="wordWrap"><bool>true</bool></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo0">
+        <property name="text"><string>LAr EM barrel + presampler</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo1">
+        <property name="text"><string>LAr EM endcaps + presamplers</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo2">
+        <property name="text"><string>LAr hadronic endcaps (HEC)</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo3">
+        <property name="text"><string>LAr forward (FCAL)</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo4">
+        <property name="text"><string>Tile barrel</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo5">
+        <property name="text"><string>Tile extended barrels</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo6">
+        <property name="text"><string>Other material and gaps</string></property>
+       </widget></item>
+       <item><widget class="QCheckBox" name="checkBox_Calo7">
+        <property name="text"><string>Containers (may enclose ID)</string></property>
+       </widget></item>
+       <item><spacer name="spacer_CalorimeterVolumes"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property></spacer></item>
+      </layout>
      </widget>
      <widget class="QWidget" name="MuonSpectrometer" >
       <property name="geometry" >
@@ -300,6 +335,14 @@
        <string>Muon Spectrometer</string>
       </attribute>
       <layout class="QVBoxLayout" >
+       <item>
+        <widget class="QLabel" name="label_MuonDisplayExplanation">
+         <property name="text">
+          <string>&lt;b&gt;Volumes:&lt;/b&gt; station tracking-volume geometry.&lt;br/&gt;&lt;b&gt;Layers:&lt;/b&gt; tracking-layer surfaces and any explicit dense material subvolumes.&lt;br/&gt;Volumes and layers can be displayed independently.</string>
+         </property>
+         <property name="wordWrap"><bool>true</bool></property>
+        </widget>
+       </item>
        <item>
         <layout class="QVBoxLayout" >
          <item>
@@ -331,6 +374,8 @@
             </item>
             <item row="1" column="0" >
              <widget class="QCheckBox" name="checkBox_MuonStaticFrameB" >
+              <property name="toolTip"><string>Static muon navigation volumes in the barrel.</string></property>
+              <property name="accessibleName"><string>Muon static frame barrel</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -338,6 +383,8 @@
             </item>
             <item row="1" column="1" >
              <widget class="QCheckBox" name="checkBox_MuonStaticFrameI" >
+              <property name="toolTip"><string>Static muon navigation volumes on endcap A (positive Z).</string></property>
+              <property name="accessibleName"><string>Muon static frame endcap A</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -345,6 +392,8 @@
             </item>
             <item row="1" column="2" >
              <widget class="QCheckBox" name="checkBox_MuonStaticFrameO" >
+              <property name="toolTip"><string>Static muon navigation volumes on endcap C (negative Z).</string></property>
+              <property name="accessibleName"><string>Muon static frame endcap C</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -382,6 +431,7 @@
             </item>
             <item row="1" column="1" >
              <widget class="QCheckBox" name="checkBoxBIVol" >
+              <property name="accessibleName"><string>Muon BI volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -389,6 +439,7 @@
             </item>
             <item row="1" column="2" >
              <widget class="QCheckBox" name="checkBoxBMVol" >
+              <property name="accessibleName"><string>Muon BM volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -396,6 +447,7 @@
             </item>
             <item row="1" column="3" >
              <widget class="QCheckBox" name="checkBoxBOVol" >
+              <property name="accessibleName"><string>Muon BO volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -403,6 +455,7 @@
             </item>
             <item row="1" column="4" >
              <widget class="QCheckBox" name="checkBoxBILay" >
+              <property name="accessibleName"><string>Muon BI layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -410,6 +463,7 @@
             </item>
             <item row="1" column="5" >
              <widget class="QCheckBox" name="checkBoxBMLay" >
+              <property name="accessibleName"><string>Muon BM layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -417,6 +471,7 @@
             </item>
             <item row="1" column="6" >
              <widget class="QCheckBox" name="checkBoxBOLay" >
+              <property name="accessibleName"><string>Muon BO layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -431,6 +486,7 @@
             </item>
             <item row="2" column="1" >
              <widget class="QCheckBox" name="checkBoxEIVol" >
+              <property name="accessibleName"><string>Muon EI volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -438,6 +494,7 @@
             </item>
             <item row="2" column="2" >
              <widget class="QCheckBox" name="checkBoxEMVol" >
+              <property name="accessibleName"><string>Muon EM volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -445,6 +502,7 @@
             </item>
             <item row="2" column="3" >
              <widget class="QCheckBox" name="checkBoxEOVol" >
+              <property name="accessibleName"><string>Muon EO volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -452,6 +510,7 @@
             </item>
             <item row="2" column="4" >
              <widget class="QCheckBox" name="checkBoxEILay" >
+              <property name="accessibleName"><string>Muon EI layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -459,6 +518,7 @@
             </item>
             <item row="2" column="5" >
              <widget class="QCheckBox" name="checkBoxEMLay" >
+              <property name="accessibleName"><string>Muon EM layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -466,6 +526,7 @@
             </item>
             <item row="2" column="6" >
              <widget class="QCheckBox" name="checkBoxEOLay" >
+              <property name="accessibleName"><string>Muon EO layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -480,6 +541,7 @@
             </item>
             <item row="3" column="1" >
              <widget class="QCheckBox" name="checkBoxCSCVol" >
+              <property name="accessibleName"><string>Muon CSC volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -487,9 +549,46 @@
             </item>
             <item row="3" column="4" >
              <widget class="QCheckBox" name="checkBoxCSCLay" >
+              <property name="accessibleName"><string>Muon CSC layers</string></property>
               <property name="text" >
                <string/>
               </property>
+             </widget>
+            </item>
+            <item row="5" column="0">
+             <widget class="QLabel" name="label_MMStations">
+              <property name="text"><string>NSW MM</string></property>
+              <property name="toolTip"><string>New Small Wheel Micromegas tracking geometry.</string></property>
+             </widget>
+            </item>
+            <item row="5" column="1">
+             <widget class="QCheckBox" name="checkBoxMMVol">
+              <property name="accessibleName"><string>Muon NSW MM volumes</string></property>
+              <property name="text"><string/></property>
+             </widget>
+            </item>
+            <item row="5" column="4">
+             <widget class="QCheckBox" name="checkBoxMMLay">
+              <property name="accessibleName"><string>Muon NSW MM layers</string></property>
+              <property name="text"><string/></property>
+             </widget>
+            </item>
+            <item row="6" column="0">
+             <widget class="QLabel" name="label_STGCStations">
+              <property name="text"><string>NSW sTGC</string></property>
+              <property name="toolTip"><string>New Small Wheel small-strip Thin Gap Chamber tracking geometry.</string></property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QCheckBox" name="checkBoxSTGCVol">
+              <property name="accessibleName"><string>Muon NSW sTGC volumes</string></property>
+              <property name="text"><string/></property>
+             </widget>
+            </item>
+            <item row="6" column="4">
+             <widget class="QCheckBox" name="checkBoxSTGCLay">
+              <property name="accessibleName"><string>Muon NSW sTGC layers</string></property>
+              <property name="text"><string/></property>
              </widget>
             </item>
             <item row="4" column="0" >
@@ -501,6 +600,7 @@
             </item>
             <item row="4" column="1" >
              <widget class="QCheckBox" name="checkBoxTGCVol" >
+              <property name="accessibleName"><string>Muon TGC volumes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -508,6 +608,7 @@
             </item>
             <item row="4" column="4" >
              <widget class="QCheckBox" name="checkBoxTGCLay" >
+              <property name="accessibleName"><string>Muon TGC layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -545,6 +646,7 @@
             </item>
             <item row="1" column="1" >
              <widget class="QCheckBox" name="checkBoxBTEnv" >
+              <property name="accessibleName"><string>Muon barrel toroid envelopes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -552,6 +654,7 @@
             </item>
             <item row="1" column="2" >
              <widget class="QCheckBox" name="checkBoxBTDL" >
+              <property name="accessibleName"><string>Muon barrel toroid dense layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -566,6 +669,7 @@
             </item>
             <item row="2" column="1" >
              <widget class="QCheckBox" name="checkBoxETEnv" >
+              <property name="accessibleName"><string>Muon endcap toroid envelopes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -573,6 +677,7 @@
             </item>
             <item row="2" column="2" >
              <widget class="QCheckBox" name="checkBoxETDL" >
+              <property name="accessibleName"><string>Muon endcap toroid dense layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -587,6 +692,7 @@
             </item>
             <item row="3" column="1" >
              <widget class="QCheckBox" name="checkBoxShEnv" >
+              <property name="accessibleName"><string>Muon shielding envelopes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -594,6 +700,7 @@
             </item>
             <item row="3" column="2" >
              <widget class="QCheckBox" name="checkBoxShDL" >
+              <property name="accessibleName"><string>Muon shielding dense layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -608,6 +715,7 @@
             </item>
             <item row="4" column="1" >
              <widget class="QCheckBox" name="checkBoxFeetEnv" >
+              <property name="accessibleName"><string>Muon feet envelopes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -615,6 +723,7 @@
             </item>
             <item row="4" column="2" >
              <widget class="QCheckBox" name="checkBoxFeetDL" >
+              <property name="accessibleName"><string>Muon feet dense layers</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -629,6 +738,7 @@
             </item>
             <item row="5" column="1" >
              <widget class="QCheckBox" name="checkBoxRailEnv" >
+              <property name="accessibleName"><string>Muon rails envelopes</string></property>
               <property name="text" >
                <string/>
               </property>
@@ -636,9 +746,28 @@
             </item>
             <item row="5" column="2" >
              <widget class="QCheckBox" name="checkBoxRailDL" >
+              <property name="accessibleName"><string>Muon rails dense layers</string></property>
               <property name="text" >
                <string/>
               </property>
+             </widget>
+            </item>
+            <item row="6" column="0">
+             <widget class="QLabel" name="inert_6">
+              <property name="text"><string>Other volumes</string></property>
+              <property name="toolTip"><string>Detached muon volumes without a recognised category, including unclassified supports and services.</string></property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QCheckBox" name="checkBoxOtherEnv">
+              <property name="accessibleName"><string>Other muon volume envelopes</string></property>
+              <property name="toolTip"><string>Show envelopes of unclassified muon volumes.</string></property>
+             </widget>
+            </item>
+            <item row="6" column="2">
+             <widget class="QCheckBox" name="checkBoxOtherDL">
+              <property name="accessibleName"><string>Other muon dense volumes and layers</string></property>
+              <property name="toolTip"><string>Show dense volumes and layers of unclassified muon volumes.</string></property>
              </widget>
             </item>
            </layout>
@@ -673,11 +802,87 @@
          </property>
          <layout class="QVBoxLayout" >
           <item>
-           <widget class="QCheckBox" name="checkBox_ClipPlane" >
-            <property name="text" >
-             <string>Clip Plane</string>
-            </property>
+           <widget class="QCheckBox" name="checkBox_Outlines">
+            <property name="text"><string>Outlines</string></property>
+            <property name="toolTip"><string>Show borders around tracking layers and module surfaces.</string></property>
+            <property name="checked"><bool>true</bool></property>
            </widget>
+          </item>
+          <item>
+           <layout class="QVBoxLayout" name="layout_CustomOutlineColour">
+            <item>
+             <widget class="QCheckBox" name="checkBox_CustomOutlineColour">
+              <property name="text"><string>Use custom outline colour</string></property>
+              <property name="toolTip"><string>Override lighter surface-colour outlines with the colour selected below.</string></property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="layout_OutlineColourPicker">
+              <property name="leftMargin"><number>16</number></property>
+              <item>
+               <widget class="QLabel" name="label_OutlineColour">
+                <property name="enabled"><bool>false</bool></property>
+                <property name="text"><string>Outline colour:</string></property>
+                <property name="buddy"><cstring>matButton_OutlineColour</cstring></property>
+               </widget>
+              </item>
+              <item>
+               <widget class="VP1MaterialButton" name="matButton_OutlineColour">
+                <property name="toolTip"><string>Select the outline colour. Only the diffuse colour is used; outlines remain opaque and unlit. Default: light grey.</string></property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="spacer_OutlineColourPicker">
+                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                <property name="sizeHint"><size><width>0</width><height>0</height></size></property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="checkBox_CylinderLighting">
+            <property name="text"><string>Shade cylindrical surfaces</string></property>
+            <property name="toolTip"><string>Enable shaded lighting for barrel tracking surfaces. Off by default to retain their material colours from all angles. Outlines remain unlit.</string></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="checkBox_LayerThickness">
+            <property name="text"><string>Show layer thickness</string></property>
+            <property name="toolTip"><string>Replace reference layers with closed solid envelopes at the actual Athena layer thickness. These are tracking-layer extents, not exact detector solids or material-equivalent thickness. Enable the corresponding layer to see its envelope.</string></property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="clipPlaneLayout">
+            <item>
+             <widget class="QCheckBox" name="checkBox_ClipPlane">
+              <property name="text"><string>Clip Plane</string></property>
+              <property name="toolTip"><string>Cut away half of the tracking geometry to see inside. YZ hides negative X, XZ hides negative Y, and XY hides negative Z.</string></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QRadioButton" name="clipYZ">
+              <property name="text"><string>YZ</string></property>
+              <property name="toolTip"><string>Keep X ≥ 0</string></property>
+              <property name="checked"><bool>true</bool></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QRadioButton" name="clipXZ">
+              <property name="text"><string>XZ</string></property>
+              <property name="toolTip"><string>Keep Y ≥ 0</string></property>
+              <property name="checked"><bool>false</bool></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QRadioButton" name="clipXY">
+              <property name="text"><string>XY</string></property>
+              <property name="toolTip"><string>Keep Z ≥ 0</string></property>
+              <property name="checked"><bool>false</bool></property>
+             </widget>
+            </item>
+           </layout>
           </item>
          </layout>
         </widget>
@@ -714,6 +919,20 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>VP1MaterialButton</class>
+   <extends>QPushButton</extends>
+   <header>VP1Base/VP1MaterialButton.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>checkBox_CustomOutlineColour</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>label_OutlineColour</receiver>
+   <slot>setEnabled(bool)</slot>
+  </connection>
+ </connections>
 </ui>

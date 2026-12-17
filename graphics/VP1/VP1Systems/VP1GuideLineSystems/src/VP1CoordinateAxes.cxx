@@ -22,6 +22,9 @@
 #include <Inventor/nodes/SoTranslation.h>
 #include <Inventor/nodes/SoRotationXYZ.h>
 #include <Inventor/nodes/SoSphere.h>
+#include <Inventor/nodes/SoSwitch.h>
+#include <Inventor/nodes/SoText2.h>
+#include <Inventor/nodes/SoFont.h>
 
 //____________________________________________________________________
 class VP1CoordinateAxes::Imp {
@@ -38,6 +41,9 @@ public:
   SoSeparator * attachSep;
 
   bool shown;
+  bool showLabels = false;
+  SoSFInt32 labelVisibility;
+  SoTranslation * labelPosition = nullptr;
   SbVec3f origo;
   double axislength;//negative means show negative parts
   double relaxisthick;
@@ -123,8 +129,27 @@ void VP1CoordinateAxes::Imp::ensureInit3DObjects()
   }
 
 
+  // Each label inherits its arrow's colour and local positive Y direction.
+  labelPosition = new SoTranslation;
+  auto addLabel = [this](const char* name) {
+    auto* visibility = new SoSwitch;
+    visibility->whichChild.connectFrom(&labelVisibility);
+    sep->addChild(visibility);
+    auto* label = new SoSeparator;
+    visibility->addChild(label);
+    label->addChild(labelPosition);
+    auto* font = new SoFont;
+    font->size = 18.f;
+    label->addChild(font);
+    auto* text = new SoText2;
+    text->justification = SoText2::CENTER;
+    text->string = name;
+    label->addChild(text);
+  };
+
   sep->addChild(materialYAxis);
   sep->addChild(singleaxis_sep);//Single-axis points towards y by default.
+  addLabel("Y");
 
   SoRotationXYZ * rotx = new SoRotationXYZ;
   rotx->axis.setValue(SoRotationXYZ::Z);
@@ -133,6 +158,7 @@ void VP1CoordinateAxes::Imp::ensureInit3DObjects()
 
   sep->addChild(materialXAxis);
   sep->addChild(singleaxis_sep);//Single-axis points towards y by default.
+  addLabel("X");
 
 
   SoRotationXYZ * rotz = new SoRotationXYZ;
@@ -142,6 +168,7 @@ void VP1CoordinateAxes::Imp::ensureInit3DObjects()
 
   sep->addChild(materialZAxis);
   sep->addChild(singleaxis_sep);//Single-axis points towards y by default.
+  addLabel("Z");
 
   singleaxis_cyl->parts.setValue(SoCylinder::SIDES|SoCylinder::BOTTOM);
 }
@@ -162,6 +189,8 @@ void VP1CoordinateAxes::Imp::updateFields()
   if (alternative_Sphere) {
     alternative_Sphere->radius.setValue(fabs(axislength));
   } else {
+    labelPosition->translation.setValue(0.f, 1.12f * fabs(axislength), 0.f);
+    labelVisibility = showLabels ? SO_SWITCH_ALL : SO_SWITCH_NONE;
     singleaxis_cyltranslation->translation.setValue(0.0,(axislength<0?0.0:0.5*fabs(axislength))-0.5*coneheight,0.0);
     singleaxis_cyl->radius.setValue(cylradius);
     singleaxis_cyl->height.setValue( (axislength<0 ? 2.0 : 1.0) * fabs(axislength) - coneheight );
@@ -177,6 +206,12 @@ void VP1CoordinateAxes::Imp::updateFields()
 }
 
 //____________________________________________________________________
+void VP1CoordinateAxes::setShowLabels(bool enabled)
+{
+  m_d->showLabels = enabled;
+  m_d->labelVisibility = enabled ? SO_SWITCH_ALL : SO_SWITCH_NONE;
+}
+
 void VP1CoordinateAxes::setShown(bool b)
 {
   messageVerbose("Signal received: setShown("+str(b)+")");

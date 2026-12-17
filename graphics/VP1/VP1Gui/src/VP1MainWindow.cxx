@@ -296,6 +296,8 @@ VP1MainWindow::VP1MainWindow(VP1ExecutionScheduler*sched,VP1AvailEvents * ae,QWi
 	  pushButton_quicksetup_trackingstudies->setToolTip("Not available in VP1Light");
 	  pushButton_quicksetup_calostudies->setEnabled(false);
 	  pushButton_quicksetup_calostudies->setToolTip("Not available in VP1Light");
+	  pushButton_quicksetup_trackgeo->setEnabled(false);
+	  pushButton_quicksetup_trackgeo->setToolTip("Not available in VP1Light");
 	  action_quicklaunch_Tracking_studies->setEnabled(false);
 	  action_quicklaunch_Tracking_studies->setToolTip("Not available in VP1Light");
 	  action_quicklaunch_Calo_studies->setEnabled(false);
@@ -304,6 +306,8 @@ VP1MainWindow::VP1MainWindow(VP1ExecutionScheduler*sched,VP1AvailEvents * ae,QWi
 	  action_quicklaunch_Storegate_browser->setToolTip("Not available in VP1Light");
 	  action_quicklaunch_trackcalo_commis->setEnabled(false);
 	  action_quicklaunch_trackcalo_commis->setToolTip("Not available in VP1Light");
+	  action_quicklaunch_trackgeo_viz->setEnabled(false);
+	  action_quicklaunch_trackgeo_viz->setToolTip("Not available in VP1Light");
 	  m_action_addEventFile->setEnabled(false);
 	#endif
 
@@ -395,6 +399,7 @@ VP1MainWindow::VP1MainWindow(VP1ExecutionScheduler*sched,VP1AvailEvents * ae,QWi
 	#endif
 	connect(pushButton_quicksetup_trackingstudies,SIGNAL(clicked()),this,SLOT(quickSetupTriggered()));
 	connect(pushButton_quicksetup_calostudies,SIGNAL(clicked()),this,SLOT(quickSetupTriggered()));
+	connect(pushButton_quicksetup_trackgeo,SIGNAL(clicked()),this,SLOT(quickSetupTriggered()));
 	connect(pushButton_quicksetup_geometrystudies,SIGNAL(clicked()),this,SLOT(quickSetupTriggered()));
 	connect(pushButton_quicksetup_analysisstudies,SIGNAL(clicked()),this,SLOT(quickSetupTriggered()));
 
@@ -433,6 +438,7 @@ VP1MainWindow::VP1MainWindow(VP1ExecutionScheduler*sched,VP1AvailEvents * ae,QWi
 	connect(action_quicklaunch_Storegate_browser,SIGNAL(triggered(bool)),this,SLOT(quickSetupTriggered()));
 	connect(action_quicklaunch_3dcocktail,SIGNAL(triggered(bool)),this,SLOT(quickSetupTriggered()));
 	connect(action_quicklaunch_trackcalo_commis,SIGNAL(triggered(bool)),this,SLOT(quickSetupTriggered()));
+	connect(action_quicklaunch_trackgeo_viz,SIGNAL(triggered(bool)),this,SLOT(quickSetupTriggered()));
 	connect(action_exit_VP1,SIGNAL(triggered(bool)),this,SLOT(close()));
 
 	//Configuration
@@ -685,7 +691,8 @@ void VP1MainWindow::postInitUpdates(){
 	}
 
 	int sum2 = splitter_leftright->sizes().at(0) + splitter_leftright->sizes().at(1);
-	int left = 300;
+	// Leave room for all three muon volume and layer columns by default.
+	int left = 450;
 	QList<int> sizes3; sizes3 << left << sum2-left;
 	splitter_leftright->setSizes ( sizes3 );
 	while (splitter_leftright->sizes().at(0)==0&&left<50000) {
@@ -780,7 +787,7 @@ void VP1MainWindow::loadPluginFile(const QString& filename)
 
 	QString err = m_channelmanager->loadPluginFile(filename);
 	if (!err.isEmpty()) {
-		QMessageBox::critical(0, "Error - could not load plugin file: "+filename,
+		QMessageBox::critical(0, "Error [laodPluginFile] - could not load plugin file: "+filename,
 				"Could not load plugin file: "
 				+filename+"\n\nReason: "+err,QMessageBox::Ok,QMessageBox::Ok);
 		VP1Msg::message("Could not load plugin file: "+filename+"\n\nReason: "+err);
@@ -2041,11 +2048,11 @@ void VP1MainWindow::quickSetupTriggered()
     plugfile="libVP1TrackPlugin.so";
     channelname="Tracking";
     tabname = "Tracking";
-	} else if (sender()==pushButton_quicksetup_calostudies||sender()==action_quicklaunch_Calo_studies) {
+  } else if (sender()==pushButton_quicksetup_calostudies||sender()==action_quicklaunch_Calo_studies) {
 		plugfile="libVP1CaloPlugin.so";
 		channelname="Calo Cells";
 		tabname = "Calorimeter";
-	} else if (sender()==action_quicklaunch_Storegate_browser) {
+  } else if (sender()==action_quicklaunch_Storegate_browser) {
 		plugfile="libVP1BanksPlugin.so";
 		channelname="Banks";
 		tabname = "StoreGate";
@@ -2079,6 +2086,10 @@ void VP1MainWindow::quickSetupTriggered()
     plugfile="libVP13DCocktailPlugin.so";
     channelname="TrackCalo";
     tabname = "Track/Calo";
+  } else if (sender()==pushButton_quicksetup_trackgeo || sender()==action_quicklaunch_trackgeo_viz) {
+    plugfile="libVP1TrackingGeometryPlugin.so";
+    channelname="TrackingGeometry"; // NOTE: this must match the string given in the *Channel.cxx source file inside the Plugin package (same string, same chars, same spaces, must match 100%)
+    tabname = "TrackingGeometry";
   } else if (sender()==pushButton_quicksetup_analysisstudies||sender()==action_quicklaunch_analysisstudies) {
 
     //Open AOD file selection dialog for VP1Light
@@ -2114,7 +2125,7 @@ void VP1MainWindow::quickSetupTriggered()
 	}
 
 	if (!plugins2fullpath.contains(plugfile)) {
-		QMessageBox::critical(0, "Error - could not locate plugin file: "+plugfile,
+		QMessageBox::critical(0, "Error [QuickSetupTriggered] - could not locate plugin file: "+plugfile,
 				"could not locate plugin file: "
 				+plugfile,QMessageBox::Ok,QMessageBox::Ok);
 		return;
@@ -2126,7 +2137,7 @@ void VP1MainWindow::quickSetupTriggered()
 	if (!m_channelmanager->currentPluginFiles().contains(plugfile_fullpath)) {
 		QString err = m_channelmanager->loadPluginFile(plugfile_fullpath);
 		if (!err.isEmpty()||!m_channelmanager->currentPluginFiles().contains(plugfile_fullpath)) {
-			QMessageBox::critical(0, "Error - could not load plugin file: "+plugfile_fullpath,//Fixme: Error message here is hardcoded to be the same as in loadPluginFile method!!
+			QMessageBox::critical(0, "Error [QuickSetupTriggered] - could not load plugin file: "+plugfile_fullpath,//Fixme: Error message here is hardcoded to be the same as in loadPluginFile method!!
 					"Could not load plugin file: "
 					+plugfile_fullpath+"\n\nReason: "+err,QMessageBox::Ok,QMessageBox::Ok);
 			return;
@@ -2135,8 +2146,9 @@ void VP1MainWindow::quickSetupTriggered()
 
 
 	//Check that plugin contains necessary channel:
+        VP1Msg::message("Looking for channel: " + channelname + ", provided file: " + plugfile_fullpath + ", channels listed: " + m_channelmanager->channelsInPluginFile(plugfile_fullpath).join(", ") );
 	if (!m_channelmanager->channelsInPluginFile(plugfile_fullpath).contains(channelname)) {
-		QMessageBox::critical(0, "Error - did not find necessary channel: "+channelname,
+		QMessageBox::critical(0, "Error [QuickSetupTriggered] - did not find necessary channel: "+channelname,
 				"Could not find channel: "+channelname+" in loaded plugin "+plugfile_fullpath,
 				QMessageBox::Ok,QMessageBox::Ok);
 		return;
@@ -2150,7 +2162,7 @@ void VP1MainWindow::quickSetupTriggered()
 	QString newtabname = m_tabmanager->suggestNewTabName(tabname);
 	m_tabmanager->addNewTab(newtabname);
 	if (!m_tabmanager->hasTab(newtabname)) {
-		QMessageBox::critical(0, "Error - could not create tab: "+newtabname,
+		QMessageBox::critical(0, "Error [QuickSetupTriggered] - could not create tab: "+newtabname,
 				"Could not create tab: "+newtabname,
 				QMessageBox::Ok,QMessageBox::Ok);
 		setUpdatesEnabled(save);
@@ -2161,7 +2173,7 @@ void VP1MainWindow::quickSetupTriggered()
 	//Finally, add channel:
 
 	if (!m_tabmanager->addChannelToTab( channelname, newtabname )) {
-		QMessageBox::critical(0, "Error - problems launching channel: "+channelname,
+		QMessageBox::critical(0, "Error [QuickSetupTriggered] - problems launching channel: "+channelname,
 				"Problems launching channel: "+channelname,
 				QMessageBox::Ok,QMessageBox::Ok);
 		setUpdatesEnabled(save);
