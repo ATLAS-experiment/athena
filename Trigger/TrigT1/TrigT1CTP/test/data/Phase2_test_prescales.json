@@ -1,0 +1,41 @@
+{
+    "filetype": "l1prescale",
+    "name": "PhaseII_test_prescales",
+    "cutValues": {
+        "L1_eEM5": {
+            "cut": 1,
+            "enabled": true,
+            "info": "prescale: 1.000000"
+        },
+        "L1_eEM9": {
+            "cut": 8388609,
+            "enabled": true,
+            "info": "prescale: 2.000000"
+        },
+        "L1_eEM24L": {
+            "cut": 12582913,
+            "enabled": true,
+            "info": "prescale: 4.000000"
+        },
+        "L1_eTau12": {
+            "cut": 13421773,
+            "enabled": true,
+            "info": "prescale: 5.000000"
+        },
+        "L1_eTau140": {
+            "cut": 1,
+            "enabled": false,
+            "info": "prescale: 1.000000"
+        },
+        "L1_eEM5_BGRP01": {
+            "cut": 1,
+            "enabled": true,
+            "info": "prescale: 1.000000"
+        },
+        "L1_eEM5_BGRP2": {
+            "cut": 1,
+            "enabled": true,
+            "info": "prescale: 1.000000"
+        }
+    }
+}

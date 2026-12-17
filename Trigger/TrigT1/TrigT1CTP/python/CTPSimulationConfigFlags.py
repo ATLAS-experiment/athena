@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.AthConfigFlags import AthConfigFlags
 from AthenaConfiguration.Enums import LHCPeriod
@@ -25,6 +25,8 @@ def createTrigCTPConfigFlags():
     flags.addFlag('Trigger.CTP.UseRoibROB',lambda flags: False if (flags.GeoModel.Run >= LHCPeriod.Run3 and not flags.Trigger.doHLT and not zdcOnly(flags)) else True,
         help='Use ROIB ROB which includes only L1A bunch information, or CTP ROB with information about all bunches in the readout window (default window of +/-1 bunch around L1A bunch for Run 3).'
     )
+
+    flags.addFlag('Trigger.CTP.ApplyPrescales', False, help='PHASE 2 ONLY: Apply L1 item prescales from the L1PrescalesSet conditions object (L1PrescaleCondAlg); off by default so that MC is simulated unprescaled')
 
     return flags
 
