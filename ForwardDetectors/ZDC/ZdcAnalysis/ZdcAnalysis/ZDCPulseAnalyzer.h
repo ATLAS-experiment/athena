@@ -172,6 +172,14 @@ private:
   float m_chisqDivAmpOffsetHG{}; // maximum good HG chisq / amplitude
   float m_chisqDivAmpPowerLG{}; // maximum good LG chisq / amplitude
   float m_chisqDivAmpPowerHG{}; // maximum good HG chisq / amplitude
+
+  bool m_relaxChisqPreexp;
+  bool m_relaxChisqPrePulse;
+
+  std::vector<float> m_relaxChisqPreexpPolAmpHG;
+  std::vector<float> m_relaxChisqPreexpPolAmpLG;
+  std::vector<float> m_relaxChisqPrePulsePolAmpHG;
+  std::vector<float> m_relaxChisqPrePulsePolAmpLG;
   
   float m_T0CutLowLG{};  // minimum good corrected time for LG fits
   float m_T0CutHighLG{}; // maximum good corrected time for LG fits
@@ -373,6 +381,7 @@ private:
   float m_fitTau1{};
   float m_fitTau2{};
   float m_fitChisq{};
+  float m_relaxedChisq{};
   float m_chisqRatio{};
   int   m_fitNDoF{};
   float m_fitPreT0{};
@@ -453,6 +462,7 @@ private:
   bool ScanAndSubtractSamples();
 
   using ChisqCutLambdatype = std::function<bool(float,float,float, float&)>;
+  using RelaxFactLambdatype = std::function<float(unsigned int, float)>;
   
   bool AnalyzeData(size_t nSamples, size_t preSample,
                    const std::vector<float>& samples,        // The samples used for this event
@@ -460,7 +470,8 @@ private:
 		   const std::vector<bool>& useSamples,      // The samples used for this event
                    float peak2ndDerivMinThresh,
                    const std::vector<float>& toCorrParams,   // The parameters used to correct the t0
-                   ChisqCutLambdatype chisqCutLambda, // Lambda to apply chisq cut
+                   ChisqCutLambdatype chisqCutLambda,        // Lambda to apply chisq cut
+		   RelaxFactLambdatype relaxFactLambda,      // factor to scale chisq due to pre-exp or prepulse
                    float minT0Corr, float maxT0Corr          // The minimum and maximum corrected T0 values
                   );
 
@@ -541,7 +552,7 @@ private:
   static void CombinedPulsesFCN(int& numParam, double*, double& f, double* par, int flag);
 
   void UpdateFitterTimeLimits(TFitter* fitter, ZDCFitWrapper* wrapper, bool prePulse);
-
+  
 public:
 
   ZDCPulseAnalyzer(ZDCMsg::MessageFunctionPtr msgFunc_p, const std::string& tag, int Nsample, float deltaTSample, size_t preSampleIdx,
@@ -721,6 +732,7 @@ public:
   float getTimeSig()      const {return m_timeSig;}
   float GetChisq()        const {return m_fitChisq;}
   float GetFitNDoF()      const {return m_fitNDoF;}
+  float GetRelaxedChisq() const {return m_relaxedChisq;}
   float GetChisqRatio()   const {return m_chisqRatio;}
   float GetFitTau1()      const {return m_fitTau1;}
   float GetFitTau2()      const {return m_fitTau2;}
@@ -735,6 +747,7 @@ public:
   float GetAmplitude() const {return m_amplitude;}
   float GetAmpError() const {return m_ampError;}
   float GetPreExpAmp() const {return m_expAmplitude;}
+  float GetPrePulseAmp() const {return m_preAmplitude;}
   unsigned int GetFitFPE() const {return m_fitFPE;}
 
   

@@ -10,6 +10,8 @@
 // Base class that defines the interface
 //
 #include <TF1.h>
+#include <TFitResult.h>
+#include <TFitResultPtr.h>
 #include <memory>
 #include <cmath>
 #include <stdexcept>
@@ -137,16 +139,16 @@ public:
   
   bool finalized() const {return m_finalized;}
     
-  virtual void Finalize()
+  virtual void Finalize(const TFitResultPtr& fitPtr)
   {
-    DoFinalize();
+    DoFinalize(fitPtr);
     m_finalized = true;
   }
   
   // Performs the class-specific event initialization
   //
   virtual void DoInitialize(float initialAmp, float initialT0, float ampMin, float ampMax) = 0;
-  virtual void DoFinalize() {}
+  virtual void DoFinalize(const TFitResultPtr&) {}
   
   void SetAmpMinMax(float minAmp, float maxAmp)
   {
@@ -408,8 +410,9 @@ protected:
 
   float m_tFuncMax;
   float m_funcMax;
-
-  virtual void DoFinalize() override
+  float m_ampError;
+  
+  virtual void DoFinalize(const TFitResultPtr& fitPtr) override
   {
     TF1* theTF1 = GetWrapperTF1RawPtr();
     theTF1->SetNpx(20);
@@ -424,6 +427,14 @@ protected:
 	m_funcMax = 0;
       }
     }
+
+    // Now evaluate the uncertainty on the amplitude
+    //
+    std::vector<double> tval(1, m_tFuncMax), funcUnc(1);
+    fitPtr->GetConfidenceIntervals(1, 1, 1, tval.data(), funcUnc.data(), 0.68, true);
+
+    m_ampError = funcUnc[0];
+    
     theTF1->SetNpx(1000);
   }
   
@@ -452,9 +463,8 @@ public:
   }
   
   virtual float GetAmpError() const override {
-    double nominalError = GetWrapperTF1()->GetParError(0);
-    if (std::isnan(nominalError)) return -1;
-    else return nominalError;
+    if (!finalized()) return -1;
+    return m_ampError;
   }
 
   virtual float GetTau1() const override {return GetWrapperTF1()->GetParameter(2);}
@@ -995,11 +1005,12 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPreExp : public ZDCPreExpFitWrap
 
   float m_tFuncMax;
   float m_funcMax;
+  float m_ampError{0};
   
   std::shared_ptr<TF1> m_expFermiInductFunc{0};
   std::shared_ptr<TF1> m_expFermiPreFunc{0};
 
-  virtual void DoFinalize() override
+  virtual void DoFinalize(const TFitResultPtr& fitPtr) override
   {
     m_expFermiInductFunc->SetNpx(20);
     double t0 = GetWrapperTF1()->GetParameter(1);
@@ -1015,6 +1026,14 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPreExp : public ZDCPreExpFitWrap
 	m_funcMax = 0;
       }
     }
+
+    // Now evaluate the uncertainty on the amplitude
+    //
+    std::vector<double> tval(1, m_tFuncMax), funcUnc(1);
+    fitPtr->GetConfidenceIntervals(1, 1, 1, tval.data(), funcUnc.data(), 0.68, true);
+
+    m_ampError = funcUnc[0];
+
     m_expFermiInductFunc->SetNpx(1000);
   }
 
@@ -1045,9 +1064,8 @@ public:
   }
   
   virtual float GetAmpError() const override {
-    double nominalError = GetWrapperTF1()->GetParError(0);
-    if (std::isnan(nominalError)) return -1;
-    else return nominalError;
+    if (!finalized()) return -1;
+    return m_ampError;
   }
 
   virtual float GetTau1() const override {return m_tau1;}
@@ -1155,13 +1173,14 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPrePulse : public ZDCPrePulseFit
 
   float m_tFuncMax;
   float m_funcMax;
-
+  float m_ampError;
+  
   double m_preNorm{1.};
   
   std::shared_ptr<TF1> m_expFermiInductFunc = 0;
   std::shared_ptr<TF1> m_expFermiPreFunc = 0;
 
-  virtual void DoFinalize() override
+  virtual void DoFinalize(const TFitResultPtr& fitPtr) override
   {
     m_expFermiInductFunc->SetNpx(20);
     double t0 = GetWrapperTF1()->GetParameter(1);
@@ -1172,6 +1191,13 @@ class ATLAS_NOT_THREAD_SAFE ZDCFitExpFermiInductPrePulse : public ZDCPrePulseFit
     if (std::isnan(m_funcMax)) {
       m_funcMax = 0;
     }
+
+    // Now evaluate the uncertainty on the amplitude
+    //
+    std::vector<double> tval(1, m_tFuncMax), funcUnc(1);
+    fitPtr->GetConfidenceIntervals(1, 1, 1, tval.data(), funcUnc.data(), 0.68, true);
+
+    m_ampError = funcUnc[0];
   }
 
 public:
@@ -1210,9 +1236,8 @@ public:
   }
 
   virtual float GetAmpError() const override {
-    double nominalError = GetWrapperTF1()->GetParError(0);
-    if (std::isnan(nominalError)) return -1;
-    else return nominalError;
+    if (!finalized()) return -1;
+    return m_ampError;
   }
 
   virtual float GetTau1() const override {return m_tau1;}
