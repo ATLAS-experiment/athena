@@ -1227,6 +1227,11 @@ def arrange_output(process_dir=MADGRAPH_GRIDPACK_LOCATION,lhe_version=None,saveP
     for w in expected_weights:
         if w not in lhe_weights:
             raise RuntimeError("Did not find expected weight "+w+" in lhe file. Did the reweight or systematics module crash?")
+
+    # Weights are mostly serial, so warn the users in case we're multi-core with many weights
+    if len(expected_weights)>500 and 'ATHENA_CORE_NUMBER' in os.environ and int(os.environ['ATHENA_CORE_NUMBER'])>1:
+        mglog.warning(f'{len(expected_weights)} is a large number, which implies significant serial processing. Consider changing configurations to single core.')
+
     mglog.info("Found all required weights!")
     
     if lhe_version:
