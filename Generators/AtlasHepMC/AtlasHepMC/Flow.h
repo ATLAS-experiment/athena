@@ -14,12 +14,12 @@ typedef std::shared_ptr<HepMC3::VectorIntAttribute> Flow;
 template <class T, std::enable_if_t<std::is_same<T, HepMC3::GenParticlePtr>::value || std::is_same<T, HepMC3::ConstGenParticlePtr>::value, bool > = true>
 inline int flow(const T& p, int i) {
     std::shared_ptr<HepMC3::IntAttribute> f = p->template attribute<HepMC3::IntAttribute>("flow" + std::to_string(i));  if (f) return f->value();
-    std::shared_ptr<HepMC3::VectorIntAttribute> vf = p->template attribute<HepMC3::VectorIntAttribute>(HepMCStr::flow);  if (vf) if (0 < i && i < (int)(vf->value().size())) return vf->value().at(i);
+    std::shared_ptr<HepMC3::VectorIntAttribute> vf = p->template attribute<HepMC3::VectorIntAttribute>(HepMCStr::flows);  if (vf) if (0 < i && i < (int)(vf->value().size())) return vf->value().at(i);
     return 0;
 }
 template <class T, std::enable_if_t<std::is_same<T, HepMC3::GenParticlePtr>::value || std::is_same<T, HepMC3::ConstGenParticlePtr>::value, bool > = true>
 inline Flow flow(const T& p) {
-    std::shared_ptr<HepMC3::VectorIntAttribute> vf = p->template attribute<HepMC3::VectorIntAttribute>(HepMCStr::flow);
+    std::shared_ptr<HepMC3::VectorIntAttribute> vf = p->template attribute<HepMC3::VectorIntAttribute>(HepMCStr::flows);
     if (vf)  return vf;
 
     std::vector<int> fl;
@@ -29,7 +29,7 @@ inline Flow flow(const T& p) {
     return std::make_shared<HepMC3::VectorIntAttribute>(fl);
 }
 template<class T> void  set_flow(T& a,  Flow fl) {
-    if (fl) a->add_attribute(HepMCStr::flow, std::make_shared<HepMC3::VectorIntAttribute>(*fl));
+    if (fl) a->add_attribute(HepMCStr::flows, std::make_shared<HepMC3::VectorIntAttribute>(*fl));
 }
 }
 #endif

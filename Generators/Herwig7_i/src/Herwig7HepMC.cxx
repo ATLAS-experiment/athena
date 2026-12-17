@@ -18,6 +18,8 @@
 
 #include "Herwig/API/HerwigAPI.h"
 #include "AtlasHepMC/AttributeNames.h"
+#include "AthenaKernel/getMessageSvc.h"
+#include "GaudiKernel/MsgStream.h"
 
 /// AV: We have those defined since HepMC2.05 or so.
 /// These are so old that are seldomly used. ThePeg is an exception.
@@ -72,7 +74,16 @@ namespace ThePEG {
   /** Set the colour line (with index \a indx) to \a coline for
       particle \a p. */
   static void setColourLine(HepMC3::GenParticle & p, int indx, int coline) {
-	  p.add_attribute(HepMCStr::flow + std::to_string(indx),std::make_shared<HepMC3::IntAttribute>(coline));
+	  switch (indx) {
+	    case 1: p.add_attribute(HepMCStr::flow1, std::make_shared<HepMC3::IntAttribute>(coline)); break;
+	    case 2: p.add_attribute(HepMCStr::flow2, std::make_shared<HepMC3::IntAttribute>(coline)); break;
+	    case 3: p.add_attribute(HepMCStr::flow3, std::make_shared<HepMC3::IntAttribute>(coline)); break;
+	    default: {
+	      MsgStream log(Athena::getMessageSvc(), "Herwig7HepMC");
+	      log << MSG::WARNING << "setColourLine: unexpected colour line index " << indx << ", colour line " << coline << " is not stored" << endmsg;
+	      break;
+	    }
+	  }
   }
     /** Set the beam particles for the event.*/
   static void setBeamParticles(HepMC3::GenEvent & e, HepMC3::GenParticlePtr p1, HepMC3::GenParticlePtr p2) {
