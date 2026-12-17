@@ -27,6 +27,16 @@ User's support: for all requests and reports, feel free to file a JIRA ticket on
 Mailing list - feel free to send us any questions about VP1 and related topics: https://atlas-vp1.web.cern.ch/atlas-vp1/home/contacts/
 
  
+### Inspecting tracking geometry in 3DCocktail
+
+Use **TrkGeo → Display Options → Clip Plane** to expose the detector interior.
+The default YZ cut keeps the positive X half. To identify the axes, enable
+**Guides → Coordinate axes**, open **Configure** and select **Show labels**.
+
+See [tracking geometry cutaways](VP1Systems/VP1TrackingGeometrySystems/README.md)
+and [coordinate axis labels](VP1Systems/VP1GuideLineSystems/README.md) for
+the available settings.
+
 ### Input files and geometry-only sessions
 
 | Input | Example | How VP1 opens it |

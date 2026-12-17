@@ -72,6 +72,11 @@ atlas_add_test( VP1MuonRdoToDigitConfig
    SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/VP1MuonRdoToDigitConfig_test.py
    POST_EXEC_SCRIPT noerror.sh )
 
+# Geometry-only sessions must schedule tracking geometry without an extrapolator.
+atlas_add_test( VP1TrackingGeometryConfig
+   SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/VP1TrackingGeometryConfig_test.py
+   POST_EXEC_SCRIPT noerror.sh )
+
 # Remote detection must be predictable without Athena, a display or OpenGL.
 atlas_add_test( VP1RemoteMode
    SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/VP1RemoteMode_test.py

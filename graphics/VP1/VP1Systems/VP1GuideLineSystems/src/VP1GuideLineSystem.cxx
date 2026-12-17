@@ -465,6 +465,9 @@ void VP1GuideLineSystem::buildPermanentSceneGraph(StoreGateSvc* /*detstore*/, So
   connect(m_d->controller,SIGNAL(relAxesThicknessChanged(const double&)),m_d->coordinateaxes,SLOT(setRelativeAxisThickness(const double&)));
   m_d->coordinateaxes->setRelativeAxisThickness(m_d->controller->relAxesThickness());
   connect(m_d->controller,SIGNAL(showAxesChanged(bool)),m_d->coordinateaxes,SLOT(setShown(bool)));
+  connect(m_d->controller, &GuideSysController::showAxesLabelsChanged,
+          m_d->coordinateaxes, &VP1CoordinateAxes::setShowLabels);
+  m_d->coordinateaxes->setShowLabels(m_d->controller->showAxesLabels());
   m_d->coordinateaxes->setShown(m_d->controller->showAxes());
 
   //Eta cones:

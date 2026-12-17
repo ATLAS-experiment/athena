@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef VP1TRACKINGGEOMETRYSYSTEM_H
@@ -41,10 +41,13 @@ public:
   void buildPermanentSceneGraph(StoreGateSvc* detstore, SoSeparator *root);
   void buildEventSceneGraph(StoreGateSvc*, SoSeparator *){};
   QWidget * buildController();
+  void userPickedNode(SoNode*, SoPath*) override;
+  void systemuncreate() override;
 
 private Q_SLOTS:
   void changeTopLevelView();
   void retrieveTrackingGeometry();
+  void saveRetrievalReport();
   
 private:
   void processTrkVolume(const Trk::TrackingVolume*);

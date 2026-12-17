@@ -286,6 +286,13 @@
          </widget>
         </item>
         <item>
+         <widget class="QCheckBox" name="checkBox_axes_showlabels">
+          <property name="text">
+           <string>Show labels</string>
+          </property>
+         </widget>
+        </item>
+        <item>
          <spacer>
           <property name="orientation" >
            <enum>Qt::Horizontal</enum>

@@ -64,6 +64,12 @@ def configureGeometry(flags, cfg):
              InDetServiceMaterialCfg)
         cfg.merge(InDetServiceMaterialCfg(flags))
 
+    # Tracking geometry is conditions data, including in geometry-only sessions
+    # where no extrapolator is configured to request it implicitly.
+    from TrackingGeometryCondAlg.AtlasTrackingGeometryCondAlgConfig import (
+        TrackingGeometryCondAlgCfg)
+    cfg.merge(TrackingGeometryCondAlgCfg(flags))
+
 
 
 def getATLASVersion():
