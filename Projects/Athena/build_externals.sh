@@ -10,7 +10,7 @@ ATLAS_PROJECT_DIR=$(cd $(dirname ${BASH_SOURCE[0]}) && pwd)
 ATLAS_EXT_PROJECT_NAME="AthenaExternals"
 ATLAS_BUILDTYPE="Release"
 ATLAS_EXTRA_CMAKE_ARGS=(-DLCG_VERSION_NUMBER=110
-                        -DLCG_VERSION_POSTFIX="_ATLAS_11"
+                        -DLCG_VERSION_POSTFIX="_ATLAS_12"
                         -DCMAKE_CUDA_STANDARD=20 # See: ATLINFR-6204
                         -DATLAS_GAUDI_SOURCE="URL;https://gitlab.cern.ch/atlas/Gaudi/-/archive/v41r1.000/Gaudi-v41r1.000.tar.gz;URL_MD5;b47b3b500ccb46968d89380f82b4c3e5"
                         -DATLAS_ACTS_SOURCE="URL;https://github.com/acts-project/acts/releases/download/v49.0.0/acts-v49.0.0.tar.gz;https://acts-releases.web.cern.ch/acts/acts-v49.0.0.tar.gz;URL_HASH;SHA256=579bc6f688dd93007bd0cc8e5b83205d077eec2f91365f6a1b620e61b2fe90bb"
