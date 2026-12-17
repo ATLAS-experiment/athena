@@ -1,0 +1,59 @@
+{
+  "name": "PhaseII_test_menu",
+  "run": 4,
+  "items": {
+    "L1_eEM5":    { "name": "L1_eEM5",    "ctpid": 0, "definition": "eEM5[x1]",    "bunchgroups": [], "triggerType": "00000001" },
+    "L1_eEM9":    { "name": "L1_eEM9",    "ctpid": 1, "definition": "eEM9[x1]",    "bunchgroups": [], "triggerType": "00000001" },
+    "L1_eEM24L":  { "name": "L1_eEM24L",  "ctpid": 2, "definition": "eEM24L[x1]",  "bunchgroups": [], "triggerType": "00000001" },
+    "L1_eTau12":  { "name": "L1_eTau12",  "ctpid": 3, "definition": "eTau12[x1]",  "bunchgroups": [], "triggerType": "00000001" },
+    "L1_eTau140": { "name": "L1_eTau140", "ctpid": 4, "definition": "eTau140[x1]", "bunchgroups": [], "triggerType": "00000001" },
+    "L1_eEM5_BGRP01": { "name": "L1_eEM5_BGRP01", "ctpid": 5, "definition": "eEM5[x1]", "bunchgroups": ["BGRP0", "BGRP1"], "triggerType": "00000001" },
+    "L1_eEM5_BGRP2":  { "name": "L1_eEM5_BGRP2",  "ctpid": 6, "definition": "eEM5[x1]", "bunchgroups": ["BGRP2"], "triggerType": "00000001" }
+  },
+  "thresholds": {
+    "legacyCalo": {},
+    "internal": {
+      "type": "internal",
+      "names": ["BGRP0", "BGRP1", "BGRP2", "BGRP3", "BGRP4", "BGRP5", "BGRP6", "BGRP7",
+                "BGRP8", "BGRP9", "BGRP10", "BGRP11", "BGRP12", "BGRP13", "BGRP14", "BGRP15",
+                "BGRP16", "BGRP17", "BGRP18", "BGRP19", "BGRP20", "BGRP21", "BGRP22", "BGRP23",
+                "BGRP24", "BGRP25", "BGRP26", "BGRP27", "BGRP28", "BGRP29", "BGRP30", "BGRP31",
+                "RNDM0", "RNDM1", "RNDM2", "RNDM3"]
+    },
+    "eEM": {
+      "type": "eEM",
+      "thresholds": {
+        "eEM5":   {"mapping": 0},
+        "eEM9":   {"mapping": 1},
+        "eEM24L": {"mapping": 2}
+      }
+    },
+    "eTAU": {
+      "type": "eTAU",
+      "thresholds": {
+        "eTau12":  {"mapping": 0},
+        "eTau140": {"mapping": 1}
+      }
+    }
+  },
+  "topoAlgorithms": {
+    "TOPO":     { "decisionAlgorithms": {}, "sortingAlgorithms": {} },
+    "MUTOPO":   { "decisionAlgorithms": {}, "sortingAlgorithms": {} },
+    "MULTTOPO": { "multiplicityAlgorithms": {} },
+    "R2TOPO":   { "decisionAlgorithms": {}, "sortingAlgorithms": {} }
+  },
+  "boards": {},
+  "ctp": {},
+  "connectors": {
+    "GlobalOpt0": {
+      "type": "optical",
+      "triggerlines": [
+        { "name": "eEM5",   "startbit":  0, "nbits": 4 },
+        { "name": "eEM9",   "startbit":  8, "nbits": 3 },
+        { "name": "eEM24L", "startbit": 28, "nbits": 2 },
+        { "name": "eTau12", "startbit": 38, "nbits": 3 },
+        { "name": "eTau140","startbit": 51, "nbits": 1 }
+      ]
+    }
+  }
+}
