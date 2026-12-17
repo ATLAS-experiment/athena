@@ -6,7 +6,7 @@
 #define ACTSTRK_GBTSTRAININGALG_H 1
 
 // ACTS packages
-#include "Acts/Seeding/GbtsLayerConnectionTool.hpp"
+#include "Acts/Seeding/GbtsBinConnectionTool.hpp"
 
 // Athena packages
 #include "AthenaBaseComps/AthReentrantAlgorithm.h"
@@ -30,9 +30,9 @@ class GbtsTrainingAlg final : public AthReentrantAlgorithm {
       "Tool used to build ordered truth tracks"};
 
   mutable std::mutex m_gbtsTrainingToolMutex;
-  mutable std::optional<Acts::Experimental::GbtsLayerConnectionTool>
-      m_layerConnectionTool ATLAS_THREAD_SAFE;
-  Acts::Experimental::GbtsLayerConnectionTool::Config m_config;
+  mutable std::optional<Acts::Experimental::GbtsBinConnectionTool>
+      m_binConnectionTool ATLAS_THREAD_SAFE;
+  Acts::Experimental::GbtsBinConnectionTool::Config m_config;
 
   std::unique_ptr<const Acts::Logger> m_logger;
 

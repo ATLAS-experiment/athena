@@ -79,7 +79,7 @@ ActsTrk::IterativePriVtxFinderTool::initialize()
   fitterCfg.maxIterations = m_fitterMaxIterations;
   fitterCfg.extractParameters.connect<&TrackWrapper::extractParameters>();
   fitterCfg.trackLinearizer.connect<&TrackLinearizer::linearizeTrack>(&*m_linearizer);
-  VertexFitter fitter(fitterCfg, logger().cloneWithSuffix("Fitter"));
+  auto fitter = std::make_shared<VertexFitter>(fitterCfg, logger().cloneWithSuffix("Fitter"));
 
 
   // Seed finder setup

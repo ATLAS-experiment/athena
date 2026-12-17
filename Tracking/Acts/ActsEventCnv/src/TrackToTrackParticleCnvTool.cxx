@@ -144,8 +144,8 @@ namespace ActsTrk {
       Acts::BoundVector boundParams = perigeeParam.parameters();
       track_particle.setDefiningParameters(boundParams[Acts::eBoundLoc0],
                                            boundParams[Acts::eBoundLoc1],
-                                           boundParams[Acts::eBoundPhi],
-                                           boundParams[Acts::eBoundTheta],
+                                           boundParams[Acts::eBoundDir0],
+                                           boundParams[Acts::eBoundDir1],
                                            boundParams[Acts::eBoundQOverP] * 1_MeV);
 
       if (m_hgtdDecorationLevel>0) {

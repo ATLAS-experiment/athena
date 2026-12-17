@@ -102,7 +102,7 @@ namespace MuonCombinedR4 {
         Acts::BoundTrackParameters retPars{idSurf.getSharedPtr(),
                                            /*Ensure that theta remains positive otherwise 
                                              the constructor flips the direction */
-                                           Acts::copySign(diffPars, diffPars[Acts::eBoundTheta]),  
+                                           Acts::copySign(diffPars, diffPars[Acts::eBoundDir1]),
                                             diffCov, msParameters.particleHypothesis()};
         ACTS_VERBOSE(__func__<<"() "<<__LINE__<<" - Successfully created \n"<<retPars);
         return retPars;

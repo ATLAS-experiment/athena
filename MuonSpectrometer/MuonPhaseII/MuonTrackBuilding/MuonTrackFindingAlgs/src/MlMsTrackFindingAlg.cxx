@@ -402,8 +402,8 @@ std::optional<Acts::BoundTrackParameters> MlMsTrackFindingAlg::startParameters(c
     if (estimate.ok()) {
         Acts::BoundVector values = estimate->parameters();
         if (m_useRegressedDirection) {
-            values[Acts::eBoundPhi] = pred.phi;
-            values[Acts::eBoundTheta] = Acts::AngleHelpers::thetaFromEta<double>(pred.eta);
+            values[Acts::eBoundDir0] = pred.phi;
+            values[Acts::eBoundDir1] = Acts::AngleHelpers::thetaFromEta<double>(pred.eta);
         }
         values[Acts::eBoundQOverP] = qOverP;
         Acts::BoundMatrix cov = estimate->covariance() ? *estimate->covariance() : Acts::BoundMatrix::Identity();
@@ -422,8 +422,8 @@ std::optional<Acts::BoundTrackParameters> MlMsTrackFindingAlg::startParameters(c
     Acts::BoundMatrix cov{Acts::BoundMatrix::Zero()};
     cov(Acts::eBoundLoc0, Acts::eBoundLoc0) = Acts::square(m_fallbackSigmaPos * Acts::UnitConstants::mm);
     cov(Acts::eBoundLoc1, Acts::eBoundLoc1) = Acts::square(m_fallbackSigmaPos * Acts::UnitConstants::mm);
-    cov(Acts::eBoundPhi, Acts::eBoundPhi) = Acts::square(m_fallbackSigmaPhi.value());
-    cov(Acts::eBoundTheta, Acts::eBoundTheta) = Acts::square(m_fallbackSigmaTheta.value());
+    cov(Acts::eBoundDir0, Acts::eBoundDir0) = Acts::square(m_fallbackSigmaPhi.value());
+    cov(Acts::eBoundDir1, Acts::eBoundDir1) = Acts::square(m_fallbackSigmaTheta.value());
     cov(Acts::eBoundQOverP, Acts::eBoundQOverP) = Acts::square(sigQoP);
     cov(Acts::eBoundTime, Acts::eBoundTime) = Acts::square(25._ns);   // one bunch crossing
     return Acts::BoundTrackParameters::createCurvilinear(ActsTrk::convertPosToActs(pos, pos.mag() / Gaudi::Units::c_light),

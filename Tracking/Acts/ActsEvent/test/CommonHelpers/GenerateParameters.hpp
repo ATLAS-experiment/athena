@@ -64,10 +64,10 @@ inline auto generateParametersCovariance(generator_t& rng)
 template <typename generator_t>
 inline auto generateBoundParametersCovariance(generator_t& rng) {
   auto parCov = generateParametersCovariance<double, eBoundSize>(rng);
-  auto [phi, theta] = detail::normalizePhiTheta(parCov.first[eBoundPhi],
-                                                parCov.first[eBoundTheta]);
-  parCov.first[eBoundPhi] = phi;
-  parCov.first[eBoundTheta] = theta;
+  auto [phi, theta] = detail::normalizePhiTheta(parCov.first[eBoundDir0],
+                                                parCov.first[eBoundDir1]);
+  parCov.first[eBoundDir0] = phi;
+  parCov.first[eBoundDir1] = theta;
   return parCov;
 }
 

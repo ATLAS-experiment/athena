@@ -189,8 +189,8 @@ namespace MuonCombinedR4{
            
             const Acts::BoundVector boundParams = extPars->parameters();
             meTrack->setDefiningParameters(extPos.perp(), extPos.z(),
-                                           boundParams[Acts::eBoundPhi],
-                                           boundParams[Acts::eBoundTheta],
+                                           boundParams[Acts::eBoundDir0],
+                                           boundParams[Acts::eBoundDir1],
                                            boundParams[Acts::eBoundQOverP] * 1_MeV);
             return meTrack;
         }

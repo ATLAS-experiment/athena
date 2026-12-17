@@ -81,12 +81,12 @@ TrackCaloEntryExtrapolationActsTool::caloEntryPoint(const EventContext& ctx, con
   if (pars.covariance()) {
     const auto& cov = *pars.covariance();
     const double sinTheta = std::sin(position.theta());
-    entry.uncertEta = std::sqrt(cov(Acts::eBoundTheta, Acts::eBoundTheta)) / sinTheta;
-    entry.uncertPhi = std::sqrt(cov(Acts::eBoundPhi, Acts::eBoundPhi));
+    entry.uncertEta = std::sqrt(cov(Acts::eBoundDir1, Acts::eBoundDir1)) / sinTheta;
+    entry.uncertPhi = std::sqrt(cov(Acts::eBoundDir0, Acts::eBoundDir0));
     // eta = -ln tan(theta/2) => d eta/d theta = -1/sin(theta)
-    entry.covEtaEta = cov(Acts::eBoundTheta, Acts::eBoundTheta) / (sinTheta * sinTheta);
-    entry.covPhiPhi = cov(Acts::eBoundPhi, Acts::eBoundPhi);
-    entry.covEtaPhi = -cov(Acts::eBoundTheta, Acts::eBoundPhi) / sinTheta;
+    entry.covEtaEta = cov(Acts::eBoundDir1, Acts::eBoundDir1) / (sinTheta * sinTheta);
+    entry.covPhiPhi = cov(Acts::eBoundDir0, Acts::eBoundDir0);
+    entry.covEtaPhi = -cov(Acts::eBoundDir1, Acts::eBoundDir0) / sinTheta;
   }
   return entry;
 }

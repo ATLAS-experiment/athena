@@ -302,16 +302,16 @@ namespace ActsTrk{
                 return std::make_unique<Trk::AtaCone>(
                     actsParameter.get<Acts::eBoundLoc0>(),
                     actsParameter.get<Acts::eBoundLoc1>(),
-                    actsParameter.get<Acts::eBoundPhi>(),
-                    actsParameter.get<Acts::eBoundTheta>(),
+                    actsParameter.get<Acts::eBoundDir0>(),
+                    actsParameter.get<Acts::eBoundDir1>(),
                     actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, coneSurface, cov);
             } case Acts::Surface::SurfaceType::Cylinder: {
                 const auto &cylSurface{static_cast<const Trk::CylinderSurface&>(*trkSurface)};
                 return std::make_unique<Trk::AtaCylinder>(
                     actsParameter.get<Acts::eBoundLoc0>(),
                     actsParameter.get<Acts::eBoundLoc1>(),
-                    actsParameter.get<Acts::eBoundPhi>(),
-                    actsParameter.get<Acts::eBoundTheta>(),
+                    actsParameter.get<Acts::eBoundDir0>(),
+                    actsParameter.get<Acts::eBoundDir1>(),
                     actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, cylSurface, cov);
             } case Acts::Surface::SurfaceType::Disc: {
                 if (trkSurface->type() == Trk::SurfaceType::Disc) {
@@ -319,8 +319,8 @@ namespace ActsTrk{
                     return std::make_unique<Trk::AtaDisc>(
                         actsParameter.get<Acts::eBoundLoc0>(),
                         actsParameter.get<Acts::eBoundLoc1>(),
-                        actsParameter.get<Acts::eBoundPhi>(),
-                        actsParameter.get<Acts::eBoundTheta>(),
+                        actsParameter.get<Acts::eBoundDir0>(),
+                        actsParameter.get<Acts::eBoundDir1>(),
                         actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, discSurface, cov);
                 } else if (trkSurface->type() == Trk::SurfaceType::Plane) {
                     const Acts::GeometryContext tgContext = m_ctxProvider.getGeometryContext(ctx);
@@ -356,7 +356,7 @@ namespace ActsTrk{
 
                     return std::make_unique<Trk::AtaPlane>(
                         targetPars[Acts::eBoundLoc0], targetPars[Acts::eBoundLoc1],
-                        targetPars[Acts::eBoundPhi], targetPars[Acts::eBoundTheta],
+                        targetPars[Acts::eBoundDir0], targetPars[Acts::eBoundDir1],
                         targetPars[Acts::eBoundQOverP] * 1_MeV, planeSurface,
                         targetCov.topLeftCorner<5, 5>());
                 } else {
@@ -368,30 +368,30 @@ namespace ActsTrk{
                 return std::make_unique<Trk::Perigee>(
                     actsParameter.get<Acts::eBoundLoc0>(),
                     actsParameter.get<Acts::eBoundLoc1>(),
-                    actsParameter.get<Acts::eBoundPhi>(),
-                    actsParameter.get<Acts::eBoundTheta>(),
+                    actsParameter.get<Acts::eBoundDir0>(),
+                    actsParameter.get<Acts::eBoundDir1>(),
                     actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, perSurface, cov);
             } case Acts::Surface::SurfaceType::Plane: {
                 auto &plaSurface{static_cast<const Trk::PlaneSurface&>(*trkSurface)};
                 return std::make_unique<Trk::AtaPlane>(
                     actsParameter.get<Acts::eBoundLoc0>(),
                     actsParameter.get<Acts::eBoundLoc1>(),
-                    actsParameter.get<Acts::eBoundPhi>(),
-                    actsParameter.get<Acts::eBoundTheta>(),
+                    actsParameter.get<Acts::eBoundDir0>(),
+                    actsParameter.get<Acts::eBoundDir1>(),
                     actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, plaSurface, cov);
             } case Acts::Surface::SurfaceType::Straw: {
                 auto& lineSurface{static_cast<const Trk::StraightLineSurface&>(*trkSurface)};
                 return std::make_unique<Trk::AtaStraightLine>(
                     actsParameter.get<Acts::eBoundLoc0>(),
                     actsParameter.get<Acts::eBoundLoc1>(),
-                    actsParameter.get<Acts::eBoundPhi>(),
-                    actsParameter.get<Acts::eBoundTheta>(),
+                    actsParameter.get<Acts::eBoundDir0>(),
+                    actsParameter.get<Acts::eBoundDir1>(),
                     actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, lineSurface, cov);
             } case Acts::Surface::SurfaceType::Curvilinear: {
                 const Acts::GeometryContext tgContext = m_ctxProvider.getGeometryContext(ctx);
                 return std::make_unique<Trk::CurvilinearParameters>(
-                    actsParameter.position(tgContext), actsParameter.get<Acts::eBoundPhi>(),
-                    actsParameter.get<Acts::eBoundTheta>(),
+                    actsParameter.position(tgContext), actsParameter.get<Acts::eBoundDir0>(),
+                    actsParameter.get<Acts::eBoundDir1>(),
                     actsParameter.get<Acts::eBoundQOverP>() * 1_MeV, cov);
             } case Acts::Surface::SurfaceType::Point:
               case Acts::Surface::SurfaceType::Other: {

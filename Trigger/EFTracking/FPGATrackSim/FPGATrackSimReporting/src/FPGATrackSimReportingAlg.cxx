@@ -389,8 +389,8 @@ void FPGATrackSim::FPGATrackSimReportingAlg::printFPGASeedsParam(SG::ReadHandle<
         mainTable += std::format("| {:>6} | {:>14.10f} | {:>14.10f} | {:>14.10f} | {:>14.10f} | {:>14.10f} |\n",
         counter,
         parameters[Acts::eBoundQOverP],
-        parameters[Acts::eBoundTheta],
-        parameters[Acts::eBoundPhi],
+        parameters[Acts::eBoundDir1],
+        parameters[Acts::eBoundDir0],
         parameters[Acts::eBoundLoc0],
         parameters[Acts::eBoundLoc1]);
     }
@@ -576,8 +576,8 @@ void FPGATrackSim::FPGATrackSimReportingAlg::printFPGAPrototracks(SG::ReadHandle
         mainTable += std::format("| {:>6} | {:>14.10f} | {:>14.10f} | {:>14.10f} | {:>14.10f} | {:>14.10f} |\n",
         prototrackCounter,
         parameters[Acts::eBoundQOverP],
-        parameters[Acts::eBoundTheta],
-        parameters[Acts::eBoundPhi],
+        parameters[Acts::eBoundDir1],
+        parameters[Acts::eBoundDir0],
         parameters[Acts::eBoundLoc0],
         parameters[Acts::eBoundLoc1]);
 

@@ -57,9 +57,17 @@ namespace ActsTrk {
       return StatusCode::FAILURE;
     }
 
-    std::vector<Acts::Experimental::GbtsLayerConnection> connections;
+    std::vector<Acts::Experimental::GbtsBinConnection> connections;
     float etaBinWidth = 0.0f;
     ATH_CHECK(m_layerTool->readConnections(layers, connections, etaBinWidth, m_connectorInputFile.value(), m_usePixelLayers, m_useStripLayers));
+
+    // The seed level is set per connection. LRT mode and addTriplets both
+    // accept a triplet with no confirmation, so they lower it to 2.
+    if (m_LRTmode || m_addTriplets) {
+      for (Acts::Experimental::GbtsBinConnection& connection : connections) {
+        connection.minSeedLevel = Acts::Experimental::GbtsBinConnection::kSmallestMinSeedLevel;
+      }
+    }
 
     // option that allows for adding custom eta binning (default is at 0.2)
     if (m_etaBinWidthOverride.value() != 0.0f) {
@@ -93,7 +101,8 @@ namespace ActsTrk {
     m_graphBuilder.emplace(m_graphCfg, gbtsGeo,
       logger().cloneWithSuffix("gbtsGraphBuilder"));
 
-    m_filter = Acts::Experimental::GbtsTrackingFilter(m_filterCfg, gbtsGeo);
+    m_filter = Acts::Experimental::GbtsTrackingFilter(m_filterCfg, gbtsGeo,
+      m_graphCfg.minPt);
 
     return StatusCode::SUCCESS;
   }
@@ -278,7 +287,6 @@ namespace ActsTrk {
 
   StatusCode GbtsSeedingTool::prepareConfiguration() {
     m_finderCfg.useClusterWidthCuts = m_useML;
-    m_graphCfg.matchBeforeCreate = m_matchBeforeCreate;
     m_graphCfg.minPt = m_minPt;
     m_finderCfg.nMaxPhiSlice = m_nMaxPhiSlice;
     m_graphCfg.useEtaBinning = m_useEtaBinning;
@@ -286,34 +294,23 @@ namespace ActsTrk {
     m_graphCfg.minDeltaRadius = m_minDeltaRadius;
     m_graphCfg.maxEdgesPerSP = m_maxEdgesPerSP;
     m_graphCfg.tauRatioCut = m_tauRatioCut; 
-    m_graphCfg.tauRatioPrecut = m_tauRatioPrecut;
     m_finderCfg.hitShareThreshold = m_hitShareThreshold;
     m_finderCfg.maxEndcapClusterWidth = m_maxEndcapClusterwidth;
     m_graphCfg.d0Max = m_d0Max;
 
     m_graphCfg.validateTriplets = m_validateTriplets;
-    m_finderCfg.addTriplets = m_addTriplets;
-    m_finderCfg.maxAbsEtaAddTriplets = m_maxEtaAddTriplets;
     m_graphCfg.cutDPhiMax = m_cutDPhiMax;
-    m_graphCfg.cutDCurvMax = m_cutDCurvMax;
+    // the property is on dphi/dr, half the curvature that ACTS cuts on
+    m_graphCfg.maxDeltaCurvature = 2 * m_cutDCurvMax.value();
     m_graphCfg.maxOuterRadius = m_maxOuterRadius;
 
-    // The seeder no longer recognises an LRT mode, so spell out what it used
-    // to imply: a triplet with no confirmation.
-    if (m_LRTmode) {
-      m_finderCfg.minSeedLevel = 2;
-    }
-
-    m_filterCfg.sigmaMS = m_sigmaMS;
-    m_filterCfg.radLen = m_radLen;
-    m_filterCfg.sigmaX = m_sigmaX;
-    m_filterCfg.sigmaY = m_sigmaY;
-    m_filterCfg.weightX = m_weightX;
-    m_filterCfg.weightY = m_weightY;
-    m_filterCfg.maxDChi2X = m_maxDChi2X;
-    m_filterCfg.maxDChi2Y = m_maxDChi2Y;
+    m_filterCfg.sigmaTransverse = m_sigmaX;
+    m_filterCfg.sigmaLongitudinal = m_sigmaY;
+    m_filterCfg.weightTransverse = m_weightX;
+    m_filterCfg.weightLongitudinal = m_weightY;
+    m_filterCfg.maxDChi2Transverse = m_maxDChi2X;
+    m_filterCfg.maxDChi2Longitudinal = m_maxDChi2Y;
     m_filterCfg.addHit = m_addHit;
-    m_filterCfg.maxCurvature = m_maxCurvature;
 
     return StatusCode::SUCCESS;
   }
@@ -327,9 +324,6 @@ void GbtsSeedingTool::printGbtsConfig() const {
   ATH_MSG_DEBUG( "LRTmode: " << m_LRTmode.value());
   ATH_MSG_DEBUG( "useStripConnections: " << m_stripConnections.value());
   ATH_MSG_DEBUG( "useClusterWidthCuts: " << m_finderCfg.useClusterWidthCuts);
-  ATH_MSG_DEBUG( "matchBeforeCreate: " << m_graphCfg.matchBeforeCreate);
-  ATH_MSG_DEBUG( "minSeedLevel: " << static_cast<unsigned>(m_finderCfg.minSeedLevel));
-  ATH_MSG_DEBUG( "tauRatioPrecut: " << m_graphCfg.tauRatioPrecut);
   ATH_MSG_DEBUG( "tauRatioCut: " << m_graphCfg.tauRatioCut);
   ATH_MSG_DEBUG( "tauRatioCorr: " << m_tauRatioCorr.value());
   ATH_MSG_DEBUG( "etaBinWidthOverride: " << m_etaBinWidthOverride.value());
@@ -346,23 +340,19 @@ void GbtsSeedingTool::printGbtsConfig() const {
   ATH_MSG_DEBUG("minZ0: " << m_minZ0.value());
   ATH_MSG_DEBUG( "validateTriplets: " << m_graphCfg.validateTriplets);
   ATH_MSG_DEBUG( "useAdaptiveCuts: " << m_useAdaptiveCuts.value());
-  ATH_MSG_DEBUG( "addTriplets: " << m_finderCfg.addTriplets);
-  ATH_MSG_DEBUG( "maxEtaAddTriplets: " << m_finderCfg.maxAbsEtaAddTriplets);
+  ATH_MSG_DEBUG( "addTriplets: " << m_addTriplets.value());
   ATH_MSG_DEBUG("cutDphiMax: " << m_graphCfg.cutDPhiMax);
-  ATH_MSG_DEBUG("cutDCurvMax: " << m_graphCfg.cutDCurvMax);
+  ATH_MSG_DEBUG("maxDeltaCurvature: " << m_graphCfg.maxDeltaCurvature);
   ATH_MSG_DEBUG("maxOuterRadius: " << m_graphCfg.maxOuterRadius);
 
   ATH_MSG_DEBUG("===== GBTS filter config =====");
-  ATH_MSG_DEBUG( "sigmaMS: " << m_filterCfg.sigmaMS);
-  ATH_MSG_DEBUG( "radLen: " << m_filterCfg.radLen);
-  ATH_MSG_DEBUG( "sigmaX: " << m_filterCfg.sigmaX);
-  ATH_MSG_DEBUG( "sigmaY: " << m_filterCfg.sigmaY);
-  ATH_MSG_DEBUG( "weightX: " << m_filterCfg.weightX);
-  ATH_MSG_DEBUG( "weightY: " << m_filterCfg.weightY);
-  ATH_MSG_DEBUG( "maxDChi2X: " << m_filterCfg.maxDChi2X);
-  ATH_MSG_DEBUG( "maxDChi2Y: " << m_filterCfg.maxDChi2Y);
+  ATH_MSG_DEBUG( "sigmaTransverse: " << m_filterCfg.sigmaTransverse);
+  ATH_MSG_DEBUG( "sigmaLongitudinal: " << m_filterCfg.sigmaLongitudinal);
+  ATH_MSG_DEBUG( "weightTransverse: " << m_filterCfg.weightTransverse);
+  ATH_MSG_DEBUG( "weightLongitudinal: " << m_filterCfg.weightLongitudinal);
+  ATH_MSG_DEBUG( "maxDChi2Transverse: " << m_filterCfg.maxDChi2Transverse);
+  ATH_MSG_DEBUG( "maxDChi2Longitudinal: " << m_filterCfg.maxDChi2Longitudinal);
   ATH_MSG_DEBUG( "addHit: " << m_filterCfg.addHit);
-  ATH_MSG_DEBUG( "maxCurvature: " << m_filterCfg.maxCurvature);
 }
 
 } // namespace ActsTrk

@@ -489,12 +489,12 @@ namespace ActsTrk {
 
     const auto &parameters = trackState.hasFiltered() ? trackState.filtered()
                                                       : trackState.predicted();
-    double eta = -std::log(std::tan(0.5 * parameters[Acts::eBoundTheta]));
+    double eta = -std::log(std::tan(0.5 * parameters[Acts::eBoundDir1]));
     const auto &cutSet = getCuts(eta);
 
     if (typeIndex < m_ptMinMeasurements.size() &&
         !(track.nMeasurements() < m_ptMinMeasurements[typeIndex])) {
-      double pT = std::sin(parameters[Acts::eBoundTheta]) /
+      double pT = std::sin(parameters[Acts::eBoundDir1]) /
                   parameters[Acts::eBoundQOverP];
       if (std::abs(pT) < cutSet.ptMin * m_branchStopperPtMinFactor) {
         ++event_stat_category_i[kNStoppedTracksMinPt];

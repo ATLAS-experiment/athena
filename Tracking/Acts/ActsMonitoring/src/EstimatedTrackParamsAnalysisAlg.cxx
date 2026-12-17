@@ -38,7 +38,7 @@ namespace ActsTrk {
 					    { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->transverseMomentum(); });
     auto monitor_eta = Monitored::Collection("track_param_eta", *trackParams,
 					     [] (const auto* param) -> double
-					     { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : -std::log( std::tan(0.5 * param->parameters()[Acts::eBoundTheta]) ); });
+					     { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : -std::log( std::tan(0.5 * param->parameters()[Acts::eBoundDir1]) ); });
     auto monitor_loc0 = Monitored::Collection("track_param_loc0", *trackParams,
 					      [] (const auto* param) -> double
 					      { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundLoc0]; });
@@ -47,10 +47,10 @@ namespace ActsTrk {
 					      { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundLoc1]; });
     auto monitor_phi = Monitored::Collection("track_param_phi", *trackParams,
 					     [] (const auto* param) -> double
-					     { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundPhi]; });
+					     { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundDir0]; });
     auto monitor_theta = Monitored::Collection("track_param_theta", *trackParams,
 					       [] (const auto* param) -> double 
-					       { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundTheta]; });
+					       { return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundDir1]; });
     auto monitor_qOverP = Monitored::Collection("track_param_qoverp", *trackParams,
 						[] (const auto* param) -> double
 						{ return param == nullptr ? std::numeric_limits<double>::quiet_NaN() : param->parameters()[Acts::eBoundQOverP]; });

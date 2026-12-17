@@ -27,75 +27,75 @@ ActsStripSpacePointFormationAlg                                   INFO Space Poi
 ActsPixelSeedingAlg                                               INFO Seed statistics
 |-------------|------------|
 | Spacepoints |    1168066 |
-| Seeds       |      18726 |
+| Seeds       |      18393 |
 |-------------|------------|
 ActsStripSeedingAlg                                               INFO Seed statistics
 |-------------|------------|
 | Spacepoints |     424271 |
-| Seeds       |       7326 |
+| Seeds       |       7206 |
 |-------------|------------|
 ActsTrackFindingAlg                                               INFO statistics
 |-----------------------------------|------------|------------|------------|
 |                           All eta | PPP        | SSS        | ALL        |
 |-----------------------------------|------------|------------|------------|
-| Input seeds                       |      18726 |       7326 |      26052 |
+| Input seeds                       |      18393 |       7206 |      25599 |
 | No track parameters               |          0 |          0 |          0 |
-| Used   seeds                      |      17883 |       4215 |      22098 |
-| Cannot find track                 |       5155 |       2681 |       7836 |
-| Duplicate seeds                   |        843 |       2839 |       3682 |
-| Initial param estimation failed   |          0 |        272 |        272 |
-| CKF tracks                        |      12728 |       1534 |      14262 |
+| Used   seeds                      |      17931 |       4200 |      22131 |
+| Cannot find track                 |       5167 |       2646 |       7813 |
+| Duplicate seeds                   |        462 |       2739 |       3201 |
+| Initial param estimation failed   |          0 |        267 |        267 |
+| CKF tracks                        |      12764 |       1554 |      14318 |
 | Seed refit Kalman fit failure     |          0 |          0 |          0 |
 | Rejected seed parameters          |          0 |          0 |          0 |
-| selected tracks                   |       6759 |        272 |       7031 |
-| Stopped tracks reaching max holes |       5525 |       2858 |       8383 |
+| selected tracks                   |       6774 |        277 |       7051 |
+| Stopped tracks reaching max holes |       5541 |       2820 |       8361 |
 | Seeds with more than one branch   |          0 |          0 |          0 |
 | Tracks failing second CKF         |          0 |          0 |          0 |
 | Stopped tracks below pT cut       |          0 |          0 |          0 |
 | Stopped tracks above max eta      |          0 |          0 |          0 |
-| Total shared hits                 |        732 |       3885 |       4617 |
-| Total forced measurements         |     101791 |      26534 |     128325 |
-| resolved tracks                   |       6735 |        108 |       6843 |
-| Brem recovery seeds               |        370 |        177 |        547 |
-| Brem CKF tracks                   |         34 |         33 |         67 |
-| Brem selected tracks              |         21 |          0 |         21 |
+| Total shared hits                 |        732 |       3869 |       4601 |
+| Total forced measurements         |     104517 |      26534 |     131051 |
+| resolved tracks                   |       6751 |        113 |       6864 |
+| Brem recovery seeds               |        374 |        174 |        548 |
+| Brem CKF tracks                   |         43 |         36 |         79 |
+| Brem selected tracks              |         31 |          1 |         32 |
 |-----------------------------------|------------|------------|------------|
 ActsTrackFindingAlg                                               INFO Ratios
 |-------------------------------------------|------------|------------|------------|
 |                                           | PPP        | SSS        | ALL        |
 |-------------------------------------------|------------|------------|------------|
-| failed / seeds                            |   0.275286 |   0.403085 |   0.311224 |
-| duplication / seeds                       |  0.0450176 |   0.387524 |   0.141333 |
+| failed / seeds                            |   0.280922 |   0.404246 |   0.315637 |
+| duplication / seeds                       |  0.0251183 |     0.3801 |   0.125044 |
 | Rejected seed params / seeds              |          0 |          0 |          0 |
-| selected / CKF tracks                     |   0.531034 |   0.177314 |   0.492988 |
-| selected tracks / used seeds              |   0.377957 |  0.0645314 |   0.318174 |
-| resolved / selected tracks                |   0.996449 |   0.397059 |   0.973261 |
-| resolved tracks / used seeds              |   0.376615 |  0.0256228 |   0.309666 |
+| selected / CKF tracks                     |   0.530711 |    0.17825 |   0.492457 |
+| selected tracks / used seeds              |   0.377782 |  0.0659524 |   0.318603 |
+| resolved / selected tracks                |   0.996605 |   0.407942 |   0.973479 |
+| resolved tracks / used seeds              |   0.376499 |  0.0269048 |   0.310153 |
 | branched tracks / used seeds              |          0 |          0 |          0 |
 | no 2nd CKF / CKF tracks                   |          0 |          0 |          0 |
-| shared hits / CKF tracks                  |   0.057511 |    2.53259 |   0.323727 |
-| forced measurements / used seeds          |    5.69205 |    6.29514 |    5.80709 |
-| brem selected / brem seeds                |  0.0567568 |          0 |  0.0383912 |
+| shared hits / CKF tracks                  |  0.0573488 |     2.4897 |   0.321344 |
+| forced measurements / used seeds          |    5.82884 |    6.31762 |     5.9216 |
+| brem selected / brem seeds                |  0.0828877 | 0.00574713 |  0.0583942 |
 |-------------------------------------------|------------|------------|------------|
-| resolved tracks / used seeds     0.0- 0.5 |   0.423228 |   0.049505 |   0.348837 |
-|                                  0.5- 1.0 |   0.449157 |  0.0426929 |   0.352689 |
-|                                  1.0- 1.5 |   0.356025 |   0.041979 |   0.286939 |
-|                                  1.5- 2.0 |    0.45899 |  0.0139179 |    0.26388 |
-|                                  2.0- 2.5 |   0.320892 | 0.00902708 |    0.23108 |
-|                                  2.5- 3.0 |   0.319599 |          0 |   0.319599 |
-|                                  3.0- 3.5 |   0.397066 |          0 |   0.397066 |
-|                                  3.5-+inf |   0.336882 |          0 |   0.336882 |
+| resolved tracks / used seeds     0.0- 0.5 |   0.515297 |  0.0538922 |   0.408672 |
+|                                  0.5- 1.0 |   0.435103 |  0.0452261 |   0.346636 |
+|                                  1.0- 1.5 |   0.334254 |  0.0428994 |   0.272897 |
+|                                  1.5- 2.0 |   0.454399 |  0.0146444 |    0.26319 |
+|                                  2.0- 2.5 |   0.320663 | 0.00907258 |   0.231457 |
+|                                  2.5- 3.0 |   0.314401 |          0 |   0.314401 |
+|                                  3.0- 3.5 |   0.391441 |          0 |   0.391441 |
+|                                  3.5-+inf |   0.329046 |          0 |   0.329046 |
 |-------------------------------------------|------------|------------|------------|
 ActsPrdAssociationAlg                                             INFO Prd Map statistics
 |-----------------------|------------|
-| N. Tracks             |       6843 |
-| N. Pixel Measurements |      66681 |
-| N. Strip Measurements |      35189 |
+| N. Tracks             |       6864 |
+| N. Pixel Measurements |      66848 |
+| N. Strip Measurements |      35315 |
 | N. Hgtd Measurements  |          0 |
 |-----------------------|------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |            0 |        0.972 |        0.994 |        0.931 |         0.99 |            0 |        0.975 |
+|  0.0- 0.5 |            0 |        0.972 |        0.994 |        0.931 |         0.99 |            0 |        0.974 |
 |  0.5- 1.0 |            0 |        0.921 |        0.965 |        0.954 |            1 |            1 |        0.941 |
 |  1.0- 1.5 |            0 |        0.978 |        0.985 |        0.976 |            1 |        0.765 |        0.979 |
 |  1.5- 2.0 |            0 |        0.915 |        0.982 |        0.984 |        0.932 |            0 |        0.948 |
@@ -107,7 +107,7 @@ ActsPrdAssociationAlg                                             INFO Prd Map s
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |            0 |        0.987 |         0.97 |            1 |            1 |            0 |        0.986 |
+|  0.0- 0.5 |            0 |        0.986 |         0.97 |            1 |            1 |            0 |        0.986 |
 |  0.5- 1.0 |            0 |         0.98 |        0.982 |        0.983 |            1 |            1 |        0.982 |
 |  1.0- 1.5 |            0 |        0.995 |            1 |            1 |            1 |            1 |        0.997 |
 |  1.5- 2.0 |            0 |         0.95 |            1 |        0.988 |            1 |            0 |        0.977 |
@@ -119,7 +119,7 @@ ActsPrdAssociationAlg                                             INFO Prd Map s
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |            0 |        0.991 |        0.981 |            1 |            1 |            0 |        0.991 |
+|  0.0- 0.5 |            0 |         0.99 |        0.981 |            1 |            1 |            0 |        0.991 |
 |  0.5- 1.0 |            0 |        0.987 |        0.988 |        0.988 |            1 |            1 |        0.988 |
 |  1.0- 1.5 |            0 |        0.997 |            1 |            1 |            1 |            1 |        0.998 |
 |  1.5- 2.0 |            0 |        0.964 |            1 |        0.992 |            1 |            0 |        0.984 |
@@ -131,7 +131,7 @@ ActsPrdAssociationAlg                                             INFO Prd Map s
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |            0 |        0.889 |            1 |            1 |            1 |            0 |        0.941 |
+|  0.0- 0.5 |            0 |        0.852 |            1 |            1 |            1 |            0 |        0.922 |
 |  0.5- 1.0 |            0 |        0.968 |        0.938 |            1 |            1 |            1 |        0.964 |
 |  1.0- 1.5 |            0 |        0.879 |            1 |            1 |            1 |            1 |         0.93 |
 |  1.5- 2.0 |            0 |        0.913 |        0.917 |        0.923 |            1 |            0 |        0.929 |
@@ -139,13 +139,13 @@ ActsPrdAssociationAlg                                             INFO Prd Map s
 |  2.5- 3.0 |            0 |        0.889 |            1 |            0 |            0 |            0 |        0.917 |
 |  3.0- 3.5 |            0 |         0.92 |            1 |            0 |            0 |            0 |        0.923 |
 |  3.5-+inf |            0 |          0.9 |            1 |            1 |            0 |            0 |        0.933 |
-|  All eta  |            0 |        0.901 |        0.971 |        0.938 |            1 |            1 |        0.928 |
+|  All eta  |            0 |        0.895 |        0.971 |        0.938 |            1 |            1 |        0.925 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-------------------------------------------------------|--------------|
-| Number of tracks                                      |         6843 |
+| Number of tracks                                      |         6864 |
 | Number of truth particles with hit counts             |         1717 |
 | Associated truth particles without hit counts         |            0 |
-| Tracks without associated truth particle              |         6492 |
+| Tracks without associated truth particle              |         6512 |
 | Best truth particle without noise correction mismatch |            0 |
 |-------------------------------------------------------|--------------|
 ActsConversionPixelClusterPreparationAlg                          INFO Data Prep statistics
@@ -156,16 +156,16 @@ ActsConversionPixelClusterPreparationAlg                          INFO Data Prep
 ActsConversionStripClusterPreparationAlg                          INFO Data Prep statistics
 |---------|------------|
 | Inputs  |    1083294 |
-| Outputs |      27964 |
+| Outputs |      27949 |
 |---------|------------|
 ActsConversionStripSpacePointPreparationAlg                       INFO Data Prep statistics
 |---------|------------|
 | Inputs  |     322812 |
-| Outputs |       7828 |
+| Outputs |       7816 |
 |---------|------------|
 ActsConversionStripSeedingAlg                                     INFO Seed statistics
 |-------------|------------|
-| Spacepoints |       7828 |
+| Spacepoints |       7816 |
 | Seeds       |        142 |
 |-------------|------------|
 ActsConversionTrackFindingAlg                                     INFO statistics
@@ -175,14 +175,14 @@ ActsConversionTrackFindingAlg                                     INFO statistic
 | Input seeds                       |        142 |        142 |
 | No track parameters               |          0 |          0 |
 | Used   seeds                      |        133 |        133 |
-| Cannot find track                 |         36 |         36 |
+| Cannot find track                 |         37 |         37 |
 | Duplicate seeds                   |          4 |          4 |
 | Initial param estimation failed   |          5 |          5 |
-| CKF tracks                        |         97 |         97 |
+| CKF tracks                        |         96 |         96 |
 | Seed refit Kalman fit failure     |          0 |          0 |
 | Rejected seed parameters          |          0 |          0 |
 | selected tracks                   |          3 |          3 |
-| Stopped tracks reaching max holes |         56 |         56 |
+| Stopped tracks reaching max holes |         57 |         57 |
 | Seeds with more than one branch   |          0 |          0 |
 | Tracks failing second CKF         |          0 |          0 |
 | Stopped tracks below pT cut       |          0 |          0 |
@@ -191,17 +191,17 @@ ActsConversionTrackFindingAlg                                     INFO statistic
 | Total forced measurements         |          0 |          0 |
 | resolved tracks                   |          3 |          3 |
 | Brem recovery seeds               |         20 |         20 |
-| Brem CKF tracks                   |          2 |          2 |
+| Brem CKF tracks                   |          1 |          1 |
 | Brem selected tracks              |          0 |          0 |
 |-----------------------------------|------------|------------|
 ActsConversionTrackFindingAlg                                     INFO Ratios
 |-------------------------------------------|------------|------------|
 |                                           | SSS        | ALL        |
 |-------------------------------------------|------------|------------|
-| failed / seeds                            |   0.288732 |   0.288732 |
+| failed / seeds                            |   0.295775 |   0.295775 |
 | duplication / seeds                       |   0.028169 |   0.028169 |
 | Rejected seed params / seeds              |          0 |          0 |
-| selected / CKF tracks                     |  0.0309278 |  0.0309278 |
+| selected / CKF tracks                     |    0.03125 |    0.03125 |
 | selected tracks / used seeds              |  0.0225564 |  0.0225564 |
 | resolved / selected tracks                |          1 |          1 |
 | resolved tracks / used seeds              |  0.0225564 |  0.0225564 |
@@ -285,50 +285,50 @@ ActsConversionPrdAssociationAlg                                   INFO Prd Map s
 ActsLargeRadiusPixelClusterPreparationAlg                         INFO Data Prep statistics
 |---------|------------|
 | Inputs  |    1168066 |
-| Outputs |    1101438 |
+| Outputs |    1101284 |
 |---------|------------|
 ActsLargeRadiusStripClusterPreparationAlg                         INFO Data Prep statistics
 |---------|------------|
 | Inputs  |    1083294 |
-| Outputs |    1048121 |
+| Outputs |    1047992 |
 |---------|------------|
 ActsLargeRadiusStripSpacePointPreparationAlg                      INFO Data Prep statistics
 |---------|------------|
 | Inputs  |     322812 |
-| Outputs |     299809 |
+| Outputs |     299756 |
 |---------|------------|
 ActsLargeRadiusStripOv...pSpacePointPreparationAlg                INFO Data Prep statistics
 |---------|------------|
 | Inputs  |     101459 |
-| Outputs |      92216 |
+| Outputs |      92178 |
 |---------|------------|
 ActsLargeRadiusStripSeedingAlg                                    INFO Seed statistics
 |-------------|------------|
-| Spacepoints |     392025 |
-| Seeds       |      23432 |
+| Spacepoints |     391934 |
+| Seeds       |      23403 |
 |-------------|------------|
 ActsLargeRadiusTrackFindingAlg                                    INFO statistics
 |-----------------------------------|------------|------------|
 |                           All eta | SSS        | ALL        |
 |-----------------------------------|------------|------------|
-| Input seeds                       |      23432 |      23432 |
+| Input seeds                       |      23403 |      23403 |
 | No track parameters               |          0 |          0 |
-| Used   seeds                      |      22916 |      22916 |
-| Cannot find track                 |      15362 |      15362 |
-| Duplicate seeds                   |        516 |        516 |
+| Used   seeds                      |      22892 |      22892 |
+| Cannot find track                 |      15349 |      15349 |
+| Duplicate seeds                   |        511 |        511 |
 | Initial param estimation failed   |          0 |          0 |
-| CKF tracks                        |       4359 |       4359 |
+| CKF tracks                        |       4349 |       4349 |
 | Seed refit Kalman fit failure     |          0 |          0 |
-| Rejected seed parameters          |       3195 |       3195 |
-| selected tracks                   |        704 |        704 |
-| Stopped tracks reaching max holes |      16652 |      16652 |
+| Rejected seed parameters          |       3194 |       3194 |
+| selected tracks                   |        699 |        699 |
+| Stopped tracks reaching max holes |      16635 |      16635 |
 | Seeds with more than one branch   |          0 |          0 |
 | Tracks failing second CKF         |          0 |          0 |
 | Stopped tracks below pT cut       |          0 |          0 |
 | Stopped tracks above max eta      |          0 |          0 |
-| Total shared hits                 |        558 |        558 |
+| Total shared hits                 |        542 |        542 |
 | Total forced measurements         |          0 |          0 |
-| resolved tracks                   |        671 |        671 |
+| resolved tracks                   |        667 |        667 |
 | Brem recovery seeds               |          0 |          0 |
 | Brem CKF tracks                   |          0 |          0 |
 | Brem selected tracks              |          0 |          0 |
@@ -337,33 +337,33 @@ ActsLargeRadiusTrackFindingAlg                                    INFO Ratios
 |-------------------------------------------|------------|------------|
 |                                           | SSS        | ALL        |
 |-------------------------------------------|------------|------------|
-| failed / seeds                            |   0.655599 |   0.655599 |
-| duplication / seeds                       |  0.0220212 |  0.0220212 |
-| Rejected seed params / seeds              |   0.136352 |   0.136352 |
-| selected / CKF tracks                     |   0.161505 |   0.161505 |
-| selected tracks / used seeds              |  0.0307209 |  0.0307209 |
-| resolved / selected tracks                |   0.953125 |   0.953125 |
-| resolved tracks / used seeds              |  0.0292809 |  0.0292809 |
+| failed / seeds                            |   0.655856 |   0.655856 |
+| duplication / seeds                       |  0.0218348 |  0.0218348 |
+| Rejected seed params / seeds              |   0.136478 |   0.136478 |
+| selected / CKF tracks                     |   0.160727 |   0.160727 |
+| selected tracks / used seeds              |  0.0305347 |  0.0305347 |
+| resolved / selected tracks                |    0.95422 |    0.95422 |
+| resolved tracks / used seeds              |  0.0291368 |  0.0291368 |
 | branched tracks / used seeds              |          0 |          0 |
 | no 2nd CKF / CKF tracks                   |          0 |          0 |
-| shared hits / CKF tracks                  |   0.128011 |   0.128011 |
+| shared hits / CKF tracks                  |   0.124626 |   0.124626 |
 | forced measurements / used seeds          |          0 |          0 |
 | brem selected / brem seeds                |          0 |          0 |
 |-------------------------------------------|------------|------------|
-| resolved tracks / used seeds     0.0- 0.5 |  0.0573924 |  0.0573924 |
-|                                  0.5- 1.0 |  0.0681696 |  0.0681696 |
-|                                  1.0- 1.5 |  0.0539539 |  0.0539539 |
-|                                  1.5- 2.0 |  0.0166343 |  0.0166343 |
-|                                  2.0- 2.5 |  0.0257397 |  0.0257397 |
+| resolved tracks / used seeds     0.0- 0.5 |   0.056804 |   0.056804 |
+|                                  0.5- 1.0 |  0.0673854 |  0.0673854 |
+|                                  1.0- 1.5 |  0.0541099 |  0.0541099 |
+|                                  1.5- 2.0 |   0.016563 |   0.016563 |
+|                                  2.0- 2.5 |  0.0257583 |  0.0257583 |
 |                                  2.5- 3.0 |          0 |          0 |
 |                                  3.0- 3.5 |          0 |          0 |
 |                                  3.5-+inf |          0 |          0 |
 |-------------------------------------------|------------|------------|
 ActsLargeRadiusPrdAssociationAlg                                  INFO Prd Map statistics
 |-----------------------|------------|
-| N. Tracks             |        671 |
-| N. Pixel Measurements |       1587 |
-| N. Strip Measurements |       5997 |
+| N. Tracks             |        667 |
+| N. Pixel Measurements |       1580 |
+| N. Strip Measurements |       5959 |
 | N. Hgtd Measurements  |          0 |
 |-----------------------|------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
@@ -415,54 +415,54 @@ ActsLargeRadiusPrdAssociationAlg                                  INFO Prd Map s
 |  All eta  |            0 |       0.0209 |       0.0147 |       0.0312 |       0.0385 |            0 |       0.0219 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-------------------------------------------------------|--------------|
-| Number of tracks                                      |          671 |
+| Number of tracks                                      |          667 |
 | Number of truth particles with hit counts             |         1717 |
 | Associated truth particles without hit counts         |            0 |
-| Tracks without associated truth particle              |          628 |
+| Tracks without associated truth particle              |          625 |
 | Best truth particle without noise correction mismatch |            0 |
 |-------------------------------------------------------|--------------|
 ActsLowPtPixelClusterPreparationAlg                               INFO Data Prep statistics
 |---------|------------|
 | Inputs  |    1168066 |
-| Outputs |    1099852 |
+| Outputs |    1099705 |
 |---------|------------|
 ActsLowPtStripClusterPreparationAlg                               INFO Data Prep statistics
 |---------|------------|
 | Inputs  |    1083294 |
-| Outputs |    1042136 |
+| Outputs |    1042045 |
 |---------|------------|
 ActsLowPtPixelSpacePointPreparationAlg                            INFO Data Prep statistics
 |---------|------------|
 | Inputs  |    1168066 |
-| Outputs |    1099852 |
+| Outputs |    1099705 |
 |---------|------------|
 ActsLowPtPixelSeedingAlg                                          INFO Seed statistics
 |-------------|------------|
-| Spacepoints |    1099852 |
-| Seeds       |      18665 |
+| Spacepoints |    1099705 |
+| Seeds       |      28474 |
 |-------------|------------|
 ActsLowPtTrackFindingAlg                                          INFO statistics
 |-----------------------------------|------------|------------|
 |                           All eta | PPP        | ALL        |
 |-----------------------------------|------------|------------|
-| Input seeds                       |      18665 |      18665 |
+| Input seeds                       |      28474 |      28474 |
 | No track parameters               |          0 |          0 |
-| Used   seeds                      |      16525 |      16525 |
-| Cannot find track                 |       5601 |       5601 |
-| Duplicate seeds                   |       2140 |       2140 |
+| Used   seeds                      |      26314 |      26314 |
+| Cannot find track                 |       7340 |       7340 |
+| Duplicate seeds                   |       2160 |       2160 |
 | Initial param estimation failed   |          0 |          0 |
-| CKF tracks                        |      10924 |      10924 |
+| CKF tracks                        |      18974 |      18974 |
 | Seed refit Kalman fit failure     |          0 |          0 |
 | Rejected seed parameters          |          0 |          0 |
-| selected tracks                   |       8809 |       8809 |
-| Stopped tracks reaching max holes |       5601 |       5601 |
+| selected tracks                   |      12669 |      12669 |
+| Stopped tracks reaching max holes |       7340 |       7340 |
 | Seeds with more than one branch   |          0 |          0 |
 | Tracks failing second CKF         |          0 |          0 |
 | Stopped tracks below pT cut       |          0 |          0 |
 | Stopped tracks above max eta      |          0 |          0 |
-| Total shared hits                 |       1834 |       1834 |
+| Total shared hits                 |       3560 |       3560 |
 | Total forced measurements         |          0 |          0 |
-| resolved tracks                   |       8738 |       8738 |
+| resolved tracks                   |      12547 |      12547 |
 | Brem recovery seeds               |          0 |          0 |
 | Brem CKF tracks                   |          0 |          0 |
 | Brem selected tracks              |          0 |          0 |
@@ -471,33 +471,33 @@ ActsLowPtTrackFindingAlg                                          INFO Ratios
 |-------------------------------------------|------------|------------|
 |                                           | PPP        | ALL        |
 |-------------------------------------------|------------|------------|
-| failed / seeds                            |    0.30008 |    0.30008 |
-| duplication / seeds                       |   0.114653 |   0.114653 |
+| failed / seeds                            |   0.257779 |   0.257779 |
+| duplication / seeds                       |  0.0758587 |  0.0758587 |
 | Rejected seed params / seeds              |          0 |          0 |
-| selected / CKF tracks                     |    0.80639 |    0.80639 |
-| selected tracks / used seeds              |   0.533071 |   0.533071 |
-| resolved / selected tracks                |    0.99194 |    0.99194 |
-| resolved tracks / used seeds              |   0.528775 |   0.528775 |
+| selected / CKF tracks                     |   0.667703 |   0.667703 |
+| selected tracks / used seeds              |   0.481455 |   0.481455 |
+| resolved / selected tracks                |    0.99037 |    0.99037 |
+| resolved tracks / used seeds              |   0.476818 |   0.476818 |
 | branched tracks / used seeds              |          0 |          0 |
 | no 2nd CKF / CKF tracks                   |          0 |          0 |
-| shared hits / CKF tracks                  |   0.167887 |   0.167887 |
+| shared hits / CKF tracks                  |   0.187625 |   0.187625 |
 | forced measurements / used seeds          |          0 |          0 |
 | brem selected / brem seeds                |          0 |          0 |
 |-------------------------------------------|------------|------------|
-| resolved tracks / used seeds     0.0- 0.5 |   0.438576 |   0.438576 |
-|                                  0.5- 1.0 |   0.395989 |   0.395989 |
-|                                  1.0- 1.5 |   0.312528 |   0.312528 |
-|                                  1.5- 2.0 |   0.485572 |   0.485572 |
-|                                  2.0- 2.5 |   0.535945 |   0.535945 |
-|                                  2.5- 3.0 |   0.649873 |   0.649873 |
-|                                  3.0- 3.5 |   0.754717 |   0.754717 |
-|                                  3.5-+inf |   0.604094 |   0.604094 |
+| resolved tracks / used seeds     0.0- 0.5 |   0.611744 |   0.611744 |
+|                                  0.5- 1.0 |   0.473451 |   0.473451 |
+|                                  1.0- 1.5 |   0.388468 |   0.388468 |
+|                                  1.5- 2.0 |   0.509898 |   0.509898 |
+|                                  2.0- 2.5 |   0.453022 |   0.453022 |
+|                                  2.5- 3.0 |   0.449622 |   0.449622 |
+|                                  3.0- 3.5 |    0.52456 |    0.52456 |
+|                                  3.5-+inf |   0.462931 |   0.462931 |
 |-------------------------------------------|------------|------------|
 ActsLowPtPrdAssociationAlg                                        INFO Prd Map statistics
 |-----------------------|------------|
-| N. Tracks             |       8738 |
-| N. Pixel Measurements |      96962 |
-| N. Strip Measurements |      30660 |
+| N. Tracks             |      12547 |
+| N. Pixel Measurements |     128262 |
+| N. Strip Measurements |      53400 |
 | N. Hgtd Measurements  |          0 |
 |-----------------------|------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
@@ -549,65 +549,65 @@ ActsLowPtPrdAssociationAlg                                        INFO Prd Map s
 |  All eta  |            0 |       0.0209 |            0 |            0 |            0 |            0 |       0.0125 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-------------------------------------------------------|--------------|
-| Number of tracks                                      |         8738 |
+| Number of tracks                                      |        12547 |
 | Number of truth particles with hit counts             |         1717 |
 | Associated truth particles without hit counts         |            0 |
-| Tracks without associated truth particle              |         8532 |
+| Tracks without associated truth particle              |        12275 |
 | Best truth particle without noise correction mismatch |            0 |
 |-------------------------------------------------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |        0.937 |        0.973 |        0.994 |        0.941 |         0.99 |            0 |        0.965 |
-|  0.5- 1.0 |        0.907 |        0.916 |        0.967 |        0.954 |            1 |            1 |        0.927 |
-|  1.0- 1.5 |        0.887 |        0.973 |        0.985 |        0.982 |            1 |        0.765 |        0.952 |
-|  1.5- 2.0 |         0.88 |        0.904 |        0.984 |        0.985 |         0.95 |            0 |        0.927 |
-|  2.0- 2.5 |        0.877 |        0.935 |        0.973 |            1 |            1 |            0 |        0.919 |
+|  0.0- 0.5 |        0.918 |        0.973 |        0.994 |        0.941 |         0.99 |            0 |        0.958 |
+|  0.5- 1.0 |        0.886 |        0.916 |        0.967 |        0.954 |            1 |            1 |        0.916 |
+|  1.0- 1.5 |        0.879 |        0.967 |        0.985 |        0.982 |            1 |        0.765 |        0.938 |
+|  1.5- 2.0 |        0.822 |        0.904 |        0.984 |        0.985 |         0.95 |            0 |        0.904 |
+|  2.0- 2.5 |        0.885 |        0.935 |        0.973 |            1 |            1 |            0 |        0.921 |
 |  2.5- 3.0 |        0.936 |        0.956 |        0.969 |            0 |            0 |            0 |        0.946 |
 |  3.0- 3.5 |        0.947 |        0.963 |            1 |            0 |            0 |            0 |        0.956 |
-|  3.5-+inf |        0.965 |        0.957 |        0.968 |            1 |            0 |            0 |        0.964 |
-|  All eta  |        0.916 |        0.946 |        0.978 |        0.972 |        0.979 |        0.882 |        0.942 |
+|  3.5-+inf |        0.962 |        0.957 |        0.968 |            1 |            0 |            0 |        0.963 |
+|  All eta  |        0.899 |        0.945 |        0.978 |        0.972 |        0.979 |        0.882 |        0.933 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |        0.943 |        0.987 |         0.97 |            1 |            1 |            0 |        0.975 |
-|  0.5- 1.0 |        0.954 |        0.978 |        0.978 |        0.983 |            1 |            1 |         0.97 |
-|  1.0- 1.5 |        0.947 |        0.989 |            1 |        0.977 |            1 |            1 |         0.98 |
-|  1.5- 2.0 |        0.964 |        0.937 |            1 |        0.989 |            1 |            0 |         0.97 |
-|  2.0- 2.5 |        0.929 |        0.962 |            1 |            1 |            1 |            0 |        0.954 |
+|  0.0- 0.5 |        0.936 |        0.987 |         0.97 |            1 |            1 |            0 |        0.971 |
+|  0.5- 1.0 |        0.936 |        0.978 |        0.978 |        0.983 |            1 |            1 |        0.961 |
+|  1.0- 1.5 |        0.955 |        0.985 |            1 |        0.977 |            1 |            1 |        0.977 |
+|  1.5- 2.0 |        0.947 |        0.937 |            1 |        0.989 |            1 |            0 |        0.963 |
+|  2.0- 2.5 |        0.934 |        0.962 |            1 |            1 |            1 |            0 |        0.956 |
 |  2.5- 3.0 |         0.97 |        0.979 |            1 |            0 |            0 |            0 |        0.976 |
 |  3.0- 3.5 |        0.969 |        0.975 |            1 |            0 |            0 |            0 |        0.973 |
-|  3.5-+inf |        0.989 |        0.989 |        0.968 |            1 |            0 |            0 |        0.986 |
-|  All eta  |        0.958 |        0.974 |        0.987 |         0.99 |            1 |            1 |        0.972 |
+|  3.5-+inf |        0.989 |        0.989 |        0.968 |            1 |            0 |            0 |        0.985 |
+|  All eta  |        0.952 |        0.973 |        0.987 |         0.99 |            1 |            1 |        0.969 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |        0.961 |        0.991 |        0.981 |            1 |            1 |            0 |        0.983 |
-|  0.5- 1.0 |        0.962 |        0.983 |        0.981 |        0.988 |            1 |            1 |        0.976 |
-|  1.0- 1.5 |        0.957 |        0.989 |            1 |        0.987 |            1 |            1 |        0.983 |
-|  1.5- 2.0 |        0.973 |        0.944 |            1 |        0.993 |            1 |            0 |        0.975 |
-|  2.0- 2.5 |        0.944 |        0.974 |            1 |            1 |            1 |            0 |        0.966 |
+|  0.0- 0.5 |        0.954 |        0.991 |        0.981 |            1 |            1 |            0 |         0.98 |
+|  0.5- 1.0 |        0.949 |        0.983 |        0.981 |        0.988 |            1 |            1 |        0.969 |
+|  1.0- 1.5 |        0.961 |        0.982 |            1 |        0.987 |            1 |            1 |        0.979 |
+|  1.5- 2.0 |        0.962 |        0.944 |            1 |        0.993 |            1 |            0 |        0.971 |
+|  2.0- 2.5 |        0.948 |        0.974 |            1 |            1 |            1 |            0 |        0.967 |
 |  2.5- 3.0 |        0.975 |        0.979 |            1 |            0 |            0 |            0 |        0.979 |
 |  3.0- 3.5 |        0.969 |        0.975 |            1 |            0 |            0 |            0 |        0.973 |
-|  3.5-+inf |        0.989 |        0.989 |        0.968 |            1 |            0 |            0 |        0.986 |
-|  All eta  |        0.966 |        0.978 |         0.99 |        0.994 |            1 |            1 |        0.977 |
+|  3.5-+inf |        0.989 |        0.989 |        0.968 |            1 |            0 |            0 |        0.985 |
+|  All eta  |        0.962 |        0.977 |         0.99 |        0.994 |            1 |            1 |        0.974 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
-|  0.0- 0.5 |        0.317 |        0.735 |        0.846 |            1 |            1 |            0 |         0.57 |
-|  0.5- 1.0 |        0.368 |        0.816 |        0.889 |            1 |            1 |            1 |        0.566 |
-|  1.0- 1.5 |        0.221 |        0.608 |            1 |            1 |            1 |            1 |         0.45 |
-|  1.5- 2.0 |        0.319 |        0.595 |        0.857 |        0.867 |            1 |            0 |        0.545 |
-|  2.0- 2.5 |        0.424 |        0.632 |         0.75 |         0.75 |            1 |            0 |        0.536 |
+|  0.0- 0.5 |        0.367 |        0.706 |        0.846 |            1 |            1 |            0 |        0.587 |
+|  0.5- 1.0 |        0.442 |        0.816 |        0.889 |            1 |            1 |            1 |         0.61 |
+|  1.0- 1.5 |        0.347 |        0.627 |            1 |            1 |            1 |            1 |        0.526 |
+|  1.5- 2.0 |        0.431 |        0.595 |        0.857 |        0.867 |            1 |            0 |        0.597 |
+|  2.0- 2.5 |        0.458 |        0.632 |         0.75 |         0.75 |            1 |            0 |        0.555 |
 |  2.5- 3.0 |        0.625 |        0.857 |            1 |            0 |            0 |            0 |        0.711 |
 |  3.0- 3.5 |        0.818 |        0.839 |            1 |            0 |            0 |            0 |        0.831 |
-|  3.5-+inf |        0.682 |        0.579 |            1 |            1 |            0 |            0 |        0.688 |
-|  All eta  |        0.407 |        0.697 |        0.897 |        0.917 |            1 |            1 |        0.576 |
+|  3.5-+inf |        0.636 |        0.579 |            1 |            1 |            0 |            0 |        0.667 |
+|  All eta  |         0.47 |        0.697 |        0.897 |        0.917 |            1 |            1 |         0.61 |
 |-----------|--------------|--------------|--------------|--------------|--------------|--------------|--------------|
 |-------------------------------------------------------|--------------|
-| Number of tracks                                      |        15584 |
+| Number of tracks                                      |        19414 |
 | Number of truth particles with hit counts             |         1717 |
 | Associated truth particles without hit counts         |            0 |
-| Tracks without associated truth particle              |        15025 |
+| Tracks without associated truth particle              |        18788 |
 | Best truth particle without noise correction mismatch |            0 |
 |-------------------------------------------------------|--------------|
 ActsHgtdClusterizationAlg                                         INFO Clusterization statistics

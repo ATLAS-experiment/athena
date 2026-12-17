@@ -383,8 +383,8 @@ namespace MuonValR4 {
                     l0[idx] = trkPars ? longitudinalParam(*trkPars, logger()) : 1._km;
                     l1[idx] = trkPars ? toDeg(localPolarAngle(*trkPars, logger())) : 360.;
                     
-                    theta[idx] = trkPars ? toDeg(trkPars->get<Acts::eBoundTheta>()) : 360.;
-                    phi[idx] = trkPars ? toDeg(trkPars->get<Acts::eBoundPhi>()) : 360.;
+                    theta[idx] = trkPars ? toDeg(trkPars->get<Acts::eBoundDir1>()) : 360.;
+                    phi[idx] = trkPars ? toDeg(trkPars->get<Acts::eBoundDir0>()) : 360.;
                     mom[idx] = trkPars ? trkPars->absoluteMomentum() : -1._GeV;
                     return trkPars != std::nullopt;
                 }));
@@ -610,8 +610,8 @@ namespace MuonValR4 {
             }
             result.recoSegs.push_back(m_recoSegs->push_back(*bestSeg));
             result.matchScores.push_back(bestMatchScore);
-            result.deltaPhi.push_back(toDeg(bestPars[Acts::eBoundPhi]));
-            result.deltaTheta.push_back(toDeg(bestPars[Acts::eBoundTheta]));
+            result.deltaPhi.push_back(toDeg(bestPars[Acts::eBoundDir0]));
+            result.deltaTheta.push_back(toDeg(bestPars[Acts::eBoundDir1]));
             result.deltaY0.push_back(bestPars[Acts::eBoundLoc1]);
             result.deltaX0.push_back(bestPars[Acts::eBoundLoc0]);
             result.goodExtp.push_back(1);
@@ -647,17 +647,17 @@ namespace MuonValR4 {
             Acts::BoundVector dPars = segmentPars.parameters() - startPars->parameters();
             /** The segment does not measure phi. Reset anything in loc0 and non-precision direction */
             if (!testMe->nPhiLayers()) {
-                dPars[Acts::eBoundPhi] = dPars[Acts::eBoundLoc0] = 0.;
+                dPars[Acts::eBoundDir0] = dPars[Acts::eBoundLoc0] = 0.;
             } else {
-                dPars[Acts::eBoundPhi] = P4Helpers::deltaPhi(dPars[Acts::eBoundPhi], 0.);
+                dPars[Acts::eBoundDir0] = P4Helpers::deltaPhi(dPars[Acts::eBoundDir0], 0.);
             }
             
             dPars[Acts::eBoundQOverP] = dPars[Acts::eBoundTime] = 0.;
             Acts::BoundMatrix covariance{Acts::BoundMatrix::Identity()};
             covariance(Acts::eBoundLoc0, Acts::eBoundLoc0) = Acts::square(m_toleranceX0.value());
             covariance(Acts::eBoundLoc1, Acts::eBoundLoc1) = Acts::square(m_toleranceY0.value());
-            covariance(Acts::eBoundTheta, Acts::eBoundTheta) = Acts::square(m_toleranceTheta.value());
-            covariance(Acts::eBoundPhi, Acts::eBoundPhi) = Acts::square(m_tolerancePhi.value());
+            covariance(Acts::eBoundDir1, Acts::eBoundDir1) = Acts::square(m_toleranceTheta.value());
+            covariance(Acts::eBoundDir0, Acts::eBoundDir0) = Acts::square(m_tolerancePhi.value());
             if (startPars->covariance()) {
                 covariance += (*startPars->covariance());
             }
