@@ -164,6 +164,36 @@ def DeviceSPFormationAlgCfg(flags,
     return acc
 
 
+def DeviceCellMergeAlgCfg(flags,
+                          name="DeviceCellMergeAlg",
+                          **kwargs) -> ComponentAccumulator:
+    """Merges traccc cell collections from device (DeviceInputs) and host
+    (HostInputs) memory into one collection in device memory (Output), for
+    the device clusterization."""
+    acc = ComponentAccumulator()
+
+    from AthDeviceComps.AthDeviceCompsConfig import CopiesToolCfg
+
+    kwargs.setdefault("DeviceInputs", [])
+    kwargs.setdefault("HostInputs", [])
+    kwargs.setdefault("Output", "TracccCells")
+    kwargs.setdefault("DeviceMR", acc.popToolsAndMerge(DeviceMemoryResourceToolCfg(flags)))
+    kwargs.setdefault("CopiesTool", acc.popToolsAndMerge(CopiesToolCfg(flags)))
+
+    # Key arrays are not visible to ComponentAccumulator.getIO(): declare the
+    # inputs as ExtraInputs too, for what derives dependencies from it (e.g.
+    # the input boundaries of a RemoteExec fragment)
+    extraInputs = set(kwargs.pop("ExtraInputs", []))
+    extraInputs.update(
+        ("traccc::edm::silicon_cell_collection::buffer", f"StoreGateSvc+{key}")
+        for key in list(kwargs["DeviceInputs"]) + list(kwargs["HostInputs"]))
+    kwargs["ExtraInputs"] = extraInputs
+
+    acc.addEventAlgo(
+        CompFactory.ActsTrk.DeviceCellMergeAlg(name, **kwargs))
+    return acc
+
+
 def CUDAStripSPFormationToolCfg(flags, name="CUDAStripSPFormationTool", **kwargs):
     """Configure only the CUDA strip SP algorithm provider."""
     from AthCUDAServices.AthCUDAServicesConfig import StreamToolCfg

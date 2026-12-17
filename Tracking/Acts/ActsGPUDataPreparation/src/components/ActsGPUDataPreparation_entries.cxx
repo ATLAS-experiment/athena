@@ -35,3 +35,6 @@ DECLARE_COMPONENT(ActsTrk::DeviceStripSPFormationAlg)
 
 #include "src/StripSpacepointInputsCondAlg.h"
 DECLARE_COMPONENT(ActsTrk::StripSpacepointInputsCondAlg)
+
+#include "src/DeviceCellMergeAlg.h"
+DECLARE_COMPONENT(ActsTrk::DeviceCellMergeAlg)
