@@ -17,6 +17,8 @@ namespace ActsTrk::detail {
           using enum Mode; 
           case LazyFill: return "LazyFill";
           case Block: return "Block";
+          case Shallow: return "Shallow";
+          case Invalid: return "Invalid";
         }
         return "";
     }
@@ -40,6 +42,9 @@ namespace ActsTrk::detail {
                TrfVec_t trfStore(size, Acts::Transform3::Identity());
                CheckVec_t isSet(size, 0);
                return std::make_pair(std::move(trfStore), std::move(isSet));
+            } case Shallow:
+              case Invalid: {
+                break;
             }
         }
         return Storage_t{};
@@ -48,23 +53,24 @@ namespace ActsTrk::detail {
                                    const Mode m):
         m_storage{initStorage(detType, m)},
         m_detType{detType} {}
-    TransformStore::TransformStore(const TransformStore& other) noexcept :
-        m_storage{initStorage(other.detectorType(), other.mode())},
-        m_detType{other.detectorType()} {
-        if (mode() == Mode::Block){
-            for (std::size_t t = 0; t < size(); ++t) {
-                if (const Acts::Transform3* copyMe = other.getTransform(t); copyMe != nullptr) {
-                    setTransform(t, Acts::Transform3{*copyMe});
-                }
-            }
-        }
-    }
+    TransformStore::TransformStore(ShallowStorage&& shallowStore):
+        m_storage{std::move(shallowStore)},
+        m_detType{std::get<ShallowStorage>(m_storage).upstream->detectorType()} {}
+    TransformStore::TransformStore(const TransformStore& other) noexcept { (*this) = other; }
             
     TransformStore& TransformStore::operator=(const TransformStore& other) noexcept {
         if (&other != this) {
-            m_storage = initStorage(other.detectorType(), other.mode());
+            m_storage = std::visit([&](const auto& store) -> Storage_t {
+                using Store_t = std::decay_t<decltype(store)>;
+                if constexpr (std::is_same_v<Store_t, ShallowStorage> ||
+                              std::is_same_v<Store_t, std::monostate>) {
+                  return store;
+                } else {
+                  return initStorage(other.detectorType(), other.mode());
+                }
+              }, other.m_storage);
             m_detType = other.detectorType();
-            if (mode() == Mode::Block){
+            if (mode() == Mode::Block) {
               for (std::size_t t = 0; t < size(); ++t) {
                 if (const Acts::Transform3* copyMe = other.getTransform(t); 
                     copyMe != nullptr) {
@@ -85,6 +91,9 @@ namespace ActsTrk::detail {
               THROW_EXCEPTION("The transform store "<<(*this)<<" has been initialized with"
                             <<" block storage caching. Cannot assign "<<ticketNo<<".");
               return dummy;
+          } else if constexpr(std::is_same_v<Store_t, ShallowStorage>) {
+              /// Maybe think about it....
+              return store.upstream->setTransform(ticketNo, std::move(trf));
           } else {
             THROW_EXCEPTION("Unsupported storage type "<<(*this));
             return dummy;
@@ -92,13 +101,16 @@ namespace ActsTrk::detail {
         }, m_storage);
     }
     std::size_t TransformStore::size() const {
-       return std::visit([](const auto& store){
+       return std::visit([](const auto& store) -> std::size_t {
           using Store_t = std::decay_t<decltype(store)>;
           if constexpr(std::is_same_v<Store_t, LazyStorage_t>) {
-              return store.size();
-          } else {
-              return store.first.size();
-          }
+            return store.size();
+          } else if constexpr(std::is_same_v<Store_t, BlockStorage_t>) {
+            return store.first.size();
+          } else if constexpr(std::is_same_v<Store_t, ShallowStorage>) {
+            return store.upstream->size();
+          } 
+          return 0ul;
        }, m_storage);
     }
 
@@ -110,6 +122,8 @@ namespace ActsTrk::detail {
           } else if constexpr(std::is_same_v<Store_t, BlockStorage_t>) {
             store.second.at(ticketNo) = true;
             return (store.first.at(ticketNo) = std::move(trf));
+          } else if constexpr(std::is_same_v<Store_t, ShallowStorage>) {
+            return (store.shallowStore[ticketNo] = std::move(trf));
           } else {
             THROW_EXCEPTION("Unsupported storage type "<<(*this));
             return dummy;
@@ -124,12 +138,14 @@ namespace ActsTrk::detail {
               return Mode::LazyFill;
           } else if constexpr(std::is_same_v<Store_t, BlockStorage_t>) {
               return Mode::Block;
-          }
+          } else if constexpr(std::is_same_v<Store_t, ShallowStorage>) {
+              return Mode::Shallow;
+          } return Mode::Invalid;
         }, m_storage);
     }
 
     std::size_t TransformStore::filled() const {
-        return std::visit([](const auto& store) {
+        return std::visit([](const auto& store) -> std::size_t {
           using Store_t = std::decay_t<decltype(store)>;
           if constexpr(std::is_same_v<Store_t, LazyStorage_t>) {
               return std::count_if(store.begin(), store.end(), [](const auto& trf){
@@ -139,7 +155,10 @@ namespace ActsTrk::detail {
              return std::count_if(store.second.begin(), store.second.end(), [](const char filled){
                   return filled;
               });
-          }
+          } else if constexpr(std::is_same_v<Store_t, ShallowStorage>) {
+            return store.shallowStore.size();
+          } 
+          return 0ul;
         }, m_storage);
     }
 

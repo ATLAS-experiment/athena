@@ -1,8 +1,8 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
-#ifndef ACTSGEOMETRYINTERFACES_RawGeomAlignStore_H
-#define ACTSGEOMETRYINTERFACES_RawGeomAlignStore_H
+#ifndef ACTSGEOMETRYINTERFACES_DETECTORALIGNSTORE_H
+#define ACTSGEOMETRYINTERFACES_DETECTORALIGNSTORE_H
 
 /// Put first the GeoPrimitives
 #include "ActsGeometryInterfaces/TransformStore.h"
@@ -37,13 +37,23 @@ namespace ActsTrk {
 
     class DetectorAlignStore {
       public:
+        /** @brief Use the transform */
         using Mode = detail::TransformStore::Mode;
+        /** @brief Setup the shallow storage */
+        using ShallowStorage = detail::TransformStore::ShallowStorage;
         /** @brief Copy constructor  */
         DetectorAlignStore(const DetectorAlignStore& other) = default;
-        /** @brief Default constructor  */
+        /** @brief Default constructor
+         *  @param type: The detector type with which the store will be associated
+         *  @param mode: The storage mode how the transforms will be populated (Block /Lazy) */
         explicit DetectorAlignStore(const DetectorType type, const Mode mode): 
                detType{type}, 
                trackingAlignment{std::make_unique<detail::TransformStore>(detType, mode)} {}
+        /** @brief Constructor taking a shallow copy element */
+        explicit DetectorAlignStore(ShallowStorage&& shallow):
+            detType{shallow.upstream->detectorType()},
+            trackingAlignment{std::make_unique<detail::TransformStore>(std::move(shallow))} {}
+
       
         /** @brief Default virtual destructor */
         virtual ~DetectorAlignStore() = default;
@@ -53,7 +63,7 @@ namespace ActsTrk {
         DetectorType detType{DetectorType::UnDefined};
         /** @brief Pointer to the store caching the final tracking transformations  */
         using TrackingAlignStorePtr = GeoModel::TransientConstSharedPtr<detail::TransformStore>;
-        TrackingAlignStorePtr trackingAlignment{};        
+        TrackingAlignStorePtr trackingAlignment{};
         /** @brief The muon system contains additional parameters such as B-lines, as-built, passivation */
         struct InternalAlignStore{};
         using InternalAlignPtr = GeoModel::TransientConstSharedPtr<InternalAlignStore>;

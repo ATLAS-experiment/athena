@@ -32,7 +32,7 @@ namespace ActsTrk {
         return true;
     }
     DetectorType AlignableGeoPositioning::detectorType() const { return m_type; }
-
+    unsigned AlignableGeoPositioning::ticket() const { return m_clientNo; }
     void IReadoutSurfacePositioning::releaseNominalCache() const {
         AlignableGeoPositioning::releaseNominalCache();
         const GeoVDetectorElement* vParent = dynamic_cast<const GeoVDetectorElement*>(parent());

@@ -14,6 +14,7 @@
 #include <variant>
 #include <cassert>
 #include <iostream>
+#include <unordered_map>
 
 namespace ActsTrk::detail{
     /** @brief The `TransformStore` provides a central place to outsource the alignable transforms
@@ -26,11 +27,29 @@ namespace ActsTrk::detail{
      *         at instantiation and can only be filled if a non-const reference is passed */
     class TransformStore {
         public:
+            /** @brief Helper struct to create a shallow copy of another bigger
+                       transform store. The Shallow copy store allows to overwrite
+                       few transforms. If a transform is not overwritten it is
+                       taken from the upstream store. There is no memory management
+                       by the ShallowStorage.  */
+            struct ShallowStorage {
+                explicit ShallowStorage(const TransformStore& store): 
+                    upstream{&store}{}
+
+                /** @brief Pointer to the upstream transform store */
+                const TransformStore* upstream{};
+                /** @brief Map holding the alternative transforms */
+                std::unordered_map<unsigned, Acts::Transform3> shallowStore{};
+            };
+
             /** @brief Enum describing the operation mode of the cache */
             enum class Mode: std::uint8_t {
                 LazyFill,   /// Transforms can be set later during the event processing
-                Block       /// Transforms can only be set if the Store is created and 
+                Block,      /// Transforms can only be set if the Store is created and 
                             /// non-const.
+                Shallow,     /// Construct a storage which allows for an dynamic override
+                Invalid
+
             };
             /** @brief Define the to string operator */
             static std::string toString(const Mode m);
@@ -45,7 +64,9 @@ namespace ActsTrk::detail{
              *   @param detType: Sub detector type to retrieve the information about
              *                   how much memory needs to be allocated
              *   @param m: Storage mode  */
-            TransformStore(const DetectorType detType, const Mode m);
+            explicit TransformStore(const DetectorType detType, const Mode m);
+            /** @brief Constructor consuming a shallow copy store */
+            explicit TransformStore(ShallowStorage&& shallowStore);
             /** @brief Define the move constructor */
             TransformStore(TransformStore&& other) noexcept = default;
             /** @brief Define the move assignment operator */
@@ -64,12 +85,12 @@ namespace ActsTrk::detail{
              *  @param ticketNo: Number of the ticket under which the transform should be cached
              *  @param trf: Transform object to be stored 
              *  @returns The reference to the transform to which the passed transform was assigned to */
-            const Acts::Transform3& setTransform(const unsigned int ticketNo, Acts::Transform3 && trf) const;
+            const Acts::Transform3& setTransform(const unsigned ticketNo, Acts::Transform3 && trf) const;
             /** @brief Stores a transform at the index of the passed ticket number.
              *  @param ticketNo: Number of the ticket under which the transform should be cached
              *  @param trf: Transform object to be stored 
              *  @returns The reference to the transform to which the passed transform was assigned to */
-            const Acts::Transform3& setTransform(const unsigned int ticketNo, Acts::Transform3 && trf);
+            const Acts::Transform3& setTransform(const unsigned ticketNo, Acts::Transform3 && trf);
             /** @brief Returns the mode with which the store has been instantiated */
             Mode mode() const;
             /** @brief Returns the detector type */
@@ -88,7 +109,7 @@ namespace ActsTrk::detail{
             /** @brief Abrivation of the continous vector storage */
             using BlockStorage_t = std::pair<TrfVec_t, CheckVec_t>;
             /** @brief Use the std::variant to dynamically switch between the two types */
-            using Storage_t = std::variant<LazyStorage_t, BlockStorage_t>;
+            using Storage_t = std::variant<std::monostate, LazyStorage_t, BlockStorage_t, ShallowStorage>;
             Storage_t m_storage{};
             /** @brief The associated detector type  */
             DetectorType m_detType{ActsTrk::DetectorType::UnDefined};
@@ -114,14 +135,14 @@ namespace ActsTrk::detail{
         public:
             /** @brief Returns a unique ID to the client under which the client 
              *         can store its transfomrm inside the container.*/
-            static unsigned int drawTicket(const DetectorType detType);
+            static unsigned drawTicket(const DetectorType detType);
             /** @brief Returns the number of all distributed tickets */
-            static unsigned int distributedTickets(const DetectorType detType);
+            static unsigned distributedTickets(const DetectorType detType);
             /** @brief Return back a ticket for the specified detector type such that
              *         its slot can be used by another instance
              *  @param detType: The ATLAS sub detector type for which the ticket is returned
              *  @param ticketNo: The number of the drawn ticket to return */
-            static void giveBackTicket(const DetectorType detType, unsigned int ticketNo);
+            static void giveBackTicket(const DetectorType detType, unsigned ticketNo);
 
 
             static constexpr unsigned s_techs{static_cast<unsigned>(DetectorType::UnDefined)};
@@ -145,6 +166,10 @@ namespace ActsTrk::detail{
             } else if constexpr(std::is_same_v<Store_t, BlockStorage_t>) {
                 assert(ticketNo < store.first.size());
                 return store.second[ticketNo] ? &store.first[ticketNo] : nullptr;
+            } else if constexpr(std::is_same_v<Store_t, ShallowStorage>) {
+                const auto itr = store.shallowStore.find(ticketNo);
+                return itr != store.shallowStore.end() ? std::addressof(itr->second) : 
+                       store.upstream->getTransform(ticketNo);
             } else {
                 return nullptr;
             }
