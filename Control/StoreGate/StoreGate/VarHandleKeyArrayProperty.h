@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef STOREGATE_VARHANDLEKEYARRAYPROPERTY
@@ -20,7 +20,7 @@
 
 namespace Gaudi { 
   namespace Parsers {
-    StatusCode parse(SG::VarHandleKeyArray& v, const std::string& s);    
+    StatusCode parse(SG::VarHandleKeyArray& v, std::string_view s);
   }
   
   namespace Utils {
