@@ -80,7 +80,7 @@ StatusCode AthHistogramAlgorithm::sysInitialize()
   if ( Gaudi::StateMachine::INITIALIZED <= FSMState() ) return StatusCode::SUCCESS;
 
   // Set the Algorithm's properties
-  bindPropertiesTo( serviceLocator()->getOptsSvc() );
+  ATH_CHECK( bindPropertiesTo( serviceLocator()->getOptsSvc() ) );
 
   // Bypass the initialization if the algorithm is disabled.
   // Need to do this after bindPropertiesTo.

@@ -135,7 +135,7 @@ void test1 (ISvcLocator* svcloc)
 
   MyAlg alg ("toolalg", svcloc);  alg.addRef();
   MyAlgTool tool ("MyAlgTool", "tool2", &alg);  tool.addRef();
-  tool.bindPropertiesTo(svcloc->getOptsSvc());
+  assert (tool.bindPropertiesTo(svcloc->getOptsSvc()).isSuccess());
   assert (tool.sysInitialize().isSuccess());
 
   assert (tool.rkey.clid() == 293847295);
@@ -208,14 +208,14 @@ void test2 (ISvcLocator* svcLoc)
 
   MyAlg alg ("arralg", svcLoc);  alg.addRef();
   MyArrAlgTool tool ("MyAlgTool", "arrtool", &alg);  tool.addRef();
-  tool.bindPropertiesTo(svcLoc->getOptsSvc());
+  assert (tool.bindPropertiesTo(svcLoc->getOptsSvc()).isSuccess());
   assert (tool.sysInitialize().isSuccess());
   comphandles (tool.inputHandles(),{"StoreGateSvc+raa", "StoreGateSvc+rbb", "StoreGateSvc+rcc", "StoreGateSvc+rdd", "StoreGateSvc+ree", "StoreGateSvc+rff", "StoreGateSvc+rrr"});
   comphandles (tool.outputHandles(),{"StoreGateSvc+waa", "StoreGateSvc+wbb", "StoreGateSvc+wcc", "StoreGateSvc+wdd", "StoreGateSvc+wee", "StoreGateSvc+wff", "StoreGateSvc+www"});
 
   // Test that circular dependency detection worksd.
   MyArrAlgTool tool2 ("MyArrAlgTool", "arrtool2", &alg);  tool2.addRef();
-  tool2.bindPropertiesTo(svcLoc->getOptsSvc());
+  assert (tool2.bindPropertiesTo(svcLoc->getOptsSvc()).isSuccess());
   assert (tool2.sysInitialize().isFailure());
 }
 

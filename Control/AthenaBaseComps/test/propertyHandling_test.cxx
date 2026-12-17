@@ -312,7 +312,7 @@ void test2 (ISvcLocator* svcLoc)
 
   MyAthAlgorithm alg ("alg", svcLoc);  alg.addRef();
   MyAthAlgTool tool ("MyAthAlgTool", "tool", &alg);   tool.addRef();
-  tool.bindPropertiesTo(svcLoc->getOptsSvc());
+  assert (tool.bindPropertiesTo(svcLoc->getOptsSvc()).isSuccess());
   assert (tool.sysInitialize().isSuccess());
 
   assert (tool.rkey.clid() == 293847295);
