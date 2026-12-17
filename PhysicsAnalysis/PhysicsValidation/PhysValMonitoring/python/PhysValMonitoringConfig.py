@@ -250,6 +250,10 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
         logger.warning("LLPSecVtx PhysVal doesn't yet have new "
                        "GenericMonitoringTool-based implementation")
 
+    if (flags.PhysVal.doHI):
+        from PhysValMonitoring.PhysValHIConfig import PhysValHIGMCfg
+        acc.merge(PhysValHIGMCfg(flags), sequenceName="PhysValSequence")
+
     acc.addService(CompFactory.THistSvc(
         Output=[f"EXPERT DATAFILE='{flags.PhysVal.OutputFileName}' OPT='RECREATE'"]))
 

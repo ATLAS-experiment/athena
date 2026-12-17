@@ -4,6 +4,7 @@
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
+from AthenaConfiguration.Enums import HIMode
 
 def PhysValExampleCfg(flags, **kwargs):
     acc = ComponentAccumulator()
@@ -19,7 +20,11 @@ def PhysValExampleCfg(flags, **kwargs):
     # Keep this disabled for now
     kwargs.setdefault("DoExMET", False)
     kwargs.setdefault("DoExJet", flags.PhysVal.doJet)
+    kwargs.setdefault("DoExTau", flags.PhysVal.doTau)
     kwargs.setdefault("METContainerName", "")
+
+    if flags.Reco.EnableHI and flags.Reco.HIMode != HIMode.UPC:
+        kwargs.setdefault("JetContainerName", "DFAntiKt4HIJets")
 
     acc.setPrivateTools(CompFactory.PhysVal.PhysValExample(**kwargs))
     return acc
@@ -163,12 +168,17 @@ def PhysValExampleGMCfg(flags, name='PhysValExample', **kwargs):
     kwargs.setdefault("EleMonTool", KinematicsMonTool(flags, 'Electron'))
     kwargs.setdefault("PhotonMonTool", KinematicsMonTool(flags, 'Photon'))
     kwargs.setdefault("MuonMonTool", KinematicsMonTool(flags, 'Muon'))
-    kwargs.setdefault("TauMonTool", KinematicsMonTool(flags, 'Tau'))
     kwargs.setdefault("TrkVtxMonTool", TrackVertexMonTool(flags))
+
+    kwargs.setdefault("DoExTau", flags.PhysVal.doTau)
+    if kwargs["DoExTau"]:
+        kwargs.setdefault("TauMonTool", KinematicsMonTool(flags, 'Tau'))
 
     kwargs.setdefault("DoExJet", flags.PhysVal.doJet)
     if kwargs["DoExJet"]:
         kwargs.setdefault("JetMonTool", KinematicsMonTool(flags, 'Jet'))
+        kwargs.setdefault("JetContainerName", "DFAntiKt4HIJets"
+                          if flags.Reco.EnableHI and flags.Reco.HIMode is not HIMode.UPC else "AntiKt4EMTopoJets")
 
     kwargs.setdefault("DoExMET", False)
     if kwargs["DoExMET"]:

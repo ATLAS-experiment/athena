@@ -20,6 +20,7 @@ def createPhysValConfigFlags():
     icf.addFlag("PhysVal.doMuon", False)
     icf.addFlag("PhysVal.doLRTMuon", False)
     icf.addFlag("PhysVal.doLLPSecVtx", False)
+    icf.addFlag("PhysVal.doHI", False)
 
     icf.addFlag("PhysVal.Example.useLegacy", True)
     icf.addFlag("PhysVal.InDet.useLegacy", True)

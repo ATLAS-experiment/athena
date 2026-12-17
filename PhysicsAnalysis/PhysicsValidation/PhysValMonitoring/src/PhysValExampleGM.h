@@ -61,6 +61,7 @@ private:
 
   Gaudi::Property<bool> m_doExJet{this, "DoExJet", true};
   Gaudi::Property<bool> m_doExMET{this, "DoExMET", true};
+  Gaudi::Property<bool> m_doExTau{this, "DoExTau", true};
 
   void fill(const xAOD::EventInfo& evt) const;
   void fill(const xAOD::IParticleContainer& particles, const std::string& type,

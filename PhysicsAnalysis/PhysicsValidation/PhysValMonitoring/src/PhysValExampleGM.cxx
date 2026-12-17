@@ -16,7 +16,7 @@ StatusCode PhysValExampleGM::initialize()
   ATH_CHECK(m_eleMonTool.retrieve());
   ATH_CHECK(m_photonMonTool.retrieve());
   ATH_CHECK(m_muonMonTool.retrieve());
-  ATH_CHECK(m_tauMonTool.retrieve());
+  if (m_doExTau) ATH_CHECK(m_tauMonTool.retrieve());
   ATH_CHECK(m_trkVtxMonTool.retrieve());
   if (m_doExJet) ATH_CHECK(m_jetMonTool.retrieve());
   if (m_doExMET) ATH_CHECK(m_metMonTool.retrieve());
@@ -25,7 +25,7 @@ StatusCode PhysValExampleGM::initialize()
   ATH_CHECK(m_eleKey.initialize());
   ATH_CHECK(m_photonKey.initialize());
   ATH_CHECK(m_muonKey.initialize());
-  ATH_CHECK(m_tauKey.initialize());
+  ATH_CHECK(m_tauKey.initialize(m_doExTau));
   ATH_CHECK(m_trkKey.initialize());
   ATH_CHECK(m_vtxKey.initialize());
   ATH_CHECK(m_jetKey.initialize(m_doExJet));
@@ -48,8 +48,10 @@ StatusCode PhysValExampleGM::execute(const EventContext& ctx) const {
   SG::ReadHandle<xAOD::MuonContainer> muons(m_muonKey, ctx);
   fill(*muons, "Muon", *eventInfo);
 
-  SG::ReadHandle<xAOD::TauJetContainer> taus(m_tauKey, ctx);
-  fill(*taus, "Tau", *eventInfo);
+  if(m_doExTau) {
+    SG::ReadHandle<xAOD::TauJetContainer> taus(m_tauKey, ctx);
+    fill(*taus, "Tau", *eventInfo);
+  }
 
   SG::ReadHandle<xAOD::TrackParticleContainer> tracks(m_trkKey, ctx);
   SG::ReadHandle<xAOD::VertexContainer> vertices(m_vtxKey, ctx);
