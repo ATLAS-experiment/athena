@@ -174,7 +174,8 @@ float ptWindow(const std::vector<std::vector<const CaloCell*>>& shotCells,
     for (int phiIndex = 0; phiIndex != phiSize; ++phiIndex) {
       const CaloCell* cell = shotCells.at(phiIndex).at(etaIndex);
       if (cell != nullptr) {
-        ptWindow += cell->pt() * caloWeightTool->wtCell(cell);
+	double weight = caloWeightTool.empty() ? 1.0 : caloWeightTool->wtCell(cell);      
+        ptWindow += cell->pt() * weight;
       }     
     }
   }
