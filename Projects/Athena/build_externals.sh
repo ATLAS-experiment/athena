@@ -20,7 +20,7 @@ ATLAS_EXTRA_CMAKE_ARGS=(-DLCG_VERSION_NUMBER=110
                         -DATLAS_GEANT4_USE_LTO=TRUE
                         -DATLAS_VECGEOM_USE_LTO=TRUE
                         -DATLAS_GAUDI_USE_CUDA=TRUE
-                        -DATLAS_ITKSW_ENDEC_SOURCE="URL;https://cern.ch/atlas-software-dist-eos/externals/itksw/endec-v4.4.0.tar.gz;https://gitlab.cern.ch/itksw/endec/-/archive/v4.4.0/endec-v4.4.0.tar.gz;URL_MD5;9650915d59f88b2bd31714c6909a5cd2")
+                        -DATLAS_ITKSW_ENDEC_SOURCE="URL;https://atlas-software-dist-eos.web.cern.ch/atlas-software-dist-eos/externals/itksw/endec-v5.0.0.tar.gz;https://gitlab.cern.ch/itksw/endec/-/archive/v5.0.0/endec-v5.0.0.tar.gz;URL_MD5;a8fec045874ccff5b9000ab17cb12857")
 ATLAS_EXTRA_MAKE_ARGS=()
 
 # Let "the common script" do all the heavy lifting.
