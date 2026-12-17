@@ -84,6 +84,8 @@ namespace ActsTrk {
           virtual void releaseNominalCache() const;
           /** @brief returns the detector type of the cache*/
           DetectorType detectorType() const;
+          /** @brief returns the ticket number within the associated align store */
+          unsigned ticket() const;
       protected:
           virtual Acts::Transform3 fetchTransform(const DetectorAlignStore* store) const = 0;
       private:
@@ -92,7 +94,7 @@ namespace ActsTrk {
           using TicketCounter = detail::TrfStoreTicketCounter;
           /** @brief Slot at which the aligned transforms can be put in the external 
            *         DetectorAlignStore */
-          const unsigned int m_clientNo{TicketCounter::drawTicket(m_type)};
+          const unsigned m_clientNo{TicketCounter::drawTicket(m_type)};
           /** @brief Cache to hold the nominal transform, if no DetectorAlignStore is provided
            *         The cache is automatically erased as soon as an instantiated store is 
            *         presented to the class */

@@ -82,6 +82,8 @@ namespace ActsTrk {
  
       /** @copydoc ISurfacePlacement::detectorElement */
       const IDetectorElement* detectorElement() const override final;
+      /** @brief Returns the ticket number in the associated store */
+      unsigned ticket() const;
     private:
       /** @brief Constructor taking the SurfacePositioning object */
       explicit SurfacePlacement(IReadoutSurfacePositioning* transformCache);

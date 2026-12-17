@@ -29,9 +29,14 @@
 namespace ActsTrk{
 class GeometryContext {
 public:
+
+
     using DetectorType = ActsTrk::DetectorType;
     using AlignmentStore = ActsTrk::DetectorAlignStore;
     using AlignmentStorePtr = GeoModel::TransientConstSharedPtr<AlignmentStore>;
+    
+    /** @brief Create a shallow copy geometry context  */
+    static GeometryContext makeShallowCopy(const GeometryContext& upstream);
     /** @brief Returns the mutable alignable store for the ATLAS detector type (Pixel, Mdt, etc.) */
     AlignmentStorePtr& getStore(const DetectorType type) { 
         return m_alignmentStores[static_cast<unsigned>(type)]; 

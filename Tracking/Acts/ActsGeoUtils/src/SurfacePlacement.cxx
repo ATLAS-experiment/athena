@@ -21,6 +21,7 @@ namespace ActsTrk{
   Acts::Surface& SurfacePlacement::surface() { 
       return *m_transformCache->m_surface; 
   }
+  unsigned SurfacePlacement::ticket() const { return m_transformCache->ticket(); }
   std::shared_ptr<Acts::Surface> SurfacePlacement::getSurface() const { return m_transformCache->m_surface; }
   IdentifierHash SurfacePlacement::hash() const { return m_transformCache->hash(); }
   Identifier SurfacePlacement::identify() const { return m_transformCache->identify(); }
