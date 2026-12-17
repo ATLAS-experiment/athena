@@ -46,3 +46,15 @@ endif()
 
 # Install files from the package:
 atlas_install_runtime( textures/*.jpg )
+
+atlas_add_test( VertexCollectionState
+   SOURCES test/VertexCollectionState_test.cxx
+   INCLUDE_DIRS ${COIN3D_INCLUDE_DIRS}
+   LINK_LIBRARIES VP1AODSystems VP1Utils ${COIN3D_LIBRARIES} Qt5::Widgets
+   ENVIRONMENT QT_QPA_PLATFORM=offscreen
+   POST_EXEC_SCRIPT nopost.sh )
+
+if( CMAKE_CXX_CPPCHECK )
+   set_property( TARGET VP1AODSystems_VertexCollectionState
+      APPEND PROPERTY CXX_CPPCHECK "--library=qt" )
+endif()
