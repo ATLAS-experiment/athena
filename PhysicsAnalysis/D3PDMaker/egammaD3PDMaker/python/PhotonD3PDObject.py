@@ -119,7 +119,7 @@ if D3PDMakerFlags.DoTruth:
     truthClassification = \
         PhotonD3PDObject.defineBlock (1, 'TruthClassification',
                                       D3PD.egammaTruthClassificationFillerTool,
-                                      Classifier = D3PD.D3PDMCTruthClassifier())
+                                      Classifier = CompFactory.MCTruthClassifier())
     def _truthClassificationHook (c, flags, acc, *args, **kw):
         from TruthD3PDMaker.MCTruthClassifierConfig \
             import D3PDMCTruthClassifierCfg

@@ -28,7 +28,7 @@ def D3PDMCTruthClassifierCfg (flags):
     mckey = resolveSGKey (flags, flags.D3PD.TruthSGKey)
     
     acc.addPublicTool \
-        (CompFactory.D3PD.D3PDMCTruthClassifier
+        (CompFactory.MCTruthClassifier
          ('D3PDMCTruthClassifier',
           CaloDetDescrManager = 'CaloDetDescrManager',
           xAODTruthParticleContainerName = mckey,

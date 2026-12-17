@@ -123,7 +123,7 @@ if D3PDMakerFlags.DoTruth:
         ElectronD3PDObject.defineBlock (1, 'TruthClassification',
                                         D3PD.egammaTruthClassificationFillerTool,
                                         DoBkgElecOrigin = True,
-                                        Classifier = D3PD.D3PDMCTruthClassifier())
+                                        Classifier = CompFactory.MCTruthClassifier())
     def _truthClassificationHook (c, flags, acc, *args, **kw):
         from TruthD3PDMaker.MCTruthClassifierConfig \
             import D3PDMCTruthClassifierCfg
