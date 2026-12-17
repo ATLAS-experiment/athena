@@ -394,7 +394,7 @@ void VertexCollectionSettingsButton::restoreFromState( const QByteArray& ba){
   state.warnUnrestored(this);
 
   updateVertexDrawStyle();
-  updateVertexLightModel(m_d->editwindow_ui.checkBox_verticesUseBaseLightModel);
+  updateVertexLightModel(m_d->editwindow_ui.checkBox_verticesUseBaseLightModel->isChecked());
   updateButton();
   //FIXME - anything else need updating?
 }

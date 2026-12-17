@@ -441,47 +441,34 @@ void VertexCollHandle::setVertexSize(int size)
 }
 
 //____________________________________________________________________
-void VertexCollHandle::setState(const QByteArray&state)
+void VertexCollHandle::setState(const QByteArray& state)
 {
   VP1Deserialise des(state);
   des.disableUnrestoredChecks();
-  if (des.version()!=0&&des.version()!=1) {
+  const int version = des.version();
+  if (version < 0 || version > 2) {
     messageDebug("Warning: Ignoring state with wrong version");
     return;
   }
-  bool vis = des.restoreBool();
 
-  QByteArray matState = des.restoreByteArray();
-  // m_d->matButton->restoreFromState(matState);
-  QByteArray extraWidgetState = des.version()>=1 ? des.restoreByteArray() : QByteArray();
-  setVisible(vis);
-
-  if (extraWidgetState!=QByteArray())
-    setExtraWidgetsState(extraWidgetState);
+  const bool show = des.restoreBool();
+  // Older versions persisted visibility but did not write vertex settings.
+  if (version == 2) {
+    const QByteArray settings = des.restoreByteArray();
+    if (!settings.isEmpty()) {
+      m_d->collSettingsButton->restoreFromState(settings);
+      resetCachedValuesCuts();
+    }
+  }
+  setVisible(show);
 }
 
 //____________________________________________________________________
 QByteArray VertexCollHandle::persistifiableState() const
 {
-  messageDebug("VertexCollHandle::persistifiableState() - start...");
-
-  // if (!m_d->matButton) {
-  //   message("ERROR: persistifiableState() called before init()");
-  //   return QByteArray();
-  // }
-  VP1Serialise serialise(1/*version*/);
+  VP1Serialise serialise(2);
   serialise.disableUnsavedChecks();
-
-  // SAVE THE CHECKED/UNCHECKED STATUS OF THE COLLECTION
   serialise.save(visible());
-
-  // SAVE THE MATERIAL BUTTON
-  // Q_ASSERT(m_d->matButton&&"Did you forget to call init() on this VP1StdCollection?");
-  // serialise.save(m_d->matButton->saveState());
-
-  // SAVE THE EXTRA-STATES
-  serialise.save(extraWidgetsState());//version 1+
-
-  messageDebug("VertexCollHandle::persistifiableState() - end.");
+  serialise.save(m_d->collSettingsButton->saveState());
   return serialise.result();
 }

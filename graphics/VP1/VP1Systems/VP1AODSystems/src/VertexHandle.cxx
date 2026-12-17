@@ -50,14 +50,13 @@ public:
 
   static std::atomic<int> nvtxhandles;
 
-  Imp(VertexHandle*tc, const xAOD::Vertex* vtx) : theclass(tc), vertex(vtx), collHandle(nullptr),sep(nullptr), sphere(nullptr){}
+  Imp(VertexHandle*tc, const xAOD::Vertex* vtx) : theclass(tc), vertex(vtx), collHandle(nullptr),sep(nullptr){}
   ~Imp() { }
   VertexHandle * theclass;
   const xAOD::Vertex* vertex;
   VertexCollHandle* collHandle;
 
   SoSeparator * sep; // everything hangs from this.
-  SoSphere * sphere;//This represents the cone representing the jet.
 };
 
 
@@ -96,10 +95,6 @@ bool VertexHandle::has3DObjects()
 void VertexHandle::clear3DObjects(){
   //	VP1Msg::messageVerbose("VertexHandle::clear3DObjects()");
 
-  if (m_d->sphere) {
-    m_d->sphere->unref();
-    m_d->sphere = 0;
-  }
   if (m_d->sep) {
     m_d->sep->unref();
     m_d->sep = 0;
@@ -136,9 +131,9 @@ SoNode* VertexHandle::nodes(){
   SoTranslation * translation = new SoTranslation;
   translation->translation.setValue ( m_d->vertex->x(), m_d->vertex->y(), m_d->vertex->z() );
   m_d->sep->addChild ( translation );
-  m_d->sphere = new SoSphere;
-  m_d->sphere->radius = m_d->collHandle->collSettingsButton().vertexSize();
-  m_d->sep->addChild ( m_d->sphere );
+  auto* sphere = new SoSphere;
+  sphere->radius = m_d->collHandle->collSettingsButton().vertexSize();
+  m_d->sep->addChild(sphere);
 
   return m_d->sep;
 }
