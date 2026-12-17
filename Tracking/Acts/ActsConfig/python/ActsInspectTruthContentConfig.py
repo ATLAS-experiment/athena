@@ -42,8 +42,8 @@ def ActsInspectTruthContentAlgCfg(flags,
                                                         pixel=['ITkPixelClustersToTruthParticles'],
                                                         strip=['ITkStripClustersToTruthParticles']))
 
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
-    if isFastPrimaryPass(flags):
+    from InDetConfig.ITkActsHelpers import isPrimaryPass
+    if isPrimaryPass(flags):
         kwargs.setdefault('Seeds', ['ActsPixelSeeds'])
         kwargs.setdefault('Tracks', ['ActsTracks'] if not flags.Acts.doAmbiguityResolution else ['ActsResolvedTracks'])
     else:
