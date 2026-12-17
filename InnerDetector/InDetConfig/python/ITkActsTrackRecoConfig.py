@@ -5,8 +5,6 @@ from TrkConfig.TrkConfigFlags import PerigeeExpression
 def ITkActsTrackRecoCfg(flags) -> ComponentAccumulator:
     # Main Job Option for ACTS Track Reconstruction with ITk
     print("Scheduling the ACTS Job Option for ITk Track Reconstruction")
-    if flags.Tracking.doITkFastTracking:
-        print("- Configuration requested: Fast Tracking")
     acc = ComponentAccumulator()
 
     # Pre-Processing

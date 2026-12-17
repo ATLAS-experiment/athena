@@ -13,7 +13,6 @@ def actsProductionFlags(flags) -> None:
     flags.Acts.doxAODToTrkConversion = True
     # Track reconstruction algorithms
     flags.Acts.doAmbiguityResolution = False
-    flags.Tracking.doITkFastTracking = True
     # Configurations
     # - calibration strategy is set centrally
     # - seeding strategy set by the user: default is GBTS
