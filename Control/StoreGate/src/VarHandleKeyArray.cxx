@@ -18,7 +18,7 @@ namespace Gaudi {
  * case of setting a property from a string, @c s will contain quote marks.
  */
     StatusCode
-    parse(SG::VarHandleKeyArray& v, const std::string& s)
+    parse(SG::VarHandleKeyArray& v, std::string_view s)
     {
       std::vector<std::string> vp;
       StatusCode sc = Gaudi::Parsers::parse(vp, s);

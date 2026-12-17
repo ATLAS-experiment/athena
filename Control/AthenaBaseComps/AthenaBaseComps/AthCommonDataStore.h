@@ -27,9 +27,9 @@ namespace SG {
 }
 namespace Gaudi {
   namespace Parsers {
-    StatusCode parse(SG::VarHandleKey& v, const std::string& s);
-    StatusCode parse(SG::VarHandleKeyArray& v, const std::string& s);
-    StatusCode parse(SG::VarHandleBase& v, const std::string& s);
+    StatusCode parse(SG::VarHandleKey& v, std::string_view s);
+    StatusCode parse(SG::VarHandleKeyArray& v, std::string_view s);
+    StatusCode parse(SG::VarHandleBase& v, std::string_view s);
   }
 }
 

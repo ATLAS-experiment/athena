@@ -32,7 +32,7 @@ namespace Parsers {
  * case of setting a property from a string, @c s will contain quote marks.
  */
 StatusCode 
-parse(SG::VarHandleKey& v, const std::string& s)
+parse(SG::VarHandleKey& v, std::string_view s)
 {
   std::string prop;
   StatusCode sc = Gaudi::Parsers::parse(prop, s);

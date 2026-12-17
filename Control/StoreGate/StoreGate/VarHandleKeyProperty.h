@@ -1,7 +1,7 @@
 // This file's extension implies that it's C, but it's really -*- C++ -*-.
 
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /**
@@ -44,7 +44,7 @@ namespace Parsers {
  * Note that @c s is a representation of the property setting; thus, in the
  * case of setting a property from a string, @c s will contain quote marks.
  */
-StatusCode parse(SG::VarHandleKey& v, const std::string& s);
+StatusCode parse(SG::VarHandleKey& v, std::string_view s);
 
 } //> ns Parsers
 
