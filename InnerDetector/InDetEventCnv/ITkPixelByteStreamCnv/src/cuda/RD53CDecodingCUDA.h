@@ -86,7 +86,8 @@ StatusCode decodeRD53C(
   StreamInfoContainer::const_view const & stream_info_view,
   size_t frame_size,
   const itksw::pix::endec::intf::Options& options,
-  std::unique_ptr<traccc::edm::silicon_cell_collection::buffer>& output_cells);
+  std::unique_ptr<traccc::edm::silicon_cell_collection::buffer>& output_cells,
+  bool use_tot_for_activation = true);
 
 } // namespace PixelDecodingCUDA
 

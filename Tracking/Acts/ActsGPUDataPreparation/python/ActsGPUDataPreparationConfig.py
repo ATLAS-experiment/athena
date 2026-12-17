@@ -131,6 +131,12 @@ def DeviceClusterizationAlgCfg(flags,
     assert previousExtension is None or isinstance(previousExtension, str)
     acc = ComponentAccumulator()
 
+    #TODO: remove this once MC is fixed
+    if not flags.Tracking.doPixelDigitalClustering:
+        raise ValueError("clusterization on device is not compatible "
+            "with analog clustering at the moment due to incorrent "
+            "ToT values for Pixel hits in the simulation data.")
+
     kwargs.setdefault("DeviceMR", acc.popToolsAndMerge(DeviceMemoryResourceToolCfg(flags)))
     kwargs.setdefault("InputTracccCells", "TracccCells")
     kwargs.setdefault("OutputTracccMeasurements", "TracccMeasurements")

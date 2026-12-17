@@ -22,11 +22,6 @@ from AthenaCommon.Constants import INFO
 def RDOtoTracccCellConverterAlgCfg(flags,
                                    name="RDOtoTracccCellConverterAlg",
                                    **kwargs) -> ComponentAccumulator:
-    #TODO: remove this once MC is fixed
-    if not flags.Tracking.doPixelDigitalClustering:
-        raise ValueError("clusterization on device is not compatible "
-            "with analog clustering at the moment due to incorrent "
-            "ToT values for Pixel hits in the simulation data.")
 
     if flags.ITk.selectStripIntimeHits and 'timeBins' not in kwargs:
         coll_25ns = flags.Beam.BunchSpacing<=25 and flags.Beam.Type is BeamType.Collisions
@@ -58,12 +53,7 @@ def RDOtoTracccCellConverterAlgCfg(flags,
 def PhaseIIRDOtoTracccCellConverterAlgCfg(flags,
                                    name="PhaseIIRDOtoTracccCellConverterAlg",
                                    **kwargs) -> ComponentAccumulator:
-    #TODO: remove this once MC is fixed
-    if not flags.Tracking.doPixelDigitalClustering:
-        raise ValueError("clusterization on device is not compatible "
-            "with analog clustering at the moment due to incorrent "
-            "ToT values for Pixel hits in the simulation data.")
-
+    
     if flags.ITk.selectStripIntimeHits and 'timeBins' not in kwargs:
         coll_25ns = flags.Beam.BunchSpacing<=25 and flags.Beam.Type is BeamType.Collisions
         kwargs.setdefault("timeBins", "01X" if coll_25ns else "X1X")

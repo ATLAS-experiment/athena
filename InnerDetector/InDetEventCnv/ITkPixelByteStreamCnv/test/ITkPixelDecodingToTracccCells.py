@@ -41,6 +41,10 @@ if __name__=="__main__":
 
   flags.PerfMon.doFullMonMT = True
   flags.Exec.MaxEvents = 1
+  # Conversion tests use analog clustering: 
+  # during BS->cells, the cell activation is lost otheriwse
+  flags.Tracking.doPixelDigitalClustering = False
+
   flags.fillFromArgs()
   flags.lock()
 
@@ -67,7 +71,7 @@ if __name__=="__main__":
   # Sort on CPU. ITkDecodingTracccCellAlgCfg "naturally" makes cell grouped
   # by module since the input data is also grouped by module.
   cfg.merge(RDOtoTracccCellConverterAlgCfg(flags, TracccCells = "reference",
-    CPUCellSorting = True, UsePixelToTForCellActivation = True,
+    CPUCellSorting = True,
     ConvertPixelRDOs = True, ConvertStripRDOs = False,
     OutputLevel = output_level))
 

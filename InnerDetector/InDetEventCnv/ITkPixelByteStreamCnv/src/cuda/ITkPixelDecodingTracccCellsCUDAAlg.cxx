@@ -92,7 +92,7 @@ StatusCode ITkPixelDecodingTracccCellsCUDAAlg::execute(const EventContext& ctx) 
     try {
         ATH_CHECK(ITkPixelDecodingCUDA::decodeRD53C(stream, deviceMR, hostMR,
             *device_copy, input_data_buffer, streams_info_buffer, m_frameSize,
-            s_decodingOptions, traccc_cells));
+            s_decodingOptions, traccc_cells, m_useToTForActivation.value()));
     } catch(std::runtime_error const & exc) {
         ATH_MSG_ERROR(exc.what());
         return StatusCode::FAILURE;

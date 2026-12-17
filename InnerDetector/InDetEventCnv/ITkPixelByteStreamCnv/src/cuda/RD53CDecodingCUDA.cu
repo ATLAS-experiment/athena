@@ -48,6 +48,8 @@ struct GPUCallback
     const ITkPixelCabling::TransformType transform_type;
     // Required for coordinate transform
     const uint8_t chip_id;
+    // Activation is ToT + 1 if true, 1 otherwise (digital clustering)
+    const bool use_tot_for_activation = true;
     // }
 
     __device__ void evt_init(uint8_t){}
@@ -67,8 +69,8 @@ struct GPUCallback
             // non-activated cells are not encoded) Since a 0 activation value
             // would simply de-activate this cell in Traccc, for the moment, we
             // just shift it by one. Maybe something more clever needs to be
-            // done.
-            cell.activation() = tot + 1;
+            // done. Without the ToT (digital clustering) every cell gets 1.
+            cell.activation() = use_tot_for_activation ? tot + 1 : 1;
         }
     }
     __device__ void add_hmap(uint8_t, uint8_t, uint16_t, uint64_t){}
@@ -126,7 +128,8 @@ __global__ void decodeRD53CHits(
     const size_t frame_size,
     const itksw::pix::endec::intf::Options opt,
     const unsigned int* output_offsets,
-    traccc::edm::silicon_cell_collection::view output_cells_view)
+    traccc::edm::silicon_cell_collection::view output_cells_view,
+    const bool use_tot_for_activation)
 {
     const size_t index = blockIdx.x * blockDim.x + threadIdx.x;
     if (index >= num_streams) return;
@@ -147,7 +150,7 @@ __global__ void decodeRD53CHits(
 
     GPUCallback callback{decoding_error, &write_index, &output_cells,
         si.moduleIndex(), ITkPixelCabling::TransformType(si.transformType()),
-        si.chipId()};
+        si.chipId(), use_tot_for_activation};
     itksw_cuda::endec::DebugEventVoid debug_cb;
     itksw_cuda::endec::decode_stream(opt, callback, provider, debug_cb, state);
     itksw_cuda::endec::decode_stream_end(opt, callback, provider, debug_cb, state);
@@ -233,7 +236,8 @@ StatusCode decodeRD53C(
     StreamInfoContainer::const_view const & stream_info_view,
     const size_t frame_size,
     const itksw::pix::endec::intf::Options& options,
-    std::unique_ptr<traccc::edm::silicon_cell_collection::buffer>& output_cells)
+    std::unique_ptr<traccc::edm::silicon_cell_collection::buffer>& output_cells,
+    const bool use_tot_for_activation)
 {
     // Load the decoder look up table, run only once internally
     initDeviceTables();
@@ -303,7 +307,7 @@ StatusCode decodeRD53C(
     if (output_size > 0) {
         kernels::decodeRD53CHits<<<num_blocks, block_size, 0, stream>>>(
             input_data_view, stream_info_view, num_streams, frame_size, options,
-            output_offsets.ptr(), *output_cells);
+            output_offsets.ptr(), *output_cells, use_tot_for_activation);
     }
 
     CUDA_ERROR_CHECK(cudaGetLastError());

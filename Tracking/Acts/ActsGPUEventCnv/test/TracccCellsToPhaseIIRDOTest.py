@@ -35,6 +35,10 @@ if __name__ == "__main__":
     flags.PerfMon.doFullMonMT = True
     flags.Exec.MaxEvents = 1
 
+    # Conversion tests use analog clustering: with digital clustering the
+    # cell activation is 1 and the ToT is lost
+    flags.Tracking.doPixelDigitalClustering = False
+
     flags.fillFromArgs()
     flags.lock()
 
@@ -60,7 +64,6 @@ if __name__ == "__main__":
     # Convert RDOs to Traccc cells
     cfg.merge(PhaseIIRDOtoTracccCellConverterAlgCfg(flags,
         TracccCells = "TracccCells",
-        UsePixelToTForCellActivation = True,
         ConvertStripRDOs = False,
         OutputLevel = output_level))
 

@@ -81,7 +81,9 @@ if __name__ == "__main__":
     from AthenaConfiguration.TestDefaults import defaultTestFiles
     flags = initConfigFlags()
 
-    flags.Tracking.doPixelDigitalClustering = True
+    # Conversion tests use analog clustering: with digital clustering the
+    # cell activation is 1 and the ToT is lost
+    flags.Tracking.doPixelDigitalClustering = False
     # the build of detray geometry is required for the GPU chains
     flags.Acts.TrackingGeometry.BuildDetrayGeometry = True
 

@@ -46,6 +46,10 @@ if __name__ == "__main__":
     flags.Exec.MaxEvents = 1
     flags.PerfMon.doFullMonMT = True
 
+    # Conversion tests use analog clustering: 
+    # during BS->cells, the cell activation is lost otheriwse
+    flags.Tracking.doPixelDigitalClustering = False
+
     flags.fillFromArgs()
     flags.lock()
 
@@ -75,7 +79,6 @@ if __name__ == "__main__":
     cfg.merge(RDOtoTracccCellConverterAlgCfg(flags,
         TracccCells = reference_cells,
         ConvertStripRDOs = False,
-        UsePixelToTForCellActivation = True,
         OutputLevel = output_level
         ))
     # Validate by comparing the two produced containers

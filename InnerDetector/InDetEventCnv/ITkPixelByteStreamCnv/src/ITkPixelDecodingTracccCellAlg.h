@@ -49,6 +49,10 @@ class ITkPixelDecodingTracccCellAlg : public AthReentrantAlgorithm
         "Detray/Acts/Athena geometry ID mapping"};
     const ActsTrk::GeometryIdMapping* m_geoIdMapping{nullptr};
 
+    Gaudi::Property<bool> m_useToTForActivation{this,
+        "UsePixelToTForCellActivation", true,
+        "Cell activation is ToT + 1 if true, 1 otherwise (digital clustering)"};
+
     // Along the same idea as ITkPixelDecodingPhaseIIRDOAlg, where this is
     // necessary, here we simply use it to reserve the capacity of the cell
     // collection on host.
