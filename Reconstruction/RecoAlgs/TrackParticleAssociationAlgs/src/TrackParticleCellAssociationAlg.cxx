@@ -19,7 +19,7 @@ StatusCode TrackParticleCellAssociationAlg::initialize()
   ATH_CHECK(m_clusterContainerName.initialize());
   ATH_CHECK(m_associationContainerName.initialize());
   ATH_CHECK(m_clusterCellLinkName.initialize());
-  ATH_CHECK(m_trkLinkKey.initialize());
+  ATH_CHECK(m_trkLinkKey.initialize(!m_trkLinkKey.empty()));
   return StatusCode::SUCCESS;
 }
 

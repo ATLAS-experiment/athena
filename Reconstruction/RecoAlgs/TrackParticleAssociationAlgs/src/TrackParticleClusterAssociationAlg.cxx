@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "TrackParticleClusterAssociationAlg.h"
@@ -23,7 +23,7 @@ StatusCode TrackParticleClusterAssociationAlg::initialize()
   ATH_CHECK( m_detectorEtaDecor.initialize(m_doDetEta) );
   ATH_CHECK( m_assocClustersDecor.initialize() );
   ATH_CHECK( m_sigmaWidthKey.initialize() );
-  ATH_CHECK(m_trkLinkKey.initialize());
+  ATH_CHECK(m_trkLinkKey.initialize(!m_trkLinkKey.empty()));
 
   ATH_CHECK(m_caloEntryParsDecor.initialize( !m_caloEntryParsDecor.empty() ) );
   ATH_CHECK(m_caloExtKey.initialize( !m_caloEntryParsDecor.empty() ) );
