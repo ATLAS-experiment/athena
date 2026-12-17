@@ -90,6 +90,7 @@ def defaultTrigTrackingFlags(flags : AthConfigFlags):
   flags.addFlag("actsTracks_FTF",   "")
   flags.addFlag("actsTracks_IDTrig",   "")
   flags.addFlag("useGBTSeedingTool",  False)
+  flags.addFlag("alwaysBuildStripSPs", False)
 
 def defaultInDetTrigTrackingFlags() -> AthConfigFlags:
 
@@ -208,6 +209,7 @@ def signatureTrigTrackingFlags(mode : str) -> AthConfigFlags:
     
     "fullScan"      : fullScan,
     "jetSuper"      : jetSuper,
+    "jetSuperHitZ"  : jetSuperHitZ,
 
     "beamSpot"      : beamSpot,
     "beamSpotFS"    : beamSpotFS,
@@ -484,6 +486,16 @@ def jetSuper(flags: AthConfigFlags, instanceName: str, recoMode: str) -> AthConf
   flags.nClustersMin    = 8
   flags.UseTrigSeedML   = 4
   flags.roadWidth =         5.
+  return flags
+
+@signatureActions
+def jetSuperHitZ(flags: AthConfigFlags, instanceName: str, recoMode: str) -> AthConfigFlags:
+  flags = jetSuper(flags, instanceName, recoMode)
+  flags.name          = "jetSuperHitZ"
+  flags.roi           = "HLT_Roi_JetSuperHitZ"
+  flags.etaHalfWidth  = 0.1
+  flags.phiHalfWidth  = 0.1
+  flags.alwaysBuildStripSPs = True
   return flags
 
 @signatureActions
@@ -933,7 +945,7 @@ def collToRecordable(flags,name):
       record = False
   else:
     if signature in ["tauHitsHitZ","tauCore","tauCoreEM","tauCoreHitZ","tauIso","tauIsoEM","tauIsoHitZ","tauIsoBDT",
-                     "jet","fullScan","jetSuper","bhh",
+                     "jet","fullScan","jetSuper","jetSuperHitZ","bhh",
                      "beamSpot","beamSpotFS",
                      "bjetLRT","DJetLRT","DVtxLRT"]:
       record = False

@@ -55,7 +55,7 @@ class ActsTrigSequence(InnerTrackerTrigSequence):
                                         ( 'ActsTrk::Cache::Handles<xAOD::StripCluster>::IDCBackend' , 'StoreGateSvc+ActsStripClusterCache_Back' ),
                                         }
 
-        if self.flags.Tracking.ActiveConfig.isLRT:
+        if self.flags.Tracking.ActiveConfig.isLRT or self.flags.Tracking.ActiveConfig.alwaysBuildStripSPs:
           ViewDataVerifier.DataObjects |= {
             ( 'ActsTrk::Cache::Handles<xAOD::SpacePoint>::IDCBackend' , 'StoreGateSvc+ActsStripSpacePointCache_Back' ),
             ( 'ActsTrk::Cache::Handles<xAOD::SpacePoint>::IDCBackend' , 'StoreGateSvc+ActsStripOverlapSpacePointCache_Back' ),
@@ -200,7 +200,7 @@ class ActsTrigSequence(InnerTrackerTrigSequence):
                                                  useCache=self.useCache(), 
                                                  PixelClusters = "ITkPixelClusters_Cached" if self.useCache() else "ITkPixelClusters_"+self.signature, 
                                                  PixelSpacePoints = "ITkPixelSpacepoints_"+self.signature))
-    if isLRT:
+    if isLRT or self.flags.Tracking.ActiveConfig.alwaysBuildStripSPs:
       acc.merge(ActsStripSpacePointFormationAlgCfg(self.flags,
                                                   name="StripSPFormation_"+self.signature,
                                                   useCache=self.useCache(),
@@ -215,7 +215,7 @@ class ActsTrigSequence(InnerTrackerTrigSequence):
                                                      RoIs=self.rois, 
                                                      OutputCollection="ITkPixelSpacePoints_Cached", 
                                                      InputIDC="ActsPixelSpacePointCache"))
-      if isLRT:
+      if isLRT or self.flags.Tracking.ActiveConfig.alwaysBuildStripSPs:
         acc.merge(ActsStripSpacePointPreparationAlgCfg(self.flags,
                                                       name="StripSPVF_"+self.signature,
                                                       useCache=True,

@@ -19,7 +19,8 @@ def createTrigJetConfigFlags():
                   help='enable the addition of the VR track jet reconstruction sequence')
 
     flags.addFlag("Trigger.Jet.hitZNetwork",
-                  "BTagging/20261007trig/HitZV01/antikt4emtopo/network.onnx",
+                  # We need separate files for the cluster-based and ACTS SpacePoint-based pipelines, until Legacy tracking is fully decomissioned
+                  lambda prevFlags: f'BTagging/{"20261214trig" if prevFlags.Trigger.useActsTracking else "20261007trig"}/HitZV01/antikt4emtopo/network.onnx',
                   help='ONNX file for the hit-based per-jet z regression, resolved by PathResolver')
 
     flags.addFlag("Trigger.Jet.hitZSlimConverters", True,

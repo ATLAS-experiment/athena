@@ -84,17 +84,17 @@ def getTrackingInputMaker(flags : AthConfigFlags, trkopt : str):
         raise RuntimeError(f"Unrecognised trkopt '{trkopt}' provided, choices are ['ftf','roiftf']")
     return InputMakerAlg
 
-# The same super-RoI as the RoI FTF step, in views of its own
+# A super-RoI, similar to the RoI FTF step, in views of its own
 def getHitZInputMaker(flags : AthConfigFlags):
     return CompFactory.EventViewCreatorAlgorithm(
         "IMJetRoIHitZ",
         mergeUsingFeature = False,
         RoITool = CompFactory.ViewCreatorJetSuperROITool(
             'ViewCreatorJetSuperRoIHitZ',
-            RoisWriteHandleKey  = recordable( 'HLT_Roi_JetSuperHitZ' ),
-            RoIEtaWidth = flags.Trigger.InDetTracking.jetSuper.etaHalfWidth,
-            RoIPhiWidth = flags.Trigger.InDetTracking.jetSuper.phiHalfWidth,
-            RoIZWidth   = flags.Trigger.InDetTracking.jetSuper.zedHalfWidth,
+            RoisWriteHandleKey  = recordable(flags.Trigger.InDetTracking.jetSuperHitZ.roi),
+            RoIEtaWidth = flags.Trigger.InDetTracking.jetSuperHitZ.etaHalfWidth,
+            RoIPhiWidth = flags.Trigger.InDetTracking.jetSuperHitZ.phiHalfWidth,
+            RoIZWidth   = flags.Trigger.InDetTracking.jetSuperHitZ.zedHalfWidth,
         ),
         Views = "JetSuperRoIHitZViews",
         InViewRoIs = "InViewRoIs",
@@ -405,8 +405,13 @@ def jetRoIHitZRecoCfg(flags, preselJetDef):
 
     seqname = "JetRoIHitZ_RecoSequence"
     reco.addSequence(parOR(seqname),primary=True)
-    from ..Bjet.BjetHitZConfig import hitZRoICfg
-    reco.merge(hitZRoICfg(flags, hitzJetName, RoIs=reco.inputMaker().InViewRoIs), seqname)
+
+    # Build the Pixel + Strips SPs inside the view
+    from .JetTrackingConfig import JetRoISPFormationCfg
+    reco.merge(JetRoISPFormationCfg(flags, reco.inputMaker().InViewRoIs), seqname)
+    
+    from ..Bjet.BjetHitZConfig import hitZTaggingCfg
+    reco.merge(hitZTaggingCfg(flags, hitzJetName), seqname)
     reco.inputMaker().ViewNodeName = seqname
 
     # Not JetViewAlgCfg: its cache keys on the JetDefinition, whose hash ignores

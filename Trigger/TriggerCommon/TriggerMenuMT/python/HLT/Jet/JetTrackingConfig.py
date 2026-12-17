@@ -121,3 +121,13 @@ def JetRoITrackingCfg(flags, jetsIn, trkopt, RoIs):
 
     return acc, outmap
 
+
+@AccumulatorCache
+def JetRoISPFormationCfg(flags, RoIs: str) -> ComponentAccumulator:
+    '''Setup standalone SP formation for hit-based jet algorithms'''
+    ca = ComponentAccumulator()
+
+    from TrigInDetConfig.TrigInDetConfig import trigInDetSPFormationCfg
+    ca.merge(trigInDetSPFormationCfg(flags, RoIs, 'jetSuperHitZ'))
+
+    return ca

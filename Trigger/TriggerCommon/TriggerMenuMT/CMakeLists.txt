@@ -52,10 +52,6 @@ atlas_add_test( EventBuildingSequences
                 SCRIPT python -m TriggerMenuMT.HLT.CommonSequences.EventBuildingSequences
                 POST_EXEC_SCRIPT noerror.sh )
 
-atlas_add_test( BjetHitZConfig
-                SCRIPT python -m TriggerMenuMT.HLT.Bjet.BjetHitZConfigTest
-                POST_EXEC_SCRIPT noerror.sh )
-
 atlas_add_test( JetPresel
                 SCRIPT python -m TriggerMenuMT.HLT.Jet.JetPreselTest
                 POST_EXEC_SCRIPT noerror.sh )
