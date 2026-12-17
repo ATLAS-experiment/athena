@@ -105,7 +105,6 @@ private:
   double m_rmax{ 0 }; // maximum r
   int m_nr{ 0 };      // number of r bins in zoneLUT
   int m_nphi{ 0 };    // number of phi bins in zoneLUT
-  bool m_mapIsInitialized{ false };
 };
 
 } // namespace MagField
