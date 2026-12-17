@@ -78,9 +78,9 @@ std::string FPGATrackSim::ActsTrackInspectionTool::getPrintoutActsEventTracks(
                     << "|-------------------------------------------------------------------------------------------------------------------------------|\n"
                     << std::format("| {:>5} | {:>16.10f} | {:>15.10f} | {:>15.10f} | {:>16.10f} | {:>16.10f} | {:>12.10f} | {:>8} |\n",
             t_trackCoutner,
-            track->parameters[Acts::eBoundQOverP] / std::sin(track->parameters[Acts::eBoundTheta]),
-            -std::log(std::tan(track->parameters[Acts::eBoundTheta] / 2.0)),
-            track->parameters[Acts::eBoundPhi],
+            track->parameters[Acts::eBoundQOverP] / std::sin(track->parameters[Acts::eBoundDir1]),
+            -std::log(std::tan(track->parameters[Acts::eBoundDir1] / 2.0)),
+            track->parameters[Acts::eBoundDir0],
             track->parameters[Acts::eBoundLoc0],
             track->parameters[Acts::eBoundLoc1],
             track->chi2,

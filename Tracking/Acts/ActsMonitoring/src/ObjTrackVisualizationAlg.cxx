@@ -73,7 +73,7 @@ namespace ActsTrk {
                 pars[Acts::eBoundLoc0] = particle->d0();
                 pars[Acts::eBoundLoc1] = particle->z0();
                 pars[Acts::eBoundLoc1] = particle->phi();
-                pars[Acts::eBoundTheta] = particle->theta();
+                pars[Acts::eBoundDir1] = particle->theta();
                 pars[Acts::eBoundQOverP] = particle->charge() / energyToActs(particle->pt() * std::cosh(particle->eta()));
                 startPars = Acts::BoundTrackParameters{startSurf, pars, std::nullopt,
                                                        ParticleHypothesis::convert(particle->particleHypothesis())};

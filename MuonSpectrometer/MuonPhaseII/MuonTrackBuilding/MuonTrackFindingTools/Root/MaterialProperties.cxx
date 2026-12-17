@@ -31,8 +31,8 @@ void Gx2fMaterialProperties::updateParameters(const Eigen::VectorXd& deltaParams
 void Gx2fMaterialProperties::updateTrackParameters(
     BoundTrackParameters& trackPars) {
   if (m_scatterer.isValid()) {
-    trackPars.parameters()[eBoundPhi] += deltaPhi();
-    trackPars.parameters()[eBoundTheta] += deltaTheta();
+    trackPars.parameters()[eBoundDir0] += deltaPhi();
+    trackPars.parameters()[eBoundDir1] += deltaTheta();
   }
   if (m_eloss.isValid()) {
     const ParticleHypothesis& hypot = trackPars.particleHypothesis();

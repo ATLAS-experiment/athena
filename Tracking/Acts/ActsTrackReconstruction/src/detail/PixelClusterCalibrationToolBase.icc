@@ -69,8 +69,8 @@ PixelClusterCalibratorBase<derived_t, traj_t>::calibrate(
 {
     const EventContext& ctx = *cctx.get<const EventContext*>();
     const InDetDD::SiDetectorElement &detElement = this->getDetectorElement(trackState.referenceSurface());
-    Acts::Vector3 direction = Acts::makeDirectionFromPhiTheta(trackState.parameters()[Acts::eBoundPhi],
-                                                              trackState.parameters()[Acts::eBoundTheta]);
+    Acts::Vector3 direction = Acts::makeDirectionFromPhiTheta(trackState.parameters()[Acts::eBoundDir0],
+                                                              trackState.parameters()[Acts::eBoundDir1]);
     auto [pos,cov,flags] = derived().calibrate(ctx, gctx, cctx, cluster, detElement, this->tanAnglesOfIncidence(ctx,
                                                                                                               gctx,
                                                                                                               trackState.referenceSurface(),
@@ -99,8 +99,8 @@ PixelClusterCalibratorBase<derived_t, traj_t>::calibrate(const Acts::GeometryCon
 {
     const EventContext& ctx = *cctx.get<const EventContext*>();
     const InDetDD::SiDetectorElement &detElement = this->getDetectorElement(surface);
-    Acts::Vector3 direction = Acts::makeDirectionFromPhiTheta(bound_parameters.parameters()[Acts::eBoundPhi],
-                                                              bound_parameters.parameters()[Acts::eBoundTheta]);
+    Acts::Vector3 direction = Acts::makeDirectionFromPhiTheta(bound_parameters.parameters()[Acts::eBoundDir0],
+                                                              bound_parameters.parameters()[Acts::eBoundDir1]);
     return this->derived().calibrate(ctx, gctx, cctx, cluster, detElement, this->tanAnglesOfIncidence(ctx,
                                                                                                       gctx,
                                                                                                       surface,

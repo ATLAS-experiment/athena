@@ -86,8 +86,8 @@ struct TestTrackState {
 
     // create track parameters
     auto [trkPar, trkCov] = generateBoundParametersCovariance(rng);
-    trkPar[eBoundPhi] = 45_degree;
-    trkPar[eBoundTheta] = 90_degree;
+    trkPar[eBoundDir0] = 45_degree;
+    trkPar[eBoundDir1] = 90_degree;
     trkPar[eBoundQOverP] = 5.;
     // predicted
     predicted = BoundTrackParameters(surface, trkPar, trkCov, ParticleHypothesis::pion());
@@ -836,8 +836,8 @@ BOOST_FIXTURE_TEST_CASE(TrackStateProjector, EmptyMTJ) {
   BOOST_CHECK_EQUAL(ts.effectiveCalibratedCovariance(), measCov);
 
   // Set and test subspace
-  Acts::BoundSubspaceIndices subspace = {Acts::eBoundLoc0, Acts::eBoundLoc0, Acts::eBoundPhi, 
-                                         Acts::eBoundTheta, Acts::eBoundQOverP, Acts::eBoundTime};
+  Acts::BoundSubspaceIndices subspace = {Acts::eBoundLoc0, Acts::eBoundLoc0, Acts::eBoundDir0,
+                                         Acts::eBoundDir1, Acts::eBoundQOverP, Acts::eBoundTime};
   ts.setProjectorSubspaceIndices(subspace);
 
   BOOST_CHECK(ts.projectorSubspaceIndices() == subspace);

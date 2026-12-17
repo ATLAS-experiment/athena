@@ -4,6 +4,8 @@
 #include "GbtsTrainingAlg.h"
 
 #include <fstream>
+#include <limits>
+#include <memory>
 
 #include "ActsInterop/Logger.h"
 
@@ -12,7 +14,7 @@ namespace ActsTrk {
 namespace {
 
 // string parser for detector layer information
-std::vector<Acts::Experimental::GbtsLayerConnectionTool::LayerDescription>
+std::vector<Acts::Experimental::GbtsBinConnectionTool::LayerDescription>
 geometryParser(const std::string& geometryInformation) {
 
   std::ifstream inStream(geometryInformation);
@@ -22,7 +24,7 @@ geometryParser(const std::string& geometryInformation) {
                              geometryInformation);
   }
 
-  std::vector<Acts::Experimental::GbtsLayerConnectionTool::LayerDescription>
+  std::vector<Acts::Experimental::GbtsBinConnectionTool::LayerDescription>
       detectorGeometry{};
   // create geometry objects
   float minR{};
@@ -56,8 +58,7 @@ geometryParser(const std::string& geometryInformation) {
 // some point soon) but good to keep for comparison for now
 bool writeOldConnectionTable(
     const std::string& outputFileLocation,
-    const Acts::Experimental::GbtsLayerConnectionTool::LayerIdPairs&
-        tempTable) {
+    const std::vector<Acts::Experimental::GbtsBinConnection>& tempTable) {
 
   std::ofstream outputFile(outputFileLocation);
 
@@ -66,9 +67,9 @@ bool writeOldConnectionTable(
   }
 
   outputFile << tempTable.size() << " " << 0.2 << "\n";
-  for (const auto& layerPair : tempTable) {
-    outputFile << 0 << " " << 1 << " " << layerPair.second << " "
-               << layerPair.first << " " << 1 << " " << 1 << " " << 100 << "\n"
+  for (const auto& connection : tempTable) {
+    outputFile << 0 << " " << 1 << " " << connection.src.layer << " "
+               << connection.dst.layer << " " << 1 << " " << 1 << " " << 100 << "\n"
                << 100 << "\n";
   }
 
@@ -81,7 +82,7 @@ bool writeOldConnectionTable(
 // writes the layer transitions out, in either the current or the old format
 bool writeConnectionTable(
     const std::string& outputFileLocation,
-    const Acts::Experimental::GbtsLayerConnectionTool::LayerIdPairs& layerTable,
+    const std::vector<Acts::Experimental::GbtsBinConnection>& layerTable,
     const bool useOldFormatting) {
 
   if (useOldFormatting) {
@@ -96,16 +97,40 @@ bool writeConnectionTable(
   }
 
   outputFile << layerTable.size() << "\n";
-  for (const auto& layerPair : layerTable) {
+  for (const auto& connection : layerTable) {
 
-    // swap order as we want outward -> inward ordering
-    outputFile << layerPair.second << " " << layerPair.first << "\n";
+    // outward -> inward ordering
+    outputFile << connection.src.layer << " " << connection.dst.layer << "\n";
   }
 
   // close explicitly so that any failure to flush is reported here
   outputFile.close();
 
   return outputFile.good();
+}
+
+// The connection table pairs whole layers, so train on a geometry that has a
+// single eta bin per layer. Only the number of bins matters here, so every
+// layer can be described as a barrel one.
+std::shared_ptr<const Acts::Experimental::GbtsGeometry> makeSingleBinGeometry(
+    const std::vector<
+        Acts::Experimental::GbtsBinConnectionTool::LayerDescription>& layers) {
+
+  std::vector<Acts::Experimental::GbtsLayerDescription> descriptions;
+  descriptions.reserve(layers.size());
+  for (const auto& layer : layers) {
+    Acts::Experimental::GbtsLayerDescription& description =
+        descriptions.emplace_back();
+    description.id = layer.gbtsId;
+    description.type = Acts::Experimental::GbtsLayerType::Barrel;
+    description.refCoord = 0.5f * (layer.minR + layer.maxR);
+    description.minBound = layer.minZ;
+    description.maxBound = layer.maxZ;
+  }
+
+  return std::make_shared<const Acts::Experimental::GbtsGeometry>(
+      descriptions, std::vector<Acts::Experimental::GbtsBinConnection>{},
+      std::numeric_limits<float>::infinity());
 }
 }  // namespace
 
@@ -119,8 +144,9 @@ StatusCode GbtsTrainingAlg::initialize() {
   m_config.detectorGeometry = geometryParser(m_geometryFile);
   applyConfiguration();
 
-  m_layerConnectionTool.emplace(m_config,
-                                logger().cloneWithSuffix("gbtsLayerTool"));
+  m_binConnectionTool.emplace(m_config,
+                              makeSingleBinGeometry(m_config.detectorGeometry),
+                              logger().cloneWithSuffix("gbtsLayerTool"));
 
   return StatusCode::SUCCESS;
 }
@@ -139,8 +165,7 @@ StatusCode GbtsTrainingAlg::execute(const EventContext& ctx) const {
   for (auto& [truthParticle, truthClusters] : truthTracks) {
     // find the GBTS layer of each cluster; a cluster without a layer splits
     // the track, so that no transition skips over it
-    std::vector<std::vector<Acts::Experimental::GbtsExperimentLayerId>>
-        segments(1);
+    std::vector<std::vector<Acts::Experimental::GbtsLayerBin>> segments(1);
     for (const auto& cluster : truthClusters) {
 
       const float r =
@@ -157,7 +182,7 @@ StatusCode GbtsTrainingAlg::execute(const EventContext& ctx) const {
         continue;
       }
 
-      segments.back().push_back(*gbtsId);
+      segments.back().push_back({.layer = *gbtsId, .bin = 0});
     }
 
     // add track segments to training algorithm
@@ -167,7 +192,7 @@ StatusCode GbtsTrainingAlg::execute(const EventContext& ctx) const {
         if (segment.size() < 2) {
           continue;
         }
-        m_layerConnectionTool->addTrack(segment);
+        m_binConnectionTool->addTrack(segment);
       }
     }
   }
@@ -177,7 +202,7 @@ StatusCode GbtsTrainingAlg::execute(const EventContext& ctx) const {
 
 StatusCode GbtsTrainingAlg::finalize() {
 
-  const auto layerTable = m_layerConnectionTool->createConnectionTable();
+  const auto layerTable = m_binConnectionTool->createConnectionTable();
 
   // finally, add transitions to output file (old or new format)
   if (!writeConnectionTable(m_outputConnectionTable, layerTable,

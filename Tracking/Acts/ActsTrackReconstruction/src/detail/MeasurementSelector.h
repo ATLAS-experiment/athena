@@ -669,7 +669,7 @@ protected:
       if (etaBins.empty()) {
          return 0u;  // shortcut if no etaBins
       }
-      const float eta = std::abs(std::atanh(std::cos(boundParameters.parameters()[Acts::eBoundTheta])));
+      const float eta = std::abs(std::atanh(std::cos(boundParameters.parameters()[Acts::eBoundDir1])));
       std::size_t bin = 0;
       for (auto etaBin : etaBins) {
          if (etaBin >= eta) {

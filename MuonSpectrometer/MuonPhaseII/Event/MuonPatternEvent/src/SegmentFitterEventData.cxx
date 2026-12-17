@@ -50,7 +50,7 @@ namespace MuonR4{
             basisTrf.block<3,1>(0,0) = line.gradient(SeedingAux::Line_t::ParIndex::phi);
 
             BoundMatrix jacobian{BoundMatrix::Identity()};
-            jacobian.block<2,2>(Acts::eBoundPhi, Acts::eBoundPhi) = basisTrf.transpose() * 
+            jacobian.block<2,2>(Acts::eBoundDir0, Acts::eBoundDir0) = basisTrf.transpose() *
                                                                     localToGlobal.linear() * 
                                                                     basisTrf;
             BoundMatrix cov{BoundMatrix::Identity()};
@@ -58,8 +58,8 @@ namespace MuonR4{
             BoundMatrix translator{BoundMatrix::Zero()};
             translator( Acts::toUnderlying(ParamDefs::x0), Acts::eBoundLoc0) =
             translator( Acts::toUnderlying(ParamDefs::y0), Acts::eBoundLoc1) =
-            translator( Acts::toUnderlying(ParamDefs::theta), Acts::eBoundTheta) =
-            translator( Acts::toUnderlying(ParamDefs::phi), Acts::eBoundPhi) =
+            translator( Acts::toUnderlying(ParamDefs::theta), Acts::eBoundDir1) =
+            translator( Acts::toUnderlying(ParamDefs::phi), Acts::eBoundDir0) =
             translator( Acts::toUnderlying(ParamDefs::t0), Acts::eBoundTime) =
             translator( Acts::toUnderlying(ParamDefs::nPars), Acts::eBoundQOverP) = 1.;
             translator = jacobian * translator;
@@ -158,8 +158,8 @@ namespace MuonR4{
             Acts::BoundVector boundPars{};
             boundPars[Acts::eBoundLoc0] = locSegPars[Acts::toUnderlying(ParamDefs::x0)];
             boundPars[Acts::eBoundLoc1] = locSegPars[Acts::toUnderlying(ParamDefs::y0)];
-            boundPars[Acts::eBoundPhi] = globDir.phi();
-            boundPars[Acts::eBoundTheta] = globDir.theta();
+            boundPars[Acts::eBoundDir0] = globDir.phi();
+            boundPars[Acts::eBoundDir1] = globDir.theta();
             boundPars[Acts::eBoundQOverP] = straightQoverP;
             boundPars[Acts::eBoundTime] = ActsTrk::timeToActs(segment.position().mag() / Gaudi::Units::c_light +  segment.t0());
             
@@ -184,8 +184,8 @@ namespace MuonR4{
             Acts::BoundVector boundPars{};
             boundPars[Acts::eBoundLoc0] = locPos.x();
             boundPars[Acts::eBoundLoc1] = locPos.y();
-            boundPars[Acts::eBoundPhi] = segment.direction().phi();
-            boundPars[Acts::eBoundTheta] = segment.direction().theta();
+            boundPars[Acts::eBoundDir0] = segment.direction().phi();
+            boundPars[Acts::eBoundDir1] = segment.direction().theta();
             boundPars[Acts::eBoundQOverP] = straightQoverP;
             boundPars[Acts::eBoundTime] = ActsTrk::timeToActs(segment.position().mag() / Gaudi::Units::c_light + 
                                                               segment.segementT0());

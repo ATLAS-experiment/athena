@@ -97,8 +97,8 @@ namespace MuonCombinedR4 {
                                                                                          m_match_boundTol);
                 /// Basic parameter match
                 if (!matchPars || 
-                    std::abs(matchPars->get<Acts::eBoundTheta>()) > m_match_dTheta ||
-                    std::abs(matchPars->get<Acts::eBoundPhi>()) > m_match_dPhi) {
+                    std::abs(matchPars->get<Acts::eBoundDir1>()) > m_match_dTheta ||
+                    std::abs(matchPars->get<Acts::eBoundDir0>()) > m_match_dPhi) {
                     continue;
                 }
                 ATH_MSG_DEBUG(__func__<<"() "<<__LINE__<<" - Ms track "<<msPerigeePars<<", rel:"<<

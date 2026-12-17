@@ -284,7 +284,7 @@ InDetPhysValTruthDecoratorAlg::perigeeParameters(const EventContext& ctx, const 
   }
   const auto& pars = result->parameters();
   return AmgVector(5){ActsTrk::lengthToAthena(pars[Acts::eBoundLoc0]), ActsTrk::lengthToAthena(pars[Acts::eBoundLoc1]),
-                      pars[Acts::eBoundPhi], pars[Acts::eBoundTheta], pars[Acts::eBoundQOverP] * ActsTrk::energyToActs(1.)};
+                      pars[Acts::eBoundDir0], pars[Acts::eBoundDir1], pars[Acts::eBoundQOverP] * ActsTrk::energyToActs(1.)};
 }
 
 const xAOD::TruthEvent*

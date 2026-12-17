@@ -266,7 +266,7 @@ namespace ActsTrk {
 
       const auto & param = optTrackParams.value();
       estimated_pt.push_back( param.transverseMomentum() );
-      estimated_eta.push_back( -std::log( std::tan(0.5 * param.parameters()[Acts::eBoundTheta]) ) );
+      estimated_eta.push_back( -std::log( std::tan(0.5 * param.parameters()[Acts::eBoundDir1]) ) );
 
       std::map<int, int> truthHits;
       

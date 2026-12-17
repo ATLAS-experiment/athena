@@ -12,7 +12,7 @@
 #include <Gaudi/Property.h>
 
 // Acts Core
-#include "Acts/Seeding/GbtsLayerConnection.hpp"
+#include "Acts/Seeding/GbtsBinConnection.hpp"
 
 #include <map>
 #include <tuple>
@@ -67,7 +67,7 @@ class GbtsLayerTool final : public extends<AthAlgTool, IGbtsLayerTool> {
   /// @param etaBinWidth filled with the eta bin width the table was made for
   StatusCode readConnections(
     const std::vector<Acts::Experimental::GbtsLayerDescription>& layers,
-    std::vector<Acts::Experimental::GbtsLayerConnection>& connections,
+    std::vector<Acts::Experimental::GbtsBinConnection>& connections,
     float& etaBinWidth, std::string connectorInputFile, bool usePixel, bool useStrips) const override;
 
  private:

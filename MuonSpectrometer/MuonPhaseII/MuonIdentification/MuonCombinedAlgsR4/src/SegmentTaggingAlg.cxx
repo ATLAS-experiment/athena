@@ -115,13 +115,13 @@ namespace MuonCombinedR4  {
         Acts::Vector4 dPars = diffPars->parameters().block<4,1>(0,0);
         /** The segment does not measure phi. Reset anything in loc0 and non-precision direction */
         if (!segment.nPhiLayers()) {
-            dPars[Acts::eBoundPhi] = dPars[Acts::eBoundLoc0] = 0.;
+            dPars[Acts::eBoundDir0] = dPars[Acts::eBoundLoc0] = 0.;
         } 
         Acts::SquareMatrix4 covariance{Acts::SquareMatrix4::Identity()};
         covariance(Acts::eBoundLoc0, Acts::eBoundLoc0) = Acts::square(m_toleranceX0.value());
         covariance(Acts::eBoundLoc1, Acts::eBoundLoc1) = Acts::square(m_toleranceY0.value());
-        covariance(Acts::eBoundTheta, Acts::eBoundTheta) = Acts::square(m_toleranceTheta.value());
-        covariance(Acts::eBoundPhi, Acts::eBoundPhi) = Acts::square(m_tolerancePhi.value());
+        covariance(Acts::eBoundDir1, Acts::eBoundDir1) = Acts::square(m_toleranceTheta.value());
+        covariance(Acts::eBoundDir0, Acts::eBoundDir0) = Acts::square(m_tolerancePhi.value());
         if (diffPars->covariance()) {
             covariance += (*diffPars->covariance()).block<4,4>(0,0);
         }

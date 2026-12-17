@@ -294,8 +294,8 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
   // gets only the derivatives for the variables phi and theta.
   static const Acts::Matrix<eBoundSize, 2> phiThetaProjector = [] {
     Acts::Matrix<eBoundSize, 2> m = Acts::Matrix<eBoundSize, 2>::Zero();
-    m(eBoundPhi, 0) = 1.0;
-    m(eBoundTheta, 1) = 1.0;
+    m(eBoundDir0, 0) = 1.0;
+    m(eBoundDir1, 1) = 1.0;
     return m;
   }();
 
@@ -304,8 +304,8 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
   // theta, and q/p.
   static const Acts::Matrix<eBoundSize, 3> phiThetaQOverPProjector = [] {
     Acts::Matrix<eBoundSize, 3> m = Acts::Matrix<eBoundSize, 3>::Zero();
-    m(eBoundPhi, 0) = 1.0;
-    m(eBoundTheta, 1) = 1.0;
+    m(eBoundDir0, 0) = 1.0;
+    m(eBoundDir1, 1) = 1.0;
     m(eBoundQOverP, 2) = 1.0;
     return m;
   }();
@@ -510,7 +510,7 @@ void fillGx2fSystem(Gx2fSystem& extendedSystem,
       }
     
       materialMapId->contributionToGx2fSums(extendedSystem, 
-                                            trackState.smoothed()[eBoundTheta], 
+                                            trackState.smoothed()[eBoundDir1], 
                                             logger());
 
       // After an energy loss, the q/p of the state changes as

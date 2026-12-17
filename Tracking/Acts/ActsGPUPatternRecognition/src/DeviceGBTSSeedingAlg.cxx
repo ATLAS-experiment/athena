@@ -92,7 +92,7 @@ StatusCode DeviceGBTSSeedingAlg::configureGBTS()
     m_pixelHashToLayer = &m_layerNumberTool->pixelLayers();
     m_stripHashToLayer = &m_layerNumberTool->stripLayers();
 
-    std::vector<Acts::Experimental::GbtsLayerConnection> connections;
+    std::vector<Acts::Experimental::GbtsBinConnection> connections;
     float etaBinWidth = 0.0f;
     ATH_CHECK(m_layerNumberTool->readConnections(layers, connections, etaBinWidth, m_connectorInputFile, true, false));
 

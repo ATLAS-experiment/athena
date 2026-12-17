@@ -384,7 +384,6 @@ def ActsStripGbtsSeedingToolCfg(flags,
                       ActsUnits.mm / GaudiUnits.mm)
     ## the strips have few layers, so also keep the seeds with three space points
     kwargs.setdefault("addTriplets", True)
-    kwargs.setdefault("maxEtaAddTriplets", 3.0)
 
     ## the strips reach far beyond the pixel default of 550 mm
     kwargs.setdefault("maxOuterRadius", 1100.0)
@@ -394,7 +393,6 @@ def ActsStripGbtsSeedingToolCfg(flags,
 
     ## relax tau ratio selection
     kwargs.setdefault("tauRatioCut", 0.014)
-    kwargs.setdefault("precutTauRatioMax", 0.018)
 
     ## one z0 window for the whole GBTS seeding
     kwargs.setdefault("minZ0", -flags.Tracking.ActiveConfig.maxZImpactSeed *

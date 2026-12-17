@@ -230,7 +230,7 @@ StatusCode GbtsLayerTool::buildLayers() {
 
 StatusCode GbtsLayerTool::readConnections(
   const std::vector<Acts::Experimental::GbtsLayerDescription>& layers,
-  std::vector<Acts::Experimental::GbtsLayerConnection>& connections,
+  std::vector<Acts::Experimental::GbtsBinConnection>& connections,
   float& etaBinWidth, std::string connectorInputFile, bool usePixel, bool useStrip) const
 {
   std::ifstream connectionStream(connectorInputFile);
@@ -261,7 +261,7 @@ StatusCode GbtsLayerTool::readConnections(
   etaBinWidth = table.etaBinWidth;
 
   // the stage column only fixes the order the connections are handed over in
-  std::vector<std::pair<std::uint32_t, Acts::Experimental::GbtsLayerConnection>> staged;
+  std::vector<std::pair<std::uint32_t, Acts::Experimental::GbtsBinConnection>> staged;
   staged.reserve(table.connections.size());
 
   std::size_t nOtherTechnology = 0;
@@ -285,9 +285,11 @@ StatusCode GbtsLayerTool::readConnections(
       continue;
     }
 
+    // the table pairs whole layers: no bin index stands for all bins of a layer
     staged.emplace_back(connection.stage,
-                        Acts::Experimental::GbtsLayerConnection{connection.src,
-                                                                connection.dst});
+                        Acts::Experimental::GbtsBinConnection{
+                          .src = {.layer = connection.src},
+                          .dst = {.layer = connection.dst}});
   }
 
   std::ranges::stable_sort(staged, {}, [](const auto& entry) { return entry.first; });

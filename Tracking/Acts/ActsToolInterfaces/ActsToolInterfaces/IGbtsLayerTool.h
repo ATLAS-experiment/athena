@@ -9,7 +9,7 @@
 #include "GaudiKernel/IAlgTool.h"
 
 // ACTS
-#include "Acts/Seeding/GbtsLayerConnection.hpp"
+#include "Acts/Seeding/GbtsBinConnection.hpp"
 #include "Acts/Seeding/GbtsLayerDescription.hpp"
 
 #include <vector>
@@ -46,7 +46,7 @@ class IGbtsLayerTool : virtual public IAlgTool {
   /// Reads the connection table and returns only the connections asked for.
   virtual StatusCode readConnections(
     const std::vector<Acts::Experimental::GbtsLayerDescription>& layers,
-    std::vector<Acts::Experimental::GbtsLayerConnection>& connections,
+    std::vector<Acts::Experimental::GbtsBinConnection>& connections,
     float& etaBinWidth, std::string connectorInputFile, bool usePixel, bool useStrips) const = 0;
 };
 
