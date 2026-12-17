@@ -98,7 +98,7 @@ class PhysValExample
   //Flags to determine whether to fill example jet,met plots
   bool m_doExJet;
   bool m_doExMET;
-
+  bool m_doExTau;
 
 }; 
 

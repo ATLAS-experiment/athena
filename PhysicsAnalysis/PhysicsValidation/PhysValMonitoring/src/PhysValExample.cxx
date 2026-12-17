@@ -61,8 +61,9 @@ namespace PhysVal {
     declareProperty( "TrackContainerName", m_trackName = "InDetTrackParticles" );  
     declareProperty( "VertexContainerName", m_vertexName = "PrimaryVertices" );  
     declareProperty( "METContainerName", m_metName = "MET_RefFinal" ); 
-    declareProperty( "DoExMET", m_doExMET = true ); 
-    declareProperty( "DoExJet", m_doExJet = true ); 
+    declareProperty( "DoExMET", m_doExMET = true );
+    declareProperty( "DoExJet", m_doExJet = true );
+    declareProperty( "DoExTau", m_doExTau = true );
   }
   
   // Destructor
@@ -153,11 +154,13 @@ namespace PhysVal {
     m_muonPlots.fill(event);
 
     // Taus
-    m_tauPlots.initializeEvent();
-    const xAOD::TauJetContainer* taus(nullptr);
-    ATH_CHECK(evtStore()->retrieve(taus, m_tauName));
-    for (auto tau : *taus) m_tauPlots.fill(tau,event);
-    m_tauPlots.fill(event);
+    if (m_doExTau){
+      m_tauPlots.initializeEvent();
+      const xAOD::TauJetContainer* taus(nullptr);
+      ATH_CHECK(evtStore()->retrieve(taus, m_tauName));
+      for (auto tau : *taus) m_tauPlots.fill(tau,event);
+      m_tauPlots.fill(event);
+    }
 
     // Tracks/Vertices
     const xAOD::TrackParticleContainer* trks(nullptr);
