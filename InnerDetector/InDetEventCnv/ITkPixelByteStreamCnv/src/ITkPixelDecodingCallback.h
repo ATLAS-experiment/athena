@@ -223,9 +223,11 @@ class TestEventCallback {
 struct TracccCellCallback {
     explicit TracccCellCallback(MsgStream & logger
             , traccc::edm::silicon_cell_collection::host & cells
+            , bool useToTForActivation = true
             )
         : m_cells(cells)
         , m_logger(logger)
+        , m_useToTForActivation(useToTForActivation)
     {};
     ~TracccCellCallback() = default;
 
@@ -246,12 +248,13 @@ struct TracccCellCallback {
         // non-activated cells are not encoded) Since a 0 activation value
         // would simply de-activate this cell in Traccc, for the moment, we
         // just shift it by one. Maybe some more clever needs to be done.
+        // Without the ToT (digital clustering) every cell gets 1.
         // This is consistent with what's done in
         // ActsGPUEvenCnv/(PhaseII)RDOtoTracccCellConverterAlg.cxx
-        tot += 1;
+        const float activation = m_useToTForActivation
+            ? static_cast<float>(tot + 1) : 1.f;
 
-        m_cells.push_back({row, col, static_cast<float>(tot), timestamp,
-            m_moduleIndex});
+        m_cells.push_back({row, col, activation, timestamp, m_moduleIndex});
     };
 
     inline void add_hmap([[maybe_unused]] uint8_t qcol,
@@ -307,6 +310,8 @@ private:
 
     bool m_continueDecodingOnError{true};
     uint32_t m_nbErrors{0};
+    // Activation is ToT + 1 if true, 1 otherwise (digital clustering)
+    bool m_useToTForActivation{true};
 };
 
 } // PixelDecodingCallback namespace

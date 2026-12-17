@@ -45,7 +45,8 @@ StatusCode ITkPixelDecodingTracccCellAlg::execute(const EventContext& ctx) const
         return StatusCode::FAILURE;
     }
 
-    ITkPixelDecodingCallback::TracccCellCallback cb(msg(), traccc_cells_host);
+    ITkPixelDecodingCallback::TracccCellCallback cb(msg(), traccc_cells_host,
+        m_useToTForActivation.value());
     ATH_CHECK(m_decodingTool->decodeData(bytestream_data, streams_info, cb));
 
     // ---- The host-resident traccc cell collection is ready: upload cells to

@@ -158,6 +158,8 @@ def ITkPixelDecodingTracccCellsCUDAAlgCfg(flags,
     kwargs.setdefault("CopiesTool", acc.popToolsAndMerge(CopiesToolCfg(flags)))
     kwargs.setdefault("StreamTool", acc.popToolsAndMerge(StreamToolCfg(flags)))
     kwargs.setdefault("GeoIdMappingObjectName", "TracccGeometryIdMapping")
+    # As the RDO -> traccc cell converter: activation 1 under digital clustering
+    kwargs.setdefault("UsePixelToTForCellActivation", not flags.Tracking.doPixelDigitalClustering)
 
     acc.addEventAlgo(CompFactory.ITkPixelDecodingTracccCellsCUDAAlg(name, **kwargs))
 
@@ -277,6 +279,8 @@ def ITkPixelDecodingTracccCellAlgCfg(flags, name="ITkPixelDecodingTracccCellAlg"
     kwargs.setdefault("MemoryResourcesTool", acc.popToolsAndMerge(MemoryResourcesToolCfg(flags)))
     kwargs.setdefault("CopiesTool", acc.popToolsAndMerge(CopiesToolCfg(flags)))
     kwargs.setdefault("GeoIdMappingObjectName", "TracccGeometryIdMapping")
+    # As the RDO -> traccc cell converter: activation 1 under digital clustering
+    kwargs.setdefault("UsePixelToTForCellActivation", not flags.Tracking.doPixelDigitalClustering)
 
     acc.addEventAlgo(CompFactory.ITkPixelDecodingTracccCellAlg(name,
         TracccCells = TracccCells,

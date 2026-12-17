@@ -38,6 +38,10 @@ if __name__=="__main__":
    flags.PerfMon.doFullMonMT = True
    flags.Exec.MaxEvents = 1
 
+   # in cells->RDO the cell activation is lost if digital clustering is on
+   # so for all conversion testing, use analog clustering
+   flags.Tracking.doPixelDigitalClustering = False
+
    flags.fillFromArgs()
    flags.lock()
 
