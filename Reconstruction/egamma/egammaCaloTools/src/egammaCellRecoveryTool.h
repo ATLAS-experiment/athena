@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef EGAMMACALOTOOLS_EGAMMACELLRECOVERYTOOL_H
@@ -10,6 +10,7 @@
 
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "xAODCaloEvent/CaloClusterFwd.h"
+#include "CaloDetDescr/CaloDetDescrManager.h"
 #include "egammaInterfaces/IegammaCellRecoveryTool.h"
 
 class egammaCellRecoveryTool : public AthAlgTool, virtual public IegammaCellRecoveryTool {
@@ -22,15 +23,16 @@ class egammaCellRecoveryTool : public AthAlgTool, virtual public IegammaCellReco
 	    const IInterface* parent);
 
   /** @brief Destructor*/
-  ~egammaCellRecoveryTool();  
+  ~egammaCellRecoveryTool() = default;
 
   /** @brief initialize method*/
   StatusCode initialize() override;
   /** @brief finalize method*/
   StatusCode finalize() override { return StatusCode::SUCCESS; }
-  /** @brief  Method to just calculate hadronic leakage*/
+  /** @brief  Method recover missed cells */
   virtual StatusCode execute(const xAOD::CaloCluster& cluster,
-			     Info& info) const override final;
+			     Info& info,
+			     const CaloDetDescrManager* mgr) const override final;
 
  private:
 

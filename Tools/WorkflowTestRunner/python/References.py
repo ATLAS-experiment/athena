@@ -24,10 +24,10 @@ references_map = {
     "d2029": "v11",
     "d2030": "v20",
     # Reco
-    "q442": "v26",
-    "q449": "v59",
-    "q452": "v24",
-    "q454": "v43",
+    "q442": "v27",
+    "q449": "v60",
+    "q452": "v25",
+    "q454": "v44",
     # Derivations
     "data_PHYS_Run2": "v3",
     "data_PHYS_Run3": "v7",
