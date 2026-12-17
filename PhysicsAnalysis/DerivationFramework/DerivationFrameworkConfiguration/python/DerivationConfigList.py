@@ -36,6 +36,7 @@ from DerivationFrameworkPhys.SKIM import SKIMCfg
 # Physics validation for run 3
 # PHYSVAL - large bulk of the variables from AOD plus PHYS augmentations
 from DerivationFrameworkPhysicsValidation.PHYSVAL import PHYSVALCfg
+from DerivationFrameworkPhysicsValidation.PHYSVALHI import PHYSVALHICfg
 
 # Higgs derivations
 # HIGG1D1 Higgs->gammagamma derivation
@@ -183,7 +184,7 @@ from DerivationFrameworkNCB.NCB1 import NCB1Cfg
 __all__ = ['TEST1Cfg','TEST2Cfg','TEST3Cfg','TEST4Cfg','TEST5Cfg','TEST6Cfg','TEST7Cfg',
            'TRUTH0Cfg','TRUTH1Cfg','TRUTH3Cfg',
            'PHYSCfg','PHYSLITECfg','SKIMCfg',
-           'PHYSVALCfg',
+           'PHYSVALCfg', 'PHYSVALHICfg',
            'FTAG1Cfg', 'FTAG2Cfg', 'FTAG3Cfg', 'FTAGXBBCfg', 'FTAGPUCfg', 'FTAG1LITECfg', 'FTAGSSVCfg', 'FTAGTRIGCfg',
            'HIGG1D1Cfg', 'HIGG9D1Cfg', 'HIGG1D2Cfg',
            'LLP1Cfg', 'LLJ1Cfg',
