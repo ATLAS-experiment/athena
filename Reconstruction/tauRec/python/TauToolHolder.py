@@ -273,15 +273,15 @@ def TauShotFinderCfg(flags):
     shotPtCut_1Photon = flags.Tau.shotPtCut_1Photon
     shotPtCut_2Photons = flags.Tau.shotPtCut_2Photons
 
-    
-    from CaloClusterCorrection.StandardCellWeightCalib import getCellWeightTool
-    CaloWeightTool = getCellWeightTool(flags=flags)
+    if flags.GeoModel.Run <= LHCPeriod.Run3:
+        from CaloClusterCorrection.StandardCellWeightCalib import getCellWeightTool
+        CaloWeightTool = getCellWeightTool(flags=flags)
 
 
     TauShotFinder = CompFactory.getComp("TauShotFinder")
     TauShotFinder = TauShotFinder(
         name                                = _name,
-        CaloWeightTool                      = result.popToolsAndMerge(CaloWeightTool),
+        CaloWeightTool                      = result.popToolsAndMerge(CaloWeightTool) if flags.GeoModel.Run <= LHCPeriod.Run3 else None,
         NCellsInEta                         = 5,
         MinPtCut                            = shotPtCut_1Photon,
         AutoDoubleShotCut                   = shotPtCut_2Photons,

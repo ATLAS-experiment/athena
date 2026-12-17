@@ -31,7 +31,7 @@ references_map = {
     "q449": "v195",
     "q452": "v102",
     "q454": "v120",
-    "q447": "v67",
+    "q447": "v68",
     # Derivations
     "data_PHYS_Run2": "v110",
     "data_PHYSLITE_Run2": "v69",

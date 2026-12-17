@@ -17,8 +17,10 @@ TauShotFinder::TauShotFinder(const std::string& name) :
     TauRecToolBase(name) {}
 
 StatusCode TauShotFinder::initialize() {
-  
-  ATH_CHECK(m_caloWeightTool.retrieve());
+
+  if(!m_caloWeightTool.empty()){    	
+      ATH_CHECK(m_caloWeightTool.retrieve());
+  }
   ATH_CHECK(m_caloCellInputContainer.initialize());
   ATH_CHECK(m_removedClusterInputContainer.initialize(SG::AllowEmpty));
   ATH_CHECK(detStore()->retrieve (m_calo_id, "CaloCell_ID"));
@@ -77,8 +79,8 @@ StatusCode TauShotFinder::executeTool(xAOD::TauJet& tau,
     // TODO: simplify the calculation 
     if (phiNeigCell) {
       // interpolate position
-      double wtCell_phiNeigCell = m_caloWeightTool->wtCell(phiNeigCell);
-      double wtCell_cell = m_caloWeightTool->wtCell(cell);
+      double wtCell_phiNeigCell = m_caloWeightTool.empty() ? 1.0 : m_caloWeightTool->wtCell(phiNeigCell);
+      double wtCell_cell = m_caloWeightTool.empty() ? 1.0 : m_caloWeightTool->wtCell(cell);
       double dPhi = TVector2::Phi_mpi_pi( phiNeigCell->phi() - cell->phi());
       double ratio = phiNeigCell->pt()*wtCell_phiNeigCell/(cell->pt()*wtCell_cell + phiNeigCell->pt()*wtCell_phiNeigCell);
       float phi = cell->phi()+dPhi*ratio;
@@ -87,7 +89,8 @@ StatusCode TauShotFinder::executeTool(xAOD::TauJet& tau,
       shot->setP4( static_cast<float>(pt), static_cast<float>(cell->eta()), static_cast<float>(phi), static_cast<float>(cell->m()));
     }
     else {
-      shot->setP4( static_cast<float>(cell->pt()*m_caloWeightTool->wtCell(cell)), static_cast<float>(cell->eta()), static_cast<float>(cell->phi()), static_cast<float>(cell->m())); 
+      double weight = m_caloWeightTool.empty() ? 1.0 : m_caloWeightTool->wtCell(cell);	    
+      shot->setP4( static_cast<float>(cell->pt()*weight), static_cast<float>(cell->eta()), static_cast<float>(cell->phi()), static_cast<float>(cell->m())); 
     }
 
     // -- Set the Attribute 
@@ -197,7 +200,8 @@ StatusCode TauShotFinder::selectCells(const xAOD::TauJet& tau,
   
   for (const CaloCell* cell : shotCells) {
     // Require cells above threshold (100 MeV by default)
-    if (cell->pt() * m_caloWeightTool->wtCell(cell) < m_energyThreshold) continue;
+    double weight = m_caloWeightTool.empty() ? 1 : m_caloWeightTool->wtCell(cell); 
+    if (cell->pt() * weight < m_energyThreshold) continue;
     // if in EleRM, check the clusters do not include electron activities
     if (m_removeElectronCells && inEleRM() && std::find(removed_cells.cbegin(), removed_cells.cend(), cell) != removed_cells.cend()) continue;
     
@@ -246,7 +250,10 @@ StatusCode TauShotFinder::selectSeedCells(const xAOD::TauJet& tau,
       // Pt of seed cells must be larger than neighbours'
       const CaloCell* neighCell = cellContainer.findCell(neighHash);
       if (!neighCell) continue;
-      if (neighCell->pt() * m_caloWeightTool->wtCell(neighCell) >= cell->pt() * m_caloWeightTool->wtCell(cell)) {
+      double weight_neighCell = m_caloWeightTool.empty() ? 1.0 : m_caloWeightTool->wtCell(neighCell);
+      double weight_cell = m_caloWeightTool.empty() ? 1.0 : m_caloWeightTool->wtCell(cell);
+
+      if (neighCell->pt() * weight_neighCell >= cell->pt() * weight_cell) {
         status = false;
         break;
       }
@@ -398,8 +405,8 @@ xAOD::CaloCluster* TauShotFinder::createShotCluster(const CaloCell* cell,
 
 TauShotFinder::ptSort::ptSort( const TauShotFinder& info ) : m_info(info) { } 
 bool TauShotFinder::ptSort::operator()( const CaloCell* cell1, const CaloCell* cell2 ){
-  double pt1 = cell1->pt()*m_info.m_caloWeightTool->wtCell(cell1);
-  double pt2 = cell2->pt()*m_info.m_caloWeightTool->wtCell(cell2);
+  double pt1 = m_info.m_caloWeightTool.empty() ? cell1->pt() : cell1->pt()*m_info.m_caloWeightTool->wtCell(cell1);
+  double pt2 = m_info.m_caloWeightTool.empty() ? cell2->pt() : cell2->pt()*m_info.m_caloWeightTool->wtCell(cell2);
   return pt1 > pt2;  
 }
 
