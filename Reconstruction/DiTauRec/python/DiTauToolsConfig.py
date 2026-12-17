@@ -23,6 +23,7 @@ def SubjetBuilderCfg(flags, name="DiTauRec_SubjetBuilder"):
     acc = ComponentAccumulator()
     acc.setPrivateTools(CompFactory.SubjetBuilder(name, 
                                                   Rsubjet = flags.DiTau.Rsubjet,
+                                                  maxEta = 2.7 if flags.GeoModel.Run <= LHCPeriod.Run3 else 4.2, 
                                                   ptminsubjet = flags.DiTau.PtMinSubjet))
     return acc
 
