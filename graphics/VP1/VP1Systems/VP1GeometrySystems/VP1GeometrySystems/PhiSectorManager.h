@@ -40,11 +40,11 @@ public:
   void registerSubSystemSeparator(VP1GeoFlags::SubSystemFlag flag,SoSeparator * subsystemsep);
 
   //Volume handles first call this method to figure out what kind of volume they are:
-  int getVolumeType(const SbMatrix& transform, SoNode * shape) const;
+  int getVolumeType(const SbMatrix& transform, SoNode* shape, const QString& volumeName) const;
   //The return value, iphi, indicates the type:
   // 0...(nphi-1): Volume with a bounding box not around the Z axis.
   //  -1: Volume has bounding box around Z-axis, but can not be dynamically altered  (probably boolean)
-  //  -2: Volume is around Z-axis AND can be dynamically subdivided (SoTubs, SoCons, SoPcons, SoLAr).
+  //  -2: Volume is around Z-axis AND can be dynamically sliced (SoTubs, SoCons, SoPcons, SoLAr, SoGenericBox, SoPolyhedron).
   //if return value was >=-1, attach it via (iphi is the return value from getVolumeType):
   VP1ExtraSepLayerHelper * getSepHelperForNode(VP1GeoFlags::SubSystemFlag flag, int iphi);
   
@@ -64,11 +64,12 @@ public:
   void largeChangesBegin();
   void largeChangesEnd();
 
-protected Q_SLOTS:
+public Q_SLOTS:
   void enabledPhiSectorsChanged();
-  void updateEnabledPhiSections(int);
 
 private:
+  void updateEnabledPhiSections(int);
+
 
   class Imp;
   Imp * m_d;

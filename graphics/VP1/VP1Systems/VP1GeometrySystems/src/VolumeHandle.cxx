@@ -300,8 +300,17 @@ void VolumeHandle::ensureBuildNodeSep()
     return;
   }
 
-  //What phi sector do we belong in?
-  int iphi = m_d->commondata->phiSectorManager()->getVolumeType(m_d->accumTrans, shape);
+  // Include any shape-local shift in both the scene and the phi-sector transform.
+  SbMatrix shapeToWorld = m_d->accumTrans;
+  const auto* geoShape = m_d->pV->getLogVol()->getShape();
+  if (geoShape->typeID() == GeoShapeShift::getClassTypeID()) {
+    const auto* shift = static_cast<const GeoShapeShift*>(geoShape);
+    const auto transform = Amg::EigenTransformToCLHEP(shift->getX());
+    VP1LinAlgUtils::transformToMatrix(transform, shapeToWorld);
+    shapeToWorld.multRight(m_d->accumTrans);
+    m_d->nodesep->addChild(VP1LinAlgUtils::toSoTransform(transform));
+  }
+  const int iphi = m_d->commondata->phiSectorManager()->getVolumeType(shapeToWorld, shape, getName());
 
   if (iphi >= -1 ) {
     //VP1Msg::messageDebug("Cylinders [iphi >= -1]...");
@@ -324,11 +333,6 @@ void VolumeHandle::ensureBuildNodeSep()
     }
   }
 
-  //In the case of a GeoShapeShift we add its contained transformation here:
-  //Fixme: Remember to use this extra transformation for phisector cuts also!
-  if (m_d->pV->getLogVol()->getShape()->typeID()==GeoShapeShift::getClassTypeID())
-    m_d->nodesep->addChild(VP1LinAlgUtils::toSoTransform(Amg::EigenTransformToCLHEP(dynamic_cast<const GeoShapeShift*>(m_d->pV->getLogVol()->getShape())->getX())));
-
   //Add shape child(ren) and get the separator (helper) where we attach the nodesep when volume is visible:
   if (iphi >= -1) {
     m_d->nodesep->addChild(shape);
@@ -341,7 +345,7 @@ void VolumeHandle::ensureBuildNodeSep()
     sw->addChild(sep_slicedvols);
     sw->whichChild = 0;
     m_d->nodesep->addChild(sw);
-    m_d->attachsepHelper = m_d->commondata->phiSectorManager()->registerVolumeAroundZAxis( m_d->commondata->subSystemFlag(), sw, m_d->accumTrans );
+    m_d->attachsepHelper = m_d->commondata->phiSectorManager()->registerVolumeAroundZAxis( m_d->commondata->subSystemFlag(), sw, shapeToWorld );
     //FIXME - what about labels?
   }
 

@@ -102,3 +102,18 @@ atlas_add_test( OutlineColourPalette
    SOURCES test/OutlineColourPalette_test.cxx
    LINK_LIBRARIES VP1GeometrySystems
    POST_EXEC_SCRIPT nopost.sh )
+
+# Exercise the Coin scene graph with an offscreen Qt application.
+atlas_add_test( ClippedShapePhiSectors
+   SOURCES test/ClippedShapePhiSectors_test.cxx
+   LINK_LIBRARIES VP1GeometrySystems VP1HEPVis
+   ENVIRONMENT QT_QPA_PLATFORM=offscreen
+   POST_EXEC_SCRIPT nopost.sh )
+
+if( CMAKE_CXX_CPPCHECK )
+   foreach( test_target VP1GeometrySystems_OutlineColourPalette
+                        VP1GeometrySystems_ClippedShapePhiSectors )
+      set_property( TARGET ${test_target}
+         APPEND PROPERTY CXX_CPPCHECK "--library=qt" )
+   endforeach()
+endif()

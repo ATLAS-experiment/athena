@@ -1403,6 +1403,8 @@ void VP1GeometrySystem::restoreFromState(QByteArray ba) {
 
   //Controller:
   m_d->controller->restoreSettings(state.restoreByteArray());
+  // The deserializer blocks the phi widget's change signal.
+  m_d->phisectormanager->enabledPhiSectorsChanged();
 
   //Subsystem checkboxes:
   VP1GeoFlags::SubSystemFlags flags;

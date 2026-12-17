@@ -123,7 +123,14 @@ bool TrackCollHandle_TrkTrack::load()
   //Get collection:
   const TrackCollection * trackColl(nullptr);
   if (!VP1SGAccessHelper(systemBase()).retrieve(trackColl, name())) {
-    message("Error: Could not retrieve track collection with key="+name());
+    message("ERROR: Could not load detailed track collection '" + name() +
+            "'. See the Athena terminal log for the read error.");
+    if (VP1JobConfigInfo::hasITkGeometry()) {
+      message("If the log reports invalid detector identifiers or hit indices, "
+              "check that VP1 uses the same geometry as reconstruction. "
+              "For an ESD produced with SQLite geometry, relaunch with "
+              "GeoModel.SQLiteDB=True GeoModel.SQLiteDBFullPath=/path/to/reconstruction.db.");
+    }
     return false;
   }
 
