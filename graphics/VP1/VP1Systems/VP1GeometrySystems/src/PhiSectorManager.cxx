@@ -23,7 +23,10 @@
 #include "VP1HEPVis/nodes/SoPcons.h"
 #include "VP1HEPVis/nodes/SoCons.h"
 #include "VP1HEPVis/nodes/SoLAr.h"
+#include "VP1HEPVis/nodes/SoGenericBox.h"
+#include "VP1HEPVis/nodes/SoPolyhedron.h"
 
+#include <Inventor/nodes/SoClipPlane.h>
 #include <Inventor/nodes/SoSwitch.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/actions/SoGetBoundingBoxAction.h>
@@ -32,6 +35,7 @@
 #include <Inventor/SbViewportRegion.h>
 
 #include <map>
+#include <numbers>
 #include <set>
 #include <cmath>
 
@@ -58,6 +62,8 @@ public:
   std::map<SoSwitch*,std::pair<SoPcons*,SoSeparator*> > volaroundZ_pcons;
   std::map<SoSwitch*,std::pair<SoCons*,SoSeparator*> > volaroundZ_cons;
   std::map<SoSwitch*,std::pair<SoLAr*,SoSeparator*> > volaroundZ_lar;
+  std::map<SoSwitch*,SbMatrix> clipShapeWorldToLocal;
+  void updateClippedShapes();
   std::map<SoSwitch*,std::pair<double,bool> > volaroundZ_switch2transfinfo;//switch -> phi rotation around z and rotated around y flag.
   template <class T>
   void updateRepresentationsOfVolsAroundZAxis_Specific(std::map<SoSwitch*,std::pair<T*,SoSeparator*> >& volaroundZ);
@@ -170,6 +176,9 @@ VP1ExtraSepLayerHelper * PhiSectorManager::registerVolumeAroundZAxis( VP1GeoFlag
       m_d->volaroundZ_pcons[sw] = std::pair<SoPcons*,SoSeparator*>(static_cast<SoPcons*>(shape),sep);
   } else if (shape->getTypeId()==SoCons::getClassTypeId()) {
     m_d->volaroundZ_cons[sw] = std::pair<SoCons*,SoSeparator*>(static_cast<SoCons*>(shape),sep);
+  } else if (shape->getTypeId()==SoGenericBox::getClassTypeId()
+             || shape->getTypeId()==SoPolyhedron::getClassTypeId()) {
+    m_d->clipShapeWorldToLocal.emplace(sw, transf.inverse());
   } else {
     assert(shape->getTypeId()==SoLAr::getClassTypeId());
     m_d->volaroundZ_lar[sw] = std::pair<SoLAr*,SoSeparator*>(static_cast<SoLAr*>(shape),sep);
@@ -212,7 +221,7 @@ VP1ExtraSepLayerHelper * PhiSectorManager::registerVolumeAroundZAxis( VP1GeoFlag
 }
 
 //____________________________________________________________________
-int PhiSectorManager::getVolumeType(const SbMatrix& transform, SoNode * shape) const {
+int PhiSectorManager::getVolumeType(const SbMatrix& transform, SoNode* shape, const QString& volumeName) const {
   if (!shape) {
     VP1Msg::message("ERROR: getVolumeType got a NULL shape pointer");
     return 0;
@@ -235,20 +244,19 @@ int PhiSectorManager::getVolumeType(const SbMatrix& transform, SoNode * shape) c
   box.getCenter().getValue(x,y,z);
   if (std::abs(x*20.0)<std::abs(std::min(minx,maxx))&&std::abs(y*20.0)<std::abs(std::min(miny,maxy))) {
     // -> Yes: It is one of the volumes we can handle dynamically?
-    if (shape->getTypeId()==SoTubs::getClassTypeId()
+    if (shape->getTypeId()==SoGenericBox::getClassTypeId()
+      ||shape->getTypeId()==SoPolyhedron::getClassTypeId()
+      ||shape->getTypeId()==SoTubs::getClassTypeId()
       ||shape->getTypeId()==SoPcons::getClassTypeId()
       ||shape->getTypeId()==SoCons::getClassTypeId()
       ||shape->getTypeId()==SoLAr::getClassTypeId()) {
       // -> Yes:
       return -2;
     } else {
-      // -> No:
-      //Fixme: Move this message somewhere appropriate???
-      //shape cannot be NULL here, so 'false' case is redundant (coverity 16272)
-      //std::string Typenametest = shape ? shape->getTypeId().getName().getString() : "NULL";
-      std::string Typenametest = shape->getTypeId().getName().getString();
-      m_d->system->message("WARNING: Unknown volume type (boolean?) for volume around Z-axis (type "
-			 +QString(Typenametest.c_str())+"). Phi-sector cuts won't work for this!");
+      const auto shapeType = QString::fromLatin1(shape->getTypeId().getName().getString());
+      m_d->system->message(
+        QStringLiteral("WARNING: Phi-sector cuts are unavailable for volume '%1' around the Z axis (Coin shape %2).")
+          .arg(volumeName, shapeType));
       return -1;
     }
   }
@@ -310,8 +318,6 @@ PhiSectorManager::~PhiSectorManager()
 void PhiSectorManager::enabledPhiSectorsChanged()
 {
   QVector<bool> v =  m_d->phisectionwidget->virtualSectorsEnabled(NPHISECTORS);
-  if (m_d->currentlyEnabledPhiSectors == v)
-    return;
   QList<int> changedPhiSectors;
   for (int iphi = 0; iphi < NPHISECTORS; ++iphi)
     if (m_d->currentlyEnabledPhiSectors[iphi]!=v[iphi])
@@ -319,6 +325,7 @@ void PhiSectorManager::enabledPhiSectorsChanged()
   m_d->currentlyEnabledPhiSectors = v;
   for (int iphi : changedPhiSectors)
     updateEnabledPhiSections(iphi);
+  updateRepresentationsOfVolsAroundZAxis();
 }
 
 //_____________________________________________________________________________________
@@ -351,7 +358,6 @@ void PhiSectorManager::updateEnabledPhiSections(int iphi) {
         (*it)->whichChild = (alloff?SO_SWITCH_NONE:SO_SWITCH_ALL);
     }
   }
-  updateRepresentationsOfVolsAroundZAxis();
 }
 
 //_____________________________________________________________________________________
@@ -479,6 +485,57 @@ void PhiSectorManager::Imp::updateRepresentationsOfVolsAroundZAxis_Specific(std:
   
 }
 
+//____________________________________________________________________
+void PhiSectorManager::Imp::updateClippedShapes()
+{
+  if (clipShapeWorldToLocal.empty())
+    return;
+
+  const auto ranges = phisectionwidget->enabledPhiRanges();
+  for (const auto& [sw, worldToLocal] : clipShapeWorldToLocal) {
+    if (phisectionwidget->allSectorsOff()) {
+      sw->whichChild = SO_SWITCH_NONE;
+    } else if (phisectionwidget->allSectorsOn()) {
+      sw->whichChild = 0;
+    } else {
+      const SbBool notify = sw->enableNotify(false);
+      auto* slices = static_cast<SoSeparator*>(sw->getChild(1));
+      slices->removeAllChildren();
+
+      const auto addWedge = [&](double lower, double upper) {
+        auto* wedge = new SoSeparator;
+        // Coin keeps the positive half-space of each plane.
+        SbPlane lowerPlane(SbVec3f(-std::sin(lower), std::cos(lower), 0), 0);
+        SbPlane upperPlane(SbVec3f(std::sin(upper), -std::cos(upper), 0), 0);
+        for (auto plane : {lowerPlane, upperPlane}) {
+          plane.transform(worldToLocal);
+          auto* clip = new SoClipPlane;
+          clip->plane.setValue(plane);
+          wedge->addChild(clip);
+        }
+        wedge->addChild(sw->getChild(0));
+        slices->addChild(wedge);
+      };
+
+      for (const auto& range : ranges) {
+        if (range.length() > std::numbers::pi) {
+          // A wide sector is the union of two convex wedges.
+          const double middle = range.lower() + range.length() / 2;
+          addWedge(range.lower(), middle);
+          addWedge(middle, range.upper());
+        } else {
+          addWedge(range.lower(), range.upper());
+        }
+      }
+
+      sw->whichChild = 1;
+      sw->enableNotify(notify);
+      if (notify)
+        sw->touch();
+    }
+  }
+}
+
 //_____________________________________________________________________________________
 void PhiSectorManager::updateRepresentationsOfVolsAroundZAxis()
 {
@@ -486,6 +543,7 @@ void PhiSectorManager::updateRepresentationsOfVolsAroundZAxis()
   m_d->updateRepresentationsOfVolsAroundZAxis_Specific<SoPcons>(m_d->volaroundZ_pcons);
   m_d->updateRepresentationsOfVolsAroundZAxis_Specific<SoCons>(m_d->volaroundZ_cons);
   m_d->updateRepresentationsOfVolsAroundZAxis_Specific<SoLAr>(m_d->volaroundZ_lar);
+  m_d->updateClippedShapes();
 }
 
 //_____________________________________________________________________________________
