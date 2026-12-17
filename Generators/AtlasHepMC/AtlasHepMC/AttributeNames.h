@@ -28,7 +28,6 @@ ATLASHEPMC_ATTRIBNAME(event_scale);            // Event hard-process scale.
 ATLASHEPMC_ATTRIBNAME(filterHT);               // Generator-level HT used for filtering. Typically from POWHEG.
 ATLASHEPMC_ATTRIBNAME(filterMET);              // Generator-level missing transverse energy used for filtering.  Typically from POWHEG.
 ATLASHEPMC_ATTRIBNAME(filterWeight);           // Event filter weight.
-ATLASHEPMC_ATTRIBNAME(flow);                   // Particle flow information.
 ATLASHEPMC_ATTRIBNAME(flow1);                  // First flow index.
 ATLASHEPMC_ATTRIBNAME(flow2);                  // Second flow index.
 ATLASHEPMC_ATTRIBNAME(flow3);                  // Third flow index.
