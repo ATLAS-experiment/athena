@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 from AthenaConfiguration.ComponentFactory import CompFactory
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 
@@ -9,6 +9,12 @@ def CaloExtensionBuilderAlgCfg(flags, name="CaloExtensionBuilderAlg", **kwargs):
         from TrackToCalo.TrackToCaloConfig import ParticleCaloExtensionToolCfg
         kwargs.setdefault("LastCaloExtentionTool", result.popToolsAndMerge(
             ParticleCaloExtensionToolCfg(flags)))
+
+    # No trackLink produced with ACTS
+    from TrkConfig.TrkConfigFlags import TrackingComponent
+    if (TrackingComponent.ActsChain in flags.Tracking.recoChain and
+        not flags.Acts.doxAODToTrkConversion):
+        kwargs.setdefault("TrackLinkKey", "")
 
     # P->T conversion extra dependencies
     if flags.Detector.GeometryITk:

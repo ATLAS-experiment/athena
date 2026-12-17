@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /********************************************************************
@@ -32,7 +32,7 @@ Trk::CaloExtensionBuilderAlg::initialize()
   ATH_CHECK(m_particleCaloExtensionTool.retrieve());
   ATH_CHECK(m_ParticleCacheKey.initialize());
   ATH_CHECK(m_TrkPartContainerKey.initialize());
-  ATH_CHECK(m_trkLinkKey.initialize());
+  ATH_CHECK(m_trkLinkKey.initialize(!m_trkLinkKey.empty()));
   return StatusCode::SUCCESS;
 }
 

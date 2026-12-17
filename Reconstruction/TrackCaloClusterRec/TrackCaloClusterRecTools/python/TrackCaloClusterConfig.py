@@ -60,6 +60,11 @@ def setupTrackCaloAssoc(flags, caloClusterName="CaloCalTopoClusters",detectorEta
         caloEntryTool = CompFactory.TrackCaloEntryExtrapolationTool(
             CaloExtensionName = (caloExtAlg.getEventAlgos()[0]).ParticleCache) # ParticleCache is a defunct attribute
 
+    from TrkConfig.TrkConfigFlags import TrackingComponent
+    trackLinkKey = ("" if (TrackingComponent.ActsChain in flags.Tracking.recoChain
+                           and not flags.Acts.doxAODToTrkConversion) else
+                    "trackLink")
+
     trackParticleClusterAssociation = CompFactory.TrackParticleClusterAssociationAlg(
         "TrackParticleClusterAssociationAlg"+assocPostfix,
         #ParticleCaloClusterAssociationTool = particleCaloClusterAssociation,
@@ -74,9 +79,9 @@ def setupTrackCaloAssoc(flags, caloClusterName="CaloCalTopoClusters",detectorEta
         AssociatedClusterDecorKey = "AssoClusters"+assocPostfix,
         UseCovariance = flags.UFO.UseCov,
         DeltaR = flags.UFO.dR,
+        TrackLinkKey = trackLinkKey,
 #        OutputLevel=2
     )
-
 
     components.addEventAlgo( trackParticleClusterAssociation )
     return components
