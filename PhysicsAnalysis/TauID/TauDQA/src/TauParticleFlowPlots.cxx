@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "TauParticleFlowPlots.h"
@@ -16,8 +16,9 @@ namespace Tau{
   void TauParticleFlowPlots::initializePlots(){
 
     m_cellBased_neuPFO_Pt     = Book1D("cellBased_PFO_n_Pt",m_sTauJetContainerName + " Neutral PFO pt; pt; # PFO",200,0.,200000.);
-    m_cellBased_neuPFO_Eta    = Book1D("cellBased_PFO_n_Eta",m_sTauJetContainerName + " Neutral PFO eta; eta; # PFO",128,-3.2,3.2);
-    m_cellBased_neuPFO_Phi    = Book1D("cellBased_PFO_n_Phi",m_sTauJetContainerName + " Neutral PFO phi; phi; # PFO",64,-3.2,3.2);
+    m_cellBased_neuPFO_Eta    = Book1D("cellBased_PFO_n_Eta",m_sTauJetContainerName + " Neutral PFO eta; eta; # PFO",26,-2.6,2.6);
+    m_cellBased_neuPFO_HighEta = Book1D("cellBased_PFO_n_HighEta",m_sTauJetContainerName + " Neutral PFO eta; eta; # PFO",45,-4.5,4.5); 
+    m_cellBased_neuPFO_Phi    = Book1D("cellBased_PFO_n_Phi",m_sTauJetContainerName + " Neutral PFO phi; phi; # PFO",32,-3.2,3.2);
     m_cellBased_neuPFO_E      = Book1D("cellBased_PFO_n_E",m_sTauJetContainerName + " Neutral PFO E; E; # PFO",200,0.,200000.);
     m_cellBased_neuPFO_bdtPi0Score = Book1D("cellBased_PFO_n_bdtPi0Score",m_sTauJetContainerName + " Neutral PFO BDT Pi0 Score; Score; # PFO",60,-1.0,1.0);
 
@@ -51,7 +52,8 @@ namespace Tau{
       	const xAOD::PFO* PFO = *link;
         m_cellBased_neuPFO_Pt->Fill(PFO->pt(), weight);
         m_cellBased_neuPFO_Eta->Fill(PFO->eta(), weight);
-        m_cellBased_neuPFO_Phi->Fill(PFO->phi(), weight);
+        m_cellBased_neuPFO_HighEta->Fill(PFO->eta(), weight);
+	m_cellBased_neuPFO_Phi->Fill(PFO->phi(), weight);
         m_cellBased_neuPFO_E->Fill(PFO->e(), weight);
         m_cellBased_neuPFO_bdtPi0Score->Fill(PFO->bdtPi0Score(), weight);
       }

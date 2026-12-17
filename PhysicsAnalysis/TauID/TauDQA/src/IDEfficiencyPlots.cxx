@@ -37,9 +37,12 @@ namespace Tau{
     m_eff_pt_eVetolooseHighPt = BookTProfile("Eff_Pt_eVetolooseHightPt"," loose eVeto eff in pt; pt; eff", 20, 0.0, 1500.0);
     m_eff_pt_eVetomedHighPt   = BookTProfile("Eff_Pt_eVetomedHightPt","med eVeto eff in pt; pt; eff", 20, 0.0, 1500.0);
     m_eff_pt_eVetotightHighPt = BookTProfile("Eff_Pt_eVetotightHightPt","tight eVeto eff in pt; pt; eff", 20, 0.0, 1500.0);
-    m_eff_eta_eVetoloose       = BookTProfile("Eff_Eta_eVetoloose"," loose eVeto eff in eta; eta; eff", 15, -3.0,3.0);
-    m_eff_eta_eVetomed         = BookTProfile("Eff_Eta_eVetomed"," med eVeto eff in eta; eta; eff", 15, -3.0,3.0);
-    m_eff_eta_eVetotight       = BookTProfile("Eff_Eta_eVetotight","tight eVeto eff in eta; eta; eff", 15, -3.0,3.0);
+    m_eff_eta_eVetoloose      = BookTProfile("Eff_Eta_eVetoloose"," loose eVeto eff in eta; eta; eff", 26, -2.6, 2.6);
+    m_eff_higheta_eVetoloose  = BookTProfile("Eff_HighEta_eVetoloose"," loose eVeto eff in eta; eta; eff", 45, -4.5, 4.5); 
+    m_eff_eta_eVetomed        = BookTProfile("Eff_Eta_eVetomed"," med eVeto eff in eta; eta; eff", 26, -2.6, 2.6);
+    m_eff_higheta_eVetomed    = BookTProfile("Eff_HighEta_eVetomed"," med eVeto eff in eta; eta; eff", 45, -4.5, 4.5); 
+    m_eff_eta_eVetotight      = BookTProfile("Eff_Eta_eVetotight","tight eVeto eff in eta; eta; eff", 26, -2.6, 2.6);
+    m_eff_higheta_eVetotight  = BookTProfile("Eff_HighEta_eVetotight","tight eVeto eff in eta; eta; eff", 45, -4.5, 4.5);
     m_eff_eVetoloose          = BookTProfile("Eff_eVetoloose"," loose eVeto eff total; bin; eff",3,-1.5,1.5);
     m_eff_eVetomed            = BookTProfile("Eff_eVetomed","med eVeto eff total; bin; eff",3,-1.5,1.5);
     m_eff_eVetotight          = BookTProfile("Eff_eVetotight","tight eVeto eff total; bin; eff",3,-1.5,1.5);
@@ -78,6 +81,7 @@ namespace Tau{
     m_eff_pt_eVetolooseHighPt->Fill(tau.pt()/Athena::Units::GeV, pass_eVeto_loose, weight);
     m_eff_eVetoloose->Fill(0., pass_eVeto_loose, weight);
     m_eff_eta_eVetoloose->Fill(tau.eta(), pass_eVeto_loose, weight);
+    m_eff_higheta_eVetoloose->Fill(tau.eta(), pass_eVeto_loose, weight);
 
     static const SG::ConstAccessor<char> acc_RNNEleMedium("EleRNNMedium_v1");
     double pass_eVeto_medium = acc_RNNEleMedium.withDefault(tau,false);
@@ -85,6 +89,7 @@ namespace Tau{
     m_eff_pt_eVetomedHighPt->Fill(tau.pt()/Athena::Units::GeV, pass_eVeto_medium, weight);
     m_eff_eVetomed->Fill(0., pass_eVeto_medium, weight);
     m_eff_eta_eVetomed->Fill(tau.eta(), pass_eVeto_medium, weight);
+    m_eff_higheta_eVetomed->Fill(tau.eta(), pass_eVeto_medium, weight);
 
     static const SG::ConstAccessor<char> acc_RNNEleTight("EleRNNTight_v1");
     double pass_eVeto_tight = acc_RNNEleTight.withDefault(tau,false);
@@ -92,6 +97,7 @@ namespace Tau{
     m_eff_pt_eVetotightHighPt->Fill(tau.pt()/Athena::Units::GeV, pass_eVeto_tight, weight);
     m_eff_eVetotight->Fill(0., pass_eVeto_tight, weight);
     m_eff_eta_eVetotight->Fill(tau.eta(), pass_eVeto_tight, weight);
+    m_eff_higheta_eVetotight->Fill(tau.eta(), pass_eVeto_tight, weight);
     
   }
   
