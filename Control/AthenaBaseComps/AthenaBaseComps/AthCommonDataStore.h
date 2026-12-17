@@ -18,25 +18,11 @@
 #include <string>
 #include <type_traits>
 
-// Need to do this very early so parser for VarHandleKey picked up
-#include "GaudiKernel/StatusCode.h"
-namespace SG {
-  class VarHandleKey;
-  class VarHandleKeyArray;
-  class VarHandleBase;
-}
-namespace Gaudi {
-  namespace Parsers {
-    StatusCode parse(SG::VarHandleKey& v, std::string_view s);
-    StatusCode parse(SG::VarHandleKeyArray& v, std::string_view s);
-    StatusCode parse(SG::VarHandleBase& v, std::string_view s);
-  }
-}
-
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
 #include "AthenaBaseComps/AthCheckMacros.h"
 #include "AthenaBaseComps/HandleClassifier.h"
 
+#include "GaudiKernel/StatusCode.h"
 #include "GaudiKernel/ServiceHandle.h"
 #include "StoreGate/StoreGateSvc.h"
 #include "StoreGate/VarHandleProperty.h"
