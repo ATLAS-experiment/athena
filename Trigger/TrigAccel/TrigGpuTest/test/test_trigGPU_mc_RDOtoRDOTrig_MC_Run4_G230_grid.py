@@ -26,7 +26,7 @@
 from TrigValTools.TrigValSteering import Test, CheckSteps
 from EFTrackConfig.EFTestConfig import getRDOtoRDOTrigStep
 
-run = getRDOtoRDOTrigStep(maxEvents = -1)
+run = getRDOtoRDOTrigStep(maxEvents = -1, pipeline="G230")
 
 # The full test configuration
 test = Test.Test()
