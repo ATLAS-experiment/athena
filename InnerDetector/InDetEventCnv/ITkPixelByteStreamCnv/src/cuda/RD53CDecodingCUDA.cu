@@ -247,8 +247,12 @@ StatusCode decodeRD53C(
     vecmem::data::vector_buffer<unsigned int> stream_counts(num_streams, mr);
     copy.setup(stream_counts)->ignore();
 
+    // Error flag set by the counting kernel, which only ever sets it:
+    // device memory is not zeroed, so clear it first.
     vecmem::data::vector_buffer<uint32_t> decoding_error_buffer(1, mr);
     vecmem::device_vector<uint32_t> decoding_error(decoding_error_buffer);
+    CUDA_ERROR_CHECK(cudaMemsetAsync(decoding_error_buffer.ptr(), 0,
+        sizeof(uint32_t), stream));
 
     kernels::countRD53CHits<<<num_blocks, block_size, 0, stream>>>(
         input_data_view, stream_info_view, num_streams, frame_size, options,
@@ -258,7 +262,7 @@ StatusCode decodeRD53C(
     CUDA_ERROR_CHECK(cudaStreamSynchronize(stream));
 
     vecmem::data::vector_buffer<uint32_t> decoding_error_host_buffer(1, host_mr);
-    copy(vecmem::ignore_event, decoding_error_buffer, decoding_error_host_buffer);
+    copy(decoding_error_buffer, decoding_error_host_buffer)->wait();
     vecmem::device_vector<uint32_t> decoding_error_host(decoding_error_host_buffer);
     if (decoding_error_host[0] != 0) {
         std::ostringstream oss;
