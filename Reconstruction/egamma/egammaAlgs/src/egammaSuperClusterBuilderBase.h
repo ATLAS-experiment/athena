@@ -237,7 +237,8 @@ private:
   StatusCode fillClusterConstrained(
     xAOD::CaloCluster& tofill,
     const std::vector<const xAOD::CaloCluster*>& clusters,
-    const CookieCutterHelpers::CentralPosition& cp0) const;
+    const CookieCutterHelpers::CentralPosition& cp0,
+    const CaloDetDescrManager& mgr) const;
 
   /** add all tile Gap 3 cells in a window.
    * All the cells in the TileGap3 layer which are in a eta x phi window 0.2,
