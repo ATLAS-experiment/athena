@@ -11,7 +11,7 @@ set -e
 Derivation_tf.py \
   --multiprocess True \
   --athenaMPMergeTargetSize 'DAOD_*:0' \
-  --inputAODFile root://lcg-lrz-rootd.grid.lrz.de:1094/pnfs/lrz-muenchen.de/data/atlas/dq2/atlasdatadisk/rucio/mc15_13TeV/ed/68/AOD.05536542._000001.pool.root.1 \
+  --inputAODFile root://lcg-lrz-rootd.grid.lrz.de:1094/pnfs/lrz-muenchen.de/data/atlas/dq2/atlasdatadisk/rucio/mc16_13TeV/fe/21/AOD.11982116._000010.pool.root.1 \
   --outputDAODFile art.pool.root \
   --formats TEST1 \
   --maxEvents 100
