@@ -6,7 +6,7 @@ makeTruthDAODs=True
 makeTrains=True
 makePHYStoPHYSLITE=True
 
-formatList = ["PHYSVAL","PHYS","PHYSLITE",
+formatList = ["PHYSVAL","PHYSVALHI","PHYS","PHYSLITE",
               "LLP1","LLJ1","HIGG1D1","HIGG1D2", "HIGG9D1",
               "JETM1","JETM2","JETM3","JETM4","JETM5","JETM7","JETM12","JETM42",
               "IDTR2",
@@ -48,6 +48,9 @@ mc23gFile = "root://eosatlas.cern.ch//eos/atlas/atlascerngroupdisk/data-art/larg
 
 mc21_14TeV_JETM42_Input = "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/PhaseIIUpgrade/AOD/ATLAS-P2-RUN4-04-00-00/RUN4.AOD.JETM42.pool.root"
 
+data23hiInput = "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/data_hi/data23_hi.00463364.physics_HardProbes.AOD.r16069_p6447_skim"
+data24hiInput = "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/data_hi/data24_hi.00490145.physics_HardProbes.AOD.f1550_m2267_skim"
+mc23hiInput = "/cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/data_hi/mc23_5p36TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.recon.AOD.e8599_s4576_s4483_r16930_skim.root"
 
 import os
 mc20PHYSFile = os.getenv('ASG_TEST_FILE_MC')
@@ -241,6 +244,18 @@ if (makeDataDAODs or makeMCDAODs):
          # JETM42 currently only used for upgrade studies
          if makeMCDAODs:
             generateText(formatName,"mc21_14TeV_",mc21_14TeV_JETM42_Input,False,"-1")
+         continue
+
+      if formatName == "PHYSVALHI":
+         # only running on HI test files
+         if makeDataDAODs:
+            generateText(formatName,"data23",data23hiInput,False,"-1",
+                         artInput=data23hiInput)
+            generateText(formatName,"data24",data24hiInput,False,"-1",
+                         artInput=data24hiInput)
+         if makeMCDAODs:
+            generateText(formatName,"mc23",mc23hiInput,False,"-1",
+                         artInput=mc23hiInput)
          continue
 
       # End special cases

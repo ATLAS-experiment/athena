@@ -38,8 +38,8 @@ def createHIRecConfigFlags():
   flags.addFlag("HeavyIon.isDerivation", lambda prevFlags: True if (prevFlags.Reco.HIMode is HIMode.HI or prevFlags.Reco.HIMode is HIMode.HIP) and prevFlags.Common.ProductionStep is ProductionStep.Derivation else False)
   flags.addFlag("HeavyIon.HIJetPrefix", lambda prevFlags: "DF" if prevFlags.HeavyIon.isDerivation else "")
   flags.addFlag("HeavyIon.doHIBTagging", lambda prevFlags: any(
-        f"Output.DAOD_HION{i}FileName" in prevFlags
-        for i in (5, 7, 12, 15))) # to get flavour tagging running on DFAntiKt4HIJets collection in derivations
+        f"Output.DAOD_{i}FileName" in prevFlags
+        for i in ("HION5", "HION7", "HION12", "HION15","PHYSVALHI"))) # to get flavour tagging running on DFAntiKt4HIJets collection in derivations
   flags.addFlag("HeavyIon.FTagModifiers", lambda prevFlags: ["QGTagging", "NNJVT"] if prevFlags.HeavyIon.doHIBTagging else [] )
   flags.addFlag("HeavyIon.FTagTruthModifiers", lambda prevFlags: ["JetGhostLabel", "JetGhostInitialLabel", "PartonTruthLabel", "JetDeltaRInitialLabel:5000", "JetDeltaRLabel:5000"] if prevFlags.HeavyIon.doHIBTagging and prevFlags.Input.isMC else [] ) 
   flags.addFlag("HeavyIon.MinTrackPt", 0.9) # minimal reco track pT (in GeV) to be stored in derivation
