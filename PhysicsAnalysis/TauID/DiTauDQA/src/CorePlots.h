@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef DITAUDQA_COREPLOTS_H
@@ -17,6 +17,7 @@ class CorePlots: public PlotBase {
     void fill(const xAOD::DiTauJet& ditau, float weight);
 
     TH1* eta{};
+    TH1* higheta{}; 
     TH1* phi{};
     TH1* pt{};
     TH1* mass{};
@@ -26,12 +27,17 @@ class CorePlots: public PlotBase {
     TH2* eta_phi{};
     TH2* eta_pt{};
 
+    TH2* higheta_phi{};
+    TH2* higheta_pt{};
+
     TH1* lead_subjet_eta{};
+    TH1* lead_subjet_higheta{};
     TH1* lead_subjet_phi{};
     TH1* lead_subjet_pt{};
     TH1* lead_subjet_ntracks{};
 
     TH1* sublead_subjet_eta{};
+    TH1* sublead_subjet_higheta{};
     TH1* sublead_subjet_phi{};
     TH1* sublead_subjet_pt{};
     TH1* sublead_subjet_ntracks{};

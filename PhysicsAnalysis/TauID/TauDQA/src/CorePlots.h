@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TAUDQA_COREPLOTS_H
@@ -37,6 +37,7 @@ class CorePlots: public PlotBase {
     TH1* m_logSeedJetPt{};
     TH1* m_track_logPt{};
     TH1* m_track_eta{};
+    TH1* m_track_higheta{};
     TH1* m_track_d0TJVA{};
     TH1* m_track_z0SinthetaTJVA{};
     TH1* m_track_d0SigTJVA{};
@@ -60,6 +61,7 @@ class CorePlots: public PlotBase {
 
     TH1* m_cluster_logEt{};
     TH1* m_cluster_eta{};
+    TH1* m_cluster_higheta{};
     TH1* m_cluster_phi{};
     TH1* m_cluster_secondR_nl{};
     TH1* m_cluster_secondR{};

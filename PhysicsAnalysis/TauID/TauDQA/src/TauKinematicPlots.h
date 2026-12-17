@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TAUDQA_TAUKINEMATICPLOTS_H
@@ -17,11 +17,14 @@ class TauKinematicPlots:public PlotBase {
       void fill(const xAOD::IParticle& prt, float weight);
       
       TH1* eta{};
+      TH1* higheta{};
       TH1* phi{};
       TH1* pt{};
       
       TH2* eta_phi{};
       TH2* eta_pt{};
+      TH2* higheta_phi{};
+      TH2* higheta_pt{};
       
    private:
       void initializePlots();

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef TAUDQA_TAUPARTICLEFLOWPLOTS_H
@@ -25,6 +25,7 @@ class TauParticleFlowPlots: public PlotBase {
     //Here I try to include CellBased substructure variables, from the Particle Flow Object (PFO), begining with basic charged and neutral PFO 4-vector.
     TH1* m_cellBased_neuPFO_Pt{};
     TH1* m_cellBased_neuPFO_Eta{};
+    TH1* m_cellBased_neuPFO_HighEta{};
     TH1* m_cellBased_neuPFO_Phi{};
     TH1* m_cellBased_neuPFO_E{};
     TH1* m_cellBased_neuPFO_bdtPi0Score{};

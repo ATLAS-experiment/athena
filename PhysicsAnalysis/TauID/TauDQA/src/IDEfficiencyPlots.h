@@ -48,8 +48,11 @@ public:
   TProfile* m_eff_pt_eVetotightHighPt{};
 
   TProfile* m_eff_eta_eVetoloose{};
+  TProfile* m_eff_higheta_eVetoloose{};
   TProfile* m_eff_eta_eVetomed{};
+  TProfile* m_eff_higheta_eVetomed{};
   TProfile* m_eff_eta_eVetotight{};
+  TProfile* m_eff_higheta_eVetotight{};
 
   TProfile* m_eff_eVetoloose{};
   TProfile* m_eff_eVetomed{};

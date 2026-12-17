@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "CorePlots.h"
@@ -34,7 +34,8 @@ namespace Tau{
     // track variables used for track classification and RNN tau ID
     m_logSeedJetPt = Book1D("logSeedJetPt" , "log(ptJetSeed);log(ptJetSeed);Entries",50,10.,14.5);
     m_track_logPt = Book1D("track_logPt" , "track log(p_{T});track log(p_{T});Entries",50,6.,15);
-    m_track_eta = Book1D("track_eta" , "track eta;track eta;Entries",50,-2.6,2.6);
+    m_track_eta = Book1D("track_eta" , "track eta;track eta;Entries",26,-2.6,2.6);
+    m_track_higheta = Book1D("track_higheta", "track eta;track eta;Entries",45,-4.5,4.5);
     m_track_d0TJVA = Book1D("track_d0TJVA" , "track tanh(d0TJVA);track tanh(d0TJVA);Entries",50,-0.1,0.1);
     m_track_z0SinthetaTJVA = Book1D("track_z0SinthetaTJVA" , "track z0SinthetaTJVA;track z0SinthetaTJVA;Entries",50,-100.,100);
     m_track_d0SigTJVA = Book1D("track_d0SigTJVA" , "track d0SigTJVA;track d0SigTJVA;Entries",50,-10.,10.);
@@ -58,7 +59,8 @@ namespace Tau{
 
     // cluster variables used for RNN tau ID
     m_cluster_logEt = Book1D("cluster_logEt" , "log(cluster E_{T});log(cluster E_{T});Entries",50,1.5,6.5);
-    m_cluster_eta = Book1D("cluster_eta" , "cluster eta;cluster eta;Entries",50,-2.6,2.6);
+    m_cluster_eta = Book1D("cluster_eta" , "cluster eta;cluster eta;Entries",26,-2.6,2.6);
+    m_cluster_higheta = Book1D("cluster_higheta", "cluster eta;cluster eta;Entries",45,-4.5,4.5);
     m_cluster_phi = Book1D("cluster_phi" , "cluster phi;cluster phi;Entries",32,-3.2,3.2);
     m_cluster_secondR_nl = Book1D("cluster_secondR_nl", "cluster SECOND_R; cluster SECOND_R; Entries", 60,-1.0,50.0);  
     m_cluster_secondR = Book1D("cluster_secondR" , "log(cluster SECOND_R);log(cluster SECOND_R);Entries",50,-1.,6.);
@@ -199,6 +201,7 @@ namespace Tau{
 
       m_track_logPt->Fill(std::log(trackPt), weight);
       m_track_eta->Fill(track->eta(), weight);
+      m_track_higheta->Fill(track->eta(), weight);
       m_track_d0TJVA->Fill(std::tanh(d0TJVA/10.), weight);
       m_track_z0SinthetaTJVA->Fill(z0SinthetaTJVA, weight);
       m_track_d0SigTJVA->Fill(d0SigTJVA, weight);
@@ -260,6 +263,7 @@ namespace Tau{
     for(const auto& vertexedCluster : clusters) {
       m_cluster_logEt->Fill(std::log10(vertexedCluster.p4().Et()), weight);
       m_cluster_eta->Fill(vertexedCluster.eta(), weight);
+      m_cluster_higheta->Fill(vertexedCluster.eta(), weight);
       m_cluster_phi->Fill(vertexedCluster.phi(), weight);
 
       const xAOD::CaloCluster& cluster = vertexedCluster.clust();
