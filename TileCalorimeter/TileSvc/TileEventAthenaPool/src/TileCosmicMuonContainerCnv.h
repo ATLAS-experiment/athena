@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // TileCosmicMuonContainerCnv.h 
@@ -14,48 +14,21 @@
 #define TILEEVENTATHENAPOOL_TILECOSMICMUONCONTAINERCNV_H 
 
 // AthenaPoolCnvSvc includes
-#include "AthenaPoolCnvSvc/T_AthenaPoolCustomCnv.h"
+#include "AthenaPoolCnvSvc/T_AthenaPoolTPCnvCnv.h"
 
 // TileTPCnv includes
 #include "TileTPCnv/TileCosmicMuonContainer_p1.h"
 #include "TileTPCnv/TileCosmicMuonContainer_p2.h"
+#include "TileTPCnv/TileCosmicMuonContainerCnv_p1.h"
+#include "TileTPCnv/TileCosmicMuonContainerCnv_p2.h"
 
 // TileEvent includes
 #include "TileEvent/TileCosmicMuonContainer.h"
 
-typedef TileCosmicMuonContainer_p2  TileCosmicMuonContainer_PERS;
-
-class TileCosmicMuonContainerCnv: public T_AthenaPoolCustomCnv<
-                                      TileCosmicMuonContainer, 
-                                      TileCosmicMuonContainer_PERS 
-                                   > 
-
-{
-
-  // make the factory for this converter our friend
-  friend class CnvFactory<TileCosmicMuonContainerCnv>;
-
- protected:
-
-  /** Create the converter from the service locator
-   */
-public:
-  TileCosmicMuonContainerCnv(ISvcLocator* svcloc);
-protected:
-
-  /** Build the persistent representation from the transient one.
-   */
-  virtual TileCosmicMuonContainer_PERS*
-    createPersistent( TileCosmicMuonContainer* transCont );
-  
-  /** Build the transient representation from a persistent one
-   */
-  virtual TileCosmicMuonContainer* createTransient(const Token* token);
-
-};
-
-inline TileCosmicMuonContainerCnv::TileCosmicMuonContainerCnv( ISvcLocator* svcLocator ) :
-  T_AthenaPoolCustomCnv<TileCosmicMuonContainer, TileCosmicMuonContainer_PERS>(svcLocator)
-{}
+using TileCosmicMuonContainerCnv =
+  T_AthenaPoolTPCnvCnv<TileCosmicMuonContainer,
+                       TileCosmicMuonContainerCnv_p2,
+                       TileCosmicMuonContainerCnv_p1,
+                       T_TPCnvNull<TileCosmicMuonContainer> >;
 
 #endif //> TILEEVENTATHENAPOOL_TILECOSMICMUONCONTAINERCNV_H

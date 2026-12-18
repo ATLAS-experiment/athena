@@ -1,60 +1,8 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-// TileTTL1ContainerCnv.cxx 
-// Implementation file for class TileTTL1ContainerCnv
-// Author: Alexander Solodkov <Sanya.Solodkov@cern.ch>
-// Date:   June 2009
-/////////////////////////////////////////////////////////////////// 
-
-// Framework includes
-#include "GaudiKernel/MsgStream.h"
-
-// TileTPCnv includes
-#include "TileTPCnv/TileTTL1ContainerCnv_p1.h"
-
-// TileEventAthenaPool includes
-#include "TileTTL1ContainerCnv.h"
-
-TileTTL1Container_PERS* 
-TileTTL1ContainerCnv::createPersistent( TileTTL1Container* transCont ) 
-{
-  MsgStream msg( msgSvc(), "TileTTL1ContainerCnv" );
-
-  TileTTL1ContainerCnv_p1 cnv;
-  TileTTL1Container_PERS *persObj = cnv.createPersistent( transCont, msg );
-
-  if (msg.level()<=MSG::DEBUG)
-    msg << MSG::DEBUG << "::createPersistent [Success]" << endmsg;
-  return persObj; 
-}
-
-TileTTL1Container* TileTTL1ContainerCnv::createTransient(const Token* token) {
-
-  MsgStream msg( msgSvc(), "TileTTL1ContainerCnv" );
-
-  TileTTL1Container *transObj = 0;
-
-  static const Guid tr_guid("F06C00C1-896A-4773-9F9C-21893C1E0CE7");
-  static const Guid p1_guid("213FA88B-52AE-4229-8886-62D7D54FA7A3");
-
-  if ( compareClassGuid(token, tr_guid) ) {
-
-    // regular object from before the T/P separation
-    return poolReadObject<TileTTL1Container>(token);
-
-  } else if ( compareClassGuid(token, p1_guid) ) {
-
-    // using unique_ptr ensures deletion of the persistent object
-    std::unique_ptr<TileTTL1Container_p1> persObj( poolReadObject<TileTTL1Container_p1>(token) );
-    TileTTL1ContainerCnv_p1 cnv;
-    transObj = cnv.createTransient( persObj.get(), msg );
-  } else {
-    throw std::runtime_error("Unsupported persistent version of TileTTL1Container");
-  }
-
-  return transObj;
-}
+// Dummy empty source file so cmake will know this is a custom converter.
+// TileEventAthenaPool/src/TileTTL1ContainerCnv.cxx

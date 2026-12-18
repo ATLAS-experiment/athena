@@ -1,59 +1,8 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-// TileMuonReceveirContainerCnv.cxx 
-// Implementation file for class TileMuonReceiverContainerCnv
-// Author: Joao Gentil Saraiva <joao.gentil.saraiva@cern.ch>
-// Date:   March 2014
-/////////////////////////////////////////////////////////////////// 
-
-// Framework includes
-#include "GaudiKernel/MsgStream.h"
-
-// TileTPCnv includes
-#include "TileTPCnv/TileMuonReceiverContainerCnv_p1.h"
-
-// TileEventAthenaPool includes
-#include "TileMuonReceiverContainerCnv.h"
-
-TileMuonReceiverContainer_PERS* 
-TileMuonReceiverContainerCnv::createPersistent( TileMuonReceiverContainer* transCont ) 
-{
-  MsgStream msg( msgSvc(), "TileMuonReceiverContainerCnv" );
-
-  TileMuonReceiverContainerCnv_p1 cnv;
-  TileMuonReceiverContainer_PERS *persObj = cnv.createPersistent( transCont, msg );
-
-  if (msg.level()<=MSG::DEBUG)
-    msg << MSG::DEBUG << "::createPersistent [Success]" << endmsg;
-  return persObj; 
-}
-
-TileMuonReceiverContainer* TileMuonReceiverContainerCnv::createTransient(const Token* token) {
-
-  MsgStream msg( msgSvc(), "TileMuonReceiverContainerCnv" );
-
-  TileMuonReceiverContainer *transObj = 0;
-
-  static const Guid tr_guid("A01F819F-4F0B-4713-A275-7DA5F47F77E5");
-  static const Guid p1_guid("7F0DA5A3-7773-4852-AE55-A9920FEB31AB");
-
-  if ( compareClassGuid(token, tr_guid) ) {
-
-    // regular object from before the T/P separation
-    return poolReadObject<TileMuonReceiverContainer>(token);
-
-  } else if ( compareClassGuid(token, p1_guid) ) {
-    // using unique_ptr ensures deletion of the persistent object
-    std::unique_ptr<TileMuonReceiverContainer_p1> persObj( poolReadObject<TileMuonReceiverContainer_p1>(token) );
-    TileMuonReceiverContainerCnv_p1 cnv;
-    transObj = cnv.createTransient( persObj.get(), msg );
-  } else {
-    throw std::runtime_error("Unsupported persistent version of TileMuonReceiverContainer");
-  }
-
-  return transObj;
-}
+// Dummy empty source file so cmake will know this is a custom converter.
+// TileEventAthenaPool/src/TileMuonReceiverContainerCnv.cxx
