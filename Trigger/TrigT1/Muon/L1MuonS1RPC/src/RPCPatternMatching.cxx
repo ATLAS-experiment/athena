@@ -243,8 +243,8 @@ StatusCode RPCPatternMatching::loadPatternFile(const std::string& filePath, cons
 
     // Apply eta-specific assertions
     if (patternType == "eta") {
-      assert(etaBin < 22); // assuming a maximum of 22 eta bins (0-21)
-      assert(numPatterns < 20000); // assuming a maximum of 20000 patterns per eta bin
+      assert(etaBin < 23); // assuming a maximum of 23 eta bins (0-22)
+      assert(numPatterns < 30000); // assuming a maximum of 30000 patterns per eta bin
     }
 
     std::vector<RPCMuonPattern> patterns;
