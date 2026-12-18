@@ -36,6 +36,8 @@ class GlobalChiSquareFitterErrorCategory : public std::error_category {
                "propagation.";
       case GlobalChiSquareFitterError::FitAbortedByChecker:
         return "Gx2f: Fit aborted by the abort checker.";
+      case GlobalChiSquareFitterError::InvalidConfiguration:
+        return "Gx2f: Fit configuration is inconsistent";
       default:
         return "unknown";
     }

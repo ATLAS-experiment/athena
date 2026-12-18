@@ -2,6 +2,7 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 #include "FitterTool.h"
+#include "FitterUtils.h"
 
 #include "MuonTrackEvent/TrackingHelpers.h"
 #include "GeoModelKernel/throwExcept.h"
@@ -17,103 +18,11 @@
 #include <unordered_map>
 
 using namespace ActsTrk::detail;
-using ConstTrackStateProxy = ActsTrk::MutableTrackContainer::ConstTrackStateProxy;
-using TrackStateProxy = ActsTrk::MutableTrackContainer::TrackStateProxy;
 
 
 
 namespace MuonR4 {
-    namespace detail {
-        /** @brief Helper calibrator struct that dynamically updates the drift sign of the
-         *         Mdt drift circle from the i-th iteration onwards using the predicted 
-         *         trajectory instead of keeping their sign fixed from the fitted segment. */
-        struct Calibrator {
-            /** @brief Configuration object */
-            struct Config {
-                 /** @brief Pointer to the logging object. Recycle the mother's logger
-                 *         to avoid allocations and synchronizations with the MessageSvc */
-                const Acts::Logger* logger{nullptr};
-                /** @brief upstream calibrator */
-                const ActsTrk::detail::xAODUncalibMeasCalibrator* calibrator{nullptr};
-                /** @brief Number of the first iterations until which the 
-                 *         drift signs are not updated with the sign of the 
-                 *         predicted trajectory */
-                unsigned iterCounter{1u};
-            };
-            /** @copydoc ActsTrk::detail::xAODUncalibMeasCalibrator::calibrate */
-            void calibrate(const Acts::GeometryContext& tgContext,
-                           const Acts::CalibrationContext& calContext,
-                           const Acts::SourceLink& sl,
-                           const TrackStateProxy trackState) const {
-                assert(m_cfg.calibrator != nullptr);
-                const xAOD::UncalibratedMeasurement* meas{m_cfg.calibrator->unpack(sl)};
-                if (meas->type() == xAOD::UncalibMeasType::MdtDriftCircleType &&
-                    m_measCounter[meas]++ >= m_cfg.iterCounter) {
-                    static const SG::Decorator<int> dec_trackSign{"segmentFitDriftSign"};
-                    const auto* mdt = static_cast<const xAOD::MdtDriftCircle*>(meas);
-                    ACTS_VERBOSE(__func__<<"() "<<__LINE__<<" - Drift radius "<<mdt->driftRadius()<<", "
-                                <<mdt->readoutElement()->idHelperSvc()->toString(mdt->identify())
-                                <<", current sign: "<<dec_trackSign(*mdt)<<", updated sign: "
-                                <<std::copysign(1.f, trackState.parameters()[Acts::eBoundLoc0]));
-                    dec_trackSign(*meas) = std::copysign(1.f, trackState.parameters()[Acts::eBoundLoc0]);
-                }
-                m_cfg.calibrator->calibrate(tgContext, calContext, sl, trackState);
-            }
-
-            explicit Calibrator(Config&& cfg): m_cfg{std::move(cfg)} {}
-            private:
-                Config m_cfg{};
-                mutable std::unordered_map<const xAOD::UncalibratedMeasurement*,
-                                          unsigned> m_measCounter ATLAS_THREAD_SAFE{};
-                /** @brief the logging object */
-                const Acts::Logger& logger() const { 
-                    assert(m_cfg.logger != nullptr);
-                    return *m_cfg.logger;
-                }
-        };
-
-        /** @brief Helper struct to define an outlier finder. The chi2 on the first few
-         *         iterations might be to large in order to kill outlier hits from the 
-         *         beginning. Therefore, ignore the outlier removal procedure in the first
-         *         few iterations */
-        struct OutlierFinder{
-            /** @brief Configuration object */
-            struct Config {
-                /** @brief Pointer to the logging object. Recycle the mother's logger
-                 *         to avoid allocations and synchronizations with the MessageSvc */
-                const Acts::Logger* logger{nullptr};
-                /** @brief Maximum contribution of a particular hit to the overall chi2 */
-                double maxPullChi2{50.};
-                /** @brief Number of first iterations in which the outlier finder is 
-                 *         not yet active */
-                unsigned iterCounter{2u};
-            };
-            explicit OutlierFinder(Config&& cfg): m_cfg{std::move(cfg)} {}
-
-            bool isOutlier(TrackStateProxy trackState) const {
-                if (m_measCounter[trackState.referenceSurface().geometryId()]++ < m_cfg.iterCounter){
-                    return false;
-                }
-                ACTS_VERBOSE(__func__<<"() "<<__LINE__<<" - track state"<<trackState.referenceSurface().geometryId()
-                                  <<", chi2: "<<trackState.chi2());
-                return trackState.chi2() >= m_cfg.maxPullChi2;
-            }
-            private:
-                Config m_cfg{};
-                /** @brief Logging object */
-                const Acts::Logger& logger() const { 
-                    assert (m_cfg.logger != nullptr);
-                    return *m_cfg.logger; 
-                }
-                /** @brief Count how many times the measurement have been shown to the
-                 *         OutlierFinder. Mutable due to enforcements with the Fitter's
-                 *         delegate interface but thread safe as there's a fresh instance
-                 *         per each fit*/
-                mutable std::unordered_map<Acts::GeometryIdentifier, 
-                                           unsigned> m_measCounter ATLAS_THREAD_SAFE{};
-        };
-    }
-
+  
 
     std::string FitterTool::print(const Acts::CalibrationContext& calContext,
                                     std::span<const Acts::SourceLink> sourceLinks) const {
@@ -176,17 +85,21 @@ namespace MuonR4 {
 
         m_logger = makeActsAthenaLogger(this, "MuonTrackFit");
 
-        Acts::Navigator::Config navConfig{m_trackingGeometrySvc->trackingGeometry()};
+        auto trackingGeometry{m_trackingGeometrySvc->trackingGeometry()};
+        Acts::Navigator::Config navConfig{trackingGeometry};
         Acts::Navigator navigator(std::move(navConfig), m_logger->cloneWithSuffix("Navigator"));
         if (!m_doStraightLineFit) {
             CurvedPropagator_t::Stepper stepper{std::make_shared<ATLASMagneticFieldWrapper>()};
             CurvedPropagator_t propagator{std::move(stepper), 
                                          std::move(navigator), m_logger->cloneWithSuffix("Prop")};
-            m_fitter = CurvedFitter_t{std::move(propagator), m_logger->cloneWithSuffix("Fitter")};
+            m_fitter = CurvedFitter_t{std::move(propagator), 
+                                      trackingGeometry, m_logger->cloneWithSuffix("Fitter")};
         } else {
            StraightPropagator_t propagator{Acts::StraightLineStepper{}, 
                                             std::move(navigator), m_logger->cloneWithSuffix("Prop")};
-            m_fitter = StraightFitter_t{std::move(propagator), m_logger->cloneWithSuffix("Fitter")};
+            m_fitter = StraightFitter_t{std::move(propagator), 
+                                        trackingGeometry, 
+                                        m_logger->cloneWithSuffix("Fitter")};
         }
         return StatusCode::SUCCESS;
     }
@@ -252,6 +165,7 @@ namespace MuonR4 {
                                     
         detail::OutlierFinder::Config outlierCfg{};
         outlierCfg.logger = m_logger.get();
+        outlierCfg.maxStartPullChi2 = m_measStartOutlierCut;
         outlierCfg.maxPullChi2 = m_measOutlierCut;
         outlierCfg.iterCounter = m_skipOutlieIter;
         detail::OutlierFinder outlierFinder{std::move(outlierCfg)};
@@ -263,6 +177,14 @@ namespace MuonR4 {
         detail::Calibrator calibrator{std::move(calibCfg)};
         options.extensions.calibrator.connect<&detail::Calibrator::calibrate>(&calibrator);
 
+        std::unique_ptr<detail::AlignEffectsOnTrackContext> alignContext{};
+        std::vector<MuonExperimental::Gx2AlignmentEffects> aeots{};
+        if (m_doAEOT) {
+            alignContext = std::make_unique<detail::AlignEffectsOnTrackContext>(*tgContext.get<const ActsTrk::GeometryContext*>());
+            options.extensions.alignmentUpdator.connect<&detail::AlignEffectsOnTrackContext::updateAlignment>(alignContext.get());
+            options.alignmentContext = alignContext->alignmentContext.context();
+        }
+
         options.doMultipleScattering = m_doScattering;
         options.doEnergyLoss = m_doEnergyLoss;
         options.nUpdateMax = m_maxIter;
@@ -272,6 +194,8 @@ namespace MuonR4 {
         options.relChi2changeCutOff = m_relChiSqConvergence;
         options.elossCutOff = m_eLossCutOff;
         options.radiativeSigmaScale = m_radSigmaScale;
+        options.measurements = sourceLinks;
+        options.alignmentEffects = aeots;
         auto tracks = std::make_unique<ActsTrk::MutableTrackContainer>(ActsTrk::MutableTrackBackend{},
                                                                        ActsTrk::MutableTrackStateBackend{});
 
@@ -281,8 +205,7 @@ namespace MuonR4 {
             if constexpr(std::is_same_v<Fitter_t, std::monostate>) {
                 ATH_MSG_WARNING("The fitter is uninitalized. That should not happen");
             } else {
-                ok = fitter.fit(sourceLinks.begin(), sourceLinks.end(), 
-                                initialParams, options, *tracks).ok();
+                ok = fitter.fit(initialParams, std::move(options), *tracks).ok();
             }
         }, m_fitter);
         if (!ok) {

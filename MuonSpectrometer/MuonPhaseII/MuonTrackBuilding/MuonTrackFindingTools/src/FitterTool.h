@@ -132,9 +132,13 @@ using namespace Acts::UnitLiterals;
             /** @brief Scale factor translating the mean radiative energy loss into its uncertainty */
             Gaudi::Property<double> m_radSigmaScale{this, "radiativeSigmaScale", 1.};
             /** @brief Measurement outlier cut */
-            Gaudi::Property<double> m_measOutlierCut{this, "measurementOutlier", 50.};
+            Gaudi::Property<double> m_measStartOutlierCut{this, "IntialOutlierCut", 50.};
+            /** @brief Maximum outlier cut */
+            Gaudi::Property<double> m_measOutlierCut{this, "OutlierCut", 5.};
             /** @brief How many fitter iterations is no outier rejection applied  */
-            Gaudi::Property<unsigned> m_skipOutlieIter{this, "skipOutlierInIterations", 40};
+            Gaudi::Property<unsigned> m_skipOutlieIter{this, "skipOutlierInIterations", 2};
+            /** @brief Do alignment effect on track */
+            Gaudi::Property<bool> m_doAEOT{this, "doAlignmentEffectsOnTrack", false};
             /** @brief Utility to fetch the geometry, magnetic field and calibration context in the event */
             ActsTrk::ContextUtility m_ctxProvider{this};
             /** @brief Tracking geometry service */

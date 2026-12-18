@@ -15,9 +15,6 @@
 #include "Acts/EventData/BoundTrackParameters.hpp"
 #include "Acts/Material/Interactions.hpp"
 
-
-#include "MuonTrackFindingTools/Gx2fSystem.h"
-
 #include <vector>
 #include <optional>
 
@@ -29,6 +26,8 @@ namespace MuonExperimental {
 using namespace Acts;
 using namespace Acts::UnitLiterals;
 
+
+struct Gx2fSystem;
 /// A container to store material properties for each material surface
 ///
 /// This struct holds the scattering angles, the inverse covariance of the

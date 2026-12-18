@@ -28,6 +28,8 @@ enum class GlobalChiSquareFitterError {
   DirectionFlipLimitReached = 6,
   /// The abort checker rejected the hits entering the fit.
   FitAbortedByChecker = 7,
+  /// Invalid configuration
+  InvalidConfiguration = 8
 
 };
 
