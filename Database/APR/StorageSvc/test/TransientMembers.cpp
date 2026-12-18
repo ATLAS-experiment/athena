@@ -9,7 +9,6 @@
 #include "GaudiKernel/StatusCode.h"
 
 #include "StorageSvc/IStorageTool.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/FileDescriptor.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbContainer.h"
@@ -135,7 +134,7 @@ TestDriver::testReading()
 
   // Fetch the containers
   std::vector<const Token*> containerTokens;
-  DbDatabase dbH( fd.dbc()->handle() );
+  DbDatabase dbH( fd.dbHandle() );
   if( !dbH.containers(containerTokens, false).isSuccess() or containerTokens.size() != 1 ) {
     throw std::runtime_error( "Could not fetch the containers" );
   }

@@ -10,7 +10,8 @@
 
 #include <string>
 
- class DbConnection;
+ class DbDatabaseObj;
+
  // as from IFileCatalog
  typedef std::string FileID;
 
@@ -29,15 +30,15 @@ class FileDescriptor   {
     FileID            m_FID;
     /// Physical file name
     std::string       m_PFN;
-    /// Handle to the Database connection
-    DbConnection*     m_DBC;
+    /// Handle to the Database object
+    DbDatabaseObj*    m_dbHandle;
 
   public:
     /// Standard Constructor
-    FileDescriptor() : m_DBC(0)             {                     }
+    FileDescriptor() : m_dbHandle(0)             {                     }
     /// Constructor with initializing arguments
     FileDescriptor(const FileID& fid, const std::string& pfn)
-      : m_FID(fid), m_PFN(pfn), m_DBC(0)    {
+      : m_FID(fid), m_PFN(pfn), m_dbHandle(0)    {
       if (!m_FID.empty() && !Guid::isGuid(m_FID)) {
          // MN: TODO: review this constructor usage 
          initFromFilename(m_FID);
@@ -66,10 +67,10 @@ class FileDescriptor   {
      void setFID(const FileID& val)          { m_FID = val;        }
     
      /// Access to file descriptor (READ)
-     DbConnection* dbc()                     { return m_DBC;       }
-     const DbConnection* dbc()  const        { return m_DBC;       }
+     DbDatabaseObj* dbHandle()               { return m_dbHandle;  }
+     const DbDatabaseObj* dbHandle()  const  { return m_dbHandle;  }
      /// Access to file descriptor (WRITE)
-     void setDbc(DbConnection* val)          { m_DBC = val;        }
+     void setDbHandle(DbDatabaseObj* val)    { m_dbHandle = val;   }
 };
 
 #endif

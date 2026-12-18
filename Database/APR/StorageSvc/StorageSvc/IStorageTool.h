@@ -84,28 +84,6 @@ class IStorageTool : virtual public IAlgTool {
                              const Token&    pToken,
                              void**          object) = 0;
 
-    /** Retrieve persistent tinfo from Storage manager.
-      * The persistent tinfo is saved at write time to a Database.
-      * It should match the transient type tinfo when reading
-      *
-      * @param   refDB     [IN] Reference to Database descriptor 
-      * @param   objType   [IN] Shape identifier.
-      * @param   tinfo    [OUT] Persistent shpae of a given object type.
-      *
-      * @return                 StatusCode code indicating success or failure.
-      */
-    virtual StatusCode getShape(  FileDescriptor&       refDB,
-                                  const Guid&           objType,
-                                  const DbTypeInfo*&    tinfo) = 0;
-
-    /// Create a Shape representation based on a ShapeID
-    /**
-      * @param   typeID   [IN] Shape identifier.
-      *
-      * @return            Handle to persistent mapping of a given object type.
-      */
-    virtual const DbTypeInfo* createShape( const Guid& typeID ) = 0;
-
     /// Start a new Database Session.
     /** The Database session handles Databases of one given type. This
       * involves specific handling of a given domain represented 
@@ -122,7 +100,7 @@ class IStorageTool : virtual public IAlgTool {
       *
       * @return                 StatusCode code indicating success or failure.
       */
-      virtual StatusCode startSession(Io::IoFlag mode, int tech, int ageLimit = -1) = 0;
+    virtual StatusCode startSession(Io::IoFlag mode, int tech, int ageLimit = -1) = 0;
 
     /// End the Database session.
     /** The  request to end a Database session requires, that all pending 
@@ -203,7 +181,7 @@ class IStorageTool : virtual public IAlgTool {
       *
       *  @return StatusCode code indicating success or failure.
       */
-    virtual StatusCode getDomainOption(DbOption& opt) = 0;
+    virtual StatusCode getDomainOption(DbOption& opt) const = 0;
 
     /// Set options for a given database domain.
     /** Domain options are global options, which refer to the

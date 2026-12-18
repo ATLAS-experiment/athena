@@ -348,12 +348,7 @@ StatusCode AthenaPoolCnvSvc::createAddress(long svcType,
       ATH_MSG_ERROR("createAddress: svcType != POOL_StorageType " << svcType << " " << repSvcType());
       return(StatusCode::FAILURE);
    }
-   std::unique_ptr<Token> token;
-   Token* t = m_poolSvc->getContToken(par[0], par[1], ip[0]);
-   if (t) {
-      token = std::make_unique<Token>(t);
-      t->release();
-   }
+   std::unique_ptr<Token> token = m_poolSvc->getContToken(par[0], par[1], ip[0]);
    if (token == nullptr) {
       return(StatusCode::RECOVERABLE);
    }

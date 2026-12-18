@@ -8,7 +8,6 @@
 #include "StorageSvc/DbContainer.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbTransform.h"
-#include "StorageSvc/DbConnection.h"
 #include "DbDatabaseObj.h"
 #include "StorageSvc/FileDescriptor.h"
 #include "StorageSvc/ITechFactory.h"
@@ -41,7 +40,7 @@ DbStorageTool::~DbStorageTool() {
 
 std::string DbStorageTool::getContName(FileDescriptor& refDB, const Token& persToken) const {
   if ( m_domH.isValid() )   {
-    DbDatabase dbH( refDB.dbc()->handle() );
+    DbDatabase dbH( refDB.dbHandle() );
     if ( dbH.isValid() )  {
       return dbH.cntName(persToken);
     }
@@ -56,7 +55,7 @@ StatusCode DbStorageTool::getShape( FileDescriptor&       fDesc,
 {
   tinfo = 0;
   if( m_domH.isValid() )   {
-    DbDatabase dbH( fDesc.dbc()->handle()) ;
+    DbDatabase dbH( fDesc.dbHandle()) ;
     if ( !dbH.isValid() )  {
       StatusCode sc = dbH.open(m_domH, fDesc.PFN(), fDesc.FID(), Io::READ);
       if ( !sc.isSuccess() )    {
@@ -118,7 +117,7 @@ StatusCode DbStorageTool::write( FileDescriptor&       fDesc,
       tinfo = createShape( guid );
    }
    if( tinfo && object ) {
-      DbDatabase dbH( fDesc.dbc()->handle() );
+      DbDatabase dbH( fDesc.dbHandle() );
       DbContainer cntH(dbH.type());
       sc = cntH.open( dbH, refCont, tinfo, DbType(technology), Io::WRITE );
       if ( sc.isSuccess() ) {
@@ -191,7 +190,7 @@ StatusCode DbStorageTool::startSession(Io::IoFlag accessmode, int technology, in
 /// Connect to a logical Database unit.
 StatusCode DbStorageTool::connect(Io::IoFlag mod, FileDescriptor& fDesc) {
   StatusCode sc = StatusCode::FAILURE;
-  fDesc.setDbc(0);
+  fDesc.setDbHandle(0);
   DbDatabase dbH = m_domH.find(fDesc.FID());
   if ( !dbH.isValid() )  {
     sc = dbH.open(m_domH, fDesc.PFN(), fDesc.FID(), mod);
@@ -203,19 +202,16 @@ StatusCode DbStorageTool::connect(Io::IoFlag mod, FileDescriptor& fDesc) {
   else {
     sc = StatusCode::SUCCESS;
   }
-  DbConnection* dbc = new DbConnection(dbH.type().type(), dbH.name(), dbH.ptr());
-  fDesc.setDbc(dbc);
+  fDesc.setDbHandle(dbH.ptr());
   return sc;
 }
 
 /// Disconnect from a logical Database unit.
 StatusCode DbStorageTool::disconnect(FileDescriptor& fDesc) {
-  DbConnection* dbc = fDesc.dbc();
   ATH_MSG_DEBUG( "Disconnect request for database: FID=" << fDesc.FID() << " PFN=" << fDesc.PFN() );
-  if ( dbc )   {
-    DbDatabase  dbH( dbc->handle() );
-    dbc->release();
-    fDesc.setDbc(0);
+  if ( fDesc.dbHandle() )   {
+    DbDatabase  dbH( fDesc.dbHandle() );
+    fDesc.setDbHandle(0);
     ATH_MSG_DEBUG( "Closing database: FID=" << fDesc.FID() );
     return dbH.close();
   }
@@ -224,9 +220,8 @@ StatusCode DbStorageTool::disconnect(FileDescriptor& fDesc) {
 
 /// Query the access mode of a Database unit.
 StatusCode DbStorageTool::openMode(FileDescriptor& refDB, Io::IoFlag& mode) {
-  DbConnection* dbc = refDB.dbc();
-  if ( dbc )   {
-    DbDatabase  dbH( dbc->handle() );
+  if ( refDB.dbHandle() )   {
+    DbDatabase  dbH( refDB.dbHandle() );
     if ( dbH.isOpen() )  {
       mode = dbH.openMode();
       return StatusCode::SUCCESS;
@@ -239,7 +234,7 @@ StatusCode DbStorageTool::openMode(FileDescriptor& refDB, Io::IoFlag& mode) {
 /// End/Finish an existing Transaction sequence.
 StatusCode DbStorageTool::endTransaction(FileDescriptor& refDB, Transaction::Action typ)
 {
-   return refDB.dbc()->handle()->transAct( typ );
+   return refDB.dbHandle()->transAct( typ );
 }
 
 /// Access technology implementations

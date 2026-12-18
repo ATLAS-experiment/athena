@@ -7,7 +7,6 @@
 #include "CoralBase/Attribute.h"
 #include "PersistentDataModel/Token.h"
 #include "StorageSvc/APRDefaults.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/DbContainer.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbTypeInfo.h"
@@ -27,7 +26,7 @@
 Collection::Collection(FileDescriptor& fileDescr, IMessageSvc* msgSvc, Content content)
     : AthMessaging(msgSvc, "EventCollection") {
   // the file must have been connected by the caller
-  if (!fileDescr.dbc()) {
+  if (!fileDescr.dbHandle()) {
     throw std::runtime_error("Collection: file must already be connected: " + fileDescr.PFN());
   }
 
@@ -36,7 +35,7 @@ Collection::Collection(FileDescriptor& fileDescr, IMessageSvc* msgSvc, Content c
 
   // list all (non-internal) containers in the file
   std::vector<const Token*> containerTokens;
-  DbDatabase db(fileDescr.dbc()->handle());
+  DbDatabase db(fileDescr.dbHandle());
   if (!db.containers(containerTokens, false).isSuccess()) {
     throw std::runtime_error("Collection: error reading " + fileDescr.PFN());
   }

@@ -7,7 +7,6 @@
 
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/DbContainer.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbOption.h"
@@ -105,7 +104,7 @@ Token* SessionTool::registerForWrite(const Placement& place, const void* object,
   return token;
 }
 
-FileDescriptor* SessionTool::connectForWrite(const std::string& fileName, long tech) {
+FileDescriptor* SessionTool::connectForWrite(const std::string& fileName, int tech) {
   FileDescriptor* fdH = 0;
   if (fileName.starts_with("LFN:")) {
     fdH = lookupByLFN(fileName.substr(4));
@@ -152,7 +151,7 @@ bool SessionTool::commit() {
   if (m_transactionType != Io::INVALID) {
     bool OK = true;
     for (auto fdH : m_files) {
-      long technology = m_dbToTech[fdH];
+      int technology = m_dbToTech[fdH];
       ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
       bool bCommit = storageTool->endTransaction(*fdH, Transaction::TRANSACT_COMMIT).isSuccess() &&
                      storageTool->endTransaction(*fdH, Transaction::TRANSACT_FLUSH).isSuccess();
@@ -171,7 +170,7 @@ bool SessionTool::commitAndHold() {
   if (m_transactionType != Io::INVALID) {
     bool OK = true;
     for (auto fdH : m_files) {
-      long technology = m_dbToTech[fdH];
+      int technology = m_dbToTech[fdH];
       ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
       bool bCommit = storageTool->endTransaction(*fdH, Transaction::TRANSACT_COMMIT).isSuccess();
       if (!bCommit) {
@@ -184,7 +183,7 @@ bool SessionTool::commitAndHold() {
   return false;
 }
 
-FileDescriptor* SessionTool::connect(long technology, Io::IoFlag mode, const std::string& fid, const std::string& pfn) {
+FileDescriptor* SessionTool::connect(int technology, Io::IoFlag mode, const std::string& fid, const std::string& pfn) {
   FileDescriptor* fdH = new FileDescriptor(fid, pfn);
   ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
   if (!storageTool->connect(mode, *fdH).isSuccess()) {
@@ -195,9 +194,9 @@ FileDescriptor* SessionTool::connect(long technology, Io::IoFlag mode, const std
 }
 
 void SessionTool::disconnect(FileDescriptor* fdH, bool erase) {
-  long technology = m_dbToTech[fdH];
+  int technology = m_dbToTech[fdH];
   DbType dbType(technology);
-  long majorType = dbType.majorType();
+  int majorType = dbType.majorType();
   auto mapEntry = m_dbStorageMap.find(majorType);
   if (mapEntry != m_dbStorageMap.end()) {
     mapEntry->second->disconnect(*fdH).ignore();
@@ -208,41 +207,38 @@ void SessionTool::disconnect(FileDescriptor* fdH, bool erase) {
   return;
 }
 
-std::string SessionTool::fidForPfn(long technology, const std::string& pfn) {
+std::string SessionTool::fidForPfn(int technology, const std::string& pfn) {
   ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
   std::string fid = "";
   FileDescriptor fd(pfn, pfn);
   // this is only a temporary FID so use a special pattern to make that clear
   fd.setFID(fd.FID().substr(0, 24) + "0FF0FF0FF0FF");
   if (storageTool->connect(Io::READ, fd).isSuccess()) {
-    DbDatabase dbH(fd.dbc()->handle());
+    DbDatabase dbH(fd.dbHandle());
     if (!dbH.param("FID", fid).isSuccess()) fid = "";
     storageTool->disconnect(fd).ignore();
   }
   return fid;
 }
 
-Token* SessionTool::getContToken(FileDescriptor& fd, const std::string& containerName, const unsigned long ientry) {
-  DbDatabase dbH(fd.dbc()->handle());
-  Token* token = new Token(dbH.cntToken(containerName));
+std::unique_ptr<Token> SessionTool::getContToken(FileDescriptor& fd, const std::string& containerName, const unsigned long ientry) const {
+  DbDatabase dbH(fd.dbHandle());
+  std::unique_ptr<Token> token = std::make_unique<Token>(dbH.cntToken(containerName));
   if (!token || token->technology() == 0) {
-    delete token;
     return 0;
   }
   DbContainer contH(token->technology());
   if (!contH.open(dbH, token->contID(), 0, token->technology(), Io::READ).isSuccess()) {
-    delete token;
     return 0;
   }
   if (ientry >= contH.size()) {
-    delete token;
     return 0;
   }
   token->oid().second = ientry;
   return token;
 }
 
-bool SessionTool::attributeOfType(long technology, const std::string& attributeName, void* data,
+bool SessionTool::attributeOfType(int technology, const std::string& attributeName, void* data,
                                   const std::type_info& typeInfo, const std::string& option) {
   ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
   DbOption domainOption(attributeName, option);
@@ -253,7 +249,7 @@ bool SessionTool::attributeOfType(long technology, const std::string& attributeN
 bool SessionTool::attributeOfType(FileDescriptor& fd, const std::string& attributeName, void* data,
                                   const std::type_info& typeInfo, const std::string& option) {
   DbOption databaseOption(attributeName, option);
-  DbDatabase dbH(fd.dbc()->handle());
+  DbDatabase dbH(fd.dbHandle());
   if (!dbH.getOption(databaseOption).isSuccess()) return false;
   return databaseOption.i_getValue(typeInfo, data).isSuccess();
 }
@@ -261,8 +257,8 @@ bool SessionTool::attributeOfType(FileDescriptor& fd, const std::string& attribu
 bool SessionTool::attributeOfType(FileDescriptor& fd, const std::string& containerName,
                                   const std::string& attributeName, void* data, const std::type_info& typeInfo,
                                   const std::string& option) {
-  if (!fd.dbc()) return false;
-  DbDatabase dbH(fd.dbc()->handle());
+  if (!fd.dbHandle()) return false;
+  DbDatabase dbH(fd.dbHandle());
   DbContainer cntH(dbH.find(containerName));
   if (!cntH.isValid() && !cntH.open(dbH, containerName, 0, dbH.type(), Io::READ).isSuccess()) {
     return false;
@@ -272,7 +268,7 @@ bool SessionTool::attributeOfType(FileDescriptor& fd, const std::string& contain
   return containerOption.i_getValue(typeInfo, data).isSuccess();
 }
 
-bool SessionTool::setAttributeOfType(long technology, const std::string& attributeName, const void* data,
+bool SessionTool::setAttributeOfType(int technology, const std::string& attributeName, const void* data,
                                      const std::type_info& typeInfo, const std::string& option) {
   ToolHandle<IStorageTool>& storageTool = this->storageTool(technology);
   DbOption domainOption(attributeName, option);
@@ -284,17 +280,17 @@ bool SessionTool::setAttributeOfType(FileDescriptor& fd, const std::string& attr
                                      const std::type_info& typeInfo, const std::string& option) {
   DbOption databaseOption(attributeName, option);
   if (!databaseOption.i_setValue(typeInfo, const_cast<void*>(data)).isSuccess()) return false;
-  DbDatabase dbH(fd.dbc()->handle());
+  DbDatabase dbH(fd.dbHandle());
   return dbH.setOption(databaseOption).isSuccess();
 }
 
 bool SessionTool::setAttributeOfType(FileDescriptor& fd, const std::string& containerName,
                                      const std::string& attributeName, const void* data, const std::type_info& typeInfo,
                                      const std::string& option) {
-  if (!fd.dbc()) return false;
+  if (!fd.dbHandle()) return false;
   DbOption containerOption(attributeName, option);
   if (!containerOption.i_setValue(typeInfo, const_cast<void*>(data)).isSuccess()) return false;
-  DbDatabase dbH(fd.dbc()->handle());
+  DbDatabase dbH(fd.dbHandle());
   DbContainer cntH(dbH.find(containerName));
   if (!cntH.isValid() && !cntH.open(dbH, containerName, 0, dbH.type(), Io::READ).isSuccess()) {
     return false;
@@ -302,7 +298,7 @@ bool SessionTool::setAttributeOfType(FileDescriptor& fd, const std::string& cont
   return cntH.setOption(containerOption).isSuccess();
 }
 
-void SessionTool::registerFileDescriptor(FileDescriptor* fdH, long technology, const std::string& lfn) {
+void SessionTool::registerFileDescriptor(FileDescriptor* fdH, int technology, const std::string& lfn) {
   std::set<FileDescriptor*>::iterator iFileDescriptor = m_files.find(fdH);
   if (iFileDescriptor == m_files.end()) {
     iFileDescriptor = m_files.insert(fdH).first;
@@ -345,9 +341,9 @@ FileDescriptor* SessionTool::lookupByLFN(const std::string& lfn) {
   return ifd == m_lfnToFd.end() ? 0 : ifd->second;
 }
 
-ToolHandle<IStorageTool>& SessionTool::storageTool(long technology) {
+ToolHandle<IStorageTool>& SessionTool::storageTool(int technology) {
   DbType dbType(technology);
-  long majorType = dbType.majorType();
+  int majorType = dbType.majorType();
   auto mapEntry = m_dbStorageMap.find(majorType);
   if (mapEntry != m_dbStorageMap.end()) {
     return (mapEntry->second);
