@@ -31,12 +31,18 @@ int main ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
 
   asg::StandaloneToolHandle<ftag::ev::IFTagEigenRecompositionTool> tool(
     "ftag::ev::FTagEigenRecompositionTool/RecompositionToolTester");
-  if (tool.setProperty("ScaleFactorFileName", std::string(argv[1])).isFailure() ||
-      tool.setProperty("TaggerName", std::string(argv[2])).isFailure() ||
-      tool.setProperty("JetAuthor", std::string(argv[3])).isFailure() ||
-      tool.setProperty("OperatingPoint", std::string(argv[4])).isFailure() ||
-      tool.setProperty("SystematicsStrategy", strategy).isFailure() || tool.initialize().isFailure()) {
-    ANA_MSG_ERROR("Failed to set up the tool");
+  try {
+    if (tool.setProperty("ScaleFactorFileName", std::string(argv[1])).isFailure() ||
+        tool.setProperty("TaggerName", std::string(argv[2])).isFailure() ||
+        tool.setProperty("JetAuthor", std::string(argv[3])).isFailure() ||
+        tool.setProperty("OperatingPoint", std::string(argv[4])).isFailure() ||
+        tool.setProperty("SystematicsStrategy", strategy).isFailure() || tool.initialize().isFailure()) {
+      ANA_MSG_ERROR("Failed to set up the tool");
+      return 1;
+    }
+  }
+  catch(const std::exception& exc) {
+    ANA_MSG_ERROR ("Exception from setProperty: {}", exc.what());
     return 1;
   }
 
