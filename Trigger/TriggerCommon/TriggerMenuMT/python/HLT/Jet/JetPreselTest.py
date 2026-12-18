@@ -15,6 +15,7 @@ the HLT_<menu> tests, not here.
 from TriggerMenuMT.HLT.Config.Utility.ChainDefInMenu import ChainProp
 from TriggerMenuMT.HLT.Config.Utility.DictFromChainName import dictFromChainName
 from TriggerMenuMT.HLT.Menu.Physics_pp_run4 import MultiJetGroup
+from TrigHLTJetHypo.TrigJetHypoToolConfig import trigJetHypoToolFromDict
 from TriggerMenuMT.HLT.Jet.JetPresel import (
     caloPreselJetHypoToolFromDict,
     roiPreselJetHypoToolFromDict,
@@ -29,12 +30,15 @@ flags.Input.Files = []
 flags.lock()
 
 HITZ_CHAINS = [
-    'EF_j0_pf_ftf_preselHZ128MAXMULT30cXX4c20_L13jJ40',
-    'EF_j0_pf_ftf_preselHZ104MAXMULT30cXX4c20_L13jJ40',
-    'EF_j0_pf_ftf_preselHZ91MAXMULT30cXX4c20_L13jJ40',
-    'EF_j0_pf_ftf_preselHZ208MAXMULT20cXX6c20_L14jJ40',
-    'EF_j0_pf_ftf_preselHZ177MAXMULT20cXX6c20_L14jJ40',
-    'EF_j0_pf_ftf_preselHZ152MAXMULT20cXX6c20_L14jJ40',
+    'EF_j0_pf_ftf_preselHZ99MAXMULT30XX0eta400XX4j20XX0eta400_L13jJ40',
+]
+
+# HitZ as the final hypo of an EMTopo chain, seeded by a calo-only preselection
+HITZ_STANDALONE_CHAINS = [
+    'EF_j0_HZ99XX4j20XX0eta400_MAXMULT30XX0eta400_presel4j20XX0eta400_L13jJ40',
+    'EF_j0_HZ99XX4j20XX0eta360_MAXMULT30XX0eta360_presel4j20XX0eta360_L13jJ40',
+    'EF_j0_HZ145XX6j20XX0eta400_MAXMULT20XX0eta400_presel6j20XX0eta400_L14jJ40',
+    'EF_j0_HZ196XX6j20XX0eta360_MAXMULT20XX0eta360_presel6j20XX0eta360_L14jJ40',
 ]
 
 DIPZ_CHAINS = [
@@ -57,6 +61,20 @@ class PreselRouting(unittest.TestCase):
         for name in HITZ_CHAINS:
             with self.subTest(chain=name):
                 self._check(name, hitZPreselJetHypoToolFromDict)
+
+    def test_hitz_standalone(self):
+        for name in HITZ_STANDALONE_CHAINS:
+            with self.subTest(chain=name):
+                chain_dict = dictFromChainName(
+                    flags,
+                    ChainProp(name=name,
+                              l1SeedThresholds=['FSNOSEED'],
+                              groups=MultiJetGroup))
+                part = chain_dict['chainParts'][0]
+                self.assertTrue(part['hypoScenario'].startswith('HZ'))
+                self.assertEqual(len(part['prefilters']), 1)
+                self.assertIsNotNone(caloPreselJetHypoToolFromDict(flags, chain_dict))
+                self.assertIsNotNone(trigJetHypoToolFromDict(flags, chain_dict))
 
     def test_dipz_still_routes(self):
         for name in DIPZ_CHAINS:

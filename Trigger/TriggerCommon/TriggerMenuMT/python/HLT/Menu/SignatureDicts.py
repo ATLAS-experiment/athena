@@ -356,14 +356,14 @@ JetChainParts = {
        'preselZ142XX5c20',
        'preselZ134XX5c20',
        'preselZ124XX5c20',
-       #HitZ preselection
-       'preselHZ128MAXMULT30cXX4c20',
-       'preselHZ104MAXMULT30cXX4c20',
-       'preselHZ91MAXMULT30cXX4c20',
-       'preselHZ104MAXMULT30cXX2c20XX2c20',
-       'preselHZ208MAXMULT20cXX6c20',
-       'preselHZ177MAXMULT20cXX6c20',
-       'preselHZ152MAXMULT20cXX6c20',
+       #HitZ preselection, the eta range of the HitZ part written out
+       'preselHZ99MAXMULT30XX0eta400XX4j20XX0eta400',
+       'preselHZ99MAXMULT30XX0eta400XX2c20XX2c20',
+       # calo preselection seeding the standalone HitZ chains
+       'presel4j20XX0eta400',
+       'presel4j20XX0eta360',
+       'presel6j20XX0eta400',
+       'presel6j20XX0eta360',
        'preselVETOMULT11a10',
        'preselVETOMULT11a15'
      ],
@@ -448,6 +448,19 @@ JetChainParts = {
                       'Z142XX5c20',
                       'Z134XX5c20',
                       'Z124XX5c20',
+                      # HitZ as the final selection on EMTopo jets (Run 4)
+                      'HZ87XX4j20XX0eta400',
+                      'HZ87XX4j20XX0eta360',
+                      'HZ99XX4j20XX0eta400',
+                      'HZ99XX4j20XX0eta360',
+                      'HZ118XX4j20XX0eta400',
+                      'HZ118XX4j20XX0eta360',
+                      'HZ145XX6j20XX0eta400',
+                      'HZ145XX6j20XX0eta360',
+                      'HZ167XX6j20XX0eta400',
+                      'HZ167XX6j20XX0eta360',
+                      'HZ196XX6j20XX0eta400',
+                      'HZ196XX6j20XX0eta360',
                       # 'MULT' hypoScenario applies a cut on the number of jets
                       # in the input container after filtering on pt, eta.
                       'MULT0mult11XX10ptXX0eta490', # Heavy Ions
@@ -484,7 +497,11 @@ JetChainParts = {
      'PTRANGE0r1',
      'PTRANGE2r3',
      'MAXMULT20c',
-     'MAXMULT6c',],
+     'MAXMULT6c',
+     'MAXMULT30XX0eta400',
+     'MAXMULT30XX0eta360',
+     'MAXMULT20XX0eta400',
+     'MAXMULT20XX0eta360',],
     'bsel': [ '95bdips','90bdips','85bdips','80bdips','77bdips'
             , '95bgnone','90bgnone','85bgnone','80bgnone','77bgnone'
             , '60bgntwoxt', '65bgntwoxt', '70bgntwoxt', '75bgntwoxt'

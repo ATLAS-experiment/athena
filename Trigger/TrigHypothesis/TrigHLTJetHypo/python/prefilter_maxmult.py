@@ -11,7 +11,8 @@ import re
 logger = logging.getLogger( __name__)
 logger.setLevel(DEBUG)
 
-pattern = r'^MAXMULT(?P<end>\d+)(?P<eta>[jacf]*)$'
+# MAXMULT<n>[<region>], optionally followed by an explicit XX<lo>eta<hi> range
+pattern = r'^MAXMULT(?P<end>\d+)(?P<eta>[jacf]*)(XX(?P<etalo>\d+)eta(?P<etahi>\d+))?$'
 rgx = re.compile(pattern)
 
 etaRangeAbbrev = {
@@ -36,10 +37,12 @@ def prefilter_maxmult(pf_string):
     vals = {}
 
     # eta region
-    eta_region = groupdict['eta']
-    if not eta_region: eta_region = 'j'
-    eta_sel = etaRangeAbbrev[eta_region]
-    lo, hi = eta_sel.split('eta')
+    if groupdict['etahi']:
+        lo, hi = groupdict['etalo'], groupdict['etahi']
+    else:
+        eta_region = groupdict['eta']
+        if not eta_region: eta_region = 'j'
+        lo, hi = etaRangeAbbrev[eta_region].split('eta')
     vals = defaults('eta', lo=lo, hi=hi)
 
     # jet multiplicity 

@@ -90,6 +90,8 @@ class JetChainConfiguration(ChainConfigurationBase):
                 raise RuntimeError("Preselection %s specified earlier than in the last chainPart!",p["trkpresel"])
 
         self.trkpresel = JetPresel.extractPreselection(self.dict)
+        # HitZ as the final selection (hypoScenario HZ...) rather than a preselection
+        self.hasHitZHypo = any(p['hypoScenario'].startswith('HZ') for p in jChainParts)
         self.trkpresel_parsed_reco = {key:p[key] for key in ['recoAlg']} #Storing here the reco options from last chain part that we want to propagate to preselection (e.g. jet radius)
 
         self.recoDict = JetRecoCommon.extractRecoDict(jChainParts)
@@ -119,6 +121,8 @@ class JetChainConfiguration(ChainConfigurationBase):
         if self.recoDict["ionopt"] in ['ion', 'ionp']:
             jetHICaloHypoStep = self.getJetHICaloHypoChainStep(flags)
             chainSteps.append( jetHICaloHypoStep )
+        elif self.hasHitZHypo and self.recoDict["trkopt"]!="notrk":
+            raise RuntimeError(f"{self.chainName}: a HitZ final selection runs on EMTopo jets only, drop the tracking tokens")
         elif self.recoDict["trkopt"]=="roiftf":
             # Can't work w/o calo presel jets to seed RoIs
             if self.trkpresel=="nopresel":
@@ -156,6 +160,14 @@ class JetChainConfiguration(ChainConfigurationBase):
             # Final selection with FS tracking
             jetFSTrackingHypoStep = self.getJetFSTrackingHypoChainStep(flags)
             chainSteps.append( jetFSTrackingHypoStep )
+        elif self.hasHitZHypo:
+            # HitZ as the final selection on EMTopo jets, no tracking at all.
+            # As for roiftf, the calo preselection jets seed the HitZ super-RoI
+            if self.trkpresel=="nopresel":
+                raise RuntimeError("HitZ selection requested with no jet preselection to provide RoIs")
+            preselJetDef, jetPreselStep = self.getJetCaloPreselChainStep(flags)
+            chainSteps.append( jetPreselStep )
+            chainSteps.append( self.getJetRoIHitZHypoChainStep(flags, preselJetDef) )
         else:
             # No special options, just EMTopo jet reconstruction going straight to final rejection
             jetCaloHypoStep = self.getJetCaloHypoChainStep(flags)
@@ -249,6 +261,15 @@ class JetChainConfiguration(ChainConfigurationBase):
             return self.getEmptyStep('RoIFTFEmptyStep')
         stepName = "RoIHitZStep_jet_"+self.recoDict['jetDefStr']
         return self.getStep(flags, stepName, [jetRoIHitZHypoMenuSequenceGenCfg], jetDef=preselJetDef)
+
+    def getJetRoIHitZHypoChainStep(self, flags, preselJetDef):
+        if JetPresel.hasHitZPresel(self.trkpresel) or JetPresel.hasRoITrackingPresel(self.trkpresel):
+            raise RuntimeError(f'{self.chainName}: a HitZ final selection needs a calo-only preselection')
+        if not flags.Detector.GeometryITk:
+            log.warning("%s: HitZ needs ITk geometry, leaving its step empty", self.chainName)
+            return self.getEmptyStep('RoIFTFEmptyStep')
+        stepName = "RoIHitZStep_jet_sel_"+self.recoDict['jetDefStr']
+        return self.getStep(flags, stepName, [jetRoIHitZHypoMenuSequenceGenCfg], jetDef=preselJetDef, isPresel=False)
 
     # From here, only return ChainStep, no passing around of data dependencies
     def getJetRoITrackJetTagHypoChainStep(self, flags, preselJetDef):

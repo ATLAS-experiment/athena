@@ -24,7 +24,7 @@ MAX_HITS: int = 700
 
 # HitZ runs before the menu's JetViewAlg, so it applies its own acceptance
 MIN_JET_PT: float = 20e3
-MAX_ABS_JET_ETA: float = 2.4
+MAX_ABS_JET_ETA: float = 4.0
 
 # Map the MDN output names onto the (z, sigma) pair the menu side expects
 Z_DECOR: str = 'HitZ_z0'

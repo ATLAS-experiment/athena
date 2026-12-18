@@ -426,17 +426,18 @@ def jetRoIHitZRecoCfg(flags, preselJetDef):
     ))
     return reco, filtered_jetsIn
 
-# HitZ preselection on the super-RoI hits, before any tracking
+# HitZ selection on the super-RoI hits, before any tracking: the preselection
+# hypo in ftf chains, the final hypo in standalone EMTopo chains
 @AccumulatorCache
-def jetRoIHitZSelCfg(flags, preselJetDef):
+def jetRoIHitZSelCfg(flags, preselJetDef, isPresel=True):
     jetDefStr = jetDefToString(preselJetDef)+'_roihitz'
     reco, filtered_jetsIn = jetRoIHitZRecoCfg(flags, preselJetDef)
-    hypoType = JetHypoAlgType.HITZPRESEL
+    hypoType = JetHypoAlgType.HITZPRESEL if isPresel else JetHypoAlgType.STANDARD
     selAcc = SelectionCA(selName(reco.name, hypoType=hypoType))
     selAcc.mergeReco(reco)
     selAcc.mergeHypo(jetSelectionCfg(flags, jetDefStr=jetDefStr, jetsIn=filtered_jetsIn, hypoType=hypoType))
     return selAcc, hypoType
 
-def jetRoIHitZHypoMenuSequenceGenCfg(flags, jetDef):
-    selAcc, hypoType = jetRoIHitZSelCfg(flags, jetDef)
+def jetRoIHitZHypoMenuSequenceGenCfg(flags, jetDef, isPresel=True):
+    selAcc, hypoType = jetRoIHitZSelCfg(flags, jetDef, isPresel)
     return MenuSequence(flags, selAcc, HypoToolGen=hypoToolGenerator(hypoType))
