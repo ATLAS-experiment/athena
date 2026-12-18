@@ -111,7 +111,7 @@ namespace CP {
       ATH_MSG_WARNING("The associated cluster of the object does not exist ! Maybe the thinning was too agressive... No leakage correction computed.");
       return 0.;
     }
-    if (m_tool_ver == REL22 || m_tool_ver == REL21 || m_tool_ver == REL20_2)
+    if (m_tool_ver != REL17_2)
       energy = input.caloCluster()->energyBE(1) + input.caloCluster()->energyBE(2) + input.caloCluster()->energyBE(3);
     else
       energy = input.caloCluster()->e();
@@ -142,9 +142,15 @@ namespace CP {
       const xAOD::Photon* ph_input = static_cast<const xAOD::Photon_v1*> (&input);
 
       convFlag_int = xAOD::EgammaHelpers::conversionType(ph_input);
-      if(convFlag_int == 3 ) convFlag_int = 2;
-      else if(convFlag_int != 0) convFlag_int = 1;
-
+      if (m_tool_ver != REL25) {
+        if(convFlag_int == 3 ) convFlag_int = 2;
+        else if(convFlag_int != 0) convFlag_int = 1;
+      } else {
+        if(convFlag_int == 0 || ((convFlag_int == 2 || convFlag_int == 4) && fabs(etaS2) < 0.8)) convFlag_int = 0;
+        else if(convFlag_int == 3 ) convFlag_int = 2;
+        else convFlag_int = 1;
+      }
+      
       if(convFlag_int != 0) convFlag = true;
       conv_radius = xAOD::EgammaHelpers::conversionRadius(ph_input);
 
@@ -178,10 +184,20 @@ namespace CP {
 
     // for test
     if (part_type == IsolationCorrection::ELECTRON && m_forcePartType) {
-      if (input.phi() > 0)
-	      author = 1;
-      else
-	      author = 16;
+      const xAOD::Electron* el_input = static_cast<const xAOD::Electron_v1*> (&input);
+      static const SG::AuxElement::ConstAccessor<uint8_t> ambiguityTypeAcc("ambiguityType");
+      const uint8_t ambiguityType = ambiguityTypeAcc(*el_input);
+
+      if (m_tool_ver != REL25){
+        if (input.phi() > 0) {
+	        author = 1;
+        } else {
+          author = 16;
+        }
+      } else {
+        if (ambiguityType == 0 || ambiguityType == 2 || ambiguityType == 4 || ambiguityType == 5) author = 1;
+        else if (ambiguityType == 1 || ambiguityType == 3 || ambiguityType == 6) author = 16;
+      }
     }
 
     //using std::optional
@@ -434,7 +450,7 @@ StatusCode IsolationCorrection::setupDD(const std::string& year) {
       set2011Corr(); // in fact, this is for etcone
       set2012Corr();
       setDDCorr();
-    } else if (m_tool_ver == REL20_2 || m_tool_ver == REL21 || m_tool_ver == REL22)
+    } else if (m_tool_ver != REL17_2)
       set2015Corr();
   }
 
@@ -852,7 +868,7 @@ StatusCode IsolationCorrection::setupDD(const std::string& year) {
       FreeClear( m_graph_dd_cone40_photon_shift );
       FreeClear( m_graph_dd_cone40_photon_smearing );
 
-    } else if (m_tool_ver == REL20_2 || m_tool_ver == REL21 || m_tool_ver == REL22) {
+    } else if (m_tool_ver == REL20_2 || m_tool_ver == REL21 || m_tool_ver == REL22 || m_tool_ver == REL25) {
 
       //---- Rel 20_2 pT leakage correction file
 
@@ -1099,8 +1115,8 @@ StatusCode IsolationCorrection::setupDD(const std::string& year) {
     double correction_value = 0.;
     if (ver== REL17_2) {
       correction_value = GetPtCorrection_FromGraph(energy,etaS2,etaPointing,etaCluster,radius,isConversion,parttype);
-    } else if (m_tool_ver == REL20_2 || m_tool_ver == REL21 || m_tool_ver == REL22){
-      correction_value = GetPtCorrection_FromGraph_2015(energy, etaS2, radius, convFlag_int, author, conv_radius, conv_ratio, parttype);
+    } else if (m_tool_ver == REL20_2 || m_tool_ver == REL21 || m_tool_ver == REL22 || m_tool_ver == REL25){
+      correction_value = GetPtCorrection_FromGraph_2015(energy, etaS2, radius, convFlag_int, author, conv_radius, conv_ratio, parttype, ver);
     }
 
     return correction_value;
@@ -1246,27 +1262,33 @@ StatusCode IsolationCorrection::setupDD(const std::string& year) {
   // Does the correction for REL18 from TGraph stored into isolation_ptcorrections.root file
   // Returns the correction value in MeV
 
-  int IsolationCorrection::GetConversionType(int conversion_flag, float conv_radius, float conv_ratio) {
-    // ph_convFlag==0
-    if(conversion_flag == 0) return 0;
-    // ((ph_convFlag==1)||(ph_convFlag==2&&ph_ptconv_ratio>0.3)||(ph_convFlag==2&&ph_ptconv_ratio<0.3&&ph_truth_Rconv>140.))
-    if( (conversion_flag == 1) || ((conversion_flag == 2 && conv_ratio > 0.3) || (conversion_flag == 2 && conv_ratio < 0.3 && conv_radius > 140.)) ) return 1;
-    // (ph_convFlag==2&&ph_ptconv_ratio<0.3&&ph_truth_Rconv<140.)
-    if(conversion_flag == 2 && conv_radius < 140.) return 2;
-    return 0;
+  int IsolationCorrection::GetConversionType(int conversion_flag, float conv_radius, float conv_ratio, Version ver) {
+    if (ver != REL25) {
+      // ph_convFlag==0
+      if(conversion_flag == 0) return 0;
+      // ((ph_convFlag==1)||(ph_convFlag==2&&ph_ptconv_ratio>0.3)||(ph_convFlag==2&&ph_ptconv_ratio<0.3&&ph_truth_Rconv>140.))
+      if( (conversion_flag == 1) || ((conversion_flag == 2 && conv_ratio > 0.3) || (conversion_flag == 2 && conv_ratio < 0.3 && conv_radius > 140.)) ) return 1;
+      // (ph_convFlag==2&&ph_ptconv_ratio<0.3&&ph_truth_Rconv<140.)
+      if(conversion_flag == 2 && conv_radius < 140.) return 2;
+      return 0;
+    }
+
+    if (conversion_flag == 0) return 0;
+    if ((conversion_flag == 1) || (conversion_flag == 2 && conv_ratio > 0.3 && conv_radius > 150.)) return 1;
+    return 2;
   }
 
-  float IsolationCorrection::GetPtCorrection_FromGraph_2015(float energy, float etaS2, float radius, int conversion_flag, int author, float conv_radius, float conv_ratio, ParticleType parttype) const {
+  float IsolationCorrection::GetPtCorrection_FromGraph_2015(float energy, float etaS2, float radius, int conversion_flag, int author, float conv_radius, float conv_ratio, ParticleType parttype, Version ver) const {
     int newrad = GetRadius(radius);
     double etaForPt = etaS2; //((fabs(etaPointing - etaCluster) < 0.15) ? etaPointing : etaCluster);
     double et = energy/cosh(etaForPt); //(fabs(etaForPt)<99.) ? energy/cosh(etaForPt) : 0.;
     int etabin = GetEtaBinFine(etaS2);
 
     int conversion_type = 0;
-    if(parttype == PHOTON) conversion_type = GetConversionType(conversion_flag, conv_radius, conv_ratio);
+    if(parttype == PHOTON) conversion_type = GetConversionType(conversion_flag, conv_radius, conv_ratio, ver);
 
     // for test
-    if (m_forcePartType && parttype == PHOTON) conversion_type = conv_radius > 800 ? 0 : (conv_radius > 140 ? 1 : 2);
+    if (ver != REL25 && m_forcePartType && parttype == PHOTON) conversion_type = conv_radius > 800 ? 0 : (conv_radius > 140 ? 1 : 2);
 
     if( m_corr_file.empty() ){
       ATH_MSG_WARNING("In IsolationCorrection::GetPtCorrection_FromGraph_2015: the file containing the isolation leakage corrections is not initialized.\nNo correction is applied.\n");
@@ -1275,10 +1297,13 @@ StatusCode IsolationCorrection::setupDD(const std::string& year) {
 
     if (etabin < 0) return 0; // must have eta in fiducial region
     if(parttype == PHOTON) if( (etabin == 9 || etabin == 5) ) return 0; // No correction for photons with |etaS2|>2.37 or 1.37<|etaS2|<1.52
+    if(ver == REL25 && parttype == ELECTRON && etabin == 5) return 0.; // No correction for electrons with 1.37<|etaS2|<1.52 in REL25
 
     double correction_value_mev = 0;
 
     float pt_threshold = 250000.;
+    if (ver == REL25 && parttype == PHOTON) pt_threshold = 0.;
+    else if (ver == REL25 && parttype == ELECTRON) pt_threshold = 1.36e7f;
 
     //if(parttype == PHOTON) ATH_MSG_INFO("Applying 2015 corrections photon etaBin "<<etabin<<" Pt: "<<et<<" || "<< conversion_type <<" "<< author <<" "<< conv_radius <<" "<< conv_ratio <<"\n");
     //else ATH_MSG_INFO("Applying 2015 corrections electron etaBin "<<etabin<<" Pt: "<<et<<" || "<< conversion_type <<" "<< author <<" "<< conv_radius <<" "<< conv_ratio <<"\n");
