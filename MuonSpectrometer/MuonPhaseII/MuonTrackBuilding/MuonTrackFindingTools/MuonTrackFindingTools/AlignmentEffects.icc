@@ -1,0 +1,44 @@
+/*
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+*/
+#ifndef MUONTRACKFINDINGTOOLS_ALIGNMENTEFFECTS_ICC
+#define MUONTRACKFINDINGTOOLS_ALIGNMENTEFFECTS_ICC
+
+#include "MuonTrackFindingTools/AlignmentEffects.h"
+
+namespace MuonExperimental {
+
+    template <ConstTrackStateProxyConcept proxy_t>
+    Gx2AlignmentEffects::Result_t 
+        Gx2AlignmentEffects::alignmentShift(const GeometryContext& tgContext,
+                                             const proxy_t trackState,
+                                             const AlignmentUpdator& updator,
+                                             GeometryContext& alignmentContext,
+                                             const Logger& logger) const {
+
+        const Surface& surface{trackState.referenceSurface()};
+        const auto trackPars = trackState.parameters();
+
+        const Vector2 unalignedPos = trackPars.template segment<2>(eBoundLoc0);
+        const Vector3 direction = makeDirectionFromPhiTheta(trackPars[eBoundPhi], trackPars[eBoundTheta]);
+        Result<Vector2> alignedPos = aeotPosition(tgContext, surface, unalignedPos, direction,
+                                                  updator, alignmentContext, logger);
+        if (!alignedPos.ok()) {
+            return Result_t::failure(alignedPos.error());
+        }
+
+        AeotJacobian_t jacobian{aeotJacobian(tgContext, surface, *alignedPos, direction,
+                                             alignmentContext, logger)};
+
+        const Vector3 globUnAligned = surface.localToGlobal(tgContext, unalignedPos, direction);
+        const Vector3 globAligned   = surface.localToGlobal(tgContext, *alignedPos, direction);
+        BoundMatrix transport{surface.freeToBoundJacobian(alignmentContext, globAligned, direction) *
+                              surface.boundToFreeJacobian(tgContext, globUnAligned, direction)};
+       
+        return std::make_tuple(std::move(*alignedPos), std::move(jacobian), std::move(transport));
+    }
+
+}
+
+
+#endif

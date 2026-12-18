@@ -6,10 +6,49 @@
 
 #include "Acts/Definitions/Algebra.hpp"
 
+#include "MuonTrackFindingTools/MaterialProperties.h"
+
 #include <stdint.h>
 
 namespace MuonExperimental {
+
 using namespace Acts;
+
+struct Gx2fSystem;
+/// Solve the gx2f system to get the delta parameters for the update
+///
+/// This function computes the delta parameters for the GX2F Actor fitting
+/// process by solving the linear equation system [a] * delta = b. It uses the
+/// column-pivoting Householder QR decomposition for numerical stability.
+///
+/// @param extendedSystem All parameters of the current equation system
+/// @return Delta parameters for the GX2F update
+Eigen::VectorXd computeGx2fDeltaParams(const Gx2fSystem& extendedSystem);
+
+/// Update parameters (and scattering angles if applicable)
+///
+/// @param params Parameters to be updated
+/// @param deltaParamsExtended Delta parameters for bound parameter and scattering angles
+/// @param materialMap Map of geometry identifiers to scattering properties,
+///        containing all scattering angles and covariances
+/// @param geoIdVector Vector of geometry identifiers corresponding to material surfaces
+void updateGx2fParams(BoundTrackParameters& params,                   
+                      Gx2fMaterialMap_t& materialMap,
+                      const Eigen::VectorXd& deltaParamsExtended);
+
+/// Calculate and update the covariance of the fitted parameters
+///
+/// This function calculates the covariance of the fitted parameters using
+/// cov = inv([a])
+/// It then updates the first square block of size ndfSystem. This ensures,
+/// that we only update the covariance for fitted parameters. (In case of
+/// no qop/time fit)
+///
+/// @param fullCovariancePredicted The covariance matrix to update
+/// @param extendedSystem All parameters of the current equation system
+void updateGx2fCovarianceParams(BoundMatrix& fullCovariancePredicted,
+                                Gx2fSystem& extendedSystem);
+
 /// A container to manage all properties of a gx2f system
 ///
 /// This struct manages the mathematical infrastructure for the gx2f. It

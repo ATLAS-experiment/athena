@@ -44,6 +44,7 @@
 #include "MuonTrackFindingTools/Chi2FitterError.h"
 #include "MuonTrackFindingTools/MaterialProperties.h"
 #include "MuonTrackFindingTools/Gx2fSystem.h"
+#include "MuonTrackFindingTools/AlignmentEffects.h"
 
 namespace MuonExperimental {
 using namespace Acts;
@@ -52,8 +53,12 @@ using namespace Acts::UnitLiterals;
 /// @addtogroup track_fitting
 /// @{
 
-template <TrackStateProxyConcept proxy_t> 
-  using Gx2fOutlierFinder = Delegate<bool(proxy_t)>;
+
+/// Define a delegate which marks hits as outliers. Before the measurement is appened to
+/// the global chi2 system, the track state is passed to the delegate. The track state
+/// is rejected as outlier and not used in the chi2 minimization if a true value is recieved
+template <ConstTrackStateProxyConcept track_state_t> 
+  using Gx2OutlierFinder = Delegate<bool(track_state_t)>;
 
 /// Extension struct which holds delegates to customise the GX2F behaviour
 template <typename track_container_t>
@@ -78,7 +83,7 @@ struct Gx2FitterExtensions {
                     const SourceLink&, TrackStateProxy)>;
 
   /// Type alias for outlier detection delegate
-  using OutlierFinder = Gx2fOutlierFinder<TrackStateProxy>;
+  using OutlierFinder = Gx2OutlierFinder<ConstTrackStateProxy>;
   /// Type alias of a delegate to retrieve the measured energy loss at a given
   /// surface e.g. from accumulating the calorimeter cell energies around the
   /// trajectory
@@ -126,13 +131,16 @@ struct Gx2FitterExtensions {
   /// Delegate to reject outlier measurements
   OutlierFinder outlierFinder;
 
+  /// Delegate to dynamically update the surface alignment during the fit
+  Gx2AlignmentEffects::AlignmentUpdator alignmentUpdator{};
+
   /// Default constructor which connects the default void components
   Gx2FitterExtensions() {
     calibrator.template connect<&Acts::detail::voidFitterCalibrator<TrackStateContainerBackend>>();
     surfaceAccessor.connect<&Acts::detail::voidSurfaceAccessor>();
     elossAccumulator.connect<&Gx2fMaterialProperties::ELossAtSurface::invalidELoss>();
     abortChecker.template connect<&Gx2FitterExtensions::neverAbort>();
-    // outlierFinder.template connect<&Acts::detail::voidOutlierFinder<TrackStateContainerBackend>>();
+    outlierFinder.template connect<&Acts::detail::voidOutlierFinder<TrackStateContainerBackend>>();
   }
 };
 
@@ -173,6 +181,15 @@ struct Gx2FitterOptions {
 
   /// The trivial propagator options
   PropagatorPlainOptions propagatorPlainOptions;
+  
+  /// Mutable geometry context to cache the upddated surface alignment 
+  /// constants from the AEOTs
+  GeometryContext alignmentContext{GeometryContext::dangerouslyDefaultConstruct()};
+
+  /// List of measurements to fit
+  std::span<const SourceLink> measurements{};
+  /// List of alignment effects on track
+  std::span<Gx2AlignmentEffects> alignmentEffects{};
 
   /// Whether to consider multiple scattering
   bool doMultipleScattering = false;
@@ -280,14 +297,17 @@ struct Gx2FitterResult {
 ///
 /// @param extendedSystem All parameters of the current equation system to update
 /// @param jacobianFromStart The Jacobian matrix from start to the current state
+/// @param outlierFinder: Delegate to reject measurements as outlier
 /// @param trackState The track state to analyse
 /// @param logger A logger instance
-template <std::size_t kMeasDim, TrackStateProxyConcept track_state_t>
+template <std::size_t kMeasDim, 
+          TrackStateProxyConcept track_state_t>
 void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
                               const std::span<const BoundMatrix> jacobianFromStart,
                               const std::span<const Gx2fMaterialProperties> materialComponents,
                               track_state_t trackState,
-                              const Gx2fOutlierFinder<track_state_t>& outlierFinder,
+                              const Gx2OutlierFinder<typename track_state_t::ConstProxyType>& outlierFinder,
+                              Gx2AlignmentEffectsContainer& alignmentEffects,
                               const Logger& logger) {
 
   // A projector used for scattering. By using Jacobian * phiThetaProjector one
@@ -309,7 +329,7 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
     m(eBoundQOverP, 2) = 1.0;
     return m;
   }();
-
+  /// Projector to map only the energy loss effects
   static const Acts::Matrix<eBoundSize, 1> qOverPProjector = [] {
     Acts::Matrix<eBoundSize, 1> m = Acts::Matrix<eBoundSize, 1>::Zero();
     m(eBoundQOverP, 0) = 1.0;
@@ -326,7 +346,9 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
 
   const Matrix<kMeasDim, eBoundSize> projector = trackState.template projectorSubspaceHelper<kMeasDim>().projector();
 
+  using track_state_ct = typename track_state_t::ConstProxyType;
 
+  track_state_ct cTrackState{trackState};
   // First, we try to invert the covariance matrix. If the inversion fails, we
   // can already abort.
   const auto safeInvCovMeasurement = safeInverse(covarianceMeasurement);
@@ -335,6 +357,21 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
     ACTS_VERBOSE(__func__<<"<"<<kMeasDim<<">() - covarianceMeasurement:\n" << covarianceMeasurement);
     return;
   }
+
+  if (alignmentEffects.isValid()) {
+      if (const Gx2AlignmentEffects* aeot = alignmentEffects.get(trackState.referenceSurface()); aeot != nullptr) {
+          auto aeotShift = aeot->alignmentShift(alignmentEffects.unalignedContext(),
+                                                cTrackState,
+                                                alignmentEffects.alignmentUpdator(),
+                                                alignmentEffects.alignedContext(),
+                                                logger);
+          if (!aeotShift.ok()) {
+              ACTS_WARNING(__func__<<"<"<<kMeasDim<<">() "<<__LINE__<<" - Cannot calculate the AEOT");
+              return;
+          }
+      }
+  }
+
   ACTS_DEBUG(__func__<<"<"<<kMeasDim<<">() - Jacobian size: " << jacobianFromStart.size()
               <<", material states: "<<materialComponents.size() <<", chi2 system: " <<extendedSystem.nDims());
   // Create an extended Jacobian. This one contains only eBoundSize rows,
@@ -342,6 +379,7 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
   // TODO make dimsExtendedParams template with unrolling
   Eigen::MatrixXd extendedJacobian = Eigen::MatrixXd::Zero(eBoundSize, extendedSystem.nDims());
 
+  
   // This part of the Jacobian comes from the material-less propagation
   extendedJacobian.topLeftCorner<eBoundSize, eBoundSize>() = jacobianFromStart[0];
 
@@ -387,10 +425,10 @@ void addMeasurementToGx2fSums(Gx2fSystem& extendedSystem,
   const Eigen::VectorXd projPredicted = projector * predicted;
 
   const Eigen::VectorXd residual = measurement - projPredicted;
-
-  
+ 
   trackState.chi2() =  (residual.transpose() * (*safeInvCovMeasurement) * residual)(0,0);
-  if (outlierFinder.connected() && outlierFinder(trackState)) {
+  
+  if (outlierFinder(cTrackState)) {
       ACTS_VERBOSE(__func__<<"<"<<kMeasDim<<">() - Reject measurement @ "<<trackState.referenceSurface().geometryId()<<
                   " as it's marked by the outlier finder ");
       trackState.typeFlags().setIsOutlier(true);
@@ -454,7 +492,8 @@ template <TrackProxyConcept track_proxy_t>
 void fillGx2fSystem(Gx2fSystem& extendedSystem,
                     track_proxy_t track,
                     const Gx2fMaterialMap_t& materialMap,
-                    const Gx2fOutlierFinder<typename track_proxy_t::TrackStateProxy>& outlierFinder,
+                    const Gx2OutlierFinder<typename track_proxy_t::ConstTrackStateProxy>& outlierFinder,
+                    Gx2AlignmentEffectsContainer& alignmentEffects,
                     const Logger& logger) {
   
   std::vector<BoundMatrix> jacobianFromStart{BoundMatrix::Identity()};
@@ -491,7 +530,7 @@ void fillGx2fSystem(Gx2fSystem& extendedSystem,
       visit_measurement(measDim, [&](auto N) {
         addMeasurementToGx2fSums<N>(extendedSystem, jacobianFromStart,
                                     std::span{materialMap.begin(), std::next(materialMap.begin(), nMaterialStates)},
-                                    trackState, outlierFinder, logger);
+                                    trackState, outlierFinder, alignmentEffects, logger);
       });
     }
 
@@ -534,40 +573,6 @@ void fillGx2fSystem(Gx2fSystem& extendedSystem,
   }
 }
 
-/// Solve the gx2f system to get the delta parameters for the update
-///
-/// This function computes the delta parameters for the GX2F Actor fitting
-/// process by solving the linear equation system [a] * delta = b. It uses the
-/// column-pivoting Householder QR decomposition for numerical stability.
-///
-/// @param extendedSystem All parameters of the current equation system
-/// @return Delta parameters for the GX2F update
-Eigen::VectorXd computeGx2fDeltaParams(const Gx2fSystem& extendedSystem);
-
-/// Update parameters (and scattering angles if applicable)
-///
-/// @param params Parameters to be updated
-/// @param deltaParamsExtended Delta parameters for bound parameter and scattering angles
-/// @param materialMap Map of geometry identifiers to scattering properties,
-///        containing all scattering angles and covariances
-/// @param geoIdVector Vector of geometry identifiers corresponding to material surfaces
-void updateGx2fParams(BoundTrackParameters& params,                   
-                      Gx2fMaterialMap_t& materialMap,
-                      const Eigen::VectorXd& deltaParamsExtended);
-
-/// Calculate and update the covariance of the fitted parameters
-///
-/// This function calculates the covariance of the fitted parameters using
-/// cov = inv([a])
-/// It then updates the first square block of size ndfSystem. This ensures,
-/// that we only update the covariance for fitted parameters. (In case of
-/// no qop/time fit)
-///
-/// @param fullCovariancePredicted The covariance matrix to update
-/// @param extendedSystem All parameters of the current equation system
-void updateGx2fCovarianceParams(BoundMatrix& fullCovariancePredicted,
-                                Gx2fSystem& extendedSystem);
-
 /// Global Chi Square fitter (GX2F) implementation.
 ///
 /// @tparam propagator_t Type of the propagation class
@@ -598,9 +603,13 @@ class Gx2Fitter {
   /// @param pPropagator The propagator instance for track propagation
   /// @param _logger Logger instance for debugging output (optional)
   explicit Gx2Fitter(const propagator_t& pPropagator,
+                     std::shared_ptr<const TrackingGeometry> trackingGeometry,
                      std::unique_ptr<const Logger> log =
                          getDefaultLogger("Gx2Fitter", Logging::INFO))
-      : m_propagator(pPropagator), m_logger{std::move(log)} {}
+    requires(!std::is_same_v<Gx2fNavigator, DirectNavigator>)
+      : m_propagator(pPropagator),
+        m_trackingGeometry{trackingGeometry}, 
+        m_logger{std::move(log)} {}
 
   /// Name of the column storing the number of iterations needed to converge 
   static constexpr std::string_view s_gx2fnUpdateColumn ="Gx2fnUpdateColumn";
@@ -618,6 +627,8 @@ class Gx2Fitter {
                                               TrackStatePropMask::Calibrated;
   /// The propagator for the transport and material update
   propagator_t m_propagator;
+
+  std::shared_ptr<const TrackingGeometry> m_trackingGeometry{};
 
   /// The logger instance
   std::unique_ptr<const Logger> m_logger;
@@ -1082,24 +1093,38 @@ class Gx2Fitter {
   /// the fit.
   ///
   /// @return the output as an output track
-  template <typename source_link_iterator_t>
   Result<typename track_container_t::TrackProxy> fit(
-      source_link_iterator_t it, source_link_iterator_t end,
       const BoundTrackParameters& sParameters,
-      const Gx2FitterOptions<track_container_t>& gx2fOptions,
-      track_container_t& trackContainer) const
-    requires(!std::is_same_v<Gx2fNavigator, DirectNavigator>)
-  {
+      Gx2FitterOptions<track_container_t>&& gx2fOptions,
+      track_container_t& trackContainer) const {
     // Preprocess Measurements (SourceLinks -> map)
     // To be able to find measurements later, we put them into a map.
     // We need to copy input SourceLinks anyway, so the map can own them.
-    ACTS_VERBOSE("Preparing " << std::distance(it, end)
+    ACTS_VERBOSE("Preparing " << gx2fOptions.measurements.size()
                               << " input measurements");
     std::unordered_map<const Surface*, SourceLink> inputMeasurements{};
 
-    for (; it != end; ++it) {
-      inputMeasurements.try_emplace(gx2fOptions.extensions.surfaceAccessor(*it),
-                                    *it);
+    for (const SourceLink& sl : gx2fOptions.measurements) {
+      inputMeasurements.try_emplace(gx2fOptions.extensions.surfaceAccessor(sl),
+                                    sl);
+    }
+
+    
+    
+    /// Container holding the alignment uncertainties per volume
+    Gx2AlignmentEffectsContainer alignmentUncertainties{*m_trackingGeometry, 
+                                                        gx2fOptions.geoContext,
+                                                        gx2fOptions.extensions.alignmentUpdator,
+                                                        gx2fOptions.alignmentContext};
+
+    for (Gx2AlignmentEffects& aeot : gx2fOptions.alignmentEffects) {
+        alignmentUncertainties.append(std::move(aeot));
+    }
+    
+    if (alignmentUncertainties.size() && !alignmentUncertainties.isValid()) {
+      ACTS_WARNING("The fit is configured to run with AEOTs. But either the alignmentUpdator delegate is not connected"
+                  <<", or there is no dedicated alignment context");
+      return Result<typename track_container_t::TrackProxy>::failure(GlobalChiSquareFitterError::InvalidConfiguration);
     }
 
     using GX2FResult = typename GX2FActor::State;
@@ -1248,7 +1273,8 @@ class Gx2Fitter {
                                                                        materialMap.back().nDim()};
       
       fillGx2fSystem(extendedSystem, track, materialMap,
-                     gx2fOptions.extensions.outlierFinder, logger());
+                     gx2fOptions.extensions.outlierFinder,
+                     alignmentUncertainties, logger());
 
       chi2sum = extendedSystem.chi2();
 
@@ -1410,7 +1436,8 @@ class Gx2Fitter {
                                                                    materialMap.back().nDim()};
 
       fillGx2fSystem(extendedSystem, track, materialMap,
-                     gx2fOptions.extensions.outlierFinder, logger());
+                     gx2fOptions.extensions.outlierFinder,
+                     alignmentUncertainties, logger());
 
       chi2sum = extendedSystem.chi2();
 
