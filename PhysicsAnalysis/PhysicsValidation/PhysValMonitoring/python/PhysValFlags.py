@@ -35,7 +35,7 @@ def createPhysValConfigFlags():
     icf.addFlag("PhysVal.PFlow.useLegacy", True)
     icf.addFlag("PhysVal.Muon.useLegacy", lambda pcf: not pcf.Muon.scheduleActsReco)
     icf.addFlag("PhysVal.LRTMuon.useLegacy", True)
-    icf.addFlag("PhysVal.LLPSecVtx.useLegacy", True)
+    icf.addFlag("PhysVal.LLPSecVtx.useLegacy", False)
 
     icf.addFlag("PhysVal.GRLs", [
         'GRL2015', 'GRL2016', 'GRL2017_Triggerno17e33prim', 'GRL2018_Triggerno17e33prim',
