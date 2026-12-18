@@ -27,8 +27,8 @@
 #include "xAODMeasurementBase/MeasurementDefs.h"
 namespace ActsTrk::detail {
 
-template <typename calib_data_t, typename traj_t>
-StatusCode NNClusterCalibratorToolImpl<calib_data_t, traj_t>::initialize() {
+template <typename calib_data_t>
+StatusCode NNClusterCalibratorToolImpl<calib_data_t>::initialize() {
   ATH_CHECK(m_readKey.initialize());
   ATH_MSG_DEBUG("Initializing ...");
 
@@ -37,11 +37,11 @@ StatusCode NNClusterCalibratorToolImpl<calib_data_t, traj_t>::initialize() {
   return StatusCode::SUCCESS;
 }
 
-template <typename calib_data_t, typename traj_t>
-NNClusterCalibratorOptions<calib_data_t, traj_t>
-NNClusterCalibratorToolImpl<calib_data_t, traj_t>::createOptions(
+template <typename calib_data_t>
+NNClusterCalibratorOptions<calib_data_t>
+NNClusterCalibratorToolImpl<calib_data_t>::createOptions(
     const EventContext& ctx) const {
-  NNClusterCalibratorOptions<calib_data_t, traj_t> opt;
+  NNClusterCalibratorOptions<calib_data_t> opt;
   opt.m_minClusterSizeForNN = m_minClusterSizeForNN;
   opt.m_minClusterChargeForNN = m_minClusterChargeForNN;
   SG::ReadCondHandle<InDet::PixelClusterNNCollection> collection(m_readKey, ctx);
@@ -51,21 +51,15 @@ NNClusterCalibratorToolImpl<calib_data_t, traj_t>::createOptions(
   }
   opt.m_models = collection.cptr();
 
-  auto barePointer = BASE::createOnTrackCalibrator(ctx).release();
-  auto downCast =
-      dynamic_cast<AnalogueClusteringCalibrator<calib_data_t, traj_t>*>(
-          barePointer);
-  opt.m_fallback =
-      std::unique_ptr<AnalogueClusteringCalibrator<calib_data_t, traj_t>>(
-          downCast);
+  opt.m_fallback = this->createAnalogueCalibrator(ctx);
   return opt;
 }
 
-template <typename calib_data_t, typename traj_t>
-std::tuple<typename NNClusterCalibrator<calib_data_t, traj_t>::BASE::Pos,
-           typename NNClusterCalibrator<calib_data_t, traj_t>::BASE::Cov,
+template <typename calib_data_t>
+std::tuple<typename NNClusterCalibrator<calib_data_t>::BASE::Pos,
+           typename NNClusterCalibrator<calib_data_t>::BASE::Cov,
            unsigned int>
-NNClusterCalibrator<calib_data_t, traj_t>::calibrate(
+NNClusterCalibrator<calib_data_t>::calibrate(
     const EventContext& ctx, const Acts::GeometryContext& gctx,
     const Acts::CalibrationContext& cctx, const xAOD::PixelCluster& cluster,
     const InDetDD::SiDetectorElement& detElement,
@@ -113,7 +107,7 @@ NNClusterCalibrator<calib_data_t, traj_t>::calibrate(
       [&subClusterPosition, &predicted_local_position](NNinput::index_t i) {
         return (subClusterPosition(i) - predicted_local_position).squaredNorm();
       });
-  typename NNClusterCalibrator<calib_data_t, traj_t>::BASE::Pos pos =
+  typename NNClusterCalibrator<calib_data_t>::BASE::Pos pos =
       subClusterPosition(chosen).template cast<float>();
 
   // the NN precision is converted to the RMS (in mm), the covariance is its square
@@ -121,7 +115,7 @@ NNClusterCalibrator<calib_data_t, traj_t>::calibrate(
                                                   NNinput::Index::pitchXOffset);
   const float rmsY = nnInput.precisionToRealCoord(positions.yprec(chosen),
                                                   NNinput::Index::pitchYOffset);
-  typename NNClusterCalibrator<calib_data_t, traj_t>::BASE::Cov cov;
+  typename NNClusterCalibrator<calib_data_t>::BASE::Cov cov;
   cov(1, 0) = cov(0, 1) = 0.0f;
   cov(0, 0) = rmsX * rmsX;
   cov(1, 1) = rmsY * rmsY;
@@ -133,8 +127,8 @@ NNClusterCalibrator<calib_data_t, traj_t>::calibrate(
   return {pos, cov, splitFlag};
 }
 
-template <typename calib_data_t, typename traj_t>
-PositionNNoutput NNClusterCalibrator<calib_data_t, traj_t>::predictPositions(
+template <typename calib_data_t>
+PositionNNoutput NNClusterCalibrator<calib_data_t>::predictPositions(
     NNinput& nn, int number) const {
   using Model = InDet::IPixelClusterNN::Model;
   static constexpr std::array models{Model::Position1, Model::Position2, Model::Position3};

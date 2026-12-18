@@ -10,7 +10,7 @@ namespace ActsTrk::detail {
   template <typename traj_t>
   template <typename T_CalibratorToolHandle, typename T_Delegate>
   void OnTrackCalibrator<traj_t>::connectPassThrough(T_Delegate &delegate) {
-     using CalibratorBase_t = typename decltype( std::declval<T_CalibratorToolHandle>()->createOnTrackCalibrator(std::declval<EventContext>()) )::element_type;
+     using CalibratorBase_t = typename decltype( std::declval<T_CalibratorToolHandle>()->create(std::declval<EventContext>()) )::element_type;
      delegate.template connect<&OnTrackCalibrator<traj_t>::passthrough<CalibratorBase_t::ClusterDIM,
                                                                        typename CalibratorBase_t::ClusterType>>(this);
   }
@@ -20,9 +20,7 @@ namespace ActsTrk::detail {
                                           const T_CalibratorToolHandle &calibrator_tool,
                                           T_Delegate &delegate ) {
      if (calibrator_tool.isEnabled()) {
-        auto calibrator = calibrator_tool->createOnTrackCalibrator(ctx);
-        calibrator->connectOnTrackCalibrator(delegate);
-        m_calibrators.push_back(std::move(calibrator));
+        m_calibrators.push_back(connectTrackStateCalibrator<TrackStateProxy>(ctx, *calibrator_tool, delegate));
      } else {
         connectPassThrough<T_CalibratorToolHandle>(delegate);
      }
@@ -31,17 +29,17 @@ namespace ActsTrk::detail {
   template <typename traj_t>
   OnTrackCalibrator<traj_t>::OnTrackCalibrator(const ActsTrk::ITrackingGeometrySvc* trackGeoSvc)
     : m_surfAcc{trackGeoSvc} {
-    connectPassThrough<ToolHandle<ActsTrk::IPixelOnTrackCalibratorTool<traj_t> > >(pixelCalibrator);
-    connectPassThrough<ToolHandle<ActsTrk::IStripOnTrackCalibratorTool<traj_t> > >(stripCalibrator);
-    connectPassThrough<ToolHandle<ActsTrk::IHGTDOnTrackCalibratorTool<traj_t> >  >(hgtdCalibrator);
+    connectPassThrough<ToolHandle<ActsTrk::IPixelOnBoundStateCalibratorTool>>(pixelCalibrator);
+    connectPassThrough<ToolHandle<ActsTrk::IStripOnBoundStateCalibratorTool>>(stripCalibrator);
+    connectPassThrough<ToolHandle<ActsTrk::IHGTDOnBoundStateCalibratorTool>>(hgtdCalibrator);
   }
 
   template <typename traj_t>
   OnTrackCalibrator<traj_t>::OnTrackCalibrator(const EventContext &ctx,
                  const ActsTrk::ITrackingGeometrySvc* trackGeoSvc,
-                 const ToolHandle<IPixelOnTrackCalibratorTool<traj_t>>& pixelTool,
-                 const ToolHandle<IStripOnTrackCalibratorTool<traj_t>>& stripTool,
-                 const ToolHandle<IHGTDOnTrackCalibratorTool<traj_t>>& hgtdTool)
+                 const ToolHandle<IPixelOnBoundStateCalibratorTool>& pixelTool,
+                 const ToolHandle<IStripOnBoundStateCalibratorTool>& stripTool,
+                 const ToolHandle<IHGTDOnBoundStateCalibratorTool>& hgtdTool)
     : m_surfAcc{trackGeoSvc} {
     assert( m_calibrators.capacity() >= 3); // if capacity was constexpr should turn into static_assert
     connect(ctx,pixelTool,pixelCalibrator);

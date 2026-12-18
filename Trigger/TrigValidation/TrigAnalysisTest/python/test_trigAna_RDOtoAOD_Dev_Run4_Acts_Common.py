@@ -11,7 +11,7 @@ def prepare_acts_rdo2aod(pipeline : str):
         'from TrkConfig.TrkConfigFlags import TrackingComponent',
         'flags.Tracking.recoChain = [TrackingComponent.ActsChain]',
         'from ActsConfig.ActsConfigFlags import PixelCalibrationStrategy',
-        'flags.Acts.PixelCalibrationStrategy = PixelCalibrationStrategy.Uncalibrated'
+        'flags.Acts.PixelPostSelectionCalibration = PixelCalibrationStrategy.Uncalibrated'
     ]
 
     if pipeline == "C230":

@@ -20,9 +20,9 @@
 #include "Acts/EventData/ProxyAccessor.hpp"
 
 // ActsTrk
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IStripOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IHGTDOnTrackCalibratorTool.h"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IStripOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IHGTDOnBoundStateCalibratorTool.h"
 #include "IMeasurementSelector.h"
 
 // Athena
@@ -111,9 +111,18 @@ namespace ActsTrk {
     ToolHandle<GenericMonitoringTool> m_monTool{this, "MonTool", "", "Monitoring tool"};
     ServiceHandle<ActsTrk::ITrackingGeometrySvc> m_trackingGeometrySvc{this, "TrackingGeometrySvc", "ActsTrackingGeometrySvc"};
     ToolHandle<ActsTrk::ITrackObserverTool> m_trackObserverTool{this, "TrackObserverTool", "", "optional tool to observe track finding e.g. the TrackStatePrinterTool."};
-    ToolHandle<ActsTrk::IPixelOnTrackCalibratorTool<detail::RecoTrackStateContainer>> m_pixelCalibTool{this, "PixelCalibrator", "", "Opt. pixel measurement calibrator"};
-    ToolHandle<ActsTrk::IStripOnTrackCalibratorTool<detail::RecoTrackStateContainer>> m_stripCalibTool{this, "StripCalibrator", "", "Opt. strip measurement calibrator"};
-    ToolHandle<ActsTrk::IHGTDOnTrackCalibratorTool<detail::RecoTrackStateContainer>> m_hgtdCalibTool{this, "HGTDCalibrator", "", "Opt. HGTD measurement calibrator"};
+    ToolHandle<ActsTrk::IPixelOnBoundStateCalibratorTool> m_pixelPreCalibTool{this, "PixelPreSelectionCalibrator", "",
+      "Opt. pixel calibrator used during the measurement selection"};
+    ToolHandle<ActsTrk::IPixelOnBoundStateCalibratorTool> m_pixelPostCalibTool{this, "PixelPostSelectionCalibrator", "",
+      "Opt. pixel calibrator of the selected measurements"};
+    ToolHandle<ActsTrk::IStripOnBoundStateCalibratorTool> m_stripPreCalibTool{this, "StripPreSelectionCalibrator", "",
+      "Opt. strip calibrator used during the measurement selection"};
+    ToolHandle<ActsTrk::IStripOnBoundStateCalibratorTool> m_stripPostCalibTool{this, "StripPostSelectionCalibrator", "",
+      "Opt. strip calibrator of the selected measurements"};
+    ToolHandle<ActsTrk::IHGTDOnBoundStateCalibratorTool> m_hgtdPreCalibTool{this, "HGTDPreSelectionCalibrator", "",
+      "Opt. HGTD calibrator used during the measurement selection"};
+    ToolHandle<ActsTrk::IHGTDOnBoundStateCalibratorTool> m_hgtdPostCalibTool{this, "HGTDPostSelectionCalibrator", "",
+      "Opt. HGTD calibrator of the selected measurements"};
     SG::WriteHandleKey<ActsTrk::TrackContainer> m_trackContainerKey{this, "ACTSTracksLocation", "", "Output track collection (ActsTrk variant)"};
     ActsTrk::MutableTrackContainerHandlesHelper m_tracksBackendHandlesHelper{this};
 

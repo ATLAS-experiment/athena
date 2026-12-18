@@ -103,13 +103,15 @@ def hltLikeTrackingFlags(flags) -> None:
     flags.Tracking.ITkActsPass.Xi2maxNoAddSigma = [sigmaOf2DChi2(100.0)]
 
     # Digital pixel clusters: no ToT to charge conversion in the clusterization,
-    # no charge-weighted position and no on-track calibration in the CKF
+    # no charge-weighted position and only the single cell box in the CKF
     from ActsConfig.ActsConfigFlags import PixelCalibrationStrategy, StripCalibrationStrategy
     flags.Tracking.doPixelDigitalClustering = True
     flags.Acts.Clusters.RetrieveChargeInformation = False
     flags.Acts.Clusters.UseWeightedPosition = False
-    flags.Acts.PixelCalibrationStrategy = PixelCalibrationStrategy.Uncalibrated
-    flags.Acts.StripCalibrationStrategy = StripCalibrationStrategy.Uncalibrated
+    flags.Acts.PixelPreSelectionCalibration = PixelCalibrationStrategy.SingleCell
+    flags.Acts.PixelPostSelectionCalibration = PixelCalibrationStrategy.Uncalibrated
+    flags.Acts.StripPreSelectionCalibration = StripCalibrationStrategy.SingleCell
+    flags.Acts.StripPostSelectionCalibration = StripCalibrationStrategy.Uncalibrated
 
 
 def rdoWarmUpClusteringCfg(flags, cfg) -> None:

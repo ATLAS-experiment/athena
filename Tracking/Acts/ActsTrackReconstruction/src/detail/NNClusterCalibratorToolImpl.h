@@ -5,7 +5,7 @@
 #ifndef ACTSTRACKRECONSTRUCTION_NNCLUSTERCALIBRATORTOOLIMPL_H
 #define ACTSTRACKRECONSTRUCTION_NNCLUSTERCALIBRATORTOOLIMPL_H
 
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
 #include "AnalogueClusteringToolImpl.h"
 #include "AthenaBaseComps/AthAlgTool.h"
 #include "InDetCondTools/ISiLorentzAngleTool.h"
@@ -20,42 +20,41 @@
 
 namespace ActsTrk::detail {
 
-template <typename calib_data_t, typename traj_t>
+template <typename calib_data_t>
 class NNClusterCalibrator;
 
 /// @brief Options for the NN clustering calibrator that is kind of Analogue
 /// calibrator
-template <typename calib_data_t, typename traj_t>
+template <typename calib_data_t>
 struct NNClusterCalibratorOptions {
   std::size_t m_minClusterSizeForNN = 0;  ///! minimum number of hits to run NN
   double m_minClusterChargeForNN = 15000.;
   const InDet::PixelClusterNNCollection* m_models =
       nullptr;  ///! set of models for inference (non owning pointer)
-  std::unique_ptr<AnalogueClusteringCalibrator<calib_data_t, traj_t>>
+  std::unique_ptr<AnalogueClusteringCalibrator<calib_data_t>>
       m_fallback;
   bool isValid() const { return (m_models != nullptr) && m_fallback; }
 };
 
 /// @brief the NN clustering calibrator
-template <typename calib_data_t, typename traj_t>
+template <typename calib_data_t>
 class NNClusterCalibrator
     : public PixelClusterCalibratorBase<
-          NNClusterCalibrator<calib_data_t, traj_t>, traj_t> {
+          NNClusterCalibrator<calib_data_t>> {
  public:
   using BASE =
-      PixelClusterCalibratorBase<NNClusterCalibrator<calib_data_t, traj_t>,
-                                 traj_t>;
+      PixelClusterCalibratorBase<NNClusterCalibrator<calib_data_t>>;
   friend BASE;
   // using BaseOptions = BASE::Options;
-  using Options = NNClusterCalibratorOptions<calib_data_t, traj_t>;
+  using Options = NNClusterCalibratorOptions<calib_data_t>;
 
   NNClusterCalibrator(PixelClusterCalibratorOptionsBase&& base_options,
                       Options&& options)
       : BASE(std::move(base_options)), m_options(std::move(options)) {}
 
  protected:
-  std::tuple<typename NNClusterCalibrator<calib_data_t, traj_t>::BASE::Pos,
-             typename NNClusterCalibrator<calib_data_t, traj_t>::BASE::Cov,
+  std::tuple<typename NNClusterCalibrator<calib_data_t>::BASE::Pos,
+             typename NNClusterCalibrator<calib_data_t>::BASE::Cov,
              unsigned int>
   calibrate(const EventContext& ctx, const Acts::GeometryContext& gctx,
             const Acts::CalibrationContext& cctx,
@@ -68,23 +67,19 @@ class NNClusterCalibrator
   /// @brief run position inference
   PositionNNoutput predictPositions(NNinput& nn, int number) const;
 
-  NNClusterCalibratorOptions<calib_data_t, traj_t> m_options;
+  NNClusterCalibratorOptions<calib_data_t> m_options;
 };
 
 /// @brief the tool to create NN calibrator.
-template <typename calib_data_t, typename traj_t>
+template <typename calib_data_t>
 class NNClusterCalibratorToolImpl
-    : public AnalogueClusteringToolImpl<calib_data_t, traj_t> {
+    : public AnalogueClusteringToolImpl<calib_data_t> {
  public:
-  using BASE = AnalogueClusteringToolImpl<calib_data_t, traj_t>;
+  using BASE = AnalogueClusteringToolImpl<calib_data_t>;
   using BASE::BASE;
 
   virtual StatusCode initialize() override;
 
-  virtual std::unique_ptr<PixelOnBoundStateCalibratorBase> create(
-      const EventContext& ctx) const override {
-    return createOnTrackCalibrator(ctx);
-  }
   /***
    * @brief produces configured calibrator object for this event
    *
@@ -92,9 +87,9 @@ class NNClusterCalibratorToolImpl
    * and it needs event context for IOV potentially
    */
 
-  virtual std::unique_ptr<PixelOnTrackCalibratorBase<traj_t>>
-  createOnTrackCalibrator(const EventContext& ctx) const override {
-    return std::make_unique<NNClusterCalibrator<calib_data_t, traj_t>>(
+  virtual std::unique_ptr<PixelOnBoundStateCalibratorBase> create(
+      const EventContext& ctx) const override {
+    return std::make_unique<NNClusterCalibrator<calib_data_t>>(
         BASE::createBaseOptions(ctx), createOptions(ctx));
   }
 
@@ -105,7 +100,7 @@ class NNClusterCalibratorToolImpl
    * This is needed to configure the per-event calibrator instances
    * @return NNClusterCalibratorOptions
    */
-  NNClusterCalibratorOptions<calib_data_t, traj_t> createOptions(
+  NNClusterCalibratorOptions<calib_data_t> createOptions(
       const EventContext& ctx) const;
 
   Gaudi::Property<std::size_t> m_minClusterSizeForNN{

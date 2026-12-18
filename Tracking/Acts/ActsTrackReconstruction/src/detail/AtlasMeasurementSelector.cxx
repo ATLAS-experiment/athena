@@ -467,9 +467,7 @@ bool checkNumMeasurementsCutOff(const std::vector<size_t> &numMeasurementsCutOff
 // return a configured, wrapper for the measurement selector
 std::unique_ptr<ActsTrk::IMeasurementSelector>  getMeasurementSelector(
        const EventContext &ctx,
-       const ActsTrk::IPixelOnTrackCalibratorTool<detail::RecoTrackStateContainer> *pixelOnTrackCalibratorTool,
-       const ActsTrk::IStripOnTrackCalibratorTool<detail::RecoTrackStateContainer> *stripOnTrackCalibratorTool,
-       const ActsTrk::IHGTDOnTrackCalibratorTool<detail::RecoTrackStateContainer> *hgtdOnTrackCalibratorTool,
+       const ActsTrk::CalibratorTools &calibratorTools,
        const ActsTrk::detail::MeasurementRangeList &measurementRanges,
        const std::vector< const InDet::SiDetectorElementStatus *> &detElStatusArr,
        const ActsTrk::ActsVolumeIdToDetectorElementCollectionMap &volumeIdMap,
@@ -479,10 +477,7 @@ std::unique_ptr<ActsTrk::IMeasurementSelector>  getMeasurementSelector(
        double edge_hole_border_width) {
 
     // set calibrators per measurement container type (order does not matter);
-    ActsTrk::MeasurementCalibrator<detail::RecoTrackStateContainer> atl_measurement_calibrator(ctx,
-                                                                                  pixelOnTrackCalibratorTool,
-                                                                                  stripOnTrackCalibratorTool,
-                                                                                  hgtdOnTrackCalibratorTool);
+    ActsTrk::MeasurementCalibrator<detail::RecoTrackStateContainer> atl_measurement_calibrator(ctx, calibratorTools);
     using AtlMeasurementSelectorCuts = AtlasMeasurementSelectorCuts;
 
     using AtlMeasurementSelector = AtlasActsMeasurmentSelector<detail::RecoTrackStateContainer>;

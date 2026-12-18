@@ -17,9 +17,9 @@
 #include "ActsEvent/ProtoTrackCollection.h"
 #include "ActsEvent/TrackContainer.h"
 #include "ActsGeometry/DetectorElementToActsGeometryIdMap.h"
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IStripOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IHGTDOnTrackCalibratorTool.h"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IStripOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IHGTDOnBoundStateCalibratorTool.h"
 #include "ActsToolInterfaces/IFitterTool.h"
 
 // Athena
@@ -72,13 +72,13 @@ class TrackExtensionAlg : public AthReentrantAlgorithm {
   ServiceHandle<ActsTrk::ITrackingGeometrySvc> m_trackingGeometrySvc{this, "TrackingGeometrySvc", "ActsTrackingGeometrySvc"};
   /** @brief Utility to fetch the geometry, magnetic field and calibration context in the event */
   ContextUtility m_ctxProvider{this};
-  ToolHandle<ActsTrk::IPixelOnTrackCalibratorTool<detail::RecoTrackStateContainer>>
+  ToolHandle<ActsTrk::IPixelOnBoundStateCalibratorTool>
       m_pixelCalibTool{this, "PixelCalibrator", "",
                        "Opt. pixel measurement calibrator"};
-  ToolHandle<ActsTrk::IStripOnTrackCalibratorTool<detail::RecoTrackStateContainer>>
+  ToolHandle<ActsTrk::IStripOnBoundStateCalibratorTool>
       m_stripCalibTool{this, "StripCalibrator", "",
                        "Opt. strip measurement calibrator"};
-  ToolHandle<ActsTrk::IHGTDOnTrackCalibratorTool<detail::RecoTrackStateContainer>>
+  ToolHandle<ActsTrk::IHGTDOnBoundStateCalibratorTool>
       m_hgtdCalibTool{this, "HGTDCalibrator", "",
                        "Opt. HGTD measurement calibrator"};                       
   ToolHandle<ActsTrk::ITrackObserverTool> m_trackObserverTool{

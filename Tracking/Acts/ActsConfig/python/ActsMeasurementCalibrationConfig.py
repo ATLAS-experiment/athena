@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
 from AthenaConfiguration.ComponentFactory import CompFactory
@@ -16,13 +16,8 @@ def ActsAnalogueClusteringToolBaseCfg(flags,
     from PixelConditionsAlgorithms.ITkPixelConditionsConfig import ITkPixelOfflineCalibCondAlgCfg
     acc.merge(ITkPixelOfflineCalibCondAlgCfg(flags))
 
-    from ActsConfig.ActsConfigFlags import PixelErrorStrategy
-
     kwargs.setdefault("PerformCovarianceCalibration", flags.Acts.OnTrackCalibration.performCovarianceCalibration)
-    kwargs.setdefault("CalibrateAfterMeasurementSelection", not flags.Acts.PixelCalibrationStrategy.calibrateBeforeSelection())
     kwargs.setdefault("PixelOfflineCalibData", "ITkPixelOfflineCalibData")
-    kwargs.setdefault("errorStrategy", PixelErrorStrategy.PITCH.value if flags.Acts.Clusters.UsePixelBroadErrors
-                      else PixelErrorStrategy.CALIBRATED.value)
 
     if 'PixelLorentzAngleTool' not in kwargs:
         from SiLorentzAngleTool.ITkPixelLorentzAngleConfig import ITkPixelLorentzAngleToolCfg
@@ -59,7 +54,6 @@ def ActsNNClusteringToolCfg(flags,
 
 def ActsTruthClusterSplittingCalibrationToolCfg(flags, name='ActsTruthClusterSplittingCalibrationTool', **kwargs):
     acc = ComponentAccumulator()
-    kwargs.setdefault("CalibrateAfterMeasurementSelection", not flags.Acts.PixelCalibrationStrategy.calibrateBeforeSelection())
 
     if 'PixelLorentzAngleTool' not in kwargs:
         from SiLorentzAngleTool.ITkPixelLorentzAngleConfig import ITkPixelLorentzAngleToolCfg
@@ -72,42 +66,44 @@ def ActsTruthClusterSplittingCalibrationToolCfg(flags, name='ActsTruthClusterSpl
     acc.setPrivateTools(CompFactory.ActsTrk.ITkTruthClusterSplittingTool(name, **kwargs))
     return acc
 
-def ActsPixelCalibrationToolCfg(flags,
-                                **kwargs) -> ComponentAccumulator :
-    from ActsConfig.ActsConfigFlags import PixelCalibrationStrategy
-    if flags.Acts.PixelCalibrationStrategy is PixelCalibrationStrategy.AnalogueClusteringBeforeSelection :
-        kwargs.setdefault("CalibrateAfterMeasurementSelection", False)
-        return ActsAnalogueClusteringToolCfg(flags,**kwargs)
-    elif flags.Acts.PixelCalibrationStrategy is PixelCalibrationStrategy.AnalogueClustering :
-        kwargs.setdefault("CalibrateAfterMeasurementSelection", True)
-        return ActsAnalogueClusteringToolCfg(flags,**kwargs)
-    elif flags.Acts.PixelCalibrationStrategy is PixelCalibrationStrategy.NNClusteringBeforeSelection :
-        kwargs.setdefault("CalibrateAfterMeasurementSelection", False)
-        return ActsNNClusteringToolCfg(flags,**kwargs)
-    elif flags.Acts.PixelCalibrationStrategy is PixelCalibrationStrategy.NNClustering :
-        kwargs.setdefault("CalibrateAfterMeasurementSelection", True)
-        return ActsNNClusteringToolCfg(flags,**kwargs)
-    elif flags.Acts.PixelCalibrationStrategy is PixelCalibrationStrategy.TruthClusterSplitting :
-        kwargs.setdefault("CalibrateAfterMeasurementSelection", True)
-        return ActsTruthClusterSplittingCalibrationToolCfg(flags,**kwargs)
-    else :
-        raise RuntimeError(f"No pixel calibration tool for calibration strategy {flags.Acts.PixelCalibrationStrategy}")
-
-def ActsStripCalibrationToolCfg(flags,
-                                  name: str='ActsStripCalibrationTool',
-                                  **kwargs) -> ComponentAccumulator:
-
-    if not flags.Detector.GeometryITk:
-        raise Exception("Acts Strip calibration only supports ITk!")
-
+def ActsPixelBoxCalibrationToolCfg(flags, name: str='ActsPixelBoxCalibrationTool', **kwargs) -> ComponentAccumulator:
     acc = ComponentAccumulator()
-
-    from ActsConfig.ActsConfigFlags import StripClusteringErrorMode,StripErrorStrategy
-
-    kwargs.setdefault("PerformCovarianceCalibration", True)
-    kwargs.setdefault("CalibrateAfterMeasurementSelection", not flags.Acts.StripCalibrationStrategy.calibrateBeforeSelection())
-    kwargs.setdefault("errorStrategy", StripErrorStrategy.PITCH.value if flags.Acts.Clusters.StripClusteringErrorMode == StripClusteringErrorMode.WIDTH
-                      else StripErrorStrategy.CLUSTERING.value)
-
-    acc.setPrivateTools(CompFactory.ActsTrk.ITkStripCalibrationTool(name, **kwargs))
+    acc.setPrivateTools(CompFactory.ActsTrk.PixelBoxCalibrationTool(name, **kwargs))
     return acc
+
+def ActsStripBoxCalibrationToolCfg(flags, name: str='ActsStripBoxCalibrationTool', **kwargs) -> ComponentAccumulator:
+    acc = ComponentAccumulator()
+    acc.setPrivateTools(CompFactory.ActsTrk.StripBoxCalibrationTool(name, **kwargs))
+    return acc
+
+def ActsPixelCalibrationToolCfg(flags, strategy, **kwargs) -> ComponentAccumulator:
+    """Pixel calibrator of the given PixelCalibrationStrategy"""
+    from ActsConfig.ActsConfigFlags import PixelCalibrationStrategy
+    if strategy in (PixelCalibrationStrategy.SingleCell, PixelCalibrationStrategy.Broad):
+        kwargs.setdefault("BroadErrors", strategy is PixelCalibrationStrategy.Broad)
+        return ActsPixelBoxCalibrationToolCfg(flags, **kwargs)
+    if strategy is PixelCalibrationStrategy.AnalogueClustering:
+        return ActsAnalogueClusteringToolCfg(flags, **kwargs)
+    if strategy is PixelCalibrationStrategy.NNClustering:
+        return ActsNNClusteringToolCfg(flags, **kwargs)
+    if strategy is PixelCalibrationStrategy.TruthClusterSplitting:
+        return ActsTruthClusterSplittingCalibrationToolCfg(flags, **kwargs)
+    raise RuntimeError(f"No pixel calibration tool for calibration strategy {strategy}")
+
+def ActsStripCalibrationToolCfg(flags, strategy, **kwargs) -> ComponentAccumulator:
+    """Strip calibrator of the given StripCalibrationStrategy"""
+    from ActsConfig.ActsConfigFlags import StripCalibrationStrategy
+    if strategy in (StripCalibrationStrategy.SingleCell, StripCalibrationStrategy.Broad):
+        kwargs.setdefault("BroadErrors", strategy is StripCalibrationStrategy.Broad)
+        return ActsStripBoxCalibrationToolCfg(flags, **kwargs)
+    raise RuntimeError(f"No strip calibration tool for calibration strategy {strategy}")
+
+def setTrackFindingCalibrators(flags, acc, kwargs) -> None:
+    """Set the pre- and post-selection calibrators of the track finding from the flags"""
+    for prop, strategy, toolCfg in (
+            ("PixelPreSelectionCalibrator", flags.Acts.PixelPreSelectionCalibration, ActsPixelCalibrationToolCfg),
+            ("PixelPostSelectionCalibrator", flags.Acts.PixelPostSelectionCalibration, ActsPixelCalibrationToolCfg),
+            ("StripPreSelectionCalibrator", flags.Acts.StripPreSelectionCalibration, ActsStripCalibrationToolCfg),
+            ("StripPostSelectionCalibrator", flags.Acts.StripPostSelectionCalibration, ActsStripCalibrationToolCfg)):
+        if prop not in kwargs and strategy.value != "Uncalibrated":
+            kwargs[prop] = acc.popToolsAndMerge(toolCfg(flags, strategy, name=f"Acts{prop}"))

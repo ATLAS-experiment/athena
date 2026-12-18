@@ -12,9 +12,7 @@
 #include "StoreGate/ReadCondHandleKey.h"
 #include "InDetCondTools/ISiLorentzAngleTool.h"
 
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
-
-#include "Acts/EventData/TrackStateType.hpp"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
 
 namespace ActsTrk::detail {
    /// @brief the base options the options of the options of every PixelClusterCalibrator must be based on
@@ -27,8 +25,7 @@ namespace ActsTrk::detail {
    /// the class provides common convenience functions to get the detector element for a certain module,
    /// and Lorentz angle corrected incidence angles relative to the module reference frame, provides
    /// the pixel ID helper and the shift due to the Lorentz angle.
-   template <typename traj_t>
-   class PixelClusterCalibratorCommon :  public ActsTrk::PixelOnTrackCalibratorBase<traj_t>
+   class PixelClusterCalibratorCommon :  public ActsTrk::PixelOnBoundStateCalibratorBase
    {
    public:
       explicit PixelClusterCalibratorCommon(PixelClusterCalibratorOptionsBase &&base_options)
@@ -53,7 +50,7 @@ namespace ActsTrk::detail {
       double getLorentzShift(const IdentifierHash& elementHash, const EventContext& ctx) const {
          return m_baseOptions.m_lorentzAngleTool->getLorentzShift(elementHash, ctx);
       }
-      /// @brief single calibrate method serving OnTrack and OnBoundState cluster calibration
+      /// @brief the cluster calibration
       /// @param gctx the geometry context
       /// @param cctx the calibration context
       /// @param cluster the uncalibrated pixel cluster
@@ -65,8 +62,7 @@ namespace ActsTrk::detail {
       /// this is the method the derived class should overload. The default method
       /// is equivalent to the passThrough calibrator, with likely more overhead.
       /// @return calibrated positions and corresponding covariance.
-      std::pair<typename PixelClusterCalibratorCommon<traj_t>::Pos,
-                typename PixelClusterCalibratorCommon<traj_t>::Cov>
+      std::pair<Pos, Cov>
       calibrate([[maybe_unused]] const EventContext &ctx,
                 [[maybe_unused]] const Acts::GeometryContext& gctx,
                 [[maybe_unused]] const Acts::CalibrationContext& cctx,
@@ -90,28 +86,20 @@ namespace ActsTrk::detail {
       PixelClusterCalibratorOptionsBase m_baseOptions; // the common options of a pixel calibrator
    };
 
-   template <typename derived_t, typename traj_t>
-   class PixelClusterCalibratorBase : public PixelClusterCalibratorCommon<traj_t>
+   template <typename derived_t>
+   class PixelClusterCalibratorBase : public PixelClusterCalibratorCommon
    {
    public:
-      using BASE=PixelClusterCalibratorCommon<traj_t>;
-      using BASE::BASE;
-      using OnTrackCalibrator=OnTrackCalibratorBase<xAOD::PixelCluster,2,traj_t>::OnTrackCalibrator;
-      using TrackStateProxy = OnTrackCalibratorBase<xAOD::PixelCluster,2,traj_t>::TrackStateProxy;
-      using Calibrator=OnBoundStateCalibratorBase<xAOD::PixelCluster,2>::Calibrator;
-      using Pos = BASE::Pos;
-      using Cov = BASE::Cov;
+      using PixelClusterCalibratorCommon::PixelClusterCalibratorCommon;
+      using Calibrator = PixelOnBoundStateCalibratorBase::Calibrator;
+      using Pos = PixelClusterCalibratorCommon::Pos;
+      using Cov = PixelClusterCalibratorCommon::Cov;
 
       const derived_t &derived() const
-         requires(std::is_base_of_v<std::remove_cvref_t<decltype( *this )>, derived_t >)
+         requires(std::is_base_of_v<PixelClusterCalibratorBase, derived_t >)
       {
          return *static_cast<const derived_t *>(this);
       }
-
-      void calibrate(const Acts::GeometryContext&,
-                     const Acts::CalibrationContext&,
-                     const xAOD::PixelCluster&,
-                     TrackStateProxy&) const;
 
       std::tuple<Pos, Cov, unsigned int> calibrate(const Acts::GeometryContext&,
                                                    const Acts::CalibrationContext&,
@@ -119,37 +107,23 @@ namespace ActsTrk::detail {
                                                    const xAOD::PixelCluster&,
                                                    const Acts::BoundTrackParameters&) const;
 
-      /// @brief connect the calibrator (derived class) to the given OnTrack calaibrator delegate
-      virtual void connectOnTrackCalibrator(OnTrackCalibrator& calibrator) const override;
-
-      /// @brief connect the calibrator (derived class) to the given OnBoundState calaibrator delegate
+      /// @brief connect the calibrator (derived class) to the given delegate
       virtual void connectCalibrator(Calibrator& calibrator) const override;
    };
 
    /// @brief base class of a Pixel cluster calibration tool
    /// In addition to some common functionality provied by @ref PixelClusterCalibrationCommon
-   /// this class implements the methods to connect the calibrator to the calibrator delegates, and the
-   /// OnTrack and OnBoundState interfaces which will call a single calibrate method.
+   /// this class implements the method to connect the calibrator to the calibrator delegate.
    /// The derived class should overload  calibrate(gctx,cctx,cluster,detElement,tan_incident_angles).
-   /// The derived tool has still to implement the method createOnTrackCalibrator(ctx).
+   /// The derived tool has still to implement the method create(ctx).
    /// If the derived class overloads initialize, initialize of this class must be called.
-   template <typename traj_t>
    class PixelClusterCalibrationToolBase
-      : public extends<AthAlgTool, ActsTrk::IPixelOnTrackCalibratorTool<traj_t>> {
+      : public extends<AthAlgTool, ActsTrk::IPixelOnBoundStateCalibratorTool> {
    public:
-      using base_class = typename extends<AthAlgTool, ActsTrk::IPixelOnTrackCalibratorTool<traj_t>>::base_class;
-      using base_class::base_class;
+      using extends::extends;
 
       /// @brief initializes this base class (must be called by the derived class)
       virtual StatusCode initialize() override;
-
-      /// @brief convenience class to create an OnBoundState calibrator from an OnTrack calibrator.
-      virtual std::unique_ptr<PixelOnBoundStateCalibratorBase > create(const EventContext &ctx) const override {
-         return this->createOnTrackCalibrator(ctx);
-      }
-
-      /// @brief test whether the calibration should be applied after measurement selection (faster)
-      virtual bool calibrateAfterMeasurementSelection() const override;
 
    protected:
       /// @brief create options needed by the calibrator base class.
@@ -164,8 +138,6 @@ namespace ActsTrk::detail {
       ToolHandle<ISiLorentzAngleTool> m_lorentzAngleTool {this, "PixelLorentzAngleTool", "",
                                                           "Tool to retreive Lorentz angle"
       };
-
-      Gaudi::Property<bool> m_postCalibration{this, "CalibrateAfterMeasurementSelection", true};
 
       const PixelID *m_pixelID{}; // The helper object to interpret identifiers
    };

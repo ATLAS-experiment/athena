@@ -1,7 +1,7 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from AthenaConfiguration.AthConfigFlags import AthConfigFlags
-from AthenaConfiguration.Enums import FlagEnum, LHCPeriod
+from AthenaConfiguration.Enums import BeamType, FlagEnum, LHCPeriod
 
 class SeedingStrategy(FlagEnum):
     GridTriplet = "GridTriplet"
@@ -55,14 +55,6 @@ class AmbiguitySolverMode(FlagEnum):
     END_OF_TF = 1
     DURING_TF = 2
 
-# Define the Pixel cluster calibration error strategy modes (the errors that will be used for filtering)
-# CALIBRATED : load the calibration constants from database
-# PITCH  : if we used broad clusters during clustering (so the error is the cluster width) rescale it by the number of pixels
-#          to assign the pitch as error to the cluster
-class PixelErrorStrategy(FlagEnum):
-    CALIBRATED = 0
-    PITCH = 1
-
 # Define the Strip clustering errors assigned to the measurements during clustering
 # These errors will be used during track finding
 # PITCH : assign the pitch as cluster error
@@ -73,74 +65,52 @@ class StripClusteringErrorMode(FlagEnum):
     WIDTH = 1
     TUNED = 2
 
-# Define the Strip cluster calibration error strategy modes (the errors that will be used for filtering)
-# CLUSTERING : Use directly the clustering errors
-# PITCH  : if we used broad clusters during clustering (so the error is the cluster width) rescale it by the number of pixels
-#          to assign the pitch as error to the cluster
-class StripErrorStrategy(FlagEnum):
-    CLUSTERING = 0
-    PITCH = 1
-
 class TrackFitterType(FlagEnum):
     KalmanFitter = 'KalmanFitter' # default ACTS fitter to choose
     GaussianSumFitter = 'GaussianSumFitter' # new experimental implementation
     GlobalChiSquareFitter = 'GlobalChiSquareFitter' # new experimental implementation
 
-# Flag for pixel calibration strategy during track finding
-# - use cluster as is (Uncalibrated)
-# - perform AnalogueClustering either before selecting
-#   measurements for extending tracks (AnalogueClusteringBeforeSelection)
-# - or only apply the AnalogueClustering to selected measurements
-#   (AnalogueClustering)
-# - or add NN corrections, again either on the selected measurements
-#   (NNClustering) or on all candidates (NNClusteringBeforeSelection)
-# - or use truth information (TruthClusterSplitting)
+# Pixel calibration during the track finding, set separately for all candidates
+# (PixelPreSelectionCalibration) and the selected measurements (PixelPostSelectionCalibration)
+# - Uncalibrated         : cluster as is, or keep the pre-selection result after the selection
+# - SingleCell           : box of a single cell, from the cluster width
+# - Broad                : box of the whole cluster, from the cluster width
+# - AnalogueClustering   : charge interpolation
+# - NNClustering         : NN corrections on top of the charge interpolation
+# - TruthClusterSplitting: use truth information
 class PixelCalibrationStrategy(FlagEnum):
     Uncalibrated = "Uncalibrated"
-    AnalogueClusteringBeforeSelection = "AnalogueClusteringBeforeSelection"
+    SingleCell = "SingleCell"
+    Broad = "Broad"
     AnalogueClustering = "AnalogueClustering"
-    NNClusteringBeforeSelection = "NNClusteringBeforeSelection"
     NNClustering = "NNClustering"
     TruthClusterSplitting = "TruthClusterSplitting"
 
-    def usesCalibration(self):
-        """whether a calibrator is needed at all"""
-        return self is not PixelCalibrationStrategy.Uncalibrated
-
-    def usesNN(self):
-        """whether NN corrections are applied on top"""
-        return self in (PixelCalibrationStrategy.NNClustering,
-                        PixelCalibrationStrategy.NNClusteringBeforeSelection)
-
-    def calibrateBeforeSelection(self):
-        """whether only the selected measurements are calibrated"""
-        return self in (PixelCalibrationStrategy.AnalogueClusteringBeforeSelection,
-                        PixelCalibrationStrategy.NNClustering)
-
     def usesOmegas(self):
         """whether the charge interpolation needs the cluster omegas"""
-        return self in (PixelCalibrationStrategy.AnalogueClusteringBeforeSelection,
-                        PixelCalibrationStrategy.AnalogueClustering,
-                        PixelCalibrationStrategy.NNClusteringBeforeSelection,
+        return self in (PixelCalibrationStrategy.AnalogueClustering,
                         PixelCalibrationStrategy.NNClustering)
 
-# Flag for strip calibration strategy during track finding
-# - use cluster as is (Uncalibrated)
-# - use strip pitch / sqrt(12) as error either before selecting
-#   measurements for extending tracks (DigitalCalibrationBeforeSelection)
-# - or only apply it to selected measurements (DigitalCalibration)
+# Strip calibration during the track finding, values as for the pixels
 class StripCalibrationStrategy(FlagEnum):
     Uncalibrated = "Uncalibrated"
-    DigitalCalibrationBeforeSelection = "DigitalCalibrationBeforeSelection"
-    DigitalCalibration = "DigitalCalibration"
+    SingleCell = "SingleCell"
+    Broad = "Broad"
 
-    def usesCalibration(self):
-        """whether a calibrator is needed at all"""
-        return self is not StripCalibrationStrategy.Uncalibrated
+# The box follows the clustering errors, the Run 3 ID keeps the stored ones
+def defaultPixelPreSelectionCalibration(flags):
+    if not flags.Detector.GeometryITk:
+        return PixelCalibrationStrategy.Uncalibrated
+    if flags.Acts.Clusters.UsePixelBroadErrors or flags.Beam.Type is BeamType.Cosmics:
+        return PixelCalibrationStrategy.Broad
+    return PixelCalibrationStrategy.SingleCell
 
-    def calibrateBeforeSelection(self):
-        """whether only the selected measurements are calibrated"""
-        return self is StripCalibrationStrategy.DigitalCalibrationBeforeSelection
+def defaultStripPreSelectionCalibration(flags):
+    if not flags.Detector.GeometryITk:
+        return StripCalibrationStrategy.Uncalibrated
+    return {StripClusteringErrorMode.PITCH: StripCalibrationStrategy.SingleCell,
+            StripClusteringErrorMode.WIDTH: StripCalibrationStrategy.Broad,
+            StripClusteringErrorMode.TUNED: StripCalibrationStrategy.Uncalibrated}[flags.Acts.Clusters.StripClusteringErrorMode]
 
 # Define which space points of a seed are used for the track parameter estimation
 # FirstThree             : the first 3 SPs
@@ -242,7 +212,8 @@ def createActsConfigFlags():
     actscf.addFlag("Acts.Clusters.StripClusteringErrorMode", StripClusteringErrorMode.PITCH,type=StripClusteringErrorMode)
     actscf.addFlag("Acts.Clusters.UsePixelBroadErrors", False)
     # Store the pixel cluster omegas, needed by the charge interpolation
-    actscf.addFlag("Acts.Clusters.ComputeOmegas", lambda pcf: pcf.Acts.PixelCalibrationStrategy.usesOmegas())
+    actscf.addFlag("Acts.Clusters.ComputeOmegas",
+                   lambda pcf: pcf.Acts.PixelPreSelectionCalibration.usesOmegas() or pcf.Acts.PixelPostSelectionCalibration.usesOmegas())
 
     # SpacePoint
     actscf.addFlag('Acts.SpacePoints.useBeamSpotConstraintStrips', True)
@@ -272,8 +243,10 @@ def createActsConfigFlags():
     actscf.addFlag("Acts.Gbts.Training.useStripClusters", True)
 
     # Track finding
-    actscf.addFlag('Acts.PixelCalibrationStrategy', PixelCalibrationStrategy.Uncalibrated, type=PixelCalibrationStrategy)
-    actscf.addFlag('Acts.StripCalibrationStrategy', StripCalibrationStrategy.Uncalibrated, type=StripCalibrationStrategy)
+    actscf.addFlag('Acts.PixelPreSelectionCalibration', defaultPixelPreSelectionCalibration, type=PixelCalibrationStrategy)
+    actscf.addFlag('Acts.PixelPostSelectionCalibration', PixelCalibrationStrategy.Uncalibrated, type=PixelCalibrationStrategy)
+    actscf.addFlag('Acts.StripPreSelectionCalibration', defaultStripPreSelectionCalibration, type=StripCalibrationStrategy)
+    actscf.addFlag('Acts.StripPostSelectionCalibration', StripCalibrationStrategy.Uncalibrated, type=StripCalibrationStrategy)
     actscf.addFlag('Acts.doRotCorrection', True)
     actscf.addFlag('Acts.doPrintTrackStates', False)
     actscf.addFlag('Acts.skipDuplicateSeeds', True)
@@ -294,7 +267,7 @@ def createActsConfigFlags():
     actscf.addFlag('Acts.PixelNNCalibrationVersion', 1) # model contract of the files in PixelNNCalibrationModelsFolder (InDet::PixelClusterNN::Version)
     actscf.addFlag('Acts.PixelNNCalibrationModelsFolder', 'ITkPixelClusterization/nn-01-01-01/') # location of models for pixel ONNX files, extpected content of the foder are: number.onnx, pos1.onnx, pos2.onnx, pos3.onnx
                                                                        # the files are located in /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/
-                                                                       # this flag is used only if PixelCalibrationStrategy is one of the NN strategies
+                                                                       # this flag is used only with the NNClustering pixel calibration
     actscf.addFlag('Acts.refitSeeds', False) # refit seeds for CKF initial parameters
     actscf.addFlag('Acts.initialVarInflation', [1., 1., 1., 1., 1., 1.]) # inflate variances after track parameter estimation
     actscf.addFlag('Acts.doBremRecovery', True)

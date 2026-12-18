@@ -6,7 +6,6 @@
 #define ACTSTRACKRECONSTRUCTION_NNCLUSTERCALIBRATORTOOL_H
 
 #include "src/detail/NNClusterCalibratorToolImpl.h"
-#include "src/detail/Definitions.h"
 
 namespace ActsTrk {
   /***
@@ -15,12 +14,11 @@ namespace ActsTrk {
    * The implementation is actually in: @see NNClusterCalibratorToolImpl
    */
   class ITkNNClusterCalibratorTool :
-    public detail::NNClusterCalibratorToolImpl<ITk::PixelOfflineCalibData, detail::RecoTrackStateContainer> {
+    public detail::NNClusterCalibratorToolImpl<ITk::PixelOfflineCalibData> {
   public:
     using calib_data_t = ITk::PixelOfflineCalibData;
-    using traj_t = detail::RecoTrackStateContainer;
     
-    using detail::NNClusterCalibratorToolImpl<calib_data_t, traj_t>::NNClusterCalibratorToolImpl;
+    using detail::NNClusterCalibratorToolImpl<calib_data_t>::NNClusterCalibratorToolImpl;
   };
   
 } // namespace ActsTrk

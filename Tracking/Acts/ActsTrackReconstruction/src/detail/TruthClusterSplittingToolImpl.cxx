@@ -1,24 +1,17 @@
 /*
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
-#ifndef TRUTHCLUSTERSPLITTINGTOOLIMPL_ICC
-#define TRUTHCLUSTERSPLITTINGTOOLIMPL_ICC
+#include "src/detail/TruthClusterSplittingToolImpl.h"
+#include "src/detail/BoxCovariance.h"
+#include "src/detail/TrackStateFlagHelper.h"
 
-#include <limits>
 #include <cassert>
 #include <format>
-#include "ActsGeometry/ActsDetectorElement.h"
-#include <PixelReadoutGeometry/PixelModuleDesign.h>
-#include "AthenaBaseComps/AthMsgStreamMacros.h"
-#include "InDetReadoutGeometry/SiDetectorElement.h"
-#include "InDetMeasurementUtilities/Helpers.h"
-
 #include <stdexcept>
 
 namespace ActsTrk::detail {
 
-template <typename traj_t>
-StatusCode TruthClusterSplittingToolImpl<traj_t>::initialize()
+StatusCode TruthClusterSplittingToolImpl::initialize()
 {
     ATH_MSG_DEBUG("Initializing " << AthAlgTool::name() << " ...");
 
@@ -27,14 +20,11 @@ StatusCode TruthClusterSplittingToolImpl<traj_t>::initialize()
     ATH_CHECK( m_truthSelectionTool.retrieve() );
     ATH_MSG_DEBUG(AthAlgTool::name() << " successfully initialized");
 
-    ATH_MSG_DEBUG( this->calibrateAfterMeasurementSelection() );
-
     return StatusCode::SUCCESS;
 }
 
-template <typename traj_t>
 const ActsTrk::MeasurementToTruthParticleAssociation*
-TruthClusterSplittingToolImpl<traj_t>::getAssociationMap(const EventContext &ctx) const
+TruthClusterSplittingToolImpl::getAssociationMap(const EventContext &ctx) const
 {
     const MeasurementToTruthParticleAssociation* measToTruth(nullptr);
     if (!SG::get(measToTruth,m_associationMap_key,ctx).isSuccess()) {
@@ -44,20 +34,18 @@ TruthClusterSplittingToolImpl<traj_t>::getAssociationMap(const EventContext &ctx
     return measToTruth;
 }
 
-template <typename traj_t>
 const IAthSelectionTool*
-TruthClusterSplittingToolImpl<traj_t>::getTruthSelectionTool() const
+TruthClusterSplittingToolImpl::getTruthSelectionTool() const
 {
     assert(m_truthSelectionTool.isValid());
     return m_truthSelectionTool.get();
 }
 
 
-template <typename traj_t>
-std::tuple<typename TruthClusterSplittingCalibrator<traj_t>::BASE::Pos,
-           typename TruthClusterSplittingCalibrator<traj_t>::BASE::Cov,
+std::tuple<TruthClusterSplittingCalibrator::BASE::Pos,
+           TruthClusterSplittingCalibrator::BASE::Cov,
            unsigned int>
-TruthClusterSplittingCalibrator<traj_t>::calibrate(
+TruthClusterSplittingCalibrator::calibrate(
     const EventContext& /*ctx*/,
     const Acts::GeometryContext& /*gctx*/,
     const Acts::CalibrationContext& /*cctx*/,
@@ -66,8 +54,8 @@ TruthClusterSplittingCalibrator<traj_t>::calibrate(
     const std::pair<float, float>& /*tan_incidence_angles*/,
     const Acts::Vector2& /*predicted_local_position*/) const
 {
-    typename BASE::Pos pos = cluster.template localPosition<2>();
-    typename BASE::Cov cov = cluster.template localCovariance<2>();
+    BASE::Pos pos = cluster.localPosition<2>();
+    BASE::Cov cov = boxCovariance(cluster, false);
     assert(!cluster.rdoList().empty());
 
     if (m_options.m_measToTruth->sourceContainer() != cluster.container()) { // check compatibility of association map with cluster
@@ -97,6 +85,4 @@ TruthClusterSplittingCalibrator<traj_t>::calibrate(
 }
 
 
-} // namespace ActsTrk
-
-#endif
+} // namespace ActsTrk::detail

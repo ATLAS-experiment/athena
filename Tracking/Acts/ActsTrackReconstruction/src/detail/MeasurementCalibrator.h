@@ -22,11 +22,12 @@
 #include "Acts/Utilities/AlgebraHelpers.hpp"
 #include <Eigen/Core>
 
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IStripOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IHGTDOnTrackCalibratorTool.h"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IStripOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IHGTDOnBoundStateCalibratorTool.h"
 #include "ActsInterop/UnitConverters.h"
 #include "ActsEvent/TrackContainer.h"
+#include "src/detail/TrackStateCalibrator.h"
 
 #include "boost/container/static_vector.hpp"
 
@@ -105,6 +106,16 @@ namespace ActsTrk {
    };
 
 
+   /// @brief tools calibrating the clusters during and after the measurement selection, all optional
+   struct CalibratorTools {
+      const IPixelOnBoundStateCalibratorTool *pixelPre{};
+      const IPixelOnBoundStateCalibratorTool *pixelPost{};
+      const IStripOnBoundStateCalibratorTool *stripPre{};
+      const IStripOnBoundStateCalibratorTool *stripPost{};
+      const IHGTDOnBoundStateCalibratorTool *hgtdPre{};
+      const IHGTDOnBoundStateCalibratorTool *hgtdPost{};
+   };
+
    template <typename traj_t>
    struct MeasurementCalibrator {
       using PixelPos = xAOD::MeasVector<2>;
@@ -143,41 +154,36 @@ namespace ActsTrk {
       PixelPreCalibrator pixel_preCalibrator;
       StripPreCalibrator strip_preCalibrator;
       HGTDPreCalibrator hgtd_preCalibrator;
-      boost::container::static_vector<std::unique_ptr<ClusterCalibratorBase >, 3> m_calibrators;
+      boost::container::static_vector<std::unique_ptr<ClusterCalibratorBase >, 6> m_calibrators;
 
+      // default without a pre tool: stored position and covariance, without a post tool: the pre-selection result
       template <typename T_CalibratorTool, typename T_PreDelegate, typename T_PostDelegate>
       void connect(const EventContext &ctx,
-                   const T_CalibratorTool *calibrator_tool,
+                   const T_CalibratorTool *pre_tool,
+                   const T_CalibratorTool *post_tool,
                    T_PreDelegate &pre_calibrator,
                    T_PostDelegate &post_calibrator) {
-         bool calibrate_after_measurement_selection=true;
-         if (calibrator_tool) {
-            calibrate_after_measurement_selection = calibrator_tool->calibrateAfterMeasurementSelection();
-            auto calibrator = calibrator_tool->createOnTrackCalibrator(ctx);
-            if (calibrate_after_measurement_selection) {
-               calibrator->connectOnTrackCalibrator( post_calibrator);
-            }
-            else {
-               calibrator->connectCalibrator( pre_calibrator );
-            }
+         if (pre_tool) {
+            auto calibrator = pre_tool->create(ctx);
+            calibrator->connectCalibrator( pre_calibrator );
             m_calibrators.push_back(std::move(calibrator));
          }
-         if (calibrate_after_measurement_selection) {
-            using CalibratorBase_t = typename decltype( calibrator_tool->create(ctx) )::element_type;
+         else {
+            using CalibratorBase_t = typename decltype( pre_tool->create(ctx) )::element_type;
             pre_calibrator.template connect<&MeasurementCalibrator::passthrough<CalibratorBase_t::ClusterDIM,
                                                                                 typename CalibratorBase_t::ClusterType>>(this);
          }
+         if (post_tool) {
+            m_calibrators.push_back(detail::connectTrackStateCalibrator<typename traj_t::TrackStateProxy>(ctx, *post_tool, post_calibrator));
+         }
       }
 
-      MeasurementCalibrator(const EventContext &ctx,
-                            const ActsTrk::IPixelOnTrackCalibratorTool<traj_t> *pixelCalibratorTool,
-                            const ActsTrk::IStripOnTrackCalibratorTool<traj_t> *stripCalibratorTool,
-                            const ActsTrk::IHGTDOnTrackCalibratorTool<traj_t> *hgtdCalibratorTool)
+      MeasurementCalibrator(const EventContext &ctx, const CalibratorTools &tools)
       {
-         assert( m_calibrators.capacity() >= 3); // if capacity was constexpr should turn into static_assert
-         connect(ctx,pixelCalibratorTool,pixel_preCalibrator,pixel_postCalibrator);
-         connect(ctx,stripCalibratorTool,strip_preCalibrator,strip_postCalibrator);
-         connect(ctx,hgtdCalibratorTool, hgtd_preCalibrator, hgtd_postCalibrator);
+         assert( m_calibrators.capacity() >= 6); // if capacity was constexpr should turn into static_assert
+         connect(ctx, tools.pixelPre, tools.pixelPost, pixel_preCalibrator, pixel_postCalibrator);
+         connect(ctx, tools.stripPre, tools.stripPost, strip_preCalibrator, strip_postCalibrator);
+         connect(ctx, tools.hgtdPre, tools.hgtdPost, hgtd_preCalibrator, hgtd_postCalibrator);
       }
 
       const PixelCalibrator &pixelPostCalibrator() const  { return pixel_postCalibrator; }

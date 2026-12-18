@@ -17,7 +17,7 @@
 #include "src/ITkAnalogueClusteringTool.h"
 #include "src/ITkNNClusterCalibratorTool.h"
 #include "src/ITkTruthClusterSplittingTool.h"
-#include "src/ITkStripCalibrationTool.h"
+#include "src/BoxCalibrationTools.h"
 #include "src/TrackStatePrinterTool.h"
 #include "src/KalmanFitterTool.h"
 #include "src/GaussianSumFitterTool.h"
@@ -42,7 +42,8 @@ DECLARE_COMPONENT( ActsTrk::TrackFindingGNNAlg )
 DECLARE_COMPONENT( ActsTrk::ITkAnalogueClusteringTool )
 DECLARE_COMPONENT( ActsTrk::ITkNNClusterCalibratorTool )
 DECLARE_COMPONENT( ActsTrk::ITkTruthClusterSplittingTool )
-DECLARE_COMPONENT( ActsTrk::ITkStripCalibrationTool )
+DECLARE_COMPONENT( ActsTrk::PixelBoxCalibrationTool )
+DECLARE_COMPONENT( ActsTrk::StripBoxCalibrationTool )
 DECLARE_COMPONENT( ActsTrk::TrackStatePrinterTool )
 DECLARE_COMPONENT( ActsTrk::KalmanFitterTool )
 DECLARE_COMPONENT( ActsTrk::GaussianSumFitterTool )

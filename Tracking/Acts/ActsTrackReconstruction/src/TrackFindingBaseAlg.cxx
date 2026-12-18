@@ -8,6 +8,7 @@
 #include "ActsGeometry/ATLASMagneticFieldWrapper.h"
 #include "ActsInterop/Logger.h"
 #include "src/detail/AtlasMeasurementSelector.h"
+#include "src/detail/MeasurementCalibrator.h"
 #include "src/detail/FitterHelperFunctions.h"
 #include "src/detail/TrackFindingMeasurements.h"
 #include "ActsInterop/TableUtils.h"
@@ -96,9 +97,12 @@ namespace ActsTrk {
     ATH_CHECK(m_trackingGeometrySvc.retrieve());
     ATH_CHECK(m_ctxProvider.initialize());
     ATH_CHECK(m_trackObserverTool.retrieve(EnableTool{not m_trackObserverTool.empty()}));
-    ATH_CHECK(m_pixelCalibTool.retrieve(EnableTool{not m_pixelCalibTool.empty()}));
-    ATH_CHECK(m_stripCalibTool.retrieve(EnableTool{not m_stripCalibTool.empty()}));
-    ATH_CHECK(m_hgtdCalibTool.retrieve(EnableTool{not m_hgtdCalibTool.empty()}));
+    ATH_CHECK(m_pixelPreCalibTool.retrieve(EnableTool{not m_pixelPreCalibTool.empty()}));
+    ATH_CHECK(m_pixelPostCalibTool.retrieve(EnableTool{not m_pixelPostCalibTool.empty()}));
+    ATH_CHECK(m_stripPreCalibTool.retrieve(EnableTool{not m_stripPreCalibTool.empty()}));
+    ATH_CHECK(m_stripPostCalibTool.retrieve(EnableTool{not m_stripPostCalibTool.empty()}));
+    ATH_CHECK(m_hgtdPreCalibTool.retrieve(EnableTool{not m_hgtdPreCalibTool.empty()}));
+    ATH_CHECK(m_hgtdPostCalibTool.retrieve(EnableTool{not m_hgtdPostCalibTool.empty()}));
 
     // auto magneticField = std::make_shared<ATLASMagneticFieldWrapper>();
     // duplicated so that multi stepper owns different instance of magnetic field than single stepper
@@ -228,11 +232,19 @@ namespace ActsTrk {
       const ActsTrk::ActsVolumeIdToDetectorElementCollectionMap &volumeIdMap,
       TrackFinderOptions &options) const {
 
+    auto enabledTool = [](const auto& handle) { return handle.isEnabled() ? handle.get() : nullptr; };
+    const CalibratorTools calibratorTools{
+        .pixelPre = enabledTool(m_pixelPreCalibTool),
+        .pixelPost = enabledTool(m_pixelPostCalibTool),
+        .stripPre = enabledTool(m_stripPreCalibTool),
+        .stripPost = enabledTool(m_stripPostCalibTool),
+        .hgtdPre = enabledTool(m_hgtdPreCalibTool),
+        .hgtdPost = enabledTool(m_hgtdPostCalibTool),
+    };
+
     std::unique_ptr<ActsTrk::IMeasurementSelector> measurementSelector = ActsTrk::detail::getMeasurementSelector(
         ctx,
-        m_pixelCalibTool.isEnabled() ? &(*m_pixelCalibTool) : nullptr,
-        m_stripCalibTool.isEnabled() ? &(*m_stripCalibTool) : nullptr,
-        m_hgtdCalibTool.isEnabled() ? &(*m_hgtdCalibTool) : nullptr,
+        calibratorTools,
         measurements.measurementRanges(),
         detElStatusArr,
         volumeIdMap,
