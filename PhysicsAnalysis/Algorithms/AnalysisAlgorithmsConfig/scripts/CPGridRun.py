@@ -234,6 +234,8 @@ class CPGridRun:
         sys.argv = ['prun']  # Reset sys.argv to only contain the script name
         prunArgsDict = {}
         prunArgsDict = pandaclient.PrunScript.main(get_options=True)
+        # override some arguments that have different internal name than the argument name
+        prunArgsDict['voms'] = prunArgsDict.pop('vomsRoles', None)
         sys.argv = original_argv  # Restore the original sys.argv
         nonPrunOrCPGridArgs = []
         for arg in argDict:
