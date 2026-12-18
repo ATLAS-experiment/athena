@@ -532,10 +532,10 @@ namespace MissingEtDQA {
         return StatusCode::FAILURE;
       }
 
-      ATH_MSG_INFO("Retrieved core MET container: " << m_corename);
+      ATH_MSG_DEBUG("Retrieved core MET container: " << m_corename);
 
       for (const xAOD::MissingET* term : *coreMet) {
-        ATH_MSG_INFO("  Core MET term: " << term->name());
+        ATH_MSG_DEBUG("  Core MET term: " << term->name());
       }
 
       //Start for MET Rebuilt
@@ -549,42 +549,42 @@ namespace MissingEtDQA {
 
       //See if we can build terms. This will also add the particles into METMaker
       //METMaker will use the particles to apply OR and JVT
-      ATH_MSG_INFO("Starting electron MET rebuild");
+      ATH_MSG_DEBUG("Starting electron MET rebuild");
       // Electrons
       if( (*m_metmaker)->rebuildMET("RefEle", xAOD::Type::Electron, met.get(), basicSelectionElectrons.asDataVector(), metHelper).isFailure() ) {
         ATH_MSG_ERROR("Failed to build electron term.");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("Starting Photon MET rebuild");
+      ATH_MSG_DEBUG("Starting Photon MET rebuild");
       // Photons
       if( (*m_metmaker)->rebuildMET("RefGamma", xAOD::Type::Photon, met.get(), basicSelectionPhotons.asDataVector(), metHelper).isFailure() ) {
         ATH_MSG_ERROR("Failed to build photon term.");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("Starting taus MET rebuild");
+      ATH_MSG_DEBUG("Starting taus MET rebuild");
       // Taus
       if( (*m_metmaker)->rebuildMET("RefTau", xAOD::Type::Tau, met.get(),basicSelectionTaus.asDataVector(),metHelper).isFailure() ) {
         ATH_MSG_ERROR("Failed to build tau term.");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("Starting muon MET rebuild");
+      ATH_MSG_DEBUG("Starting muon MET rebuild");
       // Muons
       if( (*m_metmaker)->rebuildMET("RefMuons", xAOD::Type::Muon, met.get(), basicSelectionMuons.asDataVector(), metHelper).isFailure() ) {
         ATH_MSG_ERROR("Failed to build muon term.");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("Starting jets MET rebuild");
+      ATH_MSG_DEBUG("Starting jets MET rebuild");
       // Jets
       if( (*m_metmaker)->rebuildJetMET("RefJet", "SoftClus", "PVSoftTrk", met.get(), jets, coreMet, metHelper, true).isFailure() ) {
         ATH_MSG_ERROR("Failed to build jet and soft terms.");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("done particles for  MET rebuild");
+      ATH_MSG_DEBUG("done particles for  MET rebuild");
 
       // Setting up other values
       MissingETBase::Types::bitmask_t trksource = static_cast<MissingETBase::Types::bitmask_t>(MissingETBase::Source::Signal::Track);
 
-      ATH_MSG_INFO("starting building FnalTrk for  MET rebuild");
+      ATH_MSG_DEBUG("starting building FnalTrk for  MET rebuild");
 
       if((*met)["PVSoftTrk"]) trksource = (*met)["PVSoftTrk"]->source();
 
@@ -596,7 +596,7 @@ namespace MissingEtDQA {
       if (jet_type == "AntiKt4EMTopo") clsource = static_cast<MissingETBase::Types::bitmask_t>(MissingETBase::Source::Signal::EMTopo);
       else clsource = static_cast<MissingETBase::Types::bitmask_t>(MissingETBase::Source::Signal::UnknownSignal);
 
-      ATH_MSG_INFO("Starting SoftClus for  MET rebuild");
+      ATH_MSG_DEBUG("Starting SoftClus for  MET rebuild");
 
       if((*met)["SoftClus"]) clsource = (*met)["SoftClus"]->source();
       if( met::buildMETSum(finalClusStr, met.get(), clsource).isFailure() )
@@ -605,7 +605,7 @@ namespace MissingEtDQA {
         return StatusCode::FAILURE;
       }
 
-      ATH_MSG_INFO("done Trk and Softclus for  MET rebuild");
+      ATH_MSG_DEBUG("done Trk and Softclus for  MET rebuild");
 
       // Get elements with OR and JVT applied
       // We are getting the particles out of METMaker
@@ -633,7 +633,7 @@ namespace MissingEtDQA {
       met_jetonly->setStore(aux_jetonly.get());
       MissingETAssociationHelper metHelperJetOnly(metMap);
 
-      ATH_MSG_INFO("Start jetonly mu for  MET rebuild"); 
+      ATH_MSG_DEBUG("Start jetonly mu for  MET rebuild"); 
       //MetMaker needs a muon term for the rebuildJetMET. Since we want this to only have jets I will produce a an empty Muon container to pass
       ConstDataVector<MuonContainer> muons_empty(SG::VIEW_ELEMENTS);
       // Build the muon term required by the METMaker correction
@@ -641,12 +641,12 @@ namespace MissingEtDQA {
         ATH_MSG_ERROR("Failed to build empty muon term for jet-only MET");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("Start jetonly jet for  MET rebuild");
+      ATH_MSG_DEBUG("Start jetonly jet for  MET rebuild");
       if( (*m_metmaker)->rebuildJetMET("RefJet", "SoftClus", "PVSoftTrk", met_jetonly.get(), jets, coreMet, metHelperJetOnly, true).isFailure()){
         ATH_MSG_ERROR("Failed to build jet and soft terms for second METMaker");
         return StatusCode::FAILURE;
       }
-      ATH_MSG_INFO("done jetonly for  MET rebuild");
+      ATH_MSG_DEBUG("done jetonly for  MET rebuild");
       std::vector<const xAOD::Jet*> only_jet_elems;
       if (auto pRefJet = (*met_jetonly)["RefJet"]; pRefJet){
         only_jet_elems = met::getMETElements<xAOD::Jet>(*pRefJet);
@@ -673,7 +673,7 @@ namespace MissingEtDQA {
 
       for(const auto it : *met) {
         std::string name = it->name();
-        ATH_MSG_INFO("Looking up MET term: " << name);
+        ATH_MSG_DEBUG("Looking up MET term: " << name);
         auto it_index = map_index.find(name);
         if (it_index == map_index.end()) {
           ATH_MSG_DEBUG("Skipping unbooked MET term: " << name);
