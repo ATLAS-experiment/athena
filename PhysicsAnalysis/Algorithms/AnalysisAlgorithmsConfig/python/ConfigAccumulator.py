@@ -449,10 +449,9 @@ class ConfigAccumulator :
         Despite the name this will also return services and tools. It is
         mostly meant for internal use, particularly for the property
         overrides."""
-        name = self._algPrefix + name + self._algPostfix
-        if name not in self._algorithms:
-            return None
-        return self._algorithms[name]
+        fullName = self._algPrefix + name + self._algPostfix
+        # singleton services and public tools are registered without prefix and postfix
+        return self._algorithms.get(fullName, self._algorithms.get(name))
 
     def createAlgorithm (self, type, name, reentrant=False) :
         """create a new algorithm and register it as the current algorithm"""
