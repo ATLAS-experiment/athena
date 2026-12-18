@@ -2,6 +2,8 @@
 
 atlas_subdir( AthRemoteExecCore )
 
+find_package( MPI COMPONENTS CXX )
+
 atlas_add_library( AthRemoteExecCoreLib
    src/RemoteExecHiveEventLoopMgr.cxx
    src/InputCnvAlg.cxx
@@ -9,7 +11,7 @@ atlas_add_library( AthRemoteExecCoreLib
    src/RequestAlg.cxx
    src/PayloadCodecBase.cxx
    PUBLIC_HEADERS AthRemoteExecCore
-   LINK_LIBRARIES AthRemoteExecGrpcLib AthRemoteExecWireLib
+   LINK_LIBRARIES AthRemoteExecGrpcLib AthRemoteExecMPILib AthRemoteExecWireLib
                   AthenaHiveEventLoopMgrLib AthenaBaseComps AthenaKernel CxxUtils GaudiKernel SGTools StoreGateLib )
 
 atlas_add_component( AthRemoteExecCore
@@ -29,6 +31,7 @@ atlas_install_scripts(
    test/test_remote_exec_fragment.py
    test/test_remote_exec_run_*.py
    test/test_remote_exec_athena_client.sh
+   test/test_remote_exec_mpi.sh
    test/test_remote_exec_backpressure.sh
    test/test_remote_exec_menu_client.sh )
 
@@ -54,6 +57,11 @@ atlas_add_test( RemoteExecFragment
 atlas_add_test( RemoteExecAthenaClient
    SCRIPT test_remote_exec_athena_client.sh
    POST_EXEC_SCRIPT noerror.sh )
+
+atlas_add_test( RemoteExecMPI
+   SCRIPT test_remote_exec_mpi.sh ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG}
+   POST_EXEC_SCRIPT noerror.sh
+   PRIVATE_WORKING_DIRECTORY )
 
 atlas_add_test( RemoteExecBackpressure
    SCRIPT test_remote_exec_backpressure.sh

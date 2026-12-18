@@ -6,6 +6,7 @@
 #include <AthRemoteExecCore/ReplyStaging.h>
 #include <AthRemoteExecCore/RequestDescriptor.h>
 #include <AthRemoteExecGrpc/GrpcServer.h>
+#include <AthRemoteExecMPI/MPIServer.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -41,6 +42,15 @@ RemoteExecHiveEventLoopMgr::RemoteExecHiveEventLoopMgr(const std::string& name,
 RemoteExecHiveEventLoopMgr::~RemoteExecHiveEventLoopMgr() = default;
 
 StatusCode RemoteExecHiveEventLoopMgr::initialize() {
+  if (m_transport != "grpc" && m_transport != "mpi") {
+    ATH_MSG_ERROR("Unknown transport '{}'; expected 'grpc' or 'mpi'",
+                  m_transport.value());
+    return StatusCode::FAILURE;
+  }
+  if (m_transport == "mpi" && m_portFile.empty()) {
+    ATH_MSG_ERROR("PortFile is required for MPI transport");
+    return StatusCode::FAILURE;
+  }
   ATH_CHECK(AthenaHiveEventLoopMgr::initialize());
 
   if (m_sequences.empty()) {
@@ -121,7 +131,12 @@ StatusCode RemoteExecHiveEventLoopMgr::stopRun() {
 StatusCode RemoteExecHiveEventLoopMgr::startServing() {
   // Started here rather than in initialize() so that threads survives any
   // future fork.
-  m_server = std::make_unique<GrpcServer>();
+  const bool mpi = m_transport == "mpi";
+  if (mpi) {
+    m_server = std::make_unique<MPIServer>();
+  } else {
+    m_server = std::make_unique<GrpcServer>();
+  }
 
   std::vector<SequenceInfo> menu;
   menu.reserve(m_sequences.size());
@@ -153,7 +168,8 @@ StatusCode RemoteExecHiveEventLoopMgr::startServing() {
   m_server->setMenu(std::move(menu));
 
   const int boundPort =
-      m_server->start(m_address, m_port, m_queueLimit, m_maxMessageBytes,
+      m_server->start(mpi ? m_portFile.value() : m_address.value(),
+                      m_port, m_queueLimit, m_maxMessageBytes,
                       [this](Server::Level level, const std::string& text) {
                         serverMessage(level, text);
                       },
@@ -162,8 +178,12 @@ StatusCode RemoteExecHiveEventLoopMgr::startServing() {
                           .minPollers = m_rpcMinPollers.value(),
                           .maxPollers = m_rpcMaxPollers.value()});
   if (boundPort < 0) {
-    ATH_MSG_ERROR("Could not start the gRPC server");
+    ATH_MSG_ERROR("Could not start the {} server", m_transport.value());
     return StatusCode::FAILURE;
+  }
+  if (mpi) {
+    ATH_MSG_INFO("MPI server listening; port published in {}", m_portFile.value());
+    return StatusCode::SUCCESS;
   }
   ATH_MSG_INFO("gRPC server listening on {}:{} (completion queues {}, pollers {}-{}; 0 = gRPC default)",
                m_address.value(), boundPort, m_rpcCompletionQueues.value(),

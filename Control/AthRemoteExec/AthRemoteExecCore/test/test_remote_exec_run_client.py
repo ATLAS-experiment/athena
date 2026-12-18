@@ -17,9 +17,13 @@ if __name__ == "__main__":
 
     parser = flags.getArgumentParser()
     parser.add_argument(
+        "--transport", default="grpc",
+        help="Transport used by the client",
+    )
+    parser.add_argument(
         "--target",
         required=True,
-        help="host:port, or a file the server writes its port into",
+        help="gRPC host:port or port file; for MPI, the server's port file",
     )
     parser.add_argument(
         "--ready-timeout",
@@ -30,6 +34,8 @@ if __name__ == "__main__":
     args = flags.fillFromArgs(parser=parser)
     flags.lock()
 
-    cfg = ClientCfg(flags, args.target, ReadyTimeout=args.ready_timeout)
+    cfg = ClientCfg(
+        flags, args.target, Transport=args.transport, ReadyTimeout=args.ready_timeout
+    )
     cfg.printConfig(withDetails=True, summariseProps=False)
     sys.exit(0 if cfg.run().isSuccess() else 1)
