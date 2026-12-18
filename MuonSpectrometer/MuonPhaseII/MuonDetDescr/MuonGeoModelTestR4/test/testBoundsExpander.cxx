@@ -22,7 +22,7 @@
 #include <stdlib.h>
 
 std::ostream& operator<<(std::ostream& ostr, std::span<const Amg::Vector3D> vectors) {
-    for (const auto& [idx, v] : Acts::enumerate(vectors)) {
+    for (const auto&& [idx, v] : Acts::enumerate(vectors)) {
         ostr<<" * "<<(idx+1)<<") - "<<Amg::toString(v)<<std::endl;
     }
     return ostr;

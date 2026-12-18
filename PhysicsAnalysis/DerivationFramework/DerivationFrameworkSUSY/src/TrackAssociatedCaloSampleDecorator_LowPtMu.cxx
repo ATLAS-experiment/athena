@@ -66,7 +66,7 @@ namespace DerivationFramework {
       const double trkPt = trk->pt() * 0.001; // [GeV]
       if (trkPt > m_upperPtLimit || trkPt < m_lowerPtLimit) continue;
 
-      for (const auto& clus : *caloClusters) {
+      for (const xAOD::CaloCluster* clus : *caloClusters) {
         std::vector<float> sampleE;
         std::vector<int> sampleNumber;
 

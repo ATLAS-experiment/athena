@@ -370,7 +370,7 @@ namespace MuonGMR4 {
             }
             const std::shared_ptr<Acts::Volume> secVolume = sector->boundingVolume();
             for (const SpectrometerSector::ChamberPtr& chamber : sector->chambers()){
-                for (const auto&[edgeCount, edge]  : 
+                for (const auto&&[edgeCount, edge]  : 
                         Acts::enumerate(BoundsExpander::cornerPoints(tgContext, *chamber->boundingVolume()))) {
                     ATH_CHECK(pointInside(gctx, *secVolume, edge, std::format("Edge {:}", edgeCount+1),
                                           chamber->readoutEles().front()->identify()));
@@ -439,7 +439,7 @@ namespace MuonGMR4 {
             }
             std::vector<std::size_t> badIndices{};
             const std::vector<Amg::Vector3D> vertices = BoundsExpander::cornerPoints(tgContext, surface);
-            for (const auto& [idx, globVtx] : Acts::enumerate(vertices)) {
+            for (const auto&& [idx, globVtx] : Acts::enumerate(vertices)) {
                 const Amg::Vector3D locVtx = toVol * globVtx;
                 if (sameVolume != volume.volumeBounds().inside(locVtx, tolerance)) {
                     badIndices.push_back(idx);
