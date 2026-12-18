@@ -4,8 +4,10 @@
 
 #include <AthRemoteExecCore/RequestAlg.h>
 #include <AthRemoteExecGrpc/GrpcClient.h>
+#include <AthRemoteExecMPI/MPIClient.h>
 
 #include <chrono>
+#include <exception>
 #include <fstream>
 #include <thread>
 
@@ -13,8 +15,7 @@ namespace AthRemoteExec {
 
 namespace {
 
-/// For port file, wait until it appears and return host:port or return empty
-/// string when deadline expires.
+/// For a gRPC port file, wait until it appears and return host:port.
 std::string resolveTarget(const std::string& target, double timeoutSeconds) {
   if (target.contains(':')) {
     return target;
@@ -49,6 +50,12 @@ StatusCode RequestAlg::initialize() {
     return StatusCode::FAILURE;
   }
 
+  if (m_transport != "grpc" && m_transport != "mpi") {
+    ATH_MSG_ERROR("Unknown transport '{}'; expected 'grpc' or 'mpi'",
+                  m_transport.value());
+    return StatusCode::FAILURE;
+  }
+
   ATH_CHECK(m_inputs.retrieve());
   ATH_CHECK(m_outputs.retrieve());
 
@@ -57,21 +64,34 @@ StatusCode RequestAlg::initialize() {
     m_crossing.push_back(codec.get());
   }
 
-  const std::string target = resolveTarget(m_target.value(), m_readyTimeout);
+  const bool mpi = m_transport == "mpi";
+  const std::string target = mpi ? m_target.value()
+                                 : resolveTarget(m_target.value(), m_readyTimeout);
   if (target.empty()) {
     ATH_MSG_ERROR("No server port appeared in '{}' within {} s",
                   m_target.value(), m_readyTimeout.value());
     return StatusCode::FAILURE;
   }
 
-  m_client = std::make_unique<GrpcClient>(target);
-  if (!m_client->waitUntilReady(m_readyTimeout)) {
-    ATH_MSG_ERROR("Server at {} did not answer within {} s", target,
-                  m_readyTimeout.value());
+  try {
+    if (mpi) {
+      m_client = std::make_unique<MPIClient>(target, m_readyTimeout);
+    } else {
+      m_client = std::make_unique<GrpcClient>(target);
+    }
+    if (!m_client->waitUntilReady(m_readyTimeout)) {
+      ATH_MSG_ERROR("Server at {} did not answer within {} s", target,
+                    m_readyTimeout.value());
+      return StatusCode::FAILURE;
+    }
+  } catch (const std::exception& e) {
+    ATH_MSG_ERROR("Could not connect to {} server at {}: {}",
+                  m_transport.value(), target, e.what());
     return StatusCode::FAILURE;
   }
 
-  ATH_MSG_INFO("Will call '{}' at {}", m_sequence.value(), target);
+  ATH_MSG_INFO("Will call '{}' at {} using {}", m_sequence.value(), target,
+               m_transport.value());
 
   return StatusCode::SUCCESS;
 }
@@ -143,6 +163,11 @@ StatusCode RequestAlg::execute(const EventContext& ctx) const {
     ATH_MSG_DEBUG("Received {} into '{}' ", describe(*payload), codec->key());
   }
 
+  return StatusCode::SUCCESS;
+}
+
+StatusCode RequestAlg::finalize() {
+  m_client.reset();
   return StatusCode::SUCCESS;
 }
 

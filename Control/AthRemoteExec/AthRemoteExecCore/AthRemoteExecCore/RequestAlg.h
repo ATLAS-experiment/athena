@@ -34,12 +34,15 @@ class RequestAlg : public AthAsynchronousAlgorithm {
 
   virtual StatusCode initialize() override;
   virtual StatusCode execute(const EventContext& ctx) const override;
+  virtual StatusCode finalize() override;
 
  private:
+  Gaudi::Property<std::string> m_transport{
+      this, "Transport", "grpc", "Transport to use: grpc or mpi"};
+
   Gaudi::Property<std::string> m_target{
       this, "Target", "",
-      "Server as 'host:port', or the path of a file the server writes its port"
-      "into"};
+      "gRPC host:port or port file; for MPI, the server's port file"};
 
   Gaudi::Property<double> m_readyTimeout{
       this, "ReadyTimeout", 120.0,

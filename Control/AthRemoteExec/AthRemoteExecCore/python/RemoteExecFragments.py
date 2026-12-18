@@ -206,7 +206,8 @@ def RequestAlg(
 
     :param name: Algorithm name
     :param fragment: RemoteExecFragment obtanined from the server via .onClient().fragment("SequenceName")
-    :param target: ``address:port`` of a server client should connect to
+    :param target: gRPC ``address:port`` or port file; for MPI, the server's port file
+    :param kwargs: algorithm properties, including ``Transport="mpi"`` to use MPI
     """
 
     alg = CompFactory.AthRemoteExec.RequestAlg(

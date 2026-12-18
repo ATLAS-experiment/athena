@@ -3,6 +3,7 @@
 atlas_subdir( AthRemoteExecCodecs )
 
 find_package( ROOT COMPONENTS Core Hist )
+find_package( MPI COMPONENTS CXX )
 
 atlas_add_library( AthRemoteExecCodecsLib
    src/Bytestream.cxx
@@ -34,6 +35,7 @@ atlas_install_scripts(
    test/test_remote_exec_bytestream_selection.sh
    test/test_remote_exec_lar_raw_channels.sh
    test/test_remote_exec_root_tbuffer_roundtrip.sh
+   test/test_remote_exec_codecs_mpi.sh
    test/test_remote_exec_xaod_tracks.sh
    test/test_remote_exec_run_codecs_server.py
    test/test_remote_exec_run_codecs_client.py )
@@ -48,27 +50,34 @@ atlas_add_test( RootTBuffer
    LINK_LIBRARIES AthRemoteExecCodecsLib CxxUtils
    POST_EXEC_SCRIPT noerror.sh )
 
-atlas_add_test( BytestreamRoundtrip
+atlas_add_test( gRPCBytestreamRoundtrip
    SCRIPT test_remote_exec_bytestream_roundtrip.sh
    POST_EXEC_SCRIPT noerror.sh
    PRIVATE_WORKING_DIRECTORY )
 
-atlas_add_test( BytestreamSelection
+atlas_add_test( gRPCBytestreamSelection
    SCRIPT test_remote_exec_bytestream_selection.sh
    POST_EXEC_SCRIPT noerror.sh
    PRIVATE_WORKING_DIRECTORY )
 
-atlas_add_test( LArRawChannels
+atlas_add_test( gRPCLArRawChannels
    SCRIPT test_remote_exec_lar_raw_channels.sh
    POST_EXEC_SCRIPT noerror.sh
    PRIVATE_WORKING_DIRECTORY )
 
-atlas_add_test( xAODTracks
+atlas_add_test( gRPCxAODTracks
    SCRIPT test_remote_exec_xaod_tracks.sh
    POST_EXEC_SCRIPT noerror.sh
    PRIVATE_WORKING_DIRECTORY )
 
-atlas_add_test( RootTBufferRoundtrip
+atlas_add_test( gRPCRootTBufferRoundtrip
    SCRIPT test_remote_exec_root_tbuffer_roundtrip.sh
    POST_EXEC_SCRIPT noerror.sh
    PRIVATE_WORKING_DIRECTORY )
+
+foreach( codec ByteStream ByteStreamSelection RootObject xAODTracks LArRawChannels )
+   atlas_add_test( MPI${codec}
+      SCRIPT test_remote_exec_codecs_mpi.sh ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${codec}
+      POST_EXEC_SCRIPT noerror.sh
+      PRIVATE_WORKING_DIRECTORY )
+endforeach()

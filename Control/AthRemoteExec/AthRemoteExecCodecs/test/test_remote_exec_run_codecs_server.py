@@ -17,10 +17,14 @@ if __name__ == "__main__":
 
     parser = flags.getArgumentParser()
     parser.add_argument(
+        "--transport", default="grpc",
+        help="Transport used by the server",
+    )
+    parser.add_argument(
         "--port", type=int, default=0, help="TCP port to bind; 0 lets the OS choose"
     )
     parser.add_argument(
-        "--port-file", default="", help="File to write the bound port to"
+        "--port-file", default="", help="File to write the server port to"
     )
     parser.add_argument(
         "--queue-limit",
@@ -32,7 +36,8 @@ if __name__ == "__main__":
     flags.lock()
 
     cfg = CodecsLoopCfg(
-        flags, Port=args.port, PortFile=args.port_file, QueueLimit=args.queue_limit
+        flags, Transport=args.transport, Port=args.port, PortFile=args.port_file,
+        QueueLimit=args.queue_limit,
     )
     cfg.printConfig(withDetails=True, summariseProps=False)
     sys.exit(0 if cfg.run().isSuccess() else 1)

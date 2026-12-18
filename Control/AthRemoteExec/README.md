@@ -1,6 +1,6 @@
 # AthRemoteExec
 
-This directory contains packages with a core implementation of gRPC-based solution for remote execution of Athena code.
+This directory contains packages for remote execution of Athena code over gRPC or MPI.
 
 ## `Control/AthRemoteExec/AthRemoteExecWire`
 
@@ -20,6 +20,16 @@ A gRPC implementation of `AthRemoteExecWire`.
 - Implementation of client and server interfaces from `AthRemoteExecWire` (`Client.cxx` and `Server.cxx`).
 - Tests for conversions in `test/`
 
+## `Control/AthRemoteExec/AthRemoteExecMPI`
+
+An MPI implementation of `AthRemoteExecWire`.
+
+- Uses boost::binary_archive for now
+- Tests for comunication in `test/`
+
+See [the MPI README](AthRemoteExecMPI/README.md) for runtime requirements and
+how to select MPI in the core components.
+
 ## `Control/AthRemoteExec/AthRemoteExecCore`
 
 - Custom Hive-based EventLoopMgr (`RemoteExecHiveEventLoopMgr.h`), that deals with receiving request, checking their validity, preparing events and dispatching them to the scheduler, and replying back to client.
@@ -28,6 +38,14 @@ A gRPC implementation of `AthRemoteExecWire`.
 - The last server-side algorithm (`OutputCnvAlg.h`), responsible for encoding data that needs to be sent back to client via appropriate Codecs.
 - Client-side equivalent of `InputCnvAlg` and `OutputCnvAlg` (`RequestAlg.h`), encodes all requested data, waits for reply from server, and decodes returned data.
 - Tests for the package are stored in `test/`.
+
+## `Control/AthRemoteExec/AthRemoteExecCodecs`
+
+The codec configurations work with either transport. For the test runners,
+pass `--transport=mpi` to both jobs, set the server's `--port-file` and the
+client's `--target` to the same shared path, and launch them in one MPI job.
+The default remains gRPC. The MPI codec tests can be run with
+`ctest -V -R '^AthRemoteExecCodecs_MPI'`.
 
 ## `Control/AthenaExamples/AthExRemoteExec`
 

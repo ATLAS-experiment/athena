@@ -16,6 +16,10 @@ if __name__ == "__main__":
 
     parser = flags.getArgumentParser()
     parser.add_argument(
+        "--transport", default="grpc",
+        help="Transport used by the server",
+    )
+    parser.add_argument(
         "--port", type=int, default=0, help="TCP port to bind; 0 lets the OS choose"
     )
     parser.add_argument(
@@ -44,6 +48,7 @@ if __name__ == "__main__":
     flags.lock()
 
     kwargs = {
+        "Transport": args.transport,
         "Port": args.port,
         "PortFile": args.port_file,
         "QueueLimit": args.queue_limit,

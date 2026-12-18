@@ -182,12 +182,14 @@ class RemoteExecHiveEventLoopMgr : public AthenaHiveEventLoopMgr {
   Gaudi::Property<std::string> m_requestKey{
       this, "RequestKey", "RemoteExecRequest", "StoreGate key that the request is recorded under."};
 
+  Gaudi::Property<std::string> m_transport{
+      this, "Transport", "grpc", "Transport to use: grpc or mpi"};
   Gaudi::Property<std::string> m_address{
       this, "Address", "0.0.0.0", "Interface the server binds to"};
   Gaudi::Property<int> m_port{
       this, "Port", 0, "TCP port to bind. 0 lets the OS choose."};
   Gaudi::Property<std::string> m_portFile{
-      this, "PortFile", "", "If set, the bound port is written to this file once the server is up. Lets a test client discover a port chosen by the OS"};
+      this, "PortFile", "", "File for the server port; required for MPI"};
   Gaudi::Property<int> m_maxMessageBytes{
       this, "MaxMessageBytes", 256 * 1024 * 1024, "Largest request or reply the server will accept."};
   Gaudi::Property<int> m_rpcCompletionQueues{
