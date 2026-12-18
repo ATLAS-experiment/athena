@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // TileL2ContainerCnv.h 
@@ -13,48 +13,21 @@
 #define TILEEVENTATHENAPOOL_TILEL2CONTAINERCNV_H 
 
 // AthenaPoolCnvSvc includes
-#include "AthenaPoolCnvSvc/T_AthenaPoolCustomCnv.h"
+#include "AthenaPoolCnvSvc/T_AthenaPoolTPCnvCnv.h"
 
 // TileTPCnv includes
 #include "TileTPCnv/TileL2Container_p1.h"
 #include "TileTPCnv/TileL2Container_p2.h"
+#include "TileTPCnv/TileL2ContainerCnv_p1.h"
+#include "TileTPCnv/TileL2ContainerCnv_p2.h"
 
 // TileEvent includes
 #include "TileEvent/TileL2Container.h"
 
-typedef TileL2Container_p2  TileL2Container_PERS;
-
-class TileL2ContainerCnv: public T_AthenaPoolCustomCnv<
-                                      TileL2Container, 
-                                      TileL2Container_PERS 
-                                   > 
-
-{
-
-  // make the factory for this converter our friend
-  friend class CnvFactory<TileL2ContainerCnv>;
-
- protected:
-
-  /** Create the converter from the service locator
-   */
-public:
-  TileL2ContainerCnv(ISvcLocator* svcloc);
-protected:
-
-  /** Build the persistent representation from the transient one.
-   */
-  virtual TileL2Container_PERS*
-    createPersistent( TileL2Container* transCont );
-  
-  /** Build the transient representation from a persistent one
-   */
-  virtual TileL2Container* createTransient(const Token* token);
-
-};
-
-inline TileL2ContainerCnv::TileL2ContainerCnv( ISvcLocator* svcLocator ) :
-  T_AthenaPoolCustomCnv<TileL2Container, TileL2Container_PERS>(svcLocator)
-{}
+using TileL2ContainerCnv =
+  T_AthenaPoolTPCnvCnv<TileL2Container,
+                       TileL2ContainerCnv_p2,
+                       TileL2ContainerCnv_p1,
+                       T_TPCnvNull<TileL2Container> >;
 
 #endif //> TILEEVENTATHENAPOOL_TILEL2CONTAINERCNV_H
