@@ -1,0 +1,34 @@
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+
+# Declare the package name:
+atlas_subdir( MuonCommonByteStream )
+
+# External dependencies:
+find_package( tdaq-common COMPONENTS DataReader EventStorage eformat eformat_write ers )
+find_package( Boost )  # headers only: needed by the ers headers included through eformat
+find_package( GTest )
+
+# Component(s) in the package:
+atlas_add_library( MuonCommonByteStream
+                   src/*.cxx
+                   PUBLIC_HEADERS MuonCommonByteStream
+                   INCLUDE_DIRS ${TDAQ-COMMON_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS}
+                   LINK_LIBRARIES ${TDAQ-COMMON_LIBRARIES} )
+
+# Example application. ROOT (RNTuple output) comes with MuonByteStreamNtuple and is only
+# used by the applications, never by the library:
+atlas_add_executable( muon_bs_dump
+                      src/apps/muon_bs_dump.cxx
+                      INCLUDE_DIRS ${TDAQ-COMMON_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS}
+                      LINK_LIBRARIES MuonCommonByteStream MuonByteStreamNtuple ${TDAQ-COMMON_LIBRARIES} )
+
+# Unit tests:
+if( ${ATLAS_BASE_PROJECT_NAMES} MATCHES "^Athena" )
+   foreach( test gt_BitSlicing gt_FelixHeader gt_RobDecoderBase gt_RobEncoderBase )
+      atlas_add_test( ${test}
+                      SOURCES test/${test}.cxx
+                      INCLUDE_DIRS ${GTEST_INCLUDE_DIRS}
+                      LINK_LIBRARIES AsgTestingLib MuonCommonByteStream TestTools ${GTEST_LIBRARIES}
+                      POST_EXEC_SCRIPT noerror.sh )
+   endforeach()
+endif()
