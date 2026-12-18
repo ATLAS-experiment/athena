@@ -79,7 +79,7 @@ private:
     "InDetTrackParticles",
     "Container of tracks"
   };
-  SG::ReadDecorHandleKey<xAOD::TrackParticleContainer> m_trkLinkKey{this, "trackLinkKey", m_TrkPartContainerKey, "trackLink" };
+  SG::ReadDecorHandleKey<xAOD::TrackParticleContainer> m_trkLinkKey{this, "TrackLinkKey", m_TrkPartContainerKey, "trackLink" };
 };
 } // namespace Trk
 
