@@ -11,7 +11,7 @@
 #include "StoreGate/ReadHandleKey.h"
 #include "InDetCondTools/ISiLorentzAngleTool.h"
 
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
 #include "PixelClusterCalibrationToolBase.h"
 
 #include "ActsEvent/MeasurementToTruthParticleAssociation.h"
@@ -20,7 +20,6 @@
 
 namespace ActsTrk::detail {
 
-   template <typename traj_t>
    class TruthClusterSplittingCalibrator;
 
    /// @brief Options for the truth cluster splitting calibrator
@@ -30,12 +29,11 @@ namespace ActsTrk::detail {
    };
 
    /// @brief the Truth Cluster Splitting Calibrator
-  template <typename traj_t>
   class TruthClusterSplittingCalibrator
-     : public PixelClusterCalibratorBase<TruthClusterSplittingCalibrator<traj_t>, traj_t>
+     : public PixelClusterCalibratorBase<TruthClusterSplittingCalibrator>
   {
   public:
-     using BASE=PixelClusterCalibratorBase<TruthClusterSplittingCalibrator<traj_t>, traj_t>;
+     using BASE=PixelClusterCalibratorBase<TruthClusterSplittingCalibrator>;
      friend BASE;
 
      TruthClusterSplittingCalibrator(PixelClusterCalibratorOptionsBase &&base_options,
@@ -44,8 +42,8 @@ namespace ActsTrk::detail {
           m_options(std::move(options))
      {}
 
-     std::tuple<typename TruthClusterSplittingCalibrator<traj_t>::BASE::Pos,
-                typename TruthClusterSplittingCalibrator<traj_t>::BASE::Cov,
+     std::tuple<TruthClusterSplittingCalibrator::BASE::Pos,
+                TruthClusterSplittingCalibrator::BASE::Cov,
                 unsigned int>
      calibrate(const EventContext& ctx,
                const Acts::GeometryContext& gctx,
@@ -64,22 +62,17 @@ namespace ActsTrk::detail {
    /// Determines whether a cluster is created by one or more truth particles.
    /// The definition of a "reconstructable" truth particles follows the IDPVM definition 
    /// for efficiency plots (see config loaded `Tracking/Acts/ActsConfig/python/ActsMeasurementCalibrationConfig.py:68`)
-  template <typename traj_t>
   class TruthClusterSplittingToolImpl
-     : public PixelClusterCalibrationToolBase<traj_t> {
+     : public PixelClusterCalibrationToolBase {
   public:
-    using BASE = PixelClusterCalibrationToolBase<traj_t>;
+    using BASE = PixelClusterCalibrationToolBase;
     using BASE::BASE;
 
     virtual StatusCode initialize() override;
 
-    virtual std::unique_ptr<PixelOnBoundStateCalibratorBase >  create(const EventContext &ctx) const override {
-       return createOnTrackCalibrator(ctx);
-    }
-
-    virtual std::unique_ptr<PixelOnTrackCalibratorBase<traj_t> > createOnTrackCalibrator(const EventContext &ctx) const override {
-       return std::make_unique<TruthClusterSplittingCalibrator<traj_t> >(this->createBaseOptions(ctx),
-                                                                                   this->createOptions(ctx));
+    virtual std::unique_ptr<PixelOnBoundStateCalibratorBase> create(const EventContext &ctx) const override {
+       return std::make_unique<TruthClusterSplittingCalibrator>(this->createBaseOptions(ctx),
+                                                                this->createOptions(ctx));
     }
 
   protected:
@@ -102,7 +95,5 @@ namespace ActsTrk::detail {
   };
 
 } // namespace ActsTrk::detail
-
-#include "src/detail/TruthClusterSplittingToolImpl.icc"
 
 #endif

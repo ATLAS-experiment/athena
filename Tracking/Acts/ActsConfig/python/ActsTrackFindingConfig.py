@@ -203,28 +203,8 @@ def ActsMainTrackFindingAlgCfg(flags,
             acc.popToolsAndMerge(ActsTrackStatePrinterToolCfg(flags)),
         )
 
-    if 'PixelCalibrator' not in kwargs:
-        from AthenaConfiguration.Enums import BeamType
-
-        if flags.Beam.Type is not BeamType.Cosmics and flags.Acts.PixelCalibrationStrategy.usesCalibration():
-            from ActsConfig.ActsMeasurementCalibrationConfig import ActsPixelCalibrationToolCfg
-
-            kwargs.setdefault(
-                'PixelCalibrator',
-                acc.popToolsAndMerge(ActsPixelCalibrationToolCfg(flags))
-            )
-
-    if 'StripCalibrator' not in kwargs:
-        from AthenaConfiguration.Enums import BeamType
-
-        if flags.Beam.Type is not BeamType.Cosmics and flags.Acts.StripCalibrationStrategy.usesCalibration():
-            from ActsConfig.ActsMeasurementCalibrationConfig import ActsStripCalibrationToolCfg
-
-            kwargs.setdefault(
-                'StripCalibrator',
-                acc.popToolsAndMerge(ActsStripCalibrationToolCfg(flags))
-            )
-
+    from ActsConfig.ActsMeasurementCalibrationConfig import setTrackFindingCalibrators
+    setTrackFindingCalibrators(flags, acc, kwargs)
 
     if flags.Acts.doMonitoring and 'MonTool' not in kwargs:
         from ActsConfig.ActsMonitoringConfig import ActsTrackFindingMonitoringToolCfg

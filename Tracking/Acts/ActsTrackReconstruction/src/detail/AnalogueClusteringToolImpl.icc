@@ -15,26 +15,24 @@
 
 namespace ActsTrk::detail {
 
-template <typename calib_data_t, typename traj_t>
-StatusCode AnalogueClusteringToolImpl<calib_data_t, traj_t>::initialize()
+template <typename calib_data_t>
+StatusCode AnalogueClusteringToolImpl<calib_data_t>::initialize()
 {
     ATH_MSG_DEBUG("Initializing " << AthAlgTool::name() << " ...");
 
     ATH_CHECK( BASE::initialize() );
-    ATH_CHECK(m_clusterErrorKey.initialize()); 
+    ATH_CHECK(m_clusterErrorKey.initialize());
     ATH_MSG_DEBUG(AthAlgTool::name() << " successfully initialized");
     
-    ATH_MSG_DEBUG( this->calibrateAfterMeasurementSelection() );
     ATH_MSG_DEBUG( m_correctCovariance );
     ATH_MSG_DEBUG( m_calibratedCovarianceLowerBound );
-    ATH_MSG_DEBUG( m_errorStrategy );
 
     return StatusCode::SUCCESS;
 }
 
-template <typename calib_data_t, typename traj_t>
+template <typename calib_data_t>
 std::pair<float, float>
-AnalogueClusteringCalibrator<calib_data_t, traj_t>::getCentroid(
+AnalogueClusteringCalibrator<calib_data_t>::getCentroid(
     const EventContext& ctx,
     const xAOD::PixelCluster& cluster,
     const InDetDD::SiDetectorElement& element) const
@@ -84,9 +82,9 @@ AnalogueClusteringCalibrator<calib_data_t, traj_t>::getCentroid(
   return std::make_pair(centroid.xPhi() + shift, centroid.xEta());
 }
 
-template <typename calib_data_t, typename traj_t>
-const typename AnalogueClusteringCalibrator<calib_data_t,traj_t>::error_data_t*
-AnalogueClusteringToolImpl<calib_data_t, traj_t>::getErrorData(const EventContext &ctx) const
+template <typename calib_data_t>
+const typename AnalogueClusteringCalibrator<calib_data_t>::error_data_t*
+AnalogueClusteringToolImpl<calib_data_t>::getErrorData(const EventContext &ctx) const
 {
     SG::ReadCondHandle<calib_data_t> handle(m_clusterErrorKey,ctx);
 
@@ -95,7 +93,7 @@ AnalogueClusteringToolImpl<calib_data_t, traj_t>::getErrorData(const EventContex
       return nullptr;
     }
 
-    const typename AnalogueClusteringCalibrator<calib_data_t,traj_t>::error_data_t* data = handle->getClusterErrorData();
+    const typename AnalogueClusteringCalibrator<calib_data_t>::error_data_t* data = handle->getClusterErrorData();
     if (data == nullptr) {
       ATH_MSG_ERROR("No cluster error data corresponding to " << m_clusterErrorKey);
       return nullptr;
@@ -135,9 +133,9 @@ namespace {
 }
 
 
-template <typename calib_data_t, typename traj_t>
+template <typename calib_data_t>
 std::pair<std::optional<float>, std::optional<float>>
-AnalogueClusteringCalibrator<calib_data_t, traj_t>::getCorrectedPosition(
+AnalogueClusteringCalibrator<calib_data_t>::getCorrectedPosition(
     const EventContext& ctx,
     const xAOD::PixelCluster& cluster,
     const error_data_t& errorData,
@@ -186,10 +184,10 @@ AnalogueClusteringCalibrator<calib_data_t, traj_t>::getCorrectedPosition(
     return std::make_pair(posX, posY);
 }
 
-  template <typename calib_data_t, typename traj_t>
+  template <typename calib_data_t>
   std::pair<std::optional<float>, std::optional<float>>
-  AnalogueClusteringCalibrator<calib_data_t, traj_t>::getCorrectedError(
-    const typename AnalogueClusteringCalibrator<calib_data_t, traj_t>::error_data_t& errorData,
+  AnalogueClusteringCalibrator<calib_data_t>::getCorrectedError(
+    const typename AnalogueClusteringCalibrator<calib_data_t>::error_data_t& errorData,
     [[maybe_unused]] const InDetDD::SiDetectorElement& element,
     const std::pair<float, float>& tan_angles,
     const xAOD::PixelCluster& cluster) const
@@ -200,54 +198,42 @@ AnalogueClusteringCalibrator<calib_data_t, traj_t>::getCorrectedPosition(
       return std::make_pair(errX, errY);
     }
     
-    typename BASE::Cov cov = cluster.template localCovariance<2>();
     int nrows = cluster.channelsInPhi();
     int ncols = cluster.channelsInEta();
 
     auto& [tan_anglePhi, tan_angleEta] = tan_angles;
 
-    if (m_options.m_errorStrategy == 0) {
-    
-      // Special case for very shallow tracks
-      // Error estimated from geometrical projection of
-      // the track path in silicon onto the module surface
-      static constexpr float tan_1 = 1.55740772f; // std::tan(1.f);
-      if (std::abs(tan_anglePhi) > tan_1) {
-        static const double one_over_sqrt12 = 1./std::sqrt(12);
-        double thickness = element.design().thickness();
-        errX = thickness * std::abs(tan_anglePhi) * one_over_sqrt12;
-        errY = thickness * std::abs(tan_angleEta);
-        if (cluster.widthInEta() > errY) {
-          errY = cluster.widthInEta()  * one_over_sqrt12;
-        } else {
-          errY = *errY * one_over_sqrt12;
-        }
-      } else if (nrows > 1 or ncols > 1) {
-        IdentifierHash idHash = cluster.identifierHash();
-        auto [vX, vY] = errorData.getDeltaError(idHash);
-        if (nrows > 1 and vX > 0)
-          errX = vX;
-        if (ncols > 1 and vY > 0)
-          errY = vY;
+    // Special case for very shallow tracks
+    // Error estimated from geometrical projection of
+    // the track path in silicon onto the module surface
+    static constexpr float tan_1 = 1.55740772f; // std::tan(1.f);
+    if (std::abs(tan_anglePhi) > tan_1) {
+      static const double one_over_sqrt12 = 1./std::sqrt(12);
+      double thickness = element.design().thickness();
+      errX = thickness * std::abs(tan_anglePhi) * one_over_sqrt12;
+      errY = thickness * std::abs(tan_angleEta);
+      if (cluster.widthInEta() > errY) {
+        errY = cluster.widthInEta()  * one_over_sqrt12;
+      } else {
+        errY = *errY * one_over_sqrt12;
       }
-    } else if (m_options.m_errorStrategy == 1) { // this should check if we are using broad errors in the clustering tool
-
-      //This assumes that we ran broad errors in the clustering tool
-      errX = std::sqrt(cov(0,0)) / nrows;
-      errY = std::sqrt(cov(1,1)) / ncols;
-      
-    } else  { // throw exception for the moment
-      throw std::runtime_error("Only errorStrategy 0 or 1 is supported for the moment");
+    } else if (nrows > 1 or ncols > 1) {
+      IdentifierHash idHash = cluster.identifierHash();
+      auto [vX, vY] = errorData.getDeltaError(idHash);
+      if (nrows > 1 and vX > 0)
+        errX = vX;
+      if (ncols > 1 and vY > 0)
+        errY = vY;
     }
 
     return std::make_pair(errX, errY);
 }
 
-template <typename calib_data_t, typename traj_t>
-std::tuple<typename AnalogueClusteringCalibrator<calib_data_t, traj_t>::BASE::Pos,
-           typename AnalogueClusteringCalibrator<calib_data_t, traj_t>::BASE::Cov,
+template <typename calib_data_t>
+std::tuple<typename AnalogueClusteringCalibrator<calib_data_t>::BASE::Pos,
+           typename AnalogueClusteringCalibrator<calib_data_t>::BASE::Cov,
            unsigned int>
-AnalogueClusteringCalibrator<calib_data_t, traj_t>::calibrate(
+AnalogueClusteringCalibrator<calib_data_t>::calibrate(
     const EventContext& ctx,
     const Acts::GeometryContext& /*gctx*/,
     const Acts::CalibrationContext& /*cctx*/,
@@ -257,7 +243,7 @@ AnalogueClusteringCalibrator<calib_data_t, traj_t>::calibrate(
     const Acts::Vector2& /*predicted_local_position*/) const
 {  
     typename BASE::Pos pos = cluster.template localPosition<2>();
-    typename BASE::Cov cov = cluster.template localCovariance<2>();
+    typename BASE::Cov cov = boxCovariance(cluster, false);
     assert(!cluster.rdoList().empty());
 
     const error_data_t *errorData = getErrorData();

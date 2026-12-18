@@ -11,9 +11,6 @@
 #include <utility>
 #include <memory>
 
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IStripOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IHGTDOnTrackCalibratorTool.h"
 #include "src/detail/AtlasUncalibSourceLinkAccessor.h"
 #include "Definitions.h"
 
@@ -26,16 +23,14 @@ namespace InDet {
 
 namespace ActsTrk {
    class ActsVolumeIdToDetectorElementCollectionMap;
+   struct CalibratorTools;
 }
 
 namespace ActsTrk::detail {
    bool checkNumMeasurementsCutOff(const std::vector<size_t> &numMeasurementsCutOff);
-   class IOnBoundStateCalibratorTool;
    std::unique_ptr<ActsTrk::IMeasurementSelector>  getMeasurementSelector(
            const EventContext &ctx,
-           const ActsTrk::IPixelOnTrackCalibratorTool<detail::RecoTrackStateContainer> *pixelOnTrackCalibratorTool,
-           const ActsTrk::IStripOnTrackCalibratorTool<detail::RecoTrackStateContainer> *stripOnTrackCalibratorTool,
-           const ActsTrk::IHGTDOnTrackCalibratorTool<detail::RecoTrackStateContainer> *hgtdOnTrackCalibratorTool,
+           const ActsTrk::CalibratorTools &calibratorTools,
            const ActsTrk::detail::MeasurementRangeList &measurementRanges,
            const std::vector<const InDet::SiDetectorElementStatus *> &detectorElementStatus,
            const ActsTrk::ActsVolumeIdToDetectorElementCollectionMap &volumeIdMap,

@@ -6,16 +6,13 @@
 #define ACTSTRACKRECONSTRUCTION_ITKTRUTHCLUSTERSPLITTINGTOOL_H
 
 #include "src/detail/TruthClusterSplittingToolImpl.h"
-#include "src/detail/Definitions.h"
 
 namespace ActsTrk {
 
   class ITkTruthClusterSplittingTool :
-    public detail::TruthClusterSplittingToolImpl<detail::RecoTrackStateContainer> {
+    public detail::TruthClusterSplittingToolImpl {
   public:
-    using traj_t = detail::RecoTrackStateContainer;
-
-    using detail::TruthClusterSplittingToolImpl<traj_t>::TruthClusterSplittingToolImpl;
+    using detail::TruthClusterSplittingToolImpl::TruthClusterSplittingToolImpl;
   };
 
 } // namespace ActsTrk

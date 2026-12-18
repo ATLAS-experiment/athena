@@ -6,9 +6,9 @@
 #define ACTSTRACKRECONSTRUCTION_ONTRACKCALIBRATOR_H
 
 #include "GaudiKernel/ToolHandle.h"
-#include "ActsToolInterfaces/IPixelOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IStripOnTrackCalibratorTool.h"
-#include "ActsToolInterfaces/IHGTDOnTrackCalibratorTool.h"
+#include "ActsToolInterfaces/IPixelOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IStripOnBoundStateCalibratorTool.h"
+#include "ActsToolInterfaces/IHGTDOnBoundStateCalibratorTool.h"
 #include "ActsCalibBase/MeasurementCalibratorBase.h"
 #include "Acts/Geometry/TrackingGeometry.hpp"
 
@@ -19,6 +19,7 @@
 #include "xAODInDetMeasurement/HGTDCluster.h"
 #include "boost/container/static_vector.hpp"
 #include "ActsInterop/UnitConverters.h"
+#include "src/detail/TrackStateCalibrator.h"
 
 namespace ActsTrk::detail {
 
@@ -75,9 +76,9 @@ public:
      *  @param hdtdTool: Reference to a  (configured) calibration tool responsible for the HGTD strip measurements */
     OnTrackCalibrator(const EventContext &ctx,
                       const ActsTrk::ITrackingGeometrySvc* trackGeoSvc,
-                      const ToolHandle<IPixelOnTrackCalibratorTool<traj_t>> &pixelTool,
-                      const ToolHandle<IStripOnTrackCalibratorTool<traj_t>> &stripTool,
-                      const ToolHandle<IHGTDOnTrackCalibratorTool<traj_t>> &hgtdTool);
+                      const ToolHandle<IPixelOnBoundStateCalibratorTool> &pixelTool,
+                      const ToolHandle<IStripOnBoundStateCalibratorTool> &stripTool,
+                      const ToolHandle<IHGTDOnBoundStateCalibratorTool> &hgtdTool);
 
     /** @brief Function that's hooked to the calibration delegate of the implemented Acts fitters
      *  @param geoctx: The geometry context to fetch the local -> global transformations for the surfaces

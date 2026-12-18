@@ -49,10 +49,6 @@ namespace ActsTrk {
    public:
       /// Create a calibrator object for the given event.
       virtual std::unique_ptr<OnBoundStateCalibratorBase<cluster_t, DIM>> create(const EventContext &ctx) const = 0;
-
-      /// @return true if the calibration should only be applied after measurement selection e.g.
-      ///     because it is already too slow to apply it already during measurement selection.
-      virtual bool calibrateAfterMeasurementSelection() const =0;
    };
 
    namespace traits {

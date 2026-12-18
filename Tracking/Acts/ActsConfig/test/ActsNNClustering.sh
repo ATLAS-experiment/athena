@@ -14,7 +14,7 @@ Reco_tf.py \
   --preInclude "InDetConfig.ConfigurationHelpers.OnlyTrackingPreInclude" \
   --preExec 'flags.Exec.FPE=-1; \
              from ActsConfig.ActsConfigFlags import PixelCalibrationStrategy; \
-             flags.Acts.PixelCalibrationStrategy=PixelCalibrationStrategy.NNClustering; \
+             flags.Acts.PixelPostSelectionCalibration=PixelCalibrationStrategy.NNClustering; \
              flags.Acts.Clusters.RetrieveChargeInformation=True' \
   --conditionsTag ${conditions_tag} \
   --inputRDOFile ${input_rdo} \
