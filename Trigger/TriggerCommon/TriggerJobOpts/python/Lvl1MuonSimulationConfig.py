@@ -344,7 +344,7 @@ def TGCTriggerConfig(flags):
     acc.addEventAlgo(tgcAlg)
 
     bwCW_folder="/TGC/TRIGGER/CW_BW"
-    if flags.GeoModel.Run == LHCPeriod.Run3:
+    if flags.GeoModel.Run == LHCPeriod.Run3 or (flags.GeoModel.Run >= LHCPeriod.Run4 and not flags.IOVDb.UseCREST):
         from PathResolver import PathResolver
         bwCW_Run3_filePath=PathResolver.FindCalibFile("TrigT1TGC_CW/BW/CW_BW_Run3.v01.db")
         bwCW_folder="/TGC/TRIGGER/CW_BW_RUN3"
