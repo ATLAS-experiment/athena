@@ -38,27 +38,41 @@ def getDevSignatures():
         ChainProp(name='EF_tau20_mediumGNTau_em_L1eTAU12', groups=SupportPhIGroup+SingleTauGroup+DevGroup, monGroups=['tauMon:online', 'tauMon:shifter']), 
     ]
     
-    # Hit-based per-jet z regression (HitZ) preselection. Working points give
-    # 90/85/80% signal on the HitZV01 outputs at |eta|<2.4, scored as the hypo
-    # does (best n-subset of the passing jets); larger number = looser cut.
-    # The preselection-only chains measure efficiency and rate, the last one
-    # replaces the calorimeter preselection of an existing multi-b chain.
-    # MAXMULT keeps only the leading 30 (20 for six jets) central jets so the
-    # hypo's combinations stay bounded at mu=200.
+    # Hit-based per-jet z regression (HitZ) as a standalone selection on EMTopo
+    # jets, nothing downstream: the calo preselection seeds the HitZ super-RoI
+    # and the HZ hypo is the final one, so each chain's rate and cost are those
+    # of the HitZ step alone. Working points from a likelihood scan on the
+    # HitZV01 outputs, scored as the hypo does (best n-subset of the passing
+    # jets); larger number = looser cut. MAXMULT keeps only the leading 30 (20
+    # for six jets) jets so the hypo's combinations stay bounded at mu=200.
+    # The eta range is written out (0eta400 = ITk acceptance the regression was
+    # trained and scanned in, 0eta360 to study) until the Run-4 menu settles
+    # its eta abbreviations.
     chains['Jet'] = [
-        ChainProp(name='EF_j0_pf_ftf_preselHZ128MAXMULT30cXX4c20_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
-        ChainProp(name='EF_j0_pf_ftf_preselHZ104MAXMULT30cXX4c20_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
-        ChainProp(name='EF_j0_pf_ftf_preselHZ91MAXMULT30cXX4c20_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        # |eta| < 4.0
+        ChainProp(name='EF_j0_HZ87XX4j20XX0eta400_MAXMULT30XX0eta400_presel4j20XX0eta400_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ99XX4j20XX0eta400_MAXMULT30XX0eta400_presel4j20XX0eta400_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ118XX4j20XX0eta400_MAXMULT30XX0eta400_presel4j20XX0eta400_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
         # the likelihood discriminates much better at high jet multiplicity
-        ChainProp(name='EF_j0_pf_ftf_preselHZ208MAXMULT20cXX6c20_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
-        ChainProp(name='EF_j0_pf_ftf_preselHZ177MAXMULT20cXX6c20_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
-        ChainProp(name='EF_j0_pf_ftf_preselHZ152MAXMULT20cXX6c20_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ145XX6j20XX0eta400_MAXMULT20XX0eta400_presel6j20XX0eta400_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ167XX6j20XX0eta400_MAXMULT20XX0eta400_presel6j20XX0eta400_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ196XX6j20XX0eta400_MAXMULT20XX0eta400_presel6j20XX0eta400_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        # |eta| < 3.6
+        ChainProp(name='EF_j0_HZ87XX4j20XX0eta360_MAXMULT30XX0eta360_presel4j20XX0eta360_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ99XX4j20XX0eta360_MAXMULT30XX0eta360_presel4j20XX0eta360_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ118XX4j20XX0eta360_MAXMULT30XX0eta360_presel4j20XX0eta360_L13jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        # the likelihood discriminates much better at high jet multiplicity
+        ChainProp(name='EF_j0_HZ145XX6j20XX0eta360_MAXMULT20XX0eta360_presel6j20XX0eta360_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ167XX6j20XX0eta360_MAXMULT20XX0eta360_presel6j20XX0eta360_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
+        ChainProp(name='EF_j0_HZ196XX6j20XX0eta360_MAXMULT20XX0eta360_presel6j20XX0eta360_L14jJ40', l1SeedThresholds=['FSNOSEED'], groups=MultiJetGroup+DevGroup),
         # Large-R UFO jets
         ChainProp(name='EF_j460C_a10sd_cssk_ufo_nojcalib_ftf_preselj225_L1jJ160', l1SeedThresholds=['FSNOSEED'], groups=SingleJetGroup+DevGroup)
     ]
     
     chains['Bjet'] = [
-        ChainProp(name='EF_j75c_020jvt_j50c_020jvt_j25c_020jvt_j20c_020jvt_SHARED_3j20c_020jvt_bgn282_pf_ftf_preselHZ104MAXMULT30cXX2c20XX2c20_L13jJ40', l1SeedThresholds=['FSNOSEED']*5, groups=MultiBjetGroup+DevGroup),
+        # HitZ replacing the calorimeter preselection of an existing multi-b chain;
+        # the legs taken from that chain keep their own eta
+        ChainProp(name='EF_j75c_020jvt_j50c_020jvt_j25c_020jvt_j20c_020jvt_SHARED_3j20c_020jvt_bgn282_pf_ftf_preselHZ99MAXMULT30XX0eta400XX2c20XX2c20_L13jJ40', l1SeedThresholds=['FSNOSEED']*5, groups=MultiBjetGroup+DevGroup),
     ]
     
     chains['MET'] = []

@@ -89,8 +89,11 @@ def _preselJetHypoToolFromDict(flags, mainChainDict, doTaggingSel=False, doHitZS
     # HitZ has to be tested first, the DIPZ pattern also matches HZ
     usingHITZ = bool(re.match(r'.*HZ', presel_cut_str))
     usingDIPZ = bool(re.match(r'.*Z', presel_cut_str)) and not usingHITZ # Need to determine if there's DIPZ leg anywhere to enforce central jets across all calopresel legs
+    # DIPZ needs every leg central (c, |eta|<2.4). HitZ takes its eta range from
+    # the explicit XX<lo>eta<hi> block after the HZ part, the other legs keep theirs
+    zRegion = 'j' if usingHITZ else 'c'
     if usingDIPZ or usingHITZ:
-        findSel = re.finditer(r'(?P<nJet>\d?[jacf])(?P<ptcut>\d+)', presel_cut_str)
+        findSel = re.finditer(r'(?P<nJet>\d?[jacf])(?P<ptcut>\d+)', re.sub(r'XX\d+eta\d+', '', presel_cut_str))
         findAllJets=[]
         findAllPts=[]
         for match in findSel:
@@ -100,11 +103,29 @@ def _preselJetHypoToolFromDict(flags, mainChainDict, doTaggingSel=False, doHitZS
         nAllJets = sum(int(i[:-1]) for i in findAllJets)
         nCentralJets = sum(int(i[:-1]) if 'c' in i else 0 for i in findAllJets)
         ptCut = min(int(i) for i in findAllPts)
-        assert nAllJets == nCentralJets, "Your preselection has a DIPZ or HitZ part but not only central jets were required. This isn't currently supported. Please investigate."
+        if usingHITZ:
+            nCentralJets = nAllJets
+        assert nAllJets == nCentralJets, "Your preselection has a DIPZ part but not only central jets were required. This isn't currently supported. Please investigate."
 
     preselCommonJetParts = dict(JetChainParts_Default)
     
+    legAppended = False
     for ip,p in enumerate(presel_cut_str.split('XX')):
+        # an explicit <lo>eta<hi> block sets the eta range of the simple leg before it
+        if re.match(r'^\d+eta\d+$', p):
+            if not legAppended: continue # its leg belongs to another step
+            leg = preselChainDict['chainParts'][-1]
+            if leg['hypoScenario'].startswith('HZ'):
+                # for HitZ the range applies to the hypo and its MAXMULT prefilter
+                leg['hypoScenario'] += 'XX' + p
+                leg['prefilters'] = [pf + 'XX' + p for pf in leg['prefilters']]
+                leg['chainPartName'] = 'j0_' + leg['hypoScenario']
+                continue
+            assert leg['hypoScenario']=='simple', f"Explicit eta range {p} must follow a plain jet leg"
+            leg['etaRange'] = p
+            leg['chainPartName'] = f"{leg['multiplicity']}j{leg['threshold']}_{p}"
+            continue
+        legAppended = False
         hascalSel= bool(re.match(r'.*emf\w?\d+', p))
         # This appears to be very much a hack... we should just have separate
         # functions for with/without bjet or tau selections. -- Chris Pollard
@@ -137,7 +158,7 @@ def _preselJetHypoToolFromDict(flags, mainChainDict, doTaggingSel=False, doHitZS
         matched = re.match(pattern_to_test, p)
         assert matched is not None, "Impossible to extract preselection cut for \'{0}\' substring. Please investigate.".format(p)
         cut_dict = matched.groupdict()
-        if hasZsel: cut_dict['region'] = 'c'
+        if hasZsel: cut_dict['region'] = zRegion
         if hasZsel: cut_dict['cut'] = ptCut
 
 
@@ -173,7 +194,7 @@ def _preselJetHypoToolFromDict(flags, mainChainDict, doTaggingSel=False, doHitZS
             threshold='0'
             chainPartName=f'j0_{hyposcenario}'
         elif scenario in ("Z", "HZ"):
-            hyposcenario=f'{scenario}{dipzwp}XX{nCentralJets}c{cut}'
+            hyposcenario=f'{scenario}{dipzwp}XX{nCentralJets}{zRegion}{cut}'
             prefilt = cut_dict['prefilt']   
             if prefilt != '': prefilters.append(prefilt)
             threshold='0'
@@ -224,7 +245,12 @@ def _preselJetHypoToolFromDict(flags, mainChainDict, doTaggingSel=False, doHitZS
         )
 
         preselChainDict['chainParts'] += [tmpChainDict] 
+        legAppended = True
 
+
+    for leg in preselChainDict['chainParts']:
+        assert not (leg['hypoScenario'].startswith('HZ') and 'eta' not in leg['hypoScenario']), \
+            f"{mainChainDict['chainName']}: the HZ preselection needs an explicit XX<lo>eta<hi> block after it"
 
     # We need to pad by the legs not in the preselection expression
     # otherwise the ComboHypo does not find the corresponding

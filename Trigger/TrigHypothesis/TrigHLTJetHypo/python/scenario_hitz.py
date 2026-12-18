@@ -4,10 +4,13 @@ from TrigHLTJetHypo.RepeatedConditionParams import RepeatedConditionParams
 from TrigHLTJetHypo.HelperConfigToolParams import HelperConfigToolParams
 from TrigHLTJetHypo.ConditionDefaults import defaults
 from TrigHLTJetHypo.make_treevec import make_treevec
+from TrigHLTJetHypo.prefilter_maxmult import etaRangeAbbrev
 
 import re
 
-pattern_hitz = r'^HZ(?P<WP>\d+)XX(?P<N>\d+)c(?P<ptlo>\d*)'
+# HZ<WP>XX<N><region><pt>, optionally followed by an explicit XX<lo>eta<hi>
+# range that overrides the region letter
+pattern_hitz = r'^HZ(?P<WP>\d+)XX(?P<N>\d+)(?P<region>[jacf])(?P<ptlo>\d*)(XX(?P<etalo>\d+)eta(?P<etahi>\d+))?$'
 rgx_pattern = re.compile(pattern_hitz)
 
 
@@ -24,9 +27,11 @@ def get_kin_args_from_matchdict(groupdict):
                     '')  # will be assigned default value
     condargs.append(('pt', vals))
 
-    vals = defaults('eta',
-                    '', # will be assigned default value
-                    '240')
+    if groupdict['etahi']:
+        etalo, etahi = groupdict['etalo'], groupdict['etahi']
+    else:
+        etalo, etahi = etaRangeAbbrev[groupdict['region']].split('eta')
+    vals = defaults('eta', etalo, etahi)
     condargs.append(('eta', vals))
 
     return condargs
