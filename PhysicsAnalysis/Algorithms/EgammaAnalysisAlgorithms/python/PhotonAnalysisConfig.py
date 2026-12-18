@@ -333,6 +333,12 @@ class PhotonCalibrationConfig (ConfigBlock) :
             alg.isolationCorrectionTool.AFII_corr = (
                 0 if self.forceFullSimConfigForIso
                 else config.dataType() is DataType.FastSim)
+            if config.geometry() is LHCPeriod.Run2:
+                alg.isolationCorrectionTool.ToolVer = "REL22"
+                alg.isolationCorrectionTool.CorrFile = "IsolationCorrections/v7/isolation_ptcorrections_rel22_Run2.root"
+            elif config.geometry() is LHCPeriod.Run3:
+                alg.isolationCorrectionTool.ToolVer = "REL25"
+                alg.isolationCorrectionTool.CorrFile = "IsolationCorrections/v7/isolation_ptcorrections_rel25_Run3.root"
             AODfixes = config.flags.Input.AODFixesDone
             if "egammatopoIsoFix" in AODfixes:
                 alg.isolationCorrectionTool.FixTimingIssueInCore = False

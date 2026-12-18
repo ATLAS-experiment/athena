@@ -77,12 +77,13 @@ namespace CP {
 
     CP::IsolationCorrection::Version tool_ver;
 
-    if      (m_tool_ver_str == "REL22")   tool_ver = CP::IsolationCorrection::REL22;
+    if      (m_tool_ver_str == "REL25")   tool_ver = CP::IsolationCorrection::REL25;
+    else if (m_tool_ver_str == "REL22")   tool_ver = CP::IsolationCorrection::REL22;
     else if (m_tool_ver_str == "REL21")   tool_ver = CP::IsolationCorrection::REL21;
     else if (m_tool_ver_str == "REL20_2") tool_ver = CP::IsolationCorrection::REL20_2;
     else if (m_tool_ver_str == "REL17_2") tool_ver = CP::IsolationCorrection::REL17_2;
     else {
-      ATH_MSG_WARNING("Tool version not recognized: "<<m_tool_ver_str<<"\nAllowed versions: REL22, REL21, REL20_2, REL17_2");
+      ATH_MSG_WARNING("Tool version not recognized: "<<m_tool_ver_str<<"\nAllowed versions: REL25, REL22, REL21, REL20_2, REL17_2");
       return StatusCode::FAILURE;
     }
 
@@ -95,8 +96,14 @@ namespace CP {
       ATH_MSG_WARNING("The specified correction file is not for "<<m_tool_ver_str<<" please use proper correction file");
       return StatusCode::FAILURE;
     }
-    if (TString(corrFileNameList[0]).Contains("isolation_ptcorrections_rel22_") &&  m_tool_ver_str != "REL22" ){
-      ATH_MSG_WARNING("The specified correction file is not for "<<m_tool_ver_str<<" please use proper correction file");
+    if (TString(corrFileNameList[0]).Contains("isolation_ptcorrections_rel22_") && m_tool_ver_str != "REL22" ){
+      ATH_MSG_WARNING("Run 2 files must be used with REL22 correction files; the configured tool version is "
+                      << m_tool_ver_str << ". Please use the proper correction file or tool version.");
+      return StatusCode::FAILURE;
+    }
+    if (TString(corrFileNameList[0]).Contains("isolation_ptcorrections_rel25") && m_tool_ver_str != "REL25" ){
+      ATH_MSG_WARNING("Run 3 files must be used with REL25 correction files; the configured tool version is "
+                      << m_tool_ver_str << ". Please use the proper correction file or tool version.");
       return StatusCode::FAILURE;
     }
 
@@ -167,7 +174,7 @@ namespace CP {
   // This is not for photon, as it does not consider DD
   CP::CorrectionCode IsolationCorrectionTool::CorrectLeakage(xAOD::Egamma & eg) {
 
-    static const std::vector<xAOD::Iso::IsolationType> topoisolation_types = {xAOD::Iso::topoetcone20,
+    static const std::vector<xAOD::Iso::IsolationType> topoisolation_types = {xAOD::Iso::topoetcone20, xAOD::Iso::topoetcone30,
 									                                                      xAOD::Iso::topoetcone40};
 
     for (auto type : topoisolation_types) {

@@ -319,8 +319,12 @@ class ElectronMomentumCalibrationConfig (ConfigBlock) :
                 alg.isolationCorrectionTool.FixTimingIssueInCore = False
             else:       
                 alg.isolationCorrectionTool.FixTimingIssueInCore = True
-            alg.isolationCorrectionTool.ToolVer = "REL22"
-            alg.isolationCorrectionTool.CorrFile = "IsolationCorrections/v6/isolation_ptcorrections_rel22_mc20.root"
+            if config.geometry() is LHCPeriod.Run2:
+                alg.isolationCorrectionTool.ToolVer = "REL22"
+                alg.isolationCorrectionTool.CorrFile = "IsolationCorrections/v7/isolation_ptcorrections_rel22_Run2.root"
+            elif config.geometry() is LHCPeriod.Run3:
+                alg.isolationCorrectionTool.ToolVer = "REL25"
+                alg.isolationCorrectionTool.CorrFile = "IsolationCorrections/v7/isolation_ptcorrections_rel25_Run3.root"
             alg.egammas = config.readName (self.containerName)
             alg.egammasOut = config.copyName (self.containerName)
             alg.egammasType = 'xAOD::ElectronContainer'

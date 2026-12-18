@@ -30,7 +30,7 @@ class IsolationCorrection : public asg::AsgMessaging{
     StatusCode initialize();
 
     typedef enum { ELECTRON=0, PHOTON=1 } ParticleType;
-    typedef enum { REL17_2=1, REL20_2=2, REL21=3, REL22=4 } Version;
+    typedef enum { REL17_2=1, REL20_2=2, REL21=3, REL22=4, REL25=5 } Version;
 
     void SetCorrectionFile( const std::string& corr_file, const std::string& corr_ddshift_file, const std::string& corr_ddsmearing_file);
     void SetToolVer(CP::IsolationCorrection::Version);
@@ -151,7 +151,7 @@ class IsolationCorrection : public asg::AsgMessaging{
     void loadDDCorr();
 
     static float getPtAtFirstMeasurement( const xAOD::TrackParticle* tp) ;
-    static int GetConversionType(int conversion_flag, float conv_radius, float conv_ratio) ;
+    static int GetConversionType(int conversion_flag, float conv_radius, float conv_ratio, Version ver) ;
 
     // ----------------------------------------------------------------
     // ------------ OLD internal methods ------------------------------
@@ -174,7 +174,7 @@ class IsolationCorrection : public asg::AsgMessaging{
 				                        const std::vector<float>& data_leakage_corrections_ptr= std::vector<float>()) const;
     static float GetPtCorrectionValue(float energy, float etaPointing, float etaCluster, float scale_factor) ;
     float GetPtCorrection_FromGraph(float energy,float etaS2,float etaPointing,float etaCluster,float radius,bool isConversion,ParticleType parttype) const;
-    float GetPtCorrection_FromGraph_2015(float energy, float etaS2, float radius, int conversion_flag, int author, float conv_radius, float conv_ratio, ParticleType parttype) const;
+    float GetPtCorrection_FromGraph_2015(float energy, float etaS2, float radius, int conversion_flag, int author, float conv_radius, float conv_ratio, ParticleType parttype, Version ver) const;
 
     // -------------------------------------------------------------------------------------------
     // ------------- data-driven corrections based on 2017 data ----------------------------------
