@@ -1,7 +1,7 @@
 ///////////////////////// -*- C++ -*- /////////////////////////////
 
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // AthExDecayCnv.h 
@@ -15,56 +15,15 @@
 
 
 // AthenaPoolCnvSvc includes
-#include "AthenaPoolCnvSvc/T_AthenaPoolCustomCnv.h"
+#include "AthenaPoolCnvSvc/T_AthenaPoolTPCnvCnv.h"
 
 // AthExThinning includes
 #include "AthExThinning/AthExDecay.h"
 #include "AthExThinning/AthExDecay_p1.h"
+#include "AthExDecayCnv_p1.h"
 
-// Forward declaration
-
-// the latest persistent representation type of DataCollection:
-typedef AthExDecay_p1  AthExDecay_PERS;
-
-class AthExDecayCnv: public T_AthenaPoolCustomCnv<
-                                          AthExDecay, 
-			                  AthExDecay_PERS 
-			                  > 
-
-{
-
-  // make the factory for this converter our friend
-  friend class CnvFactory<AthExDecayCnv>;
-
-  /////////////////////////////////////////////////////////////////// 
-  // Protected methods: 
-  /////////////////////////////////////////////////////////////////// 
- protected:
-
-  /** Create the converter from the service locator
-   */
-public:
-  AthExDecayCnv(ISvcLocator* svcloc);
-protected:
-
-  /** Build the persistent representation from the transient one.
-   */
-  virtual AthExDecay_PERS*
-  createPersistent( AthExDecay* transCont );
-  
-  /** Build the transient representation from a persistent one
-   */
-  virtual AthExDecay* createTransient(const Token* token);
-
-  /////////////////////////////////////////////////////////////////// 
-  // Protected data: 
-  /////////////////////////////////////////////////////////////////// 
- protected:
-};
-
-/////////////////////////////////////////////////////////////////// 
-/// Inline methods: 
-/////////////////////////////////////////////////////////////////// 
+using AthExDecayCnv =
+  T_AthenaPoolTPCnvCnv<AthExDecay,
+                       AthExDecayCnv_p1>;
 
 #endif //> ATHEXTHINNING_AthExDECAYCNV_H
-
