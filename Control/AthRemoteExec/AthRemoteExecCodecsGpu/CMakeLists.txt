@@ -7,6 +7,7 @@ find_package(traccc)
 
 atlas_add_library( AthRemoteExecCodecsGpuLib
    src/TracccEdmCodec.cxx
+   src/TracccTrkParamCodec.cxx
    PUBLIC_HEADERS AthRemoteExecCodecsGpu
    LINK_LIBRARIES AthRemoteExecCoreLib
                   ActsGPUEventLib AthDeviceInterfacesLib
@@ -32,6 +33,11 @@ atlas_install_scripts(
 atlas_add_test( TracccEdm
    SOURCES test/remote_exec_traccc_edm.cxx
    LINK_LIBRARIES traccc::core vecmem::core ActsGPUEventLib AthRemoteExecCodecsGpuLib
+   POST_EXEC_SCRIPT noerror.sh )
+
+atlas_add_test( TracccTrkParam
+   SOURCES test/remote_exec_traccc_trkparam.cxx
+   LINK_LIBRARIES ActsGPUEventLib AthRemoteExecCodecsGpuLib
    POST_EXEC_SCRIPT noerror.sh )
 
 atlas_add_test( TracccCodecs
