@@ -38,9 +38,9 @@ class VP1TrackingGeometrySystem : public IVP13DSystemSimple {
 public:
   VP1TrackingGeometrySystem();
   virtual ~VP1TrackingGeometrySystem();
-  void buildPermanentSceneGraph(StoreGateSvc* detstore, SoSeparator *root);
-  void buildEventSceneGraph(StoreGateSvc*, SoSeparator *){};
-  QWidget * buildController();
+  void buildPermanentSceneGraph(StoreGateSvc* detstore, SoSeparator *root) override;
+  void buildEventSceneGraph(StoreGateSvc*, SoSeparator *) override {};
+  QWidget * buildController() override;
   void userPickedNode(SoNode*, SoPath*) override;
   void systemuncreate() override;
 
@@ -56,8 +56,8 @@ private:
   void processTrkSurface(const Trk::Surface*, VP1ExtraSepLayerHelper*, unsigned int colorCode);
   void processMsLayDense(const Trk::TrackingVolume* tvol, VP1ExtraSepLayerHelper* sepHelper,VP1ExtraSepLayerHelper* layHelper, int color);
   
-  QByteArray saveState();
-  void restoreFromState( QByteArray ba);
+  QByteArray saveState() override;
+  void restoreFromState(QByteArray ba) override;
     
   struct Imp;
   Imp* m_d;
