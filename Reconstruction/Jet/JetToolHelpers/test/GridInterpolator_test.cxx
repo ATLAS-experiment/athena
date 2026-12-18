@@ -281,6 +281,8 @@ TEST_F(GridInterpolatorTest, Benchmark10MPointsZeroAlloc)
               << "  Speedup                  : " << (msRoot / msGrid) << "x\n";
 
     EXPECT_NEAR(sumGrid, sumRoot, 1e-2);
+#ifndef DEBUGBUILD
     EXPECT_LT(msGrid, msRoot);
+#endif
 }
 
