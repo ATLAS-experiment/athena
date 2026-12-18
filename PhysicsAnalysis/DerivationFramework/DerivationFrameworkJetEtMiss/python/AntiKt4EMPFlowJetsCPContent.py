@@ -15,7 +15,7 @@ AntiKt4EMPFlowJetsCPContent = [
 "AntiKt4EMPFlowJetsAux.bJR4v01_pt",
 "AntiKt4EMPFlowJetsAux.EnergyPerSampling.FracSamplingMax.FracSamplingMaxIndex.Timing.N90Constituents",
 "AntiKt4EMPFlowJetsAux.LArQuality.HECQuality.NegativeE.AverageLArQF",
-"AntiKt4EMPFlowJetsAux.DFCommonJets_jetClean_LooseBad.DFCommonJets_jetClean_TightBad",
+"AntiKt4EMPFlowJetsAux.DFCommonJets_jetClean_LooseBad.DFCommonJets_jetClean_TightBad.DFCommonJets_jetClean_TenaciousBad",
 "AntiKt4EMPFlowJetsAux.PartonTruthLabelID.HadronConeExclExtendedTruthLabelID.HadronConeExclTruthLabelID",
 "AntiKt4EMPFlowJetsAux.QGTransformer_ConstScore",
 "AntiKt4EMPFlowJetsAux.TruthMatch_m.TruthMatch_pt.TruthMatch_rapidity.TruthMatch_phi.TruthMatch_iso.TruthMatch_dR.TruthMatch_PileupLabel.TruthMatch_HSSumPt.TruthMatch_OOTSumPt.TruthMatch_ITSumPt.TruthMatch_Jet",					   

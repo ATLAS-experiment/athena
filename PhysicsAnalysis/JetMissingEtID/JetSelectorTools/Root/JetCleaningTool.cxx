@@ -198,8 +198,9 @@ asg::AcceptData JetCleaningTool::accept( const double emf,
                               const double hecf,
                               const double larq,
                               const double hecq,
-                              //const double time,     //in ns
+                              const double time,     //in ns ***NB:Timing added due to modified Tight WP***
                               const double sumpttrk, //in MeV, same as sumpttrk
+                              const int    numpttrk, // NumTrkPt500PV passed here
                               const double eta,      //emscale Eta  
                               const double pt,       //in MeV, same as sumpttrk
                               const double fmax,
@@ -255,6 +256,11 @@ asg::AcceptData JetCleaningTool::accept( const double emf,
   if (useSuperLLP && std::fabs(negE*0.001)>60) return acceptData;
   
   if (LooseBad==m_cutLevel || LooseBadLLP==m_cutLevel || SuperLooseBadLLP==m_cutLevel || LooseBadTrigger==m_cutLevel){
+      // If the analysis flag is active, reject jets that fall outside the 10ns window
+    if (m_timeCutForLoose && std::fabs(time) > 10.0) {
+      return acceptData; // Returns early as bad/rejected
+    }
+
     acceptData.setCutResult( "Cleaning", true );
     return acceptData;
   }
@@ -264,18 +270,74 @@ asg::AcceptData JetCleaningTool::accept( const double emf,
   //=============================================================
   // NCB monojet-style cut in central, EMF cut in forward
   if (fmax<DBL_MIN) return acceptData;
-  if(std::fabs(eta)<2.4 && chf/fmax<0.1) return acceptData;
+  if(std::fabs(eta)<2.4 && chf/fmax<0.1 && std::abs(time) > 10.0) return acceptData;
   //if(std::fabs(eta)>=2.4 && emf<0.1) return acceptData;
   if(TightBad==m_cutLevel){
     acceptData.setCutResult( "Cleaning", true );
     return acceptData;
   }
 
-  // We should never arrive here!
+//=============================================================
+  //Run-II tenacious cuts (Reference: https://cds.cern.ch/record/2846229/files/ATL-COM-PHYS-2023-012.pdf)
+  //=============================================================
+  if (m_cutLevel == TenaciousBad) {
+    const double absEta = std::abs(eta);
+    const double larQ = larq;
+    const double averageLArQF = AverageLArQF / 65535.0;
+    const double negEGeV = negE / 1000.0;
+    const double absTime = std::abs(time);
+
+    bool isClean = true;
+
+    // --- Central region |eta| < 2.0 ---
+    if (absEta < 2.0) {
+      isClean &= (fmax > 0.0 && fmax < 1.0 && larQ < 1.0);
+      isClean &= (fmax <= 0.2 + 5.0 * emf);
+      isClean &= (fmax <= 0.30 + 8.0 * (1.0 - emf) || absTime <= 10.0);
+      isClean &= (fmax <= 0.8 + 2.0 * emf);
+      isClean &= (negEGeV >= -400.0 + 380.0 * emf);
+      isClean &= (negEGeV >= -150.0 + 130.0 * larQ);
+      isClean &= (larQ <= 0.3 + emf);
+      isClean &= (averageLArQF <= 5.3625 - 5.5 * fmax);
+    }
+
+    // --- Forward region |eta| >= 2.0 ---
+    else {
+      isClean &= (larQ <= 0.98 && averageLArQF <= 0.99);
+
+      if (absEta < 3.2) {
+        // --- Transition region 2.0 <= |eta| < 3.2 ---
+        isClean &= (emf <= 2.2 - 1.5 * larQ);
+        isClean &= (averageLArQF <= 0.5 + 2.5 * emf);
+        isClean &= (negEGeV >= -300.0 + 270.0 * larQ);
+        isClean &= (negE >= -40.0 - 400.0 * emf);
+        isClean &= (!(emf > 0.98 && fmax < 0.9) || absTime <= 10.0);
+        isClean &= (fmax <= 0.4 + 1.5 * emf);
+      }
+      else {
+        // --- Far forward region |eta| >= 3.2 ---
+        isClean &= (fmax >= 0.4 + 6.0 * emf && emf >= 0.05);
+      }
+    }
+
+    // --- Tracker verification selection |eta| < 2.4 ---
+    if (absEta < 2.4 && numpttrk <= 6) {
+      isClean &= (!(emf > 0.9 && fmax > 0.9));
+      isClean &= (!(emf < 0.1 && fmax > 0.9));
+      isClean &= (!(larQ > 0.9 && averageLArQF > 0.9));
+    }
+
+   // Return the appropriate decision for TenaciousBad
+    acceptData.setCutResult("Cleaning", isClean);
+    return acceptData;
+  } // <--- Closes the TenaciousBad block cleanly.
+
+  // =========================================================================
+  // Unknown cut fallback (Keep at the absolute bottom of accept() function)
+  // =========================================================================
   ATH_MSG_ERROR( "Unknown cut name: " << getCutName( m_cutLevel ) << " in JetCleaningTool" );
   return acceptData;
 }
-
 
 void JetCleaningTool::missingVariable(const std::string& varName) const
 {
@@ -292,9 +354,16 @@ asg::AcceptData JetCleaningTool::accept( const xAOD::Jet& jet) const
   // fmax index is not necessarily required
   // This is only used if doUgly is set
   // Handle it gracefully if the variable is not present but doUgly is false
+  std::vector<int> numTrkvec;
+  jet.getAttribute( xAOD::JetAttribute::NumTrkPt500, numTrkvec );
+  int numpttrk = 0;
+  if( ! numTrkvec.empty() ) numpttrk = numTrkvec[0];
   int FracSamplingMaxIndex = -1;
   if (!jet.getAttribute(xAOD::JetAttribute::FracSamplingMaxIndex,FracSamplingMaxIndex) && m_doUgly)
-      missingVariable("FracSamplingMaxIndex"); 
+      missingVariable("FracSamplingMaxIndex");
+  float time = 0;
+  if (!jet.getAttribute(xAOD::JetAttribute::Timing, time))
+      missingVariable("Timing"); 
   // get tight cleaning variables
   float FracSamplingMax = 0;
   if (!jet.getAttribute(xAOD::JetAttribute::FracSamplingMax,FracSamplingMax))
@@ -350,7 +419,9 @@ asg::AcceptData JetCleaningTool::accept( const xAOD::Jet& jet) const
               HECFrac,
               LArQuality,
               HECQuality,
+              time,
               sumpttrk,
+              numpttrk,
               jet.eta(),
               jet.pt(),
               FracSamplingMax,
@@ -398,6 +469,7 @@ JetCleaningTool::CleaningLevel JetCleaningTool::getCutLevel( const std::string& 
   if (s=="LooseBadLLP")     return LooseBadLLP;
   if (s=="LooseBadTrigger")     return LooseBadTrigger;
   if (s=="TightBad")     return TightBad;
+  if (s=="TenaciousBad")     return TenaciousBad;
   return UnknownCut;  
 }
 
@@ -409,6 +481,7 @@ std::string JetCleaningTool::getCutName( const CleaningLevel c)
   if (c==LooseBadLLP)     return "LooseBadLLP";
   if (c==LooseBadTrigger)     return "LooseBadTrigger";
   if (c==TightBad)     return "TightBad";
+  if (c==TenaciousBad)    return "TenaciousBad";
   return "UnknownCut";
 }
 

@@ -92,7 +92,7 @@ def AddJvtDecorationAlgCfg(ConfigFlags, algName = "JvtPassDecorAlg", jetContaine
     acc.addEventAlgo(CompFactory.JetDecorationAlg(algName, **kwargs), primary = True)
     return acc
 
-def AddEventCleanFlagsCfg(ConfigFlags, workingPoints = ['Loose', 'Tight', 'LooseLLP']):
+def AddEventCleanFlagsCfg(ConfigFlags, workingPoints = ['Loose', 'Tight', 'LooseLLP', 'Tenacious']):
     """Add event cleaning flags"""
 
     acc = ComponentAccumulator()
@@ -140,9 +140,9 @@ def AddEventCleanFlagsCfg(ConfigFlags, workingPoints = ['Loose', 'Tight', 'Loose
 
     from JetSelectorTools.JetSelectorToolsConfig import EventCleaningToolCfg,JetCleaningToolCfg
     
-    supportedWPs = ['Loose', 'Tight', 'LooseLLP', 'VeryLooseLLP', 'SuperLooseLLP']
+    supportedWPs = ['Loose', 'Tight', 'LooseLLP', 'VeryLooseLLP', 'SuperLooseLLP', 'Tenacious']
     prefix = "DFCommonJets_"
-    evt_lvl_suppWPs_PFlow = ['LooseBad', 'TightBad']
+    evt_lvl_suppWPs_PFlow = ['LooseBad', 'TightBad', 'TenaciousBad']
 
     for wp in workingPoints:
         if wp not in supportedWPs:

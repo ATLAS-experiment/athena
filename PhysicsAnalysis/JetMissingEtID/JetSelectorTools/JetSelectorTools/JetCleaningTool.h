@@ -51,6 +51,7 @@ public:
     LooseBadLLP,
     LooseBadTrigger,
     TightBad,
+    TenaciousBad,
     UnknownCut
   };
 
@@ -81,8 +82,8 @@ public:
     asg::AcceptData accept( const int isJetClean,
                                               const double sumpttrk, //in MeV, same as sumpttrk
                                               const double fmax,
-					      const double eta,
-					      const double pt, 
+					                          const double eta,
+					                          const double pt, 
                                               const int    fmaxIndex ) const;
 
     /** The main accept method: the actual cuts are applied here */
@@ -90,7 +91,9 @@ public:
                  const double hecf,
                  const double larq,
                  const double hecq,
+                 const double time,     //in ns ***NB:Timing added due to modified Tight WP***
                  const double sumpttrk, //in MeV, same as sumpttrk
+                 const int    numpttrk, // NumTrkPt500PV passed here
                  const double eta,      //emscale Eta  
                  const double pt,       //in MeV, same as sumpttrk
                  const double fmax,
@@ -121,6 +124,7 @@ public:
     Gaudi::Property<bool> m_doUgly{this, "DoUgly", false};
     Gaudi::Property<bool> m_useDecorations{this, "UseDecorations", true};
     Gaudi::Property<bool> m_useLooseDecorForTightCut{this, "UseLooseDecorForTightCut", false};
+    Gaudi::Property<bool> m_timeCutForLoose{this, "TimeCutForLoose", false, "Enable tight timing cut for LooseBad to reject OOT pileup"};
     SG::ConstAccessor<char> m_acc_jetClean{"DFCommonJets_jetClean_LooseBad"};
   
     //
