@@ -16,6 +16,6 @@ atlas_add_library( MuonCalibMath
                    PUBLIC_HEADERS MuonCalibMath
                    INCLUDE_DIRS ${CLHEP_INCLUDE_DIRS}
                    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
-                   LINK_LIBRARIES Acts::Core GeoModelCore::GeoModelHelpers EventPrimitives AthenaKernel ${CLHEP_LIBRARIES}
+                   LINK_LIBRARIES Acts::Core GeoModelCore::GeoModelKernel GeoModelCore::GeoModelHelpers EventPrimitives AthenaKernel ${CLHEP_LIBRARIES}
                    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} )
 
