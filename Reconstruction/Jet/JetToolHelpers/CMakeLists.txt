@@ -72,3 +72,9 @@ if(NOT XAOD_STANDALONE)
   endforeach()
 endif()
 
+if ( "${CMAKE_BUILD_TYPE}" STREQUAL "Debug" )
+  set_source_files_properties(
+     ${CMAKE_CURRENT_SOURCE_DIR}/test/GridInterpolator_test.cxx
+     PROPERTIES
+     COMPILE_DEFINITIONS "DEBUGBUILD" )
+endif()
