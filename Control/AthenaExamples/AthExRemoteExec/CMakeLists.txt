@@ -47,3 +47,14 @@ atlas_add_component( AthExRemoteExec
                   AthenaBaseComps AthenaKernel CxxUtils GaudiKernel SGTools StoreGateLib )
 
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
+atlas_install_scripts( test/remote_exec_itk_split.py test/test_remote_exec_itk_split.sh )
+
+# ITk GPU tracking split between a client and a GPU server, one test per pipeline
+foreach( _pipeline g080 g180 g230 )
+   atlas_add_test( ItkSplit_${_pipeline}
+      PRE_EXEC_SCRIPT "nvidia-check.sh || exit 2"
+      SCRIPT test_remote_exec_itk_split.sh ${_pipeline}
+      POST_EXEC_SCRIPT noerror.sh
+      PRIVATE_WORKING_DIRECTORY
+      PROPERTIES SKIP_RETURN_CODE 2 TIMEOUT 1200 )
+endforeach()

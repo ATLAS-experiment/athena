@@ -186,3 +186,29 @@ class TracccTrackParameters(_TracccEdmBase):
 
     encoding = "traccc-edm/track-parameters"
     tool_type = CompFactory.AthRemoteExec.TracccTrackParametersCodec
+
+
+class TracccTrkParams(Codec):
+    """Codec for sending ActsTrk::TracccTrkParamHostCollection
+
+    The packed seed track parameters and seed measurement indices that
+    TracccTrkParamDeviceConverterAlg leaves in host memory (the g180 pipeline),
+    for TracccTrkParamConverterAlg on the other side. Host memory at both ends,
+    so it needs no tools. The measurement indices point into the traccc
+    measurements, which have to cross as well:
+    ```python
+    remote.add(
+        ...
+        boundaries={
+            "TracccMeasurementCollection": TracccMeasurements(),
+            "TracccPixelSeedsPackedTrkParams": TracccTrkParams(),
+            ...
+        },
+        ...
+    )
+    ```
+    """
+
+    encoding = "traccc-edm/packed-trk-params"
+    tool_type = CompFactory.AthRemoteExec.TracccTrkParamCodec
+    schema_source = Source.none
