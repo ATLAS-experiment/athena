@@ -247,8 +247,9 @@ def PhysValMonitoringCfg(flags, name="PhysValMonManager", tools=None, **kwargs):
 
     if (flags.PhysVal.doLLPSecVtx and
         not flags.PhysVal.LLPSecVtx.useLegacy):
-        logger.warning("LLPSecVtx PhysVal doesn't yet have new "
-                       "GenericMonitoringTool-based implementation")
+        from InDetSecVertexValidation.InDetSecVertexValidationConfig import (
+            PhysValSecVtxGMCfg)
+        acc.merge(PhysValSecVtxGMCfg(flags), sequenceName="PhysValSequence")
 
     if (flags.PhysVal.doHI):
         from PhysValMonitoring.PhysValHIConfig import PhysValHIGMCfg

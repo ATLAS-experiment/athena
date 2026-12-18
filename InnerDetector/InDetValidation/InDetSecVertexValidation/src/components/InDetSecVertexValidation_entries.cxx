@@ -1,11 +1,10 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
-
-// Gaudi/Athena include(s):
-//#include "GaudiKernel/DeclareFactoryEntries.h"
 
 // Local include(s):
 #include "../PhysValSecVtx.h"
+#include "../PhysValSecVtxGM.h"
 
 DECLARE_COMPONENT( PhysValSecVtx )
+DECLARE_COMPONENT( PhysValSecVtxGM )
