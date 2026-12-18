@@ -33,7 +33,6 @@ def setupTrackCaloAssoc(flags, caloClusterName="CaloCalTopoClusters",detectorEta
                                                                   VertexContName=vtxName,
                                                                   WorkingPoint="Nonprompt_All_MaxWeight",
                                                                   HardScatterLinkDeco=""))
-    
     trackParticleClusterAssociation = CompFactory.TrackParticleClusterAssociationAlg(
         "TrackParticleClusterAssociationAlg"+assocPostfix,
         TrackParticleContainerName = trackParticleName,
@@ -47,6 +46,7 @@ def setupTrackCaloAssoc(flags, caloClusterName="CaloCalTopoClusters",detectorEta
         AssociatedClusterDecorKey = "AssoClusters"+assocPostfix,
         UseCovariance = flags.UFO.UseCov,
         DeltaR = flags.UFO.dR,
+        TrackLinkKey = "",
     )
 
     components.addEventAlgo( trackParticleClusterAssociation, seqname)
