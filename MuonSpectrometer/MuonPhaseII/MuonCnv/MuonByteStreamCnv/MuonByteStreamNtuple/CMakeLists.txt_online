@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.14.0)
+
+tdaq_package()
+
+# Header-only RNTuple field groups shared by the dumper applications of all the systems
+find_package( ROOT REQUIRED COMPONENTS ROOTNTuple )
+
+add_library( MuonByteStreamNtuple INTERFACE )
+target_include_directories( MuonByteStreamNtuple INTERFACE ${CMAKE_CURRENT_SOURCE_DIR} )
+target_link_libraries( MuonByteStreamNtuple INTERFACE MuonCommonByteStream ROOT::ROOTNTuple )

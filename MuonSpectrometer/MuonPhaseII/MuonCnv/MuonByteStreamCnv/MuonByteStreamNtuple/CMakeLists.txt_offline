@@ -1,0 +1,17 @@
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+
+# Declare the package name:
+atlas_subdir( MuonByteStreamNtuple )
+
+# External dependencies: ROOT (and VDT, included by the ROOT RNTuple headers through ROOT/RVec.hxx)
+find_package( ROOT COMPONENTS Core ROOTNTuple )
+find_package( VDT )
+
+# Header-only RNTuple field groups shared by the dumper applications of all the systems.
+# ROOT is only needed here and by the applications, never by the decoder/encoder libraries.
+atlas_add_library( MuonByteStreamNtuple
+                   MuonByteStreamNtuple/*.h
+                   INTERFACE
+                   PUBLIC_HEADERS MuonByteStreamNtuple
+                   INCLUDE_DIRS ${ROOT_INCLUDE_DIRS} ${VDT_INCLUDE_DIRS}
+                   LINK_LIBRARIES MuonCommonByteStream ${ROOT_LIBRARIES} )

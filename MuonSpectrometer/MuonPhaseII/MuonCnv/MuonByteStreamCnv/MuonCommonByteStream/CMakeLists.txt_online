@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.14.0)
+
+tdaq_package()
+
+# Package libraries: decoding only, the encoding (RobEncoderBase, RobFragmentBuilder) is built offline only
+
+tdaq_add_library( MuonCommonByteStream
+                  src/FelixHeader.cxx
+                  src/ElinkBase.cxx
+                  src/RobDecoderBase.cxx
+                  src/ByteStreamFileLoop.cxx
+                  LINK_LIBRARIES
+                    tdaq-common::DataReader
+                    tdaq-common::EventStorage
+                    tdaq-common::eformat
+                    tdaq-common::ers )
+
+# Applications
+
+# ROOT (RNTuple output) comes with MuonByteStreamNtuple and is only used by the applications
+tdaq_add_executable( muon_bs_dump
+                     src/apps/muon_bs_dump.cxx
+                     LINK_LIBRARIES
+                       MuonCommonByteStream
+                       MuonByteStreamNtuple )
