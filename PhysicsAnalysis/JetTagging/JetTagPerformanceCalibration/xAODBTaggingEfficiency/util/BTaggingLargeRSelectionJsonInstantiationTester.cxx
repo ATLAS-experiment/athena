@@ -39,11 +39,6 @@ ANA_MSG_SOURCE(testBTaggingLargeRSelectionJsonInstantiationTester, "BTaggingLarg
 using namespace testBTaggingLargeRSelectionJsonInstantiationTester;
 
 int main ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
-    // Change type returned by the ANA_CHECK function in case of error 
-    // NB: this is needed here because the main() function should return an integer
-    // In principle you should NOT call this line for your regular code 
-    ANA_CHECK_SET_TYPE(int);
-
     std::string jsonCalibPath;
     bool allowBinMismatch = false;
     for (int i = 1; i < argc; ++i) {
@@ -64,6 +59,11 @@ int main ATLAS_NOT_THREAD_SAFE (int argc, char* argv[]) {
     }
 
     #ifdef XAOD_STANDALONE
+    // Change type returned by the ANA_CHECK function in case of error
+    // NB: this is needed here because the main() function should return an integer
+    // In principle you should NOT call this line for your regular code
+    ANA_CHECK_SET_TYPE(int);
+
     // Important to do this first!
     // Those lines are only included if using AnalysisBase
     ANA_CHECK(xAOD::Init());

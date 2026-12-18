@@ -171,12 +171,12 @@ std::string makeRegular3DBinsGridpTMassAbseta(const std::vector<double>& pT, con
 }
 
 int test1DGrid ATLAS_NOT_THREAD_SAFE (int /* argc */ , char* /* argv */ [] ) {
+  #ifdef XAOD_STANDALONE
   // Change type returned by the ANA_CHECK function in case of error 
   // NB: this is needed here because the main() function should return an integer
   // In principle you should NOT call this line for your regular code 
   ANA_CHECK_SET_TYPE (int);
 
-  #ifdef XAOD_STANDALONE
   // Important to do this first!
   // Those lines are only included if using AnalysisBase
   ANA_CHECK (xAOD::Init()) ;
@@ -327,12 +327,12 @@ int test1DGrid ATLAS_NOT_THREAD_SAFE (int /* argc */ , char* /* argv */ [] ) {
 }
 
 int test2DGrid ATLAS_NOT_THREAD_SAFE (int /* argc */ , char* /* argv */ [] ) {
+  #ifdef XAOD_STANDALONE
   // Change type returned by the ANA_CHECK function in case of error 
   // NB: this is needed here because the main() function should return an integer
   // In principle you should NOT call this line for your regular code 
   ANA_CHECK_SET_TYPE (int);
 
-  #ifdef XAOD_STANDALONE
   // Important to do this first!
   // Those lines are only included if using AnalysisBase
   ANA_CHECK (xAOD::Init()) ;
@@ -614,12 +614,12 @@ int test2DGrid ATLAS_NOT_THREAD_SAFE (int /* argc */ , char* /* argv */ [] ) {
 
 
 int test3DGrid ATLAS_NOT_THREAD_SAFE (int /* argc */ , char* /* argv */ [] ) {
+  #ifdef XAOD_STANDALONE
   // Change type returned by the ANA_CHECK function in case of error 
   // NB: this is needed here because the main() function should return an integer
   // In principle you should NOT call this line for your regular code 
   ANA_CHECK_SET_TYPE (int);
 
-  #ifdef XAOD_STANDALONE
   // Important to do this first!
   // Those lines are only included if using AnalysisBase
   ANA_CHECK (xAOD::Init()) ;
