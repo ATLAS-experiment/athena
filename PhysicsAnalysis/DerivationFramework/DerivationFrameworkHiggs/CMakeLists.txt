@@ -18,7 +18,7 @@ atlas_add_component( DerivationFrameworkHiggs
    FourMomUtils TrkVKalVrtFitterLib TrkVertexFitterInterfaces TrkVertexAnalysisUtilsLib 
    TrigDecisionToolLib VxVertex egammaInterfacesLib PFlowUtilsLib PhotonVertexSelectionLib VrtSecInclusiveLib PFlowUtilsLib
    EgammaAnalysisInterfacesLib MuonAnalysisInterfacesLib DerivationFrameworkInterfaces CaloDetDescrLib MuonCondSvcLib
-   ExpressionEvaluationLib AthContainers PathResolver
+   ExpressionEvaluationLib AthContainers PathResolver PATCoreLib
    TruthConvertersLib TruthRivetToolsLib TruthUtils 
    ElectronPhotonSelectorToolsLib PFlowUtilsLib JpsiUpsilonToolsLib)
 
