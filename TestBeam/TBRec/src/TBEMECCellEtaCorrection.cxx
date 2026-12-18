@@ -36,8 +36,8 @@ StatusCode TBEMECCellEtaCorrection::initialize()
   } 
   else {
     m_EMEC_response_eta_correction = true;
-    m_EMEC_eta0_1 = 0.5*(m_EMEC_eta1 + m_EMEC_eta2);
-    m_EMEC_eta0_2 = 0.5*(m_EMEC_eta2 + m_EMEC_eta3);
+    m_EMEC_eta0_1 = 0.5*(m_EMEC_eta1.value() + m_EMEC_eta2.value());
+    m_EMEC_eta0_2 = 0.5*(m_EMEC_eta2.value() + m_EMEC_eta3.value());
     log << MSG::INFO << "Correction of EMEC response eta-dependance is ON;" 
 	<<endmsg;
     log << MSG::INFO << "EMEC_eta0_1, EMEC_alpha1, EMEC_beta1 = " <<
