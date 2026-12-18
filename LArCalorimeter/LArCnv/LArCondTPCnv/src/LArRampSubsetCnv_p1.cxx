@@ -104,7 +104,7 @@ LArRampSubsetCnv_p1::persToTrans(const LArRampPersType* persObj,
     if (ncorrs) {
         // corrs exist - resize vector
         std::vector<float> vRamp(nRamps,0.0);
-        LArRampP1  larRampP1(vRamp);
+        LArRampP1  larRampP1(std::move(vRamp));
 
         corrs.resize(ncorrs, LArRampTransType::CorrectionPair(0, larRampP1));
     }
