@@ -20,7 +20,7 @@ namespace MuonExperimental {
         const auto trackPars = trackState.parameters();
 
         const Vector2 unalignedPos = trackPars.template segment<2>(eBoundLoc0);
-        const Vector3 direction = makeDirectionFromPhiTheta(trackPars[eBoundPhi], trackPars[eBoundTheta]);
+        const Vector3 direction = makeDirectionFromPhiTheta(trackPars[eBoundDir0], trackPars[eBoundDir1]);
         Result<Vector2> alignedPos = aeotPosition(tgContext, surface, unalignedPos, direction,
                                                   updator, alignmentContext, logger);
         if (!alignedPos.ok()) {
