@@ -12,27 +12,28 @@
 
 namespace Gaudi {
   namespace Parsers {
+    namespace detail {
+      /**
+       * @brief Gaudi function used to initialize a property from a string.
+       * @param v The object to initialize.
+       * @param s The string from which to initialize.
+       *
+       * Used during Gaudi property handling to set object @c v from the string @c s.
+       * Note that @c s is a representation of the property setting; thus, in the
+       * case of setting a property from a string, @c s will contain quote marks.
+       */
+      StatusCode
+      parse(SG::VarHandleKeyArray& v, std::string_view s)
+      {
+        std::vector<std::string> vp;
+        StatusCode sc = Gaudi::Parsers::parse(vp, s);
 
-    /**
-     * @brief Gaudi function used to initialize a property from a string.
-     * @param v The object to initialize.
-     * @param s The string from which to initialize.
-     *
-     * Used during Gaudi property handling to set object @c v from the string @c s.
-     * Note that @c s is a representation of the property setting; thus, in the
-     * case of setting a property from a string, @c s will contain quote marks.
-     */
-    StatusCode
-    parse(SG::VarHandleKeyArray& v, std::string_view s)
-    {
-      std::vector<std::string> vp;
-      StatusCode sc = Gaudi::Parsers::parse(vp, s);
+        if (sc.isSuccess())
+          sc = v.assign( vp );
 
-      if (sc.isSuccess())
-        sc = v.assign( vp );
-
-      return sc;
-    }
+        return sc;
+      }
+    } // > ns detail
   } //> ns Parsers
 
   namespace Utils {

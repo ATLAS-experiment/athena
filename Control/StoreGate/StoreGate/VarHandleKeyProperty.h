@@ -30,21 +30,35 @@
 #include "StoreGate/WriteDecorHandleKey.h"
 #include "GaudiKernel/DataHandleProperty.h"
 #include <iostream>
+#include <string_view>
+#include <type_traits>
 
-namespace Gaudi { 
+namespace Gaudi {
 namespace Parsers {
+
+namespace detail {
+
+  /**
+   * Implementation of property parsing for @c SG::VarHandleKey
+   * derivatives; called from the constrained @c parse template below.
+   */
+  StatusCode parse(SG::VarHandleKey& v, std::string_view s);
+
+}  //> ns detail
 
 
 /**
  * @brief Gaudi function used to initialize a property from a string.
- * @param v The object to initialize.
- * @param s The string from which to initialize.
  *
- * Used during Gaudi property handling to set object @c v from the string @c s.
- * Note that @c s is a representation of the property setting; thus, in the
- * case of setting a property from a string, @c s will contain quote marks.
+ * Constrained template so that it matches @c SG::VarHandleKey
+ * derivatives exactly and the correct overload can be found by
+ * Gaudi::Parsers::parse.
  */
-StatusCode parse(SG::VarHandleKey& v, std::string_view s);
+template <class T> requires std::is_base_of_v<SG::VarHandleKey, T>
+StatusCode parse(T& v, std::string_view s)
+{
+  return detail::parse(static_cast<SG::VarHandleKey&>(v), s);
+}
 
 } //> ns Parsers
 

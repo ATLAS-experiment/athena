@@ -17,10 +17,30 @@
 #include "StoreGate/WriteHandleKeyArray.h"
 #include "Gaudi/Property.h"
 #include <iostream>
+#include <string_view>
+#include <type_traits>
 
-namespace Gaudi { 
+namespace Gaudi {
   namespace Parsers {
-    StatusCode parse(SG::VarHandleKeyArray& v, std::string_view s);
+    namespace detail {
+      /**
+       * Implementation of property parsing for @c SG::VarHandleKey
+       * derivatives; called from the constrained @c parse template below.
+       */
+      StatusCode parse(SG::VarHandleKeyArray& v, std::string_view s);
+    }
+
+    /**
+     * @brief Gaudi function used to initialize a property from a string.
+     *
+     * Constrained template so that it matches @c SG::VarHandleKeyArray
+     * derivatives exactly and the correct overload can be found by
+     * Gaudi::Parsers::parse.
+     */
+    template <class T> requires std::is_base_of_v<SG::VarHandleKeyArray, T>
+    StatusCode parse(T& v, std::string_view s) {
+      return detail::parse(static_cast<SG::VarHandleKeyArray&>(v), s);
+    }
   }
   
   namespace Utils {

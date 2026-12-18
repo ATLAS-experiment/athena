@@ -21,15 +21,15 @@ static const char* const storeSeparator = "+";
 namespace Gaudi { 
 namespace Parsers {
 
+namespace detail {
 
 /**
- * @brief Gaudi function used to initialize a property from a string.
+ * @brief Implementation of property parsing for @c SG::VarHandleKey.
  * @param v The object to initialize.
  * @param s The string from which to initialize.
  *
- * Used during Gaudi property handling to set object @c v from the string @c s.
- * Note that @c s is a representation of the property setting; thus, in the
- * case of setting a property from a string, @c s will contain quote marks.
+ * Called from the constrained @c parse template declared in
+ * StoreGate/VarHandleKeyProperty.h.
  */
 StatusCode 
 parse(SG::VarHandleKey& v, std::string_view s)
@@ -40,6 +40,8 @@ parse(SG::VarHandleKey& v, std::string_view s)
     sc = v.assign (prop);
   return sc;
 }
+
+} //> ns detail
 
 } //> ns Parsers
 
