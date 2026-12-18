@@ -832,10 +832,9 @@ StatusCode AthenaPoolSharedIOCnvSvc::readData() {
       }
    } else if (token.dbID() != Guid::null()) {
       std::string returnToken;
-      Token* metadataToken = m_poolSvc->getContToken("FID:" + token.dbID().toString(), token.contID(), token.oid().first);
+      std::unique_ptr<Token> metadataToken = m_poolSvc->getContToken("FID:" + token.dbID().toString(), token.contID(), token.oid().first);
       if( metadataToken ) {
          returnToken = metadataToken->toString();
-         metadataToken->release(); metadataToken = nullptr;
       } else {
          returnToken = token.toString();
       }

@@ -129,7 +129,7 @@ void TestDriver::read() {
   std::string pfn;
   std::string technology;
   FileCatalogUtils::getFirstPFN(catalog, fid, pfn, technology);
-  long tech = DbType::getType(technology).type();
+  int tech = DbType::getType(technology).type();
   fdH = dbsession->connect(tech, dbsession->openMode(), fid, pfn);
   if (!fdH) {
     throw std::runtime_error("Could not retrieve a file descriptor to '" + m_lfn1 + "'");

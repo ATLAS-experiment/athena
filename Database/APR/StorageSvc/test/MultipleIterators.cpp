@@ -9,7 +9,6 @@
 #include "GaudiKernel/StatusCode.h"
 
 #include "StorageSvc/IStorageTool.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/FileDescriptor.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbContainer.h"
@@ -132,7 +131,7 @@ TestDriver::testReadingParallelSameContainer()
     throw std::runtime_error( "Could not start a connection." );
   }
 
-  DbDatabase dbH( fd.dbc()->handle() );
+  DbDatabase dbH( fd.dbHandle() );
   if ( !dbH.isValid() )  {
     throw std::runtime_error( "Database is not valid" );
   }

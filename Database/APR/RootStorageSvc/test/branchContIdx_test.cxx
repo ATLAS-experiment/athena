@@ -23,7 +23,6 @@
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/IStorageTool.h"
 #include "StorageSvc/FileDescriptor.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbReflex.h"
 #include "StorageSvc/DbString.h"
@@ -98,7 +97,7 @@ void test(const DbType storageType, const std::string& filename) {
 
    // Set container for master index (enables index synchronization between TTrees)
    DbOption masterIdxOpt("INDEX_MASTER", "", "*");
-   DbDatabase dbH( fd.dbc()->handle() );
+   DbDatabase dbH( fd.dbHandle() );
    if( !dbH.setOption(masterIdxOpt).isSuccess() ) {
      throw std::runtime_error( "Could not set master index option" );
    }

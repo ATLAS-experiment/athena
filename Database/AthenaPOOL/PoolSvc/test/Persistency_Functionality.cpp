@@ -8,7 +8,6 @@
 #include "GaudiKernel/StatusCode.h"
 #include "PersistentDataModel/Placement.h"
 #include "PersistentDataModel/Token.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/DbContainer.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbType.h"
@@ -315,7 +314,7 @@ void TestDriver::readCollections() {
 
   // Opening again a database
   FileDescriptor* fdH = dbsession->connectForRead(m_fileName1);
-  DbDatabase database(fdH->dbc()->handle());
+  DbDatabase database(fdH->dbHandle());
   std::vector<std::string> containers = {"SimpleTestClass_Container", "TestClassPrimitives_Container"};
   for (std::vector<std::string>::const_iterator iContainer = containers.begin(); iContainer != containers.end();
        ++iContainer) {

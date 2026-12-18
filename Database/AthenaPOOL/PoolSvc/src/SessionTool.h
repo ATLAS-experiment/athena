@@ -64,7 +64,7 @@ public:
    */
   virtual Token* registerForWrite(const Placement& place, const void* object, const RootType& type);
 
-  virtual FileDescriptor* connectForWrite(const std::string& fileName, long tech);
+  virtual FileDescriptor* connectForWrite(const std::string& fileName, int tech);
 
   /** Explicitly disconnects all the databases.
    *  If a transaction is active, then all the changes since the last commit are aborted.
@@ -84,17 +84,17 @@ public:
   virtual Io::IoFlag openMode() const { return m_transactionType; }
 
   /// Connects to a database.
-  FileDescriptor* connect(long technology, Io::IoFlag transType, const std::string& fid, const std::string& pfn);
+  FileDescriptor* connect(int technology, Io::IoFlag transType, const std::string& fid, const std::string& pfn);
 
   /// Disconnects from a database.
   void disconnect(FileDescriptor* fdH, bool erase = true);
 
   /// Fetches the FID by trying to temporatily connect to a database.
-  std::string fidForPfn(long technology, const std::string& pfn);
+  std::string fidForPfn(int technology, const std::string& pfn);
 
-  Token* getContToken(FileDescriptor& fd, const std::string& containerName, const unsigned long ientry);
+  std::unique_ptr<Token> getContToken(FileDescriptor& fd, const std::string& containerName, const unsigned long ientry) const;
 
-  bool attributeOfType(long technology, const std::string& attributeName, void* data, const std::type_info& typeInfo,
+  bool attributeOfType(int technology, const std::string& attributeName, void* data, const std::type_info& typeInfo,
                        const std::string& option);
 
   bool attributeOfType(FileDescriptor& fd, const std::string& attributeName, void* data, const std::type_info& typeInfo,
@@ -103,7 +103,7 @@ public:
   bool attributeOfType(FileDescriptor& fd, const std::string& containerName, const std::string& attributeName,
                        void* data, const std::type_info& typeInfo, const std::string& option);
 
-  bool setAttributeOfType(long technology, const std::string& attributeName, const void* data,
+  bool setAttributeOfType(int technology, const std::string& attributeName, const void* data,
                           const std::type_info& typeInfo, const std::string& option);
 
   bool setAttributeOfType(FileDescriptor& fd, const std::string& attributeName, const void* data,
@@ -114,7 +114,7 @@ public:
 
 private:
   /// Registers a database
-  void registerFileDescriptor(FileDescriptor* fdH, long technology, const std::string& lfn = "");
+  void registerFileDescriptor(FileDescriptor* fdH, int technology, const std::string& lfn = "");
 
   /// Deregisters a database.
   void deregisterFileDescriptor(FileDescriptor* fdH);
@@ -129,13 +129,13 @@ private:
   FileDescriptor* lookupByLFN(const std::string& lfn);
 
   /// Returns the storage tool for given a technology type.
-  ToolHandle<IStorageTool>& storageTool(long technology);
+  ToolHandle<IStorageTool>& storageTool(int technology);
 
 private:
   Gaudi::IFileCatalog* m_catalog;
   int m_ageLimit;
   Io::IoFlag m_transactionType;
-  std::map<long, ToolHandle<IStorageTool> > m_dbStorageMap;
+  std::map<int, ToolHandle<IStorageTool> > m_dbStorageMap;
 
   std::set<FileDescriptor*> m_files;
   std::map<std::string, FileDescriptor*> m_fidToFd;
@@ -144,7 +144,7 @@ private:
   std::map<std::string, FileDescriptor*> m_lfnToFd;
   std::map<std::string, std::set<std::string> > m_fidToLfns;
 
-  std::map<FileDescriptor*, long> m_dbToTech;
+  std::map<FileDescriptor*, int> m_dbToTech;
 };
 
 #endif

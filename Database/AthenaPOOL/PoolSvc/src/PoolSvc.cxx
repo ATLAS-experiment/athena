@@ -415,7 +415,7 @@ std::unique_ptr<Collection> PoolSvc::getCollection(const std::string& connection
   return (poolCollection);
 }
 //__________________________________________________________________________
-Token* PoolSvc::getContToken(const std::string& connection, const std::string& collection, const unsigned long ientry) {
+std::unique_ptr<Token> PoolSvc::getContToken(const std::string& connection, const std::string& collection, const unsigned long ientry) {
   std::lock_guard<CallMutex> lock(*m_pers_mut[IPoolSvc::kInputStream]);
   auto& sesH = m_dbSessionVec[IPoolSvc::kInputStream];
   FileDescriptor* fdH = sesH->connectForRead(connection);
@@ -521,7 +521,7 @@ StatusCode PoolSvc::disconnectDb(const std::string& connection, unsigned int con
   return (StatusCode::SUCCESS);
 }
 //_______________________________________________________________________
-StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, long tech, unsigned int contextId) {
+StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, int tech, unsigned int contextId) {
   if (contextId >= m_dbSessionVec.size()) {
     ATH_MSG_WARNING("getAttribute: Using default input Stream instead of id = " << contextId);
     contextId = IPoolSvc::kInputStream;
@@ -544,12 +544,12 @@ StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, 
   return (StatusCode::SUCCESS);
 }
 //_______________________________________________________________________
-StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, long tech, const std::string& dbName,
+StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, int tech, const std::string& dbName,
                                  const std::string& contName, unsigned int contextId) {
   ContextLock lock(contextId, m_pool_mut, m_pers_mut);
   auto& sesH = m_dbSessionVec[contextId];
   FileDescriptor* fdH = 0;
-  if (m_dbSessionVec[contextId]->openMode() == Io::WRITE || m_dbSessionVec[contextId]->openMode() == Io::APPEND) {
+  if (sesH->openMode() == Io::WRITE || sesH->openMode() == Io::APPEND) {
     fdH = sesH->connectForWrite(dbName, tech);
   } else {
     fdH = sesH->connectForRead(dbName);
@@ -557,21 +557,20 @@ StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, 
   if (!fdH) {
     throw std::runtime_error("Could not retrieve a file descriptor to '" + dbName + "'");
   }
-  FileDescriptor fd = *fdH;
   std::ostringstream oss;
   if (contName.empty()) {
     if (data == "DbLonglong") {
       long long int attr_data;
-      oss << std::dec << sesH->attributeOfType(fd, optName, static_cast<void*>(&attr_data), typeid(long long int), "");
+      oss << std::dec << sesH->attributeOfType(*fdH, optName, static_cast<void*>(&attr_data), typeid(long long int), "");
     } else if (data == "double") {
       double attr_data;
-      oss << std::dec << sesH->attributeOfType(fd, optName, static_cast<void*>(&attr_data), typeid(double), "");
+      oss << std::dec << sesH->attributeOfType(*fdH, optName, static_cast<void*>(&attr_data), typeid(double), "");
     } else if (data == "string") {
       char* attr_data;
-      oss << std::dec << sesH->attributeOfType(fd, optName, static_cast<void*>(&attr_data), typeid(char*), "");
+      oss << std::dec << sesH->attributeOfType(*fdH, optName, static_cast<void*>(&attr_data), typeid(char*), "");
     } else {
       int attr_data;
-      oss << std::dec << sesH->attributeOfType(fd, optName, static_cast<void*>(&attr_data), typeid(int), "");
+      oss << std::dec << sesH->attributeOfType(*fdH, optName, static_cast<void*>(&attr_data), typeid(int), "");
     }
     ATH_MSG_INFO("Database (" << dbName << ") attribute [" << optName << "]" << ": " << oss.str());
   } else {
@@ -580,15 +579,15 @@ StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, 
     if (data == "DbLonglong") {
       long long int attr_data;
       oss << std::dec
-          << sesH->attributeOfType(fd, contNameMod, optName, static_cast<void*>(&attr_data), typeid(long long int), "");
+          << sesH->attributeOfType(*fdH, contNameMod, optName, static_cast<void*>(&attr_data), typeid(long long int), "");
     } else if (data == "double") {
       double attr_data;
       oss << std::dec
-          << sesH->attributeOfType(fd, contNameMod, optName, static_cast<void*>(&attr_data), typeid(double), "");
+          << sesH->attributeOfType(*fdH, contNameMod, optName, static_cast<void*>(&attr_data), typeid(double), "");
     } else {
       int attr_data;
       oss << std::dec
-          << sesH->attributeOfType(fd, contNameMod, optName, static_cast<void*>(&attr_data), typeid(int), "");
+          << sesH->attributeOfType(*fdH, contNameMod, optName, static_cast<void*>(&attr_data), typeid(int), "");
     }
     ATH_MSG_INFO("Container attribute [" << contName << "." << optName << "]: " << oss.str());
   }
@@ -596,7 +595,7 @@ StatusCode PoolSvc::getAttribute(const std::string& optName, std::string& data, 
   return (StatusCode::SUCCESS);
 }
 //_______________________________________________________________________
-StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& data, long tech,
+StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& data, int tech,
                                  unsigned int contextId) {
   if (contextId >= m_dbSessionVec.size()) {
     ATH_MSG_WARNING("setAttribute: Using default output Stream instead of id = " << contextId);
@@ -621,7 +620,7 @@ StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& 
   return (StatusCode::SUCCESS);
 }
 //_______________________________________________________________________
-StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& data, long tech,
+StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& data, int tech,
                                  const std::string& dbName, const std::string& contName, unsigned int contextId) {
   if (contextId >= m_dbSessionVec.size()) {
     ATH_MSG_WARNING("setAttribute: Using default output Stream instead of id = " << contextId);
@@ -630,7 +629,7 @@ StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& 
   ContextLock lock(contextId, m_pool_mut, m_pers_mut);
   auto& sesH = m_dbSessionVec[contextId];
   FileDescriptor* fdH = 0;
-  if (m_dbSessionVec[contextId]->openMode() == Io::WRITE || m_dbSessionVec[contextId]->openMode() == Io::APPEND) {
+  if (sesH->openMode() == Io::WRITE || sesH->openMode() == Io::APPEND) {
     fdH = sesH->connectForWrite(dbName, tech);
   } else {
     fdH = sesH->connectForRead(dbName);
@@ -638,7 +637,6 @@ StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& 
   if (!fdH) {
     throw std::runtime_error("Could not retrieve a file descriptor to '" + dbName + "'");
   }
-  FileDescriptor fd = *fdH;
   bool retError = false;
   std::string objName;
   bool hasTTreeName = contName.starts_with("TTree=");
@@ -647,14 +645,14 @@ StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& 
     if (!isNumber(data)) {
       const char* atttibuteValue = data.c_str();
       retError =
-          sesH->setAttributeOfType(fd, optName, static_cast<const void*>(&atttibuteValue), typeid(char*), objName);
+          sesH->setAttributeOfType(*fdH, optName, static_cast<const void*>(&atttibuteValue), typeid(char*), objName);
     } else if (data[data.size() - 1] == 'L') {
       const long long int& atttibuteValue = atoll(data.c_str());
-      retError = sesH->setAttributeOfType(fd, optName, static_cast<const void*>(&atttibuteValue), typeid(long long int),
+      retError = sesH->setAttributeOfType(*fdH, optName, static_cast<const void*>(&atttibuteValue), typeid(long long int),
                                           objName);
     } else {
       const int& atttibuteValue = atoi(data.c_str());
-      retError = sesH->setAttributeOfType(fd, optName, static_cast<const void*>(&atttibuteValue), typeid(int), objName);
+      retError = sesH->setAttributeOfType(*fdH, optName, static_cast<const void*>(&atttibuteValue), typeid(int), objName);
     }
     if (!retError) {
       ATH_MSG_DEBUG("Failed to set POOL property, " << optName << " to " << data);
@@ -678,11 +676,11 @@ StatusCode PoolSvc::setAttribute(const std::string& optName, const std::string& 
         contName.find("DataHeader") != std::string::npos ? contName.substr(0, contName.find("_p")) : contName;
     if (data[data.size() - 1] == 'L') {
       const long long int& atttibuteValue = atoll(data.c_str());
-      retError = sesH->setAttributeOfType(fd, contNameMod, optName, static_cast<const void*>(&atttibuteValue),
+      retError = sesH->setAttributeOfType(*fdH, contNameMod, optName, static_cast<const void*>(&atttibuteValue),
                                           typeid(long long int), objName);
     } else {
       const int& atttibuteValue = atoi(data.c_str());
-      retError = sesH->setAttributeOfType(fd, contNameMod, optName, static_cast<const void*>(&atttibuteValue),
+      retError = sesH->setAttributeOfType(*fdH, contNameMod, optName, static_cast<const void*>(&atttibuteValue),
                                           typeid(int), objName);
     }
     if (!retError) {

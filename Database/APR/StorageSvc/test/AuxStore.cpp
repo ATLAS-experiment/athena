@@ -9,7 +9,6 @@
 #include "PersistentDataModel/Token.h"
 
 #include "StorageSvc/IStorageTool.h"
-#include "StorageSvc/DbConnection.h"
 #include "StorageSvc/FileDescriptor.h"
 #include "StorageSvc/DbDatabase.h"
 #include "StorageSvc/DbContainer.h"
@@ -99,7 +98,7 @@ std::string TestDriver::testWriting()
       throw std::runtime_error( "Could not start a connection." );
    }
    DbOption opt("TREE_AUTO_FLUSH", "CollectionTree", 10);
-   DbDatabase dbH( fd.dbc()->handle() );
+   DbDatabase dbH( fd.dbHandle() );
    if( !dbH.setOption(opt).isSuccess() ) {
       throw std::runtime_error( "Could not set the TTree autoflush option." );
    }
@@ -190,7 +189,7 @@ TestDriver::testReading()
   if( !storageTool->connect( Io::READ, fd ).isSuccess() ) {
     throw std::runtime_error( "Could not start a connection." );
   }
-  DbDatabase dbH( fd.dbc()->handle() );
+  DbDatabase dbH( fd.dbHandle() );
   if ( !dbH.isValid() )  {
     throw std::runtime_error( "Database is not valid" );
   }

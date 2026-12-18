@@ -87,7 +87,7 @@ public:  // Non-static members
   /// @param connection [IN] string containing the connection/file name.
   /// @param collection [IN] string containing the persistent name of the collection.
   /// @param ientry [IN] entry number for the token to be returned
-  virtual Token* getContToken(const std::string& connection, const std::string& collection,
+  virtual std::unique_ptr<Token> getContToken(const std::string& connection, const std::string& collection,
                               const unsigned long ientry) = 0;
 
   /// Connect to a logical database unit; PersistencySvc is chosen according to transaction type (accessmode).
@@ -111,20 +111,20 @@ public:  // Non-static members
   virtual StatusCode disconnectDb(const std::string& connection, unsigned int contextId = IPoolSvc::kInputStream) = 0;
 
   /// Get POOL attributes - domain
-  virtual StatusCode getAttribute(const std::string& optName, std::string& data, long tech,
+  virtual StatusCode getAttribute(const std::string& optName, std::string& data, int tech,
                                   unsigned int contextId = IPoolSvc::kInputStream) = 0;
 
   /// Get POOL attributes - db/file, container/collection
-  virtual StatusCode getAttribute(const std::string& optName, std::string& data, long tech, const std::string& dbName,
+  virtual StatusCode getAttribute(const std::string& optName, std::string& data, int tech, const std::string& dbName,
                                   const std::string& contName = "",
                                   unsigned int contextId = IPoolSvc::kInputStream) = 0;
 
   /// Set POOL attributes - domain
-  virtual StatusCode setAttribute(const std::string& optName, const std::string& data, long tech,
+  virtual StatusCode setAttribute(const std::string& optName, const std::string& data, int tech,
                                   unsigned int contextId = IPoolSvc::kOutputStream) = 0;
 
   /// Set POOL attributes - db/file, container/collection
-  virtual StatusCode setAttribute(const std::string& optName, const std::string& data, long tech,
+  virtual StatusCode setAttribute(const std::string& optName, const std::string& data, int tech,
                                   const std::string& dbName, const std::string& contName = "",
                                   unsigned int contextId = IPoolSvc::kOutputStream) = 0;
 };

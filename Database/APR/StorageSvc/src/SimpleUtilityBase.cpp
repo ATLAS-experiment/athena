@@ -11,7 +11,6 @@
 #include "StorageSvc/DbType.h"
 #include "StorageSvc/DbOption.h"
 #include "StorageSvc/FileDescriptor.h"
-#include "StorageSvc/DbConnection.h"
 
 #include "AthenaKernel/getMessageSvc.h"
 #include "GaudiKernel/IAppMgrUI.h"
@@ -79,7 +78,7 @@ std::string SimpleUtilityBase::readFileGUID( const std::string& pfn )
    if( !m_storageTool->connect(Io::READ, fd).isSuccess() ) {
       throw std::runtime_error( "Could not open file \"" + pfn + "\"" );
    }
-   DbDatabase dbH( fd.dbc()->handle() );
+   DbDatabase dbH( fd.dbHandle() );
    StatusCode sc = dbH.param( "FID", fid );
    if( !m_storageTool->disconnect( fd ).isSuccess() or !sc.isSuccess() ) {
       throw std::runtime_error( "Could not retrieve the FID from file \"" + pfn + "\"" );

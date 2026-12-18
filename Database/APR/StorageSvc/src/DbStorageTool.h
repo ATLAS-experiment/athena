@@ -95,30 +95,6 @@ class DbStorageTool  : public  extends<::AthAlgTool, ::IStorageTool>
     virtual std::string getContName(FileDescriptor& refDB,
                                     const Token&    persToken) const override final;
 
-    /// Retrieve persistent tinfo from Storage manager.
-    /** The persistent tinfo is saved at write time to a Database.
-      * To match the transient tinfo of an object to the persistent tinfo of 
-      * the data at the time the data were written should allow for schema
-      * evolution and object transformation(s).
-      *
-      * @param   refDB     [IN] Reference to Database descriptor 
-      * @param   objType   [IN] Shape identifier.
-      * @param   tinfo    [OUT] Persistent tinfo of a given object type.
-      *
-      * @return                 StatusCode code indicating success or failure.
-      */
-    virtual StatusCode getShape(  FileDescriptor&       refDB,
-                                  const Guid&           objType,
-                                  const DbTypeInfo*&    tinfo) override final;
-
-    /// Create a Shape representation based on a ShapeID
-    /**
-      * @param   typeID   [IN] Type identifier.
-      *
-      * @return            Handle to persistent mapping of a given object type.
-      */
-    virtual const DbTypeInfo* createShape( const Guid& typeID ) override final;
-
     /// Start a new Database Session.
     /** The Database session handles Databases of one given type. This
       * involves specific handling of a given domain represented 
@@ -219,7 +195,7 @@ class DbStorageTool  : public  extends<::AthAlgTool, ::IStorageTool>
       *
       *  @return StatusCode code indicating success or failure.  
       */
-    virtual StatusCode getDomainOption(DbOption& opt) override final
+    virtual StatusCode getDomainOption(DbOption& opt) const override final
     { return m_domH.getOption(opt); }
 
     /// Set options for a given database domain.
@@ -237,6 +213,30 @@ class DbStorageTool  : public  extends<::AthAlgTool, ::IStorageTool>
     { return m_domH.setOption(opt); }
 
   private:
+    /// Retrieve persistent tinfo from Storage manager.
+    /** The persistent tinfo is saved at write time to a Database.
+      * To match the transient tinfo of an object to the persistent tinfo of 
+      * the data at the time the data were written should allow for schema
+      * evolution and object transformation(s).
+      *
+      * @param   refDB     [IN] Reference to Database descriptor 
+      * @param   objType   [IN] Shape identifier.
+      * @param   tinfo    [OUT] Persistent tinfo of a given object type.
+      *
+      * @return                 StatusCode code indicating success or failure.
+      */
+    virtual StatusCode getShape(  FileDescriptor&       refDB,
+                                  const Guid&           objType,
+                                  const DbTypeInfo*&    tinfo);
+
+    /// Create a Shape representation based on a ShapeID
+    /**
+      * @param   typeID   [IN] Type identifier.
+      *
+      * @return            Handle to persistent mapping of a given object type.
+      */
+    virtual const DbTypeInfo* createShape( const Guid& typeID );
+
     /// Access technology implementations
     ITechFactory* getTechFactory();
 
