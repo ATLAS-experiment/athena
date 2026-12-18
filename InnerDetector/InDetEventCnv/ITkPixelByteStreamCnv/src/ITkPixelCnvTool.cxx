@@ -80,7 +80,7 @@ StatusCode ITkPixelCnvTool::convertToByteStream(const ContainerType* cont) const
 
         // passing information to the monitoring tool if initialised
         if (not m_dataRateMonTool.empty()) {
-            m_dataRateMonTool->fill(onlineID.offlineModuleID(), encodedStream, hitMap);
+            m_dataRateMonTool->fill(ITkPixelCabling::dridToModuleID(onlineID.detectorResourceID()), encodedStream, hitMap);
         }
 
         //The ROD identifier, the sourceID, is defined in the cabling
