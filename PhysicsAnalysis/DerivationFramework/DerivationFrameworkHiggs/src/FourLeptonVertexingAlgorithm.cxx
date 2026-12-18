@@ -8,6 +8,9 @@
 #include "xAODEgamma/EgammaxAODHelpers.h"
 #include "xAODTracking/VertexAuxContainer.h"
 
+#include <cmath>
+#include <stdexcept>
+
 namespace {
     using LeptonQuadruplet = DerivationFramework::FourLeptonVertexingAlgorithm::LeptonQuadruplet;
     using TrkLink = ElementLink<xAOD::TrackParticleContainer>;
@@ -139,27 +142,30 @@ namespace DerivationFramework {
         ++m_num_ele[std::min(m_num_ele.size() -1 , n_ele)];
         ++m_num_muo[std::min(m_num_muo.size() -1 , n_muo)];
         
-        if (selected_lep.size() < 4) {
+        const std::size_t n = selected_lep.size();
+        if (n < 4) {
             ATH_MSG_DEBUG("Less than four leptons survived.");
             return to_ret;
         }
-        std::sort(selected_lep.begin(),selected_lep.end(),
-                        [](const xAOD::IParticle* a, const xAOD::IParticle* b) {                            
-                            return a->pt() > b->pt();});
-        /// None of the leptons has enough momentum to be selected in the offline analysis
-        if (selected_lep[0]->pt() < m_LeadPtCut || selected_lep[1]->pt() < m_SubLeadPtCut) return to_ret;
+        std::sort(selected_lep.begin(), selected_lep.end(),
+                  [](const xAOD::IParticle* a, const xAOD::IParticle* b) {
+                      return a->pt() > b->pt();
+                  });
 
-        to_ret.reserve(std::pow(selected_lep.size(), 4));
-        for (PartVec::const_iterator itr1 = selected_lep.begin() + 3; itr1 != selected_lep.end(); ++itr1) {
-            for (PartVec::const_iterator itr2 = selected_lep.begin() + 2; itr2 != itr1; ++itr2) {
-                for (PartVec::const_iterator itr3 = selected_lep.begin() + 1; itr3 != itr2; ++itr3) {
-                    if ( (*itr3)->pt() < m_SubLeadPtCut) return to_ret;
-                    for (PartVec::const_iterator itr4 = selected_lep.begin(); itr4 != itr3; ++itr4) {
-                        LeptonQuadruplet quad{*itr4, *itr3, *itr2, *itr1};
-                        /// The leading lepton has too little momentum. All subsequent combinations will 
-                        ///  have even less. Bail out of the loop                        
-                        if (quad[0]->pt() < m_LeadPtCut) return to_ret;
-                        ATH_MSG_DEBUG("Create new quaduplet " << quad);
+        // At most C(n, 4) distinct combinations of four leptons.
+        to_ret.reserve(n * (n - 1) * (n - 2) * (n - 3) / 24);
+        for (std::size_t itr1 = 0; itr1 + 3 < n; ++itr1) {
+            if (selected_lep[itr1]->pt() < m_LeadPtCut) break;
+
+            // A new leading lepton restarts the subleading search at itr1 + 1.
+            for (std::size_t itr2 = itr1 + 1; itr2 + 2 < n; ++itr2) {
+                if (selected_lep[itr2]->pt() < m_SubLeadPtCut) break;
+
+                for (std::size_t itr3 = itr2 + 1; itr3 + 1 < n; ++itr3) {
+                    for (std::size_t itr4 = itr3 + 1; itr4 < n; ++itr4) {
+                        LeptonQuadruplet quad{selected_lep[itr1], selected_lep[itr2],
+                                              selected_lep[itr3], selected_lep[itr4]};
+                        ATH_MSG_DEBUG("Create new quadruplet " << quad);
                         to_ret.push_back(std::move(quad));
                     }
                 }
@@ -198,13 +204,14 @@ namespace DerivationFramework {
             ATH_MSG_DEBUG("Fit from  " << quad << " failed.");
             return nullptr;
         }
-        const float redChi2 = (common_vtx->chiSquared() / common_vtx->numberDoF());
+        // Preserve all physically valid fits. Analysis quality cuts are applied downstream.
+        const float ndf = common_vtx->numberDoF();
+        const float chi2 = common_vtx->chiSquared();
+        if (!std::isfinite(ndf) || ndf <= 0.f || !std::isfinite(chi2) || chi2 < 0.f) return nullptr;
+        const float redChi2 = chi2 / ndf;
+        if (!std::isfinite(redChi2)) return nullptr;
         ATH_MSG_DEBUG("Fit from " << quad << " gave a vertex with position at " << common_vtx->position() << " with chi2 "
                                   << redChi2 << " nDoF: " << common_vtx->numberDoF());
-        if (redChi2 > m_VtxChi2Cut) {
-            ATH_MSG_DEBUG("Reject due to bad chi2");
-            return nullptr;
-        }
         static const std::vector<float> empty_vec{};
         if (m_pruneWeight) common_vtx->setTrackWeights(empty_vec);
         if (m_pruneCov) common_vtx->setCovariance(empty_vec);

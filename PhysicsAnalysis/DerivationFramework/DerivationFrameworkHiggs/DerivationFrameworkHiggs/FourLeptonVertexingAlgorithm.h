@@ -7,8 +7,8 @@
 // Gaudi & Athena basics
 #include "AthenaBaseComps/AthReentrantAlgorithm.h"
 #include "CxxUtils/checker_macros.h"
-#include "EgammaAnalysisInterfaces/IAsgElectronLikelihoodTool.h"
 #include "MuonAnalysisInterfaces/IMuonSelectionTool.h"
+#include "PATCore/IAsgSelectionTool.h"
 #include "StoreGate/ReadHandleKey.h"
 #include "StoreGate/WriteHandleKey.h"
 #include "TrkVertexFitterInterfaces/IVertexFitter.h"
@@ -53,8 +53,8 @@ namespace DerivationFramework {
 
         ToolHandle<CP::IMuonSelectionTool> m_muonSelTool{this, "MuonSelectionTool", "",
                                                          "Applied preselection on the muons. Will be ignored if empty"};
-        ToolHandle<IAsgElectronLikelihoodTool> m_elecSelTool{this, "ElectronSelectionTool", "",
-                                                             "Applied preselection on the electrons. Will be ignored if empty"};
+        ToolHandle<IAsgSelectionTool> m_elecSelTool{this, "ElectronSelectionTool", "",
+                                                     "Applied preselection on the electrons. Will be ignored if empty"};
 
         ToolHandle<Trk::IVertexFitter> m_fitter{this, "VertexFitter", "", "Vertex fitter tool"};
 
@@ -80,9 +80,6 @@ namespace DerivationFramework {
         Gaudi::Property<float> m_LeadPtCut{this, "LeadingLeptonPt", 15. *Gaudi::Units::GeV,"Minimal momentum of the leading lepton in the quad "};
         Gaudi::Property<float> m_SubLeadPtCut{this, "SubLeadingLeptonPt", 10. *Gaudi::Units::GeV,"Minimal momentum of the leading lepton in the quad "};
      
-        Gaudi::Property<float> m_VtxChi2Cut{this, "VertexChi2Cut", 20, "Maximal chii n.D.o.F cut on the reconstructed vertex" };
-        
-        
         SG::WriteHandleKey<xAOD::VertexContainer> m_vtxKey{this, "OutVertexContainer", "FourLeptonVertices", "Output vertex container"};
         Gaudi::Property<bool> m_pruneCov{this, "PruneCovariance", true, "Clears the covariance vector"};
         Gaudi::Property<bool> m_pruneWeight{this, "PruneTrackWeights", true, "Clears the track weight vector"};
