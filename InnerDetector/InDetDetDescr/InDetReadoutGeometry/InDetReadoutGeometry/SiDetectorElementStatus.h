@@ -177,15 +177,19 @@ namespace InDet {
           m_makeBadCellKey=makeKey;
        }
 
-       // resize an empty bad cell container to the maximum number of modules (i.e. id hashes), for the given key type
+       // resize bad cell container to the maximum number of modules (i.e. id hashes), for the given key type
+       // An existing container must either be empty or already of the
+       // correct size.
        template <std::unsigned_integral T_Key>
        std::vector<ModuleBadCellContainer_t >  &resizeBadCellContainer() {
-          std::vector<SiDetectorElementStatus::ModuleBadCellContainer_t > &bad_cells=getBadCells();
-          assert(bad_cells.empty());
           assert(!m_elementStatus.empty() && (!m_detectorElements || m_elementStatus.size() == m_detectorElements->size()));
-          using BadCellContainer_t = KeyRanges<T_Key>;
-          bad_cells.resize(m_elementStatus.size(),
-                           SiDetectorElementStatus::ModuleBadCellContainer_t(BadCellContainer_t()));
+          std::vector<SiDetectorElementStatus::ModuleBadCellContainer_t > &bad_cells=getBadCells();
+          if (bad_cells.size() != m_elementStatus.size()) {
+            assert(bad_cells.empty());
+            using BadCellContainer_t = KeyRanges<T_Key>;
+            bad_cells.resize(m_elementStatus.size(),
+                             SiDetectorElementStatus::ModuleBadCellContainer_t(BadCellContainer_t()));
+          }
           return bad_cells;
        }
 
