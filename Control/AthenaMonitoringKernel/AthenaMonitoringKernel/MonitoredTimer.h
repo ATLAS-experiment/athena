@@ -1,15 +1,16 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef AthenaMonitoringKernel_MonitoredTimer_h
 #define AthenaMonitoringKernel_MonitoredTimer_h
 
-#include <chrono>
-#include <vector>
-#include <string_view>
-
 #include "AthenaMonitoringKernel/IMonitoredVariable.h"
+
+#include <chrono>
+#include <string_view>
+#include <string>
+
 
 namespace Monitored {
   void checkNamingConvention( std::string_view name );
@@ -31,7 +32,7 @@ namespace Monitored {
   template< typename unit=std::chrono::microseconds>
   class Timer : public IMonitoredVariable {
   public:
-    Timer(std::string name );
+    Timer(std::string_view name );
     Timer(Timer&&) = default;
     Timer(Timer const&) = delete;
 
@@ -56,7 +57,7 @@ namespace Monitored {
 
 
   template<typename unit>
-  Timer<unit>::Timer(std::string tname) : IMonitoredVariable(std::move(tname)) {
+  Timer<unit>::Timer(std::string_view tname) : IMonitoredVariable(tname) {
     checkNamingConvention( name() );
     start();
   }

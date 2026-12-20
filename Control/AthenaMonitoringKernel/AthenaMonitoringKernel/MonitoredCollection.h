@@ -1,15 +1,17 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef AthenaMonitoringKernel_MonitoredCollection_h
 #define AthenaMonitoringKernel_MonitoredCollection_h
 
-#include <functional>
-#include <type_traits>
-#include <vector>
+
 
 #include "AthenaMonitoringKernel/IMonitoredVariable.h"
+#include <functional>
+#include <type_traits>
+#include <string>
+#include <string_view>
 
 namespace Monitored {
 
@@ -35,12 +37,12 @@ namespace Monitored {
    * @see Monitored::Scalar
    * @see Monitored::Group
    */
-  template <class T> ValuesCollection<T> Collection(std::string name, const T& collection) {
-    return ValuesCollection<T>(std::move(name), collection);
+  template <class T> ValuesCollection<T> Collection(std::string_view  name, const T& collection) {
+    return ValuesCollection<T>(name, collection);
   }
 
   // Disallow temporaries
-  template <class T> ValuesCollection<T> Collection(std::string name, T const&& collection) = delete;
+  template <class T> ValuesCollection<T> Collection(std::string_view name, T const&& collection) = delete;
 
   /**
    * Declare a monitored (double-convertible) collection reference.
@@ -58,12 +60,12 @@ namespace Monitored {
    * @see Monitored::Scalar
    * @see Monitored::Group
    */
-  template <class T> ValuesRefCollection<T> Collection(std::string name, const std::reference_wrapper<T>& collection) {
-    return ValuesRefCollection<T>(std::move(name), collection);
+  template <class T> ValuesRefCollection<T> Collection(std::string_view name, const std::reference_wrapper<T>& collection) {
+    return ValuesRefCollection<T>(name, collection);
   }
 
   // Disallow temporaries
-  template <class T> ValuesRefCollection<T> Collection(std::string name, const std::reference_wrapper<T>&& collection) = delete;
+  template <class T> ValuesRefCollection<T> Collection(std::string_view name, const std::reference_wrapper<T>&& collection) = delete;
 
 
   /**
@@ -88,27 +90,27 @@ namespace Monitored {
    */
   template <class T>
   ObjectsCollection<T, double>
-  Collection(std::string name, const T& collection,
+  Collection(std::string_view name, const T& collection,
              std::function<double(const typename ObjectsCollection<T, double>::const_value_type&)> accessor) {
-    return ObjectsCollection<T, double>(std::move(name), collection, std::move(accessor));
+    return ObjectsCollection<T, double>(name, collection, std::move(accessor));
   }
 
   template <class T>
   ObjectsCollection<T, double>
-  Collection(std::string name, const T&& collection,
+  Collection(std::string_view name, const T&& collection,
              std::function<double(const typename ObjectsCollection<T, double>::const_value_type&)> accessor) = delete;
 
 
   template <class T>
   ObjectsCollection<T, std::string>
-  Collection(std::string name, const T& collection,
+  Collection(std::string_view name, const T& collection,
 	     std::function<std::string(const typename ObjectsCollection<T, std::string>::const_value_type&)> accessor) {
-    return ObjectsCollection<T, std::string>(std::move(name), collection, std::move(accessor));
+    return ObjectsCollection<T, std::string>(name, collection, std::move(accessor));
   }
 
   template <class T>
   ObjectsCollection<T, std::string>
-  Collection(std::string name, const T&& collection,
+  Collection(std::string_view name, const T&& collection,
              std::function<std::string(const typename ObjectsCollection<T, std::string>::const_value_type&)> accessor) = delete;
 
 
@@ -134,26 +136,26 @@ namespace Monitored {
    */
   template <class T>
   ObjectsRefCollection<T, double>
-  Collection(std::string name, const std::reference_wrapper<T>& collection,
+  Collection(std::string_view name, const std::reference_wrapper<T>& collection,
 	           std::function<double(const typename ObjectsRefCollection<T, double>::const_value_type&)> accessor) {
-    return ObjectsRefCollection<T, double>(std::move(name), collection, std::move(accessor));
+    return ObjectsRefCollection<T, double>(name, collection, std::move(accessor));
   }
 
   template <class T>
   ObjectsRefCollection<T, double>
-  Collection(std::string name, const std::reference_wrapper<T>&& collection,
+  Collection(std::string_view name, const std::reference_wrapper<T>&& collection,
              std::function<double(const typename ObjectsRefCollection<T, double>::const_value_type&)> accessor) = delete;
 
   template <class T>
   ObjectsRefCollection<T, std::string>
-  Collection(std::string name, const std::reference_wrapper<T>& collection,
+  Collection(std::string_view name, const std::reference_wrapper<T>& collection,
 	     std::function<std::string(const typename ObjectsRefCollection<T, std::string>::const_value_type&)> accessor) {
-    return ObjectsRefCollection<T, std::string>(std::move(name), collection, std::move(accessor));
+    return ObjectsRefCollection<T, std::string>(name, collection, std::move(accessor));
   }
 
   template <class T>
   ObjectsRefCollection<T, std::string>
-  Collection(std::string name, const std::reference_wrapper<T>&& collection,
+  Collection(std::string_view name, const std::reference_wrapper<T>&& collection,
              std::function<std::string(const typename ObjectsRefCollection<T, std::string>::const_value_type&)> accessor) = delete;
 
 
@@ -183,8 +185,8 @@ namespace Monitored {
     static_assert(std::is_convertible<value_type, double>::value or std::is_constructible<std::string, value_type>::value, "Conversion of collection values to double or string is impossible");
 
     // @brief .     \if empty doc string required due to https://github.com/doxygen/doxygen/issues/6251 \endif
-    friend ValuesCollection<T> Collection<T>(std::string name, const T& collection);
-    friend ValuesCollection<T> Collection<T>(std::string name, const T&& collection);
+    friend ValuesCollection<T> Collection<T>(std::string_view name, const T& collection);
+    friend ValuesCollection<T> Collection<T>(std::string_view name, const T&& collection);
 
     ValuesCollection(ValuesCollection&&) = default;
 
@@ -214,8 +216,8 @@ namespace Monitored {
     const T& m_collection;
 
 
-    ValuesCollection(std::string vname, const T& collection)
-      : IMonitoredVariable(std::move(vname)), m_collection{collection} {
+    ValuesCollection(std::string_view vname, const T& collection)
+      : IMonitoredVariable(vname), m_collection{collection} {
     }
 
     ValuesCollection(ValuesCollection const&) = delete;
@@ -234,8 +236,8 @@ namespace Monitored {
     static_assert(std::is_convertible<value_type, double>::value or std::is_constructible<std::string, value_type>::value, "Conversion of collection values to double or string is impossible");
 
     // @brief .     \if empty doc string required due to https://github.com/doxygen/doxygen/issues/6251 \endif
-    friend ValuesRefCollection<T> Collection<T>(std::string name, const std::reference_wrapper<T>& collection);
-    friend ValuesRefCollection<T> Collection<T>(std::string name, const std::reference_wrapper<T>&& collection);
+    friend ValuesRefCollection<T> Collection<T>(std::string_view name, const std::reference_wrapper<T>& collection);
+    friend ValuesRefCollection<T> Collection<T>(std::string_view name, const std::reference_wrapper<T>&& collection);
 
     ValuesRefCollection(ValuesRefCollection&&) = default;
 
@@ -265,8 +267,8 @@ namespace Monitored {
     const std::reference_wrapper<T>& m_collection;
 
 
-    ValuesRefCollection(std::string vname, const std::reference_wrapper<T>& collection)
-      : IMonitoredVariable(std::move(vname)), m_collection{collection} {
+    ValuesRefCollection(std::string_view vname, const std::reference_wrapper<T>& collection)
+      : IMonitoredVariable(vname), m_collection{collection} {
     }
 
     ValuesRefCollection(ValuesRefCollection const&) = delete;
@@ -290,11 +292,11 @@ namespace Monitored {
 
     // @brief .     \if empty doc string required due to https://github.com/doxygen/doxygen/issues/6251 \endif
     template <class U> friend ObjectsCollection<U, double>
-    Collection(std::string name, const U& collection,
+    Collection(std::string_view name, const U& collection,
                std::function<double(const typename ObjectsCollection<U, double>::const_value_type&)> accessor);
 
     template <class U> friend ObjectsCollection<U, std::string>
-    Collection(std::string name, const U& collection,
+    Collection(std::string_view name, const U& collection,
                std::function<std::string(const typename ObjectsCollection<U, std::string>::const_value_type&)> converterToString);
 
     ObjectsCollection(ObjectsCollection&&) = default;
@@ -324,9 +326,9 @@ namespace Monitored {
     const T& m_collection;
     std::function<R(const const_value_type&)> m_converterToR;
 
-    ObjectsCollection(std::string name, const T& collection,
+    ObjectsCollection(std::string_view name, const T& collection,
                       std::function<R(const const_value_type&)> converterToR)
-        : IMonitoredVariable(std::move(name)),
+        : IMonitoredVariable(name),
 	  m_collection(collection),
           m_converterToR(std::move(converterToR)) {}
 
@@ -353,11 +355,11 @@ namespace Monitored {
 
     // @brief .     \if empty doc string required due to https://github.com/doxygen/doxygen/issues/6251 \endif
     template <class U> friend ObjectsRefCollection<U, double>
-    Collection(std::string name, const std::reference_wrapper<U>& collection,
+    Collection(std::string_view name, const std::reference_wrapper<U>& collection,
                std::function<double(const typename ObjectsRefCollection<U, double>::const_value_type&)> accessor);
 
     template <class U> friend ObjectsRefCollection<U, std::string>
-    Collection(std::string name, const std::reference_wrapper<U>& collection,
+    Collection(std::string_view name, const std::reference_wrapper<U>& collection,
                std::function<std::string(const typename ObjectsRefCollection<U, std::string>::const_value_type&)> converterToString);
 
     ObjectsRefCollection(ObjectsRefCollection&&) = default;
@@ -387,9 +389,9 @@ namespace Monitored {
     const std::reference_wrapper<T>& m_collection;
     std::function<R(const const_value_type&)> m_converterToR;
 
-    ObjectsRefCollection(std::string name, const std::reference_wrapper<T>& collection,
+    ObjectsRefCollection(std::string_view name, const std::reference_wrapper<T>& collection,
                          std::function<R(const const_value_type&)> converterToR)
-        : IMonitoredVariable(std::move(name)),
+        : IMonitoredVariable(name),
 	        m_collection(collection),
           m_converterToR(std::move(converterToR)) {}
 

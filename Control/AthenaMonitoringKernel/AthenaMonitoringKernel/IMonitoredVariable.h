@@ -1,12 +1,11 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef AthenaMonitoringKernel_IMonitoredVariable_h
 #define AthenaMonitoringKernel_IMonitoredVariable_h
-
+#include <string_view>
 #include <string>
-#include <vector>
 
 namespace Monitored {
   class MonitoredGroup;
@@ -24,8 +23,8 @@ namespace Monitored {
     
   protected:
 
-    IMonitoredVariable(std::string name)
-      : m_name(std::move(name)) {}
+    IMonitoredVariable(std::string_view name)
+      : m_name(name) {}
 
   private:
     const std::string m_name;
