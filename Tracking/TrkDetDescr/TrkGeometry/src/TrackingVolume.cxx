@@ -52,7 +52,7 @@ Trk::TrackingVolume::TrackingVolume(
   std::shared_ptr<VolumeBounds> volbounds,
   std::unique_ptr<LayerArray> subLayers,
   std::unique_ptr<TrackingVolumeArray> subVolumes,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(std::move(htrans), std::move(volbounds))
   , Material()
   , m_boundarySurfaces{}
@@ -70,7 +70,7 @@ Trk::TrackingVolume::TrackingVolume(const Volume& volume,
                                     const Material& matprop,
                                     std::unique_ptr<LayerArray> subLayers,
                                     std::unique_ptr<TrackingVolumeArray> subVolumes,
-                                    const std::string& volumeName)
+                                    std::string_view volumeName)
   : Volume(volume)
   , Material(matprop)
   , m_confinedLayers(std::move(subLayers))
@@ -89,7 +89,7 @@ Trk::TrackingVolume::TrackingVolume(
   const Material& matprop,
   std::unique_ptr<LayerArray> subLayers,
   std::unique_ptr<TrackingVolumeArray> subVolumes,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(std::move(htrans), std::move(volbounds))
   , Material(matprop)
   , m_confinedLayers(std::move(subLayers))
@@ -107,7 +107,7 @@ Trk::TrackingVolume::TrackingVolume(
   std::shared_ptr<VolumeBounds> volbounds,
   const Material& matprop,
   std::unique_ptr<std::vector<DetachedTrackingVolume*>> detachedSubVolumes,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(std::move(htrans), std::move(volbounds))
   , Material(matprop)
   , m_confinedDetachedVolumes(std::move(detachedSubVolumes))
@@ -121,7 +121,7 @@ Trk::TrackingVolume::TrackingVolume(
   const Volume& volume,
   const Material& matprop,
   std::unique_ptr<std::vector<DetachedTrackingVolume*>> detachedSubVolumes,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(volume)
   , Material(matprop)
   , m_confinedDetachedVolumes(std::move(detachedSubVolumes))
@@ -136,7 +136,7 @@ Trk::TrackingVolume::TrackingVolume(
   std::shared_ptr<VolumeBounds> volbounds,
   const Material& matprop,
   std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(std::move(htrans), std::move(volbounds))
   , Material(matprop)
   , m_confinedDenseVolumes(std::move(unorderedSubVolumes))
@@ -150,7 +150,7 @@ Trk::TrackingVolume::TrackingVolume(
   const Volume& volume,
   const Material& matprop,
   std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(volume)
   , Material(matprop)
   , m_confinedDenseVolumes(std::move(unorderedSubVolumes))
@@ -165,7 +165,7 @@ Trk::TrackingVolume::TrackingVolume(
   std::shared_ptr<VolumeBounds> volbounds,
   const Material& matprop,
   std::unique_ptr<const std::vector<Layer*>> layers,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(std::move(htrans), std::move(volbounds))
   , Material(matprop)
   , m_confinedArbitraryLayers(std::move(layers))
@@ -178,7 +178,7 @@ Trk::TrackingVolume::TrackingVolume(
 Trk::TrackingVolume::TrackingVolume(const Volume& volume,
                                     const Material& matprop,
                                     std::unique_ptr<const std::vector<Layer*>> layers,
-                                    const std::string& volumeName)
+                                    std::string_view volumeName)
   : Volume(volume)
   , Material(matprop)
   , m_confinedArbitraryLayers(std::move(layers))
@@ -194,7 +194,7 @@ Trk::TrackingVolume::TrackingVolume(
   std::unique_ptr<const std::vector<Layer*>> layers,
   std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
   const Material& matprop,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(std::move(htrans), std::move(volbounds))
   , Material(matprop)
   , m_confinedDenseVolumes(std::move(unorderedSubVolumes))
@@ -210,7 +210,7 @@ Trk::TrackingVolume::TrackingVolume(
   std::unique_ptr<const std::vector<Layer*>> layers,
   std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
   const Material& matprop,
-  const std::string& volumeName)
+  std::string_view volumeName)
   : Volume(volume)
   , Material(matprop)
   , m_confinedDenseVolumes(std::move(unorderedSubVolumes))

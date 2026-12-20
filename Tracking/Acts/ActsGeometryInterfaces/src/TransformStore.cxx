@@ -57,7 +57,8 @@ namespace ActsTrk::detail {
         m_storage{std::move(shallowStore)},
         m_detType{std::get<ShallowStorage>(m_storage).upstream->detectorType()} {}
     TransformStore::TransformStore(const TransformStore& other) noexcept { (*this) = other; }
-            
+    
+    //coverity[UNCAUGHT_EXCEPT]
     TransformStore& TransformStore::operator=(const TransformStore& other) noexcept {
         if (&other != this) {
             m_storage = std::visit([&](const auto& store) -> Storage_t {
@@ -74,6 +75,9 @@ namespace ActsTrk::detail {
               for (std::size_t t = 0; t < size(); ++t) {
                 if (const Acts::Transform3* copyMe = other.getTransform(t); 
                     copyMe != nullptr) {
+                    //note: May throw an exception of type std::runtime_error
+                    //which cause immediate termination as it violates the 
+                    //'noexcept' policy.
                     setTransform(t, Acts::Transform3{*copyMe});
                 }
               }

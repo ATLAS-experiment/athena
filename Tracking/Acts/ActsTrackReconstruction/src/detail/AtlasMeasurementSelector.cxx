@@ -345,17 +345,15 @@ struct AtlasMeasurementSelector
            // principle there should only be measurements if the surface is "good". So, this check
            // is not really necessary, but it is also not very expensive.
            if (!detElStatus->isGood(actsDetectorElement->identifyHash())) return false;
-
+           //actsDetectorElement is not nullptr in this block.
            const InDetDD::SolidStateDetectorElementBase *siDetEle
-              = dynamic_cast<const InDetDD::SolidStateDetectorElementBase *>(actsDetectorElement
-                                                                             ? actsDetectorElement->upstreamDetectorElement()
-                                                                             : nullptr);
+              = dynamic_cast<const InDetDD::SolidStateDetectorElementBase *>(actsDetectorElement->upstreamDetectorElement());
            if (siDetEle) {
               // @TODO in principle the Lorentz angle correction should be applied.
               // @TODO Should the module design know about the parameterization of the local parameters,
               //       or should surfaces provide the means to resolve such parameterization issues ?
               if (surface.type() == Acts::Surface::Disc) {
-                 assert( dynamic_cast<const Acts::DiscSurface *>(&surface) == static_cast<const Acts::DiscSurface *>(&surface));
+                 assert( dynamic_cast<const Acts::DiscSurface *>(&surface));
                  const Acts::DiscSurface *disc_surface = static_cast<const Acts::DiscSurface *>(&surface);
                  return detElStatus->isCellGood(actsDetectorElement->identifyHash(), siDetEle->design(),disc_surface->localPolarToCartesian(localPos));
               }
