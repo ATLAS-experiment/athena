@@ -1,15 +1,13 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef AthenaMonitoringKernel_MonitoredScalar_h
 #define AthenaMonitoringKernel_MonitoredScalar_h
 
 
-#include <vector>
-#include <string_view>
 #include "AthenaMonitoringKernel/IMonitoredVariable.h"
-
+#include <string_view>
 
 namespace Monitored {
 
@@ -18,7 +16,7 @@ namespace Monitored {
    *
    * A monitored Scalar behaves similar to a regular builtin type:
    *
-   * @tparam T  Type of scalar (convertable to double or string)
+   * @tparam T  Type of scalar (convertible to double or string)
    *
    * ###Examples:
    *   @snippet Control/AthenaMonitoringKernel/test/GenericMonFilling_test.cxx assign
@@ -47,22 +45,22 @@ namespace Monitored {
      * #### Example
      * @snippet Control/AthenaMonitoringKernel/test/GenericMonFilling_test.cxx fillFromScalar
      */
-    Scalar(std::string name, const T& defaultValue = {}) :
-        IMonitoredVariable(std::move(name)),
+    Scalar(std::string_view name, const T& defaultValue = {}) :
+        IMonitoredVariable(name),
         m_value(defaultValue)
     {}
 
-    // Special constructor for more effecient string usage
-    Scalar(std::string name, const char* defaultValue)
+    // Special constructor for more efficient string usage
+    Scalar(std::string_view name, const char* defaultValue)
         requires std::is_same_v<T, std::string>
-        : IMonitoredVariable(std::move(name)),
+        : IMonitoredVariable(name),
           m_value(defaultValue)
     {}
 
-    // Special constructor for more effecient string usage
-    Scalar(std::string name, std::string_view defaultValue)
+    // Special constructor for more efficient string usage
+    Scalar(std::string_view name, std::string_view defaultValue)
         requires std::is_same_v<T, std::string>
-        : IMonitoredVariable(std::move(name)),
+        : IMonitoredVariable(name),
           m_value(defaultValue)
     {}
 
@@ -76,8 +74,8 @@ namespace Monitored {
      * #### Example
      * @snippet Control/AthenaMonitoringKernel/test/GenericMonFilling_test.cxx fillFromScalarTrf
      */
-    Scalar(std::string name, const T& defaultValue, std::function<double(const T&)> valueTransform) :
-        IMonitoredVariable(std::move(name)),
+    Scalar(std::string_view name, const T& defaultValue, std::function<double(const T&)> valueTransform) :
+        IMonitoredVariable(name),
         m_value(defaultValue),
         m_valueTransform(std::move(valueTransform))
     {}
@@ -91,8 +89,8 @@ namespace Monitored {
      * #### Example
      * @snippet Control/AthenaMonitoringKernel/test/GenericMonFilling_test.cxx fillFromNonTrivialSources_lambda
      */
-    Scalar(std::string name, std::function<T()> generator) :
-      IMonitoredVariable(std::move(name)),
+    Scalar(std::string_view name, std::function<T()> generator) :
+      IMonitoredVariable(name),
       m_valueGenerator(std::move(generator))
     {}
 
