@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////
@@ -137,7 +137,7 @@ public:
                  std::shared_ptr<VolumeBounds> volbounds,
                  std::unique_ptr<LayerArray> subLayers = nullptr,
                  std::unique_ptr<TrackingVolumeArray> subVolumes = nullptr,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName={"undefined"});
 
   /** Constructor for a full equipped Tracking Volume
      - full by inheritance  ======> 2 a) static confinement */
@@ -145,7 +145,7 @@ public:
                  const Material& matprop,
                  std::unique_ptr<LayerArray> subLayers = nullptr,
                  std::unique_ptr<TrackingVolumeArray> subVolumes = nullptr,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume
     - mixed  ======> 3 a) static confinement */
@@ -154,7 +154,7 @@ public:
                  const Material& matprop,
                  std::unique_ptr<LayerArray> subLayers = nullptr,
                  std::unique_ptr<TrackingVolumeArray> subVolumes = nullptr,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with detached subvolumes
     -  mixed =======> 1 b) detached volumes */
@@ -163,7 +163,7 @@ public:
     std::shared_ptr<VolumeBounds> volbounds,
     const Material& matprop,
     std::unique_ptr<std::vector<DetachedTrackingVolume*>> detachedSubVolumes,
-    const std::string& volumeName = "undefined");
+    std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with detached subvolumes
     -  mixed =======> 2 b) detached volumes */
@@ -171,7 +171,7 @@ public:
     const Volume& volume,
     const Material& matprop,
     std::unique_ptr<std::vector<DetachedTrackingVolume*>> detachedSubVolumes,
-    const std::string& volumeName = "undefined");
+    std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with unordered subvolumes
     - mixed =======> 1 d) unordered volumes  */
@@ -179,14 +179,14 @@ public:
                  std::shared_ptr<VolumeBounds> volbounds,
                  const Material& matprop,
                  std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with unordered subvolumes
     - mixed =======> 2 d) unordered volumes  */
   TrackingVolume(const Volume& volume,
                  const Material& matprop,
                  std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with arbitrary layers
     -  mixed =======> 1 c) arbitrarily oriented layers */
@@ -194,14 +194,14 @@ public:
                  std::shared_ptr<VolumeBounds> volbounds,
                  const Material& matprop,
                  std::unique_ptr<const std::vector<Layer*>> arbitraryLayers,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with arbitrary layers
     -  mixed =======> 2 c) arbitrarily oriented layers */
   TrackingVolume(const Volume& volume,
                  const Material& matprop,
                  std::unique_ptr<const std::vector<Layer*>> arbitraryLayers,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with arbitrary layers AND
     subVolumes -
@@ -211,7 +211,7 @@ public:
                  std::unique_ptr<const std::vector<Layer*>> arbitraryLayers,
                  std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
                  const Material& matprop,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** Constructor for a full equipped Tracking Volume with arbitrary layers AND
     subVolumes -
@@ -220,7 +220,7 @@ public:
                  std::unique_ptr<const std::vector<Layer*>> arbitraryLayers,
                  std::unique_ptr<const std::vector<TrackingVolume*>> unorderedSubVolumes,
                  const Material& matprop,
-                 const std::string& volumeName = "undefined");
+                 std::string_view volumeName = {"undefined"});
 
   /** copy constructor with shift */
   TrackingVolume(const TrackingVolume& trVol, Amg::Transform3D& transform);
