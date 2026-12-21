@@ -317,6 +317,7 @@ def MultifoldGNNCfg(
             constituentContainer=TrackCollection,
             electronContainer=electrons,
             muonContainer=muons,
+            muonTrackContainer='InDetTrackParticles' if muons else '',
             decorator=Tool(**toolargs, **bonusargs),
             undeclaredReadDecorKeys=veto_list,
         )
@@ -775,6 +776,7 @@ def PassThroughModelCfg(flags, JetCollection,
             constituentContainer=TrackCollection,
             electronContainer=electrons,
             muonContainer=muons,
+            muonTrackContainer='InDetTrackParticles' if muons else '',
             caloClusterContainer=caloClusters,
             decorator=tool,
         )
