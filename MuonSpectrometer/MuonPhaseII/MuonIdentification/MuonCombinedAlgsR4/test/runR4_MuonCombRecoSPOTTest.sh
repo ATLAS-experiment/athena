@@ -13,6 +13,7 @@ export ATHENA_CORE_NUMBER=${NTHREADS}
 echo ${HIT_FILES}
 
 Reco_tf.py \
+    --skipEvents 500 \
     --inputRDOFile="${HIT_FILES}" \
     --multithreaded True \
     --geometrySQLite True \
