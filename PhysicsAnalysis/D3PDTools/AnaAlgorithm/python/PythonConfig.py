@@ -132,6 +132,30 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         """The "type/name" string, also when they are the same"""
         return f'{self.type()}/{self.name}'
 
+    def merge( self, other ):
+        """Merge the properties of other into this configuration
+
+        This follows Gaudi configurables: properties only set in other get
+        set here (private tools as copies), properties set in both have to
+        be equal, and private tools of the same type get merged.
+        """
+        if self is other:
+            return self
+        if ( not isinstance( other, PythonConfig ) or
+             self.type() != other.type() ):
+            raise TypeError( f"cannot merge {_describe( other )} into "
+                             f"{self.getFullJobOptName()}" )
+        if self.name != other.name:
+            raise ValueError( "cannot merge configurations with different "
+                              f"names ({self.name} and {other.name})" )
+        mergeProperties( self, other, self.name )
+        return self
+
+    def __deepcopy__( self, memo ):
+        """A copy of this configuration and its private tools, as needed by
+        AccumulatorCache (python can't copy the C++ part generically)"""
+        return _copyConfig( self, self.name, memo )
+
     def addSelfToJob( self, job ):
         """add a copy of this config to the EventLoop job object
 
@@ -234,6 +258,10 @@ class PythonConfig( ROOT.EL.PythonConfigBase ):
         # Now check whether the type and the name of the algorithms agree:
         return ( ( self.type() == other.type() ) and
                  ( self.name() == other.name() ) )
+
+    def __ne__( self, other ):
+        # needed, as the C++ base class would compare the objects' addresses
+        return not self.__eq__( other )
 
     def __hash__( self ):
         """Hash consistent with __eq__, so that configurations can be put
@@ -561,6 +589,87 @@ def setComponentProperty( config, name, props, key, value ):
     return True
 
 
+def _isTool( value ):
+    """Whether value is a private tool configuration"""
+    return ( isinstance( value, PrivateToolConfig ) or
+             ( isinstance( value, PythonConfig ) and
+               not _isReference( value ) ) )
+
+
+def _toolType( tool ):
+    return tool._type if isinstance( tool, PrivateToolConfig ) else tool.type()
+
+
+def _isToolArray( value ):
+    return ( isinstance( value, tuple ) and len( value ) > 0 and
+             all( _isTool( tool ) for tool in value ) )
+
+
+def _describe( value ):
+    """A short description of a value for error messages"""
+    if _isTool( value ):
+        return f'private tool of type {_toolType( value )}'
+    if _isToolArray( value ):
+        return f'private tools {[ _toolType( tool ) for tool in value ]}'
+    if isinstance( value, PythonConfig ):
+        return value.getFullJobOptName()
+    return repr( value )
+
+
+def mergeProperties( target, source, path ):
+    """Merge the properties of source into target (both either PythonConfig
+    or PrivateToolConfig objects), see PythonConfig.merge"""
+    for key, value in source._props.items():
+        if key not in target._props:
+            _copyProperty( target, key, value, path )
+            continue
+        mine = target._props[ key ]
+        if ( _isTool( mine ) and _isTool( value ) and
+             _toolType( mine ) == _toolType( value ) ):
+            mergeProperties( mine, value, f'{path}.{key}' )
+        # TODO: unlike Gaudi tool arrays have to hold the same tools, as
+        # C++ can only append to them and the order is kept
+        elif ( _isToolArray( mine ) and _isToolArray( value ) and
+               [ ( _toolType( tool ), tool.name ) for tool in mine ] ==
+               [ ( _toolType( tool ), tool.name ) for tool in value ] ):
+            for myTool, tool in zip( mine, value ):
+                mergeProperties( myTool, tool, f'{path}.{key}' )
+        elif _isTool( mine ) or _isToolArray( mine ) or mine != value:
+            raise ValueError( f"conflicting settings for property {key} of "
+                              f"{path}: {_describe( mine )} and "
+                              f"{_describe( value )}" )
+
+
+def _copyProperty( target, key, value, path, memo = None ):
+    """Set the property key of target to value. Private tools get copied as
+    they can only belong to one component, the rest only for a deep copy
+    (with its memo)"""
+    # TODO: tools added with addPrivateToolInArray are stored by their entry
+    # name (Tools@0), support copying them when merging needs it
+    if '@' in key:
+        raise NotImplementedError( f"cannot copy {path}.{key}" )
+    if _isToolArray( value ):
+        value = [ _copyConfig( tool, f'{path}.{key}', memo ) for tool in value ]
+    elif _isTool( value ):
+        value = _copyConfig( value, f'{path}.{key}', memo )
+    elif memo is not None:
+        value = copy.deepcopy( value, memo )
+    setattr( target, key, value )
+
+
+def _copyConfig( config, path, memo = None ):
+    """A standalone copy of a (private tool) configuration"""
+    if isinstance( config, PrivateToolConfig ):
+        result = PythonConfig(
+            f"{config._type}/{config._prefix.split( '.' )[ -1 ]}" )
+    else:
+        result = PythonConfig( config.getFullJobOptName() )
+        result.setComponentType( config.componentType() )
+    for key, value in config._props.items():
+        _copyProperty( result, key, value, path, memo )
+    return result
+
+
 def stringPropValue( value ):
     """Helper function producing a string property value"""
 
@@ -851,6 +960,130 @@ class TestConfigurableInterface( unittest.TestCase ):
         self.assertEqual( config._properties.keys(), { "Prop1", "Tool1" } )
         self.assertEqual( config._properties[ "Prop1" ], "Value1" )
         self.assertIs( config._properties[ "Tool1" ], tool )
+
+## Test case for merging configurations, which ComponentAccumulator uses to
+#  deduplicate components
+class TestMerge( unittest.TestCase ):
+
+    ## Set up two configurations of the same component
+    def setUp( self ):
+        self.config = PythonConfig( "AlgType/AlgName", Prop1 = "Value1" )
+        self.other = PythonConfig( "AlgType/AlgName", Prop2 = [ 2 ] )
+
+    ## Test that properties set on either side end up in the result
+    def test_properties( self ):
+        self.other.Prop1 = "Value1"
+        self.assertIs( self.config.merge( self.other ), self.config )
+        self.assertIs( self.config.merge( self.config ), self.config )
+        self.assertEqual( self.config._properties,
+                          { "Prop1": "Value1", "Prop2": [ 2 ] } )
+        self.assertEqual( flatCppConfig( self.config ),
+                          { "Prop1": "Value1", "Prop2": "[2]" } )
+
+    ## Test that different types, names, values or tool types don't merge
+    def test_conflicts( self ):
+        with self.assertRaises( TypeError ):
+            self.config.merge( PythonConfig( "OtherType/AlgName" ) )
+        with self.assertRaises( ValueError ):
+            self.config.merge( PythonConfig( "AlgType/OtherName" ) )
+        with self.assertRaises( ValueError ):
+            self.config.merge( PythonConfig( "AlgType/AlgName",
+                                             Prop1 = "Value2" ) )
+        # services are the same by type and name, not by object
+        for config in [ self.config, self.other ]:
+            service = PythonConfig( "SvcType/Svc" )
+            service.setComponentType( "AsgService" )
+            config.Svc = service
+        self.assertFalse( self.config.Svc != self.other.Svc )
+        self.config.merge( self.other )
+        self.config.Tool1 = PythonConfig( "ToolType1/Tool1" )
+        self.other.Tool1 = PythonConfig( "ToolType2/Tool1" )
+        with self.assertRaises( ValueError ):
+            self.config.merge( self.other )
+
+    ## Test that private tools of the same type get merged, also the ones
+    #  added with addPrivateTool
+    def test_tools( self ):
+        self.config.Tool1 = PythonConfig( "ToolType1/Tool1", Prop3 = 3 )
+        self.other.Tool1 = PythonConfig( "ToolType1/Tool1", Prop4 = 4 )
+        self.config.addPrivateTool( "Tool2", "ToolType2" )
+        self.config.Tool2.Prop5 = 5
+        self.other.addPrivateTool( "Tool2", "ToolType2" )
+        self.other.Tool2.Prop6 = 6
+        self.config.merge( self.other )
+        self.assertEqual( self.config.Tool1.Prop4, 4 )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Prop1": "Value1", "Prop2": "[2]",
+            "Tool1": "ToolType1", "Tool1.Prop3": "3", "Tool1.Prop4": "4",
+            "Tool2": "ToolType2", "Tool2.Prop5": "5", "Tool2.Prop6": "6" } )
+        self.other.Tool1.Prop3 = 33
+        with self.assertRaises( ValueError ):
+            self.config.merge( self.other )
+
+    ## Test that tools only set on the other side get copied, as a tool can
+    #  only belong to one component, while services are only referred to
+    def test_copy( self ):
+        service = PythonConfig( "SvcType/Svc" )
+        service.setComponentType( "AsgService" )
+        tool = PythonConfig( "ToolType1/Tool1", Prop3 = 3, Svc = service )
+        tool.addPrivateTool( "Sub", "SubType" )
+        tool.Sub.Prop4 = 4
+        self.other.Tool1 = tool
+        self.other.Tools = [ PythonConfig( "ToolType2/Tool2", Prop5 = 5 ) ]
+        self.other.addPrivateTool( "Tool3", "ToolType3" )
+        self.config.merge( self.other )
+        self.assertIsNot( self.config.Tool1, tool )
+        self.assertIs( self.config.Tool1.Svc, service )
+        self.assertEqual( flatCppConfig( self.config ), {
+            "Prop1": "Value1", "Prop2": "[2]",
+            "Tool1": "ToolType1", "Tool1.Prop3": "3",
+            "Tool1.Svc": "SvcType/Svc",
+            "Tool1.Sub": "SubType", "Tool1.Sub.Prop4": "4",
+            "Tools@0": "ToolType2", "Tools@0.Prop5": "5",
+            "Tool3": "ToolType3" } )
+        # the original tool stays with the other configuration
+        tool.Prop6 = 6
+        self.assertEqual( flatCppConfig( self.other )[ "Tool1.Prop6" ], "6" )
+        self.assertNotIn( "Tool1.Prop6", flatCppConfig( self.config ) )
+
+    ## Test that tool arrays have to hold the same tools to get merged
+    def test_arrays( self ):
+        self.config.Tools = [ PythonConfig( "ToolType1/A", Prop3 = 3 ) ]
+        self.other.Tools = [ PythonConfig( "ToolType1/A", Prop4 = 4 ) ]
+        self.config.merge( self.other )
+        self.assertEqual( flatCppConfig( self.config )[ "Tools@0.Prop4" ], "4" )
+        third = PythonConfig( "AlgType/AlgName" )
+        third.Tools = [ PythonConfig( "ToolType1/A" ),
+                        PythonConfig( "ToolType1/B" ) ]
+        with self.assertRaises( ValueError ):
+            self.config.merge( third )
+        third = PythonConfig( "AlgType/AlgName" )
+        third.addPrivateToolInArray( "OtherTools", "ToolType1" )
+        with self.assertRaises( NotImplementedError ):
+            self.config.merge( third )
+
+## Test case for deep copies, which AccumulatorCache makes of configurations
+class TestDeepCopy( unittest.TestCase ):
+
+    ## Test that the copy has the same configuration with its own private
+    #  tools, while a service gets copied only once (using the memo)
+    def test_deepcopy( self ):
+        service = PythonConfig( "SvcType/Svc" )
+        service.setComponentType( "AsgService" )
+        config = PythonConfig( "NS::AlgType/NS::AlgName", Prop1 = [ 1 ],
+                               Svc = service, Tool1 = PythonConfig(
+                                   "ToolType1/Tool1", Prop2 = 2 ) )
+        config.setComponentType( "AnaAlgorithm" )
+        config.addPrivateTool( "Tool2", "ToolType2" )
+        config.Tool2.Prop3 = 3
+        configCopy, serviceCopy = copy.deepcopy( [ config, service ] )
+        self.assertEqual( flatCppConfig( configCopy ), flatCppConfig( config ) )
+        self.assertEqual( configCopy.getFullJobOptName(),
+                          "NS::AlgType/NS::AlgName" )
+        self.assertEqual( configCopy.componentType(), "AnaAlgorithm" )
+        self.assertIs( configCopy.Svc, serviceCopy )
+        configCopy.Tool1.Prop2 = 22
+        self.assertEqual( flatCppConfig( config )[ "Tool1.Prop2" ], "2" )
 
 ## Test case for the component types which the CompFactory of
 #  AthenaConfiguration.ComponentFactory gives without Gaudi
