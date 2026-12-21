@@ -203,9 +203,9 @@ StatusCode RecoToTruthAssociationAlg::execute(const EventContext& ctx) const {
                                              : nullptr,
                                          tp->track(), nprecHitsPerChamberLayer, nphiHitsPerChamberLayer, ntrigEtaHitsPerChamberLayer);
                     /// Decorate the results
-                    muonTruthParticleNPrecMatched(*muon) =  nprecHitsPerChamberLayer;
-                    muonTruthParticleNPhiMatched(*muon) = nphiHitsPerChamberLayer;
-                    muonTruthParticleNTrigEtaMatched(*muon) = ntrigEtaHitsPerChamberLayer;
+                    muonTruthParticleNPrecMatched(*muon) =  std::move(nprecHitsPerChamberLayer);
+                    muonTruthParticleNPhiMatched(*muon) = std::move(nphiHitsPerChamberLayer);
+                    muonTruthParticleNTrigEtaMatched(*muon) = std::move(ntrigEtaHitsPerChamberLayer);
 
                     if (muonTruthParticleRecoLink) (*muonTruthParticleRecoLink)(*truthParticle) = muonLink;
                     break;

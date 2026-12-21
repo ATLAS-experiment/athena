@@ -1,10 +1,9 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MuonTruthAlgs/MuonTrackTruthTool.h"
 
-#include <iostream>
 
 #include "AtlasHepMC/GenEvent.h"
 #include "AtlasHepMC/GenParticle.h"
@@ -19,6 +18,7 @@
 #include "TrkTrack/Track.h"
 #include "TrkTruthData/TruthTrajectory.h"
 #include "TruthUtils/HepMCHelpers.h"
+#include <iostream>
 
 namespace Muon {
     using namespace MuonStationIndex;
@@ -406,7 +406,7 @@ namespace Muon {
             ATH_MSG_DEBUG(" performed truth match for particle with barcode: " << tit->first << " overlap " << nmatchedHits << " fraction  "
                                                                                << (double)nmatchedHits / (double)nhits);
             if (nmatchedHits > 0 && nmatchedHits > nmatchedHitsBest) {
-                bestMatch = trackTruth;
+                bestMatch = std::move(trackTruth);
                 nmatchedHitsBest = nmatchedHits;
             }
         }
@@ -698,7 +698,7 @@ namespace Muon {
         if (theFirst && theFirst->pdg_id() != pdgFinal) ATH_MSG_ERROR("Wrong pdgId association in getFirst()");
         ATH_MSG_DEBUG("Number of scatters = " << scat << " pdgId = " << pdgFinal);
 
-        thePair.first = theFirst;
+        thePair.first = std::move(theFirst);
         thePair.second = scat;
         return thePair;
     }

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "DetailedMuonPatternTruthBuilder.h"
@@ -424,7 +424,7 @@ namespace Trk {
 
             // Count PRDs on the TruthTrajectory
             std::set<Muon::MuonStationIndex::ChIndex> tempSet;
-            SubDetHitStatistics truthStat = countPRDsOnTruth(traj, inverseTruth, tempSet);
+            SubDetHitStatistics truthStat = countPRDsOnTruth(traj, inverseTruth, std::move(tempSet));
 
             ATH_MSG_VERBOSE("addTrack(): sprout length = " << traj.size());
             output->insert(
@@ -878,7 +878,7 @@ namespace Trk {
 
             // Count PRDs on the TruthTrajectory
             std::set<Muon::MuonStationIndex::ChIndex> tempSet;
-            SubDetHitStatistics truthStat = countPRDsOnTruth(traj, inverseTruth, tempSet);
+            SubDetHitStatistics truthStat = countPRDsOnTruth(traj, inverseTruth, std::move(tempSet));
 
             ATH_MSG_VERBOSE("addTrack(): sprout length = " << traj.size());
             output->push_back(DetailedTrackTruth(traj, makeSubDetHitStatistics(s->second.stat), trackStat, truthStat));
