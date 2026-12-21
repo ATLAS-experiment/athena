@@ -20,7 +20,6 @@
 #include "GaudiKernel/GenericAddress.h"
 #include "GaudiKernel/IRegistry.h"
 #include "Gaudi/Property.h"
-#include "StorageSvc/DbType.h"
 
 // ROOT includes
 #include "TFile.h"
@@ -35,7 +34,7 @@ namespace Athena {
 ////////////////
 xAODCnvSvc::xAODCnvSvc( const std::string& name, 
                             ISvcLocator* pSvcLocator ) : 
-  base_class( name, pSvcLocator, pool::ROOT_StorageType.type() )
+  base_class( name, pSvcLocator, ROOT_StorageType )
 {
 }
 
@@ -234,13 +233,13 @@ xAODCnvSvc::createAddress(long svcType,
   ATH_MSG_VERBOSE("::createAddress(" << svcType << ", " << clid 
                << ", " << refAddress << ", " << refpAddress
                << ")...");
-  if (svcType != pool::ROOT_StorageType.type()) {
+  if (svcType != ROOT_StorageType) {
     ATH_MSG_ERROR("::createAddress: svcType != root-type");
     ATH_MSG_ERROR("    svcType   = [" << svcType << "]");
-    ATH_MSG_ERROR("    root-type = [" << pool::ROOT_StorageType.type() << "]");
+    ATH_MSG_ERROR("    root-type = [" << ROOT_StorageType << "]");
     return StatusCode::FAILURE;
   }
-  refpAddress = new GenericAddress(pool::ROOT_StorageType.type(), clid, refAddress);
+  refpAddress = new GenericAddress(ROOT_StorageType, clid, refAddress);
   return StatusCode::SUCCESS;
 }
 //@}

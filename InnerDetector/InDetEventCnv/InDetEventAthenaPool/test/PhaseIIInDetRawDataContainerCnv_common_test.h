@@ -9,6 +9,7 @@
 #include "InDetIdentifier/PixelID.h"
 #include "PersistentDataModel/TokenAddress.h"
 #include "PersistentDataModel/Guid.h"
+#include "StorageSvc/DbTypeInfo.h"
 #include "RoundTripCnvSvc.h"
 
 #ifdef NDEBUG

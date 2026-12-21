@@ -26,6 +26,22 @@ void SessionTool::setupFC(Gaudi::IFileCatalog& fileCatalog, int ageLimit) {
   m_ageLimit = ageLimit;
 }
 
+void SessionTool::setupTech(int technology) {
+  DbType dbType(technology);
+  int majorType = dbType.majorType();
+  auto mapEntry = m_dbStorageMap.find(majorType);
+  if (mapEntry != m_dbStorageMap.end()) {
+    return;
+  }
+  ToolHandle<IStorageTool> storageTool =
+      ToolHandle<IStorageTool>("DbStorageTool/StorageTool_" + dbType.storageName(), this);
+  if (!storageTool.retrieve().isSuccess() ||
+      !storageTool->startSession(openMode(), technology, m_ageLimit).isSuccess()) {
+    throw std::runtime_error("PoolSvc could not initialize StorageTool " + storageTool.name());
+  }
+  m_dbStorageMap.insert(std::make_pair(majorType, storageTool));
+}
+
 StatusCode SessionTool::finalize() {
   closeSession();
   return AthAlgTool::finalize();
@@ -345,16 +361,8 @@ ToolHandle<IStorageTool>& SessionTool::storageTool(int technology) {
   DbType dbType(technology);
   int majorType = dbType.majorType();
   auto mapEntry = m_dbStorageMap.find(majorType);
-  if (mapEntry != m_dbStorageMap.end()) {
-    return (mapEntry->second);
+  if (mapEntry == m_dbStorageMap.end()) {
+    throw std::runtime_error("PoolSvc could not find StorageTool ");
   }
-  ToolHandle<IStorageTool> storageTool =
-      ToolHandle<IStorageTool>("DbStorageTool/StorageTool_" + dbType.storageName(), this);
-  if (!storageTool.retrieve().isSuccess() ||
-      !storageTool->startSession(openMode(), technology, m_ageLimit).isSuccess()) {
-    throw std::runtime_error("PoolSvc could not initialize StorageTool " + storageTool.name());
-  }
-  m_dbStorageMap.insert(std::make_pair(majorType, storageTool));
-  mapEntry = m_dbStorageMap.find(majorType);
   return (mapEntry->second);
 }
