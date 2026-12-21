@@ -15,20 +15,20 @@
 // arithmetic reproduces.
 #ifndef INDETQUIRKTRACKING_QUIRKRESIDUALS_H
 #define INDETQUIRKTRACKING_QUIRKRESIDUALS_H
-
+#include "QuirkPath.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 #include <utility>
 #include <vector>
-#include "QuirkPath.h"
+
 
 namespace InDet::QuirkFit {
 
 struct Hit {
   Eigen::Vector3d pos;          // global position, mm
-  double sig_rphi, sig_long;    // mm; long is z on a cylinder, r on a disc
+  double sig_rphi{}, sig_long{};    // mm; long is z on a cylinder, r on a disc
   bool endcap{false};
 };
 
