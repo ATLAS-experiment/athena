@@ -26,6 +26,8 @@
 #include "xAODMissingET/MissingETContainer.h"
 #include "xAODMissingET/MissingETAssociationMap.h"
 
+#include <string>
+
 
 namespace MissingEtDQA {
 
@@ -37,6 +39,21 @@ namespace MissingEtDQA {
     virtual StatusCode execute(const EventContext& ctx) const override;
 
   private:
+    // Object selection
+    bool accept(const xAOD::Muon& mu) const;
+    bool accept(const xAOD::Electron& el) const;
+    bool accept(const xAOD::Photon& ph) const;
+    bool accept(const xAOD::TauJet& tau) const;
+
+    // MET building
+    StatusCode buildFinalMET(xAOD::MissingETContainer& met) const;
+
+    // Histogram filling
+    void fillTerms(const xAOD::MissingETContainer& met, float eventWeight) const;
+    void fillSignificance(const xAOD::MissingETContainer& met, float eventWeight) const;
+    void fillResiduals(const xAOD::MissingETContainer& met, const xAOD::MissingET& truth,
+                       float eventWeight) const;
+
     ToolHandle<GenericMonitoringTool> m_monTool{this, "MonTool", ""};
 
     ToolHandle<CP::IMuonSelectionTool> m_muonSelTool
@@ -58,7 +75,7 @@ namespace MissingEtDQA {
     SG::ReadHandleKey<xAOD::PhotonContainer> m_gammaColl
       {this, "PhotonContainer", "Photons", "Photon container"};
     SG::ReadHandleKey<xAOD::TauJetContainer> m_tauColl
-      {this, "TauContainer", "Taus", "Electron container"};
+      {this, "TauContainer", "TauJets", "Tau container"};
     SG::ReadHandleKey<xAOD::JetContainer> m_jetColl
       {this, "JetContainer", "AntiKt4EMPFlowJets", "Jet container"};
     SG::ReadHandleKey<xAOD::MissingETContainer> m_coreMetKey
