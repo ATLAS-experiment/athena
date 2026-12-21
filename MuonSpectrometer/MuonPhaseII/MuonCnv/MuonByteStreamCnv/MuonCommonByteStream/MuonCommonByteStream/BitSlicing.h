@@ -77,11 +77,12 @@ namespace MuonR4::bs {
                                            "and end {} and source size {}", sizeof(Target), start, end, sizeof(Source)));
     }
 
-    Target s{};
-    for (std::size_t i = m; i <= n; ++i) {
-      // shift in two steps: a single shift by wordSize would be UB when Target and Source have
-      // the same width (then only one word is read, checked above, and s is still 0 here)
-      s = static_cast<Target>(static_cast<Target>(s << (wordSize - 1)) << 1) | static_cast<Target>(words[i]);
+    Target s = static_cast<Target>(words[m]);
+    //Only compile the accumulation loop when the target type is wider than the source type
+    if constexpr (sizeof(Target) > sizeof(Source)) {
+      for (std::size_t i = m + 1; i <= n; ++i) {
+        s = static_cast<Target>(s << wordSize) | static_cast<Target>(words[i]);
+      }
     }
     s >>= (n + 1) * wordSize - (end + 1);
     s &= lowMask<Target>(end - start + 1);
