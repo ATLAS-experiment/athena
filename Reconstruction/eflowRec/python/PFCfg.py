@@ -532,6 +532,63 @@ def getTauFlowElementAssocAlgorithm(inputFlags, algName="", **kwargs):
 
     return PFTauFlowElementLinkerAlgorithm
 
+def getPFTritonTool(inputFlags, toolName = "PFMLTool"):
+    """PFMLTool for the Triton-served model PF.Triton.model at
+    PF.Triton.url:PF.Triton.port. The tool's defaults (e.g. the cluster |eta|
+    acceptance ClusterEtaAbsMax) are those of GLOW."""
+    from AthTritonComps.TritonToolConfig import TritonToolCfg
+
+    result = ComponentAccumulator()
+    triton = result.popToolsAndMerge(
+        TritonToolCfg(
+            inputFlags,
+            model_name = inputFlags.PF.Triton.model,
+            url        = inputFlags.PF.Triton.url,
+            port       = inputFlags.PF.Triton.port,
+            name       = toolName + "Triton",
+        )
+    )
+    result.setPrivateTools(CompFactory.PFMLTool(toolName, TritonTool=triton))
+    return result
+
+def getPFMLAlgorithmCfg(inputFlags):
+    """ML particle flow (PF.Triton.model): PFMLAlgorithm.
+
+    It runs its tool list on the standard PFData, with the eflowRecTracks of
+    PFTrackSelector and the original input clusters; it makes no cluster
+    copies, since the model does not modify clusters. It writes its own
+    FlowElement containers (MLPF*), so it can run next to the classical chain
+    in the same job (PF.useClassicalPF), and only reads what it shares with it.
+    """
+    if inputFlags.PF.EOverPMode:
+        raise RuntimeError(
+            "PF.Triton.model is incompatible with PF.EOverPMode=True: the ML "
+            "model replaces the subtraction the E/p measurement needs.")
+
+    result = ComponentAccumulator()
+
+    PFMLAlgorithm = CompFactory.PFMLAlgorithm("PFMLAlgorithm")
+    if inputFlags.HeavyIon.Egamma.doSubtractedClusters:
+        PFMLAlgorithm.ClustersInputName = inputFlags.HeavyIon.Egamma.UncalibCaloTopoCluster
+    else:
+        PFMLAlgorithm.ClustersInputName = "CaloTopoClusters"
+    # The model replaces matching, subtraction and split-shower recovery with
+    # one inference call per event and does not modify clusters, so the tool
+    # list is the ML tool alone: no moment calculator, no LC calibration. A
+    # calibration of the ML particles, if one is needed, is one more IPFBaseTool
+    # after it, working on PFData's FlowElement containers.
+    PFMLAlgorithm.BaseTools = [result.popToolsAndMerge(getPFTritonTool(inputFlags))]
+    PFMLAlgorithm.ChargedFlowElementOutputName = "MLPFChargedParticleFlowObjects"
+    PFMLAlgorithm.NeutralFlowElementOutputName = "MLPFNeutralParticleFlowObjects"
+    result.addEventAlgo(PFMLAlgorithm)
+
+    from OutputStreamAthenaPool.OutputStreamConfig import addToAOD, addToESD
+    toESDAndAOD  = ["xAOD::FlowElementContainer#MLPFChargedParticleFlowObjects","xAOD::FlowElementAuxContainer#MLPFChargedParticleFlowObjectsAux."]
+    toESDAndAOD += ["xAOD::FlowElementContainer#MLPFNeutralParticleFlowObjects","xAOD::FlowElementAuxContainer#MLPFNeutralParticleFlowObjectsAux."]
+    result.merge(addToESD(inputFlags, toESDAndAOD))
+    result.merge(addToAOD(inputFlags, toESDAndAOD))
+    return result
+
 def getOfflinePFAlgorithm(inputFlags, **kwargs):
     result=ComponentAccumulator()
 

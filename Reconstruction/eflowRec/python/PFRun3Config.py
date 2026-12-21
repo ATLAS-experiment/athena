@@ -82,6 +82,17 @@ def PFCfg(inputFlags,**kwargs):
         useCaching = False
     result.merge(PFTrackSelectorAlgCfg(inputFlags,"PFTrackSelector",useCaching))
 
+    #ML particle flow (PF.Triton.model) is an algorithm of its own with its own containers,
+    #which runs next to the classical chain below or instead of it (PF.useClassicalPF)
+    if inputFlags.PF.Triton.model:
+        from eflowRec.PFCfg import getPFMLAlgorithmCfg
+        result.merge(getPFMLAlgorithmCfg(inputFlags))
+    if not inputFlags.PF.useClassicalPF:
+        if not inputFlags.PF.Triton.model:
+            raise RuntimeError("PF.useClassicalPF=False without an ML model (PF.Triton.model): "
+                               "particle flow would produce nothing")
+        return result
+
     from eflowRec.PFCfg import getOfflinePFAlgorithm
     result.merge(getOfflinePFAlgorithm(inputFlags, **kwargs))    
 

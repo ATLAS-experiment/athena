@@ -1,4 +1,5 @@
 #include "PFNeutralFlowElementCreatorAlgorithm.h"
+#include "PFFlowElementClusterInfo.h"
 #include "eflowRecCluster.h"
 #include "PFClusterWidthCalculator.h"
 #include "xAODCore/ShallowCopy.h"
@@ -122,20 +123,7 @@ PFNeutralFlowElementCreatorAlgorithm::createNeutralFlowElement(
     thisFE->setCharge(0);
     thisFE->setSignalType(xAOD::FlowElement::NeutralPFlow);
 
-    FEHelpers::FillNeutralFlowElements FEFiller;
-    FEFiller.addStandardMoments(*thisFE,*cluster);
-
-    if (m_useCalibHitTruth) FEFiller.addStandardCalHitMoments(*thisFE,*cluster);
-
-    FEFiller.addStandardSamplingEnergies(*thisFE,*cluster);
-    
-    float layerEnergy_TileBar0 = cluster->eSample(xAOD::CaloCluster::CaloSample::TileBar0);
-    float layerEnergy_TileExt0 = cluster->eSample(xAOD::CaloCluster::CaloSample::TileExt0);
-    const static SG::Accessor<float> accFloatTIle0E("LAYERENERGY_TILE0");
-    accFloatTIle0E(*thisFE) = layerEnergy_TileBar0 + layerEnergy_TileExt0;
-
-    const static SG::Accessor<float> accFloatTiming("TIMING");
-    accFloatTiming(*thisFE) = cluster->time();
+    PFFlowElementClusterInfo::addNeutralClusterInformation(*thisFE,*cluster,m_useCalibHitTruth);
 
     if (m_addCPData){
       PFClusterWidthCalculator widthCalc;
