@@ -433,8 +433,8 @@ def TrigJetMonConfig(inputFlags):
   # (this can happen if a given chain uses a jet collection that is not listed in JetCollections) 
   # TODO: make more general
   for chain,chaindict in Chains2Monitor[monMode].items():
-    if chaindict['HLTColl'] not in JetCollections[case]: # chain will not be monitored unless HLT collection is present in JetCollections
-      JetCollections[case][chaindict['HLTColl']] = {'MatchTo': 'NONE'}
+    if chaindict['HLTColl'] not in JetCollections[monMode]: # chain will not be monitored unless HLT collection is present in JetCollections
+      JetCollections[monMode][chaindict['HLTColl']] = {'MatchTo': 'NONE'}
 
   # Match HLT jets to offline jets
   CopiedJetCollections = copy.deepcopy(JetCollections)
@@ -533,6 +533,19 @@ def TrigJetMonConfig(inputFlags):
     # then we turn the full specification into properly configured algorithm and tools.
     # we use the method 'toAlg()' defined for the specialized dictionnary 'JetMonAlgSpec'
     monitorConf.toAlg(helper)
+  
+  # Truth jets (MC only)
+  if inputFlags.Input.isMC:
+    from JetRecConfig.StandardSmallRJets import AntiKt4Truth
+    truthJetColl = AntiKt4Truth.fullname()
+    inColls = inputFlags.Input.Collections
+    # xAOD truth in input but no truth jets => reading a reconstructed file: rebuild them
+    if 'TruthParticles' in inColls and truthJetColl not in inColls:
+      from JetRecConfig.JetRecConfig import JetRecCfg
+      logger.info("Rebuilding %s from TruthParticles for monitoring", truthJetColl)
+      cfg.merge(JetRecCfg(inputFlags, AntiKt4Truth))
+    truthConf = basicJetMonAlgSpec(truthJetColl, False)
+    truthConf.toAlg(helper)
 
   # Loop over HLT jet chains
   for chain,chainDict in Chains2Monitor[monMode].items():
@@ -1117,8 +1130,8 @@ if __name__=='__main__':
   # (this can happen if a given chain uses a jet collection that is not listed in JetCollections) 
   # TODO: make more general
   for chain,chaindict in Chains2Monitor[monMode].items():
-    if chaindict['HLTColl'] not in JetCollections[case]: # chain will not be monitored unless HLT collection is present in JetCollections
-      JetCollections[case][chaindict['HLTColl']] = {'MatchTo': 'NONE'}  
+    if chaindict['HLTColl'] not in JetCollections[monMode]: # chain will not be monitored unless HLT collection is present in JetCollections
+      JetCollections[monMode][chaindict['HLTColl']] = {'MatchTo': 'NONE'}  
 
   # Initialize configuration object, add accumulator, merge, and run.
   from AthenaConfiguration.MainServicesConfig import MainServicesCfg 
@@ -1132,7 +1145,7 @@ if __name__=='__main__':
     from JetRecConfig.StandardSmallRJets import AntiKt4Truth # import the standard definitions
     # Add the components from our jet reconstruction job
     from JetRecConfig.JetRecConfig import JetRecCfg
-    comp = JetRecCfg(AntiKt4Truth,flags)
+    comp = JetRecCfg(flags, AntiKt4Truth)
     cfg.merge(comp)
     # add jets to the output list
     key = "{0}Jets".format(AntiKt4Truth.basename)
@@ -1149,7 +1162,7 @@ if __name__=='__main__':
     AntiKt10EMPFlowCSSKSoftDrop = JetSoftDrop(AntiKt10EMPFlowCSSK,modifiers=standardrecomods+substrmods,ZCut=0.1,Beta=1.0) # standard SoftDrop
     # Add the components from our jet reconstruction job
     from JetRecConfig.JetRecConfig import JetRecCfg
-    comp = JetRecCfg(AntiKt10EMPFlowCSSKSoftDrop,flags)
+    comp = JetRecCfg(flags, AntiKt10EMPFlowCSSKSoftDrop)
     cfg.merge(comp)
     # add jets to the output list
     key = "{0}Jets".format(AntiKt10EMPFlowCSSKSoftDrop.basename)
