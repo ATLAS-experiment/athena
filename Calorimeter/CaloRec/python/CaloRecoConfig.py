@@ -40,9 +40,9 @@ def CaloRecoCfg(flags, clustersname=None):
 
 
     #Configure cell-building
+    from CaloRec.CaloCellMakerConfig import CaloCellMakerCfg
     #For MC Partial Event Building we use the HLT Cell Making instead
-    if not (flags.Trigger.AODEDMSet=="DarkJetPEBTLA" or flags.Trigger.AODEDMSet=="FTagPEBTLA" or flags.Trigger.AODEDMSet=="EgammaPEBTLA") or not flags.Input.isMC:
-        from CaloRec.CaloCellMakerConfig import CaloCellMakerCfg
+    if flags.Trigger.AODEDMSet not in ["DarkJetPEBTLA", "FTagPEBTLA", "EgammaPEBTLA"] or not flags.Input.isMC:
         result.merge(CaloCellMakerCfg(flags))
 
     #Configure cell-building for DigiHSTruth:
