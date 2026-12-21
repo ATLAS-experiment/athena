@@ -13,6 +13,7 @@
 #include <mpi3/port.hpp>
 #include <mutex>
 #include <stdexcept>
+#include <tuple>
 #include <thread>
 #include <utility>
 
@@ -65,7 +66,7 @@ public:
         }
       }
       if (std::rename(temporary.c_str(), address.c_str()) != 0) {
-        std::remove(temporary.c_str());
+        std::ignore = std::remove(temporary.c_str());
         throw std::runtime_error(std::format("cannot publish MPI port file '{}'", address));
       }
       m_listener = std::thread(&Impl::listen, this);
@@ -236,7 +237,7 @@ private:
         auto done = std::make_shared<std::atomic<bool>>(false);
         m_workers.push_back({std::thread{}, done});
         try {
-          m_workers.back().thread = std::thread([this, comm = std::move(comm), done]() mutable {
+          m_workers.back().thread = std::thread([this, comm = std::move(comm), done = std::move(done)]() mutable {
             serve(comm);
             *done = true;
           });

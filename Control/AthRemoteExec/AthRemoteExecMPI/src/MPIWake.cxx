@@ -26,7 +26,7 @@ class ParentCommunicator final : public mpi3::communicator {
 };
 }  // namespace
 
-
+//coverity[UNCAUGHT_EXCEPT]
 int main ATLAS_NOT_REENTRANT () {
   MPI_Comm parentHandle = MPI_COMM_NULL ;
   mpi3::environment env{mpi3::thread_level::multiple};
@@ -55,7 +55,7 @@ int main ATLAS_NOT_REENTRANT () {
       parent.receive_n(portName.data(), count, 0, 1);
 
       mpi3::communicator local = env.self().duplicate();
-      mpi3::port remotePort{portName};
+      mpi3::port remotePort{std::move(portName)};
       mpi3::communicator comm;
       try {
         comm = local.connect(remotePort);
