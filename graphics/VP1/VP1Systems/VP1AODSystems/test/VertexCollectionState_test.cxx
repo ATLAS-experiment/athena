@@ -13,7 +13,7 @@
 #include "VP1Base/VP1CollectionWidget.h"
 #include "VP1Base/VP1Serialise.h"
 
-#include <Inventor/SoDB.h>
+#include <Inventor/SoInteraction.h>
 #include <Inventor/nodes/SoLightModel.h>
 #include <Inventor/nodes/SoMaterial.h>
 #include <QApplication>
@@ -62,7 +62,8 @@ QSlider* vertexSizeSlider()
 int main(int argc, char** argv)
 {
   QApplication app(argc, argv);
-  SoDB::init();
+  // Register SoSelection before VP1 initializes SoCooperativeSelection.
+  SoInteraction::init();
 
   VP1AODSystem system;
   AODSystemController controller(&system);
