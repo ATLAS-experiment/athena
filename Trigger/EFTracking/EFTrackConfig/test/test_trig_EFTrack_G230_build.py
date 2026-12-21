@@ -2,9 +2,9 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 from TrigValTools.TrigValSteering import Test, CheckSteps
-from EFTrackConfig.EFTestConfig import getRDOtoRDOTrigStep
+from EFTrackConfig.EFTestConfig import getRDOtoRDOTrigStep, GPUOffloading, TestOutput
 
-run = getRDOtoRDOTrigStep(maxEvents = 50)
+run = getRDOtoRDOTrigStep(maxEvents = 50, gpuConfig=GPUOffloading.GPUTracking, testOutput=TestOutput.RDOTrig)
 
 # The full test configuration
 test = Test.Test()

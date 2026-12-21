@@ -3,7 +3,18 @@
 from TrigValTools.TrigValSteering import ExecStep
 from AthenaConfiguration.TestDefaults import defaultConditionsTags
 from itertools import chain
+from enum import Enum
 
+
+# GPU offloading configurations supported in these tests
+class GPUOffloading(Enum):
+    GPUTracking = 1 # returning tracks, seeding with GBTS (G230)
+    GPUSeeding = 2 # returning seeds, seeding with GBTS (G130)
+
+# Toggle between test outputs
+class TestOutput(Enum):
+    RDOTrig = 1 # Running RDOtoRDOTrig
+    AOD = 2 # Running RDOtoRDOTrig then RAWtoALL
 
 def getChainsForSignatures(signatureList):
     signatureChainDict = {
@@ -74,21 +85,24 @@ def getChainsForSignatures(signatureList):
     return list(chain.from_iterable(signatureChainDict[k] for k in signatureList))
 
 
-def getRDOtoRDOTrigStep(maxEvents = -1, pipeline="G230"):
+def getRDOtoRDOTrigStep(maxEvents = -1, gpuConfig=GPUOffloading.GPUTracking, testOutput=TestOutput.RDOTrig):
 
-    # G230 settings - default
+    # GPUTracking settings - default
     doTrackReconstruction = True
     chains = getChainsForSignatures(["Muon"])
 
-    if pipeline == "G130":
+    if gpuConfig == GPUOffloading.GPUSeeding:
         doTrackReconstruction = False
         chains = getChainsForSignatures(["Jet", "Tau", "MET", "Egamma", "Muon"])
 
 
-    preExec = ';'.join([
+    allFlags = ';'.join([
         'flags.Trigger.useActsTracking=True',
         'flags.Trigger.EFTrackPipeline=\'G200\'',
         'flags.Trigger.AODEDMSet=\'AODFULL\'',
+    ])
+
+    rdoToRdoTrigFlags = ';'.join([
         'flags.Trigger.triggerMenuSetup=\'MC_pp_run4\'',
         f'flags.Trigger.selectChains={chains}',
 
@@ -106,16 +120,20 @@ def getRDOtoRDOTrigStep(maxEvents = -1, pipeline="G230"):
         'flags.Acts.TrackingGeometry.BuildDetrayGeometry=True'
     ])
 
+    # default - RDOTrig
+    testOutputArgs = '--outputRDO_TRIGFile=RDO_TRIG.pool.root'
+    if testOutput == TestOutput.AOD:
+        testOutputArgs += ' --outputAODFile=AOD.pool.root --steering "doRDO_TRIG"'
 
     run = ExecStep.ExecStep()
     run.type = 'Reco_tf'
     run.input = 'ttbar_pu200_Run4'
     run.max_events = maxEvents
     run.threads = 8
-    run.concurrent_events = 8
-    run.args = '--outputRDO_TRIGFile=RDO_TRIG.pool.root'
+    run.args = testOutputArgs
     run.args += f' --conditionsTag "default:{defaultConditionsTags.RUN4_MC}"'
     run.args += ' --preInclude "ActsConfig.ActsCIFlags.actsProductionFlags"'
-    run.args += f' --preExec "all:{preExec:s};"'
+    run.args += f' --preExec "all:{allFlags:s};" "RDOtoRDOTrigger:{rdoToRdoTrigFlags:s};"'
+
 
     return run

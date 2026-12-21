@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
-# art-description: Trigger RDO to RDOTrig test running GPU traccc G230 tracking
+# art-description: Trigger RDO to RDOTrig to AOD test running GPU clustering and GBTS seeding with Traccc (G130 pipeline)
 # art-type: grid
 # art-include: main/Athena
 # art-input: group.trig-hlt.mc23_valid.601229.PhPy8EG_A14_ttbar_hdamp258p75_SingleLep.recon.RDO.e8514_e8586_s4680_r17821
@@ -24,9 +24,9 @@
 # art-output: *.check*
 
 from TrigValTools.TrigValSteering import Test, CheckSteps
-from EFTrackConfig.EFTestConfig import getRDOtoRDOTrigStep
+from EFTrackConfig.EFTestConfig import getRDOtoRDOTrigStep, GPUOffloading, TestOutput
 
-run = getRDOtoRDOTrigStep(maxEvents = -1, pipeline="G230")
+run = getRDOtoRDOTrigStep(maxEvents=-1, gpuConfig=GPUOffloading.GPUSeeding, testOutput=TestOutput.AOD)
 
 # The full test configuration
 test = Test.Test()
