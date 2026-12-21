@@ -10,7 +10,7 @@ namespace VP1TrackingGeometry {
 // Store text snapshots rather than retaining conditions-object pointers.
 class SelectionRegistry {
 public:
-  struct Object { SoSwitch* node; QString details; int pathIndex; };
+  struct Object { SoSwitch* node{}; QString details; int pathIndex{}; };
   SelectionRegistry() = default;
   SelectionRegistry(const SelectionRegistry&) = delete;
   SelectionRegistry& operator=(const SelectionRegistry&) = delete;
