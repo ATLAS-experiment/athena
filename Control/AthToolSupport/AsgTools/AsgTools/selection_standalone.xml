@@ -1,5 +1,5 @@
 <!--
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  -->
 
 <lcgdict>
@@ -8,6 +8,9 @@
    <class name="asg::AsgComponentConfig" />
    <class name="asg::AsgToolConfig" />
    <class name="asg::details::AsgComponentPrivateToolConfig" />
+
+   <!-- lets python configuration know the type of a component -->
+   <function name="asg::getComponentType" />
 
    <class name="std::pair<std::string, asg::details::AsgComponentPrivateToolConfig>" />
    <class name="std::map<std::string, asg::details::AsgComponentPrivateToolConfig>" />

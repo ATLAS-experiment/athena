@@ -1,9 +1,14 @@
-# Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 import sys
-import AthenaConfiguration.AtlasSemantics # noqa: F401 (load ATLAS-specific semantics)
-from AthenaCommon.Configurable import Configurable
-from GaudiConfig2 import Configurables as cfg2
+from AthenaConfiguration.AthConfigFlags import isGaudiEnv
+
+if isGaudiEnv():
+    import AthenaConfiguration.AtlasSemantics # noqa: F401 (load ATLAS-specific semantics)
+    from AthenaCommon.Configurable import Configurable
+    from GaudiConfig2 import Configurables as cfg2
+else:
+    from AnaAlgorithm.PythonConfig import ComponentType
 
 
 def isComponentAccumulatorCfg():
@@ -22,7 +27,7 @@ def _getConf1(name):
     return getConfigurable(name.replace("::","__"), assumeCxxClass=False)
 
 
-class _compFactory():
+class _compFactory:
     """Return Configurable factory for legacy/CA jobs"""
 
     def __getattr__(self, name):
@@ -39,4 +44,18 @@ class _compFactory():
         return [self.getComp(name) for name in names]
 
 
-CompFactory = _compFactory()
+class _eventLoopCompFactory(_compFactory):
+    """Return EventLoop component types for jobs without Gaudi"""
+
+    def __getattr__(self, name):
+        """Return component type (or namespace) with given name"""
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return self.getComp(name)
+
+    def getComp(self, name):
+        """Return component type with given name"""
+        return ComponentType(name)
+
+
+CompFactory = _compFactory() if isGaudiEnv() else _eventLoopCompFactory()

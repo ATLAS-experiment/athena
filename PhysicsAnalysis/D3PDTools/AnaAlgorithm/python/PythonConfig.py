@@ -472,6 +472,45 @@ class PrivateToolConfig:
         return result
 
 
+# The component types EventLoop can configure (see EL::Job)
+_componentTypes = { 'AnaAlgorithm', 'AnaReentrantAlgorithm', 'AsgTool',
+                    'AsgService' }
+
+
+class ComponentType:
+    """A component type (or C++ namespace) by its C++ name, which
+    AthenaConfiguration.ComponentFactory.CompFactory gives without Gaudi
+
+    Calling it creates the configuration of a component of this type, e.g.
+    CompFactory.CP.MuonCalibTool( 'MuonCalibTool', IsRun3Geo = True ).
+    Without a configurable database a namespace can not be told from a type
+    by its name, so CompFactory.CP is a ComponentType too.
+    """
+
+    def __init__( self, cppType ):
+        self._cppType = cppType
+
+    def __getattr__( self, name ):
+        if name.startswith( '__' ):
+            raise AttributeError( name )
+        return ComponentType( f'{self._cppType}::{name}' )
+
+    def __call__( self, name = None, **kwargs ):
+        """The configuration of a component of this type"""
+        componentType = str( ROOT.asg.getComponentType( self._cppType ) )
+        if componentType not in _componentTypes:
+            raise TypeError( f"'{self._cppType}' is not a component that "
+                             "EventLoop can configure in this release" )
+        # Named after the type by default, like in Gaudi
+        config = PythonConfig( f'{self._cppType}/{name or self._cppType}',
+                               **kwargs )
+        # Tools are private, until ComponentAccumulator.addPublicTool makes
+        # them public (AsgTool, created by the EventLoop job)
+        config.setComponentType( '' if componentType == 'AsgTool'
+                                 else componentType )
+        return config
+
+
 def _isReference( value ):
     """Whether value is a service or public tool, which are created by the
     EventLoop job and only referred to by other components"""
@@ -812,3 +851,74 @@ class TestConfigurableInterface( unittest.TestCase ):
         self.assertEqual( config._properties.keys(), { "Prop1", "Tool1" } )
         self.assertEqual( config._properties[ "Prop1" ], "Value1" )
         self.assertIs( config._properties[ "Tool1" ], tool )
+
+## Test case for the component types which the CompFactory of
+#  AthenaConfiguration.ComponentFactory gives without Gaudi
+class TestComponentFactory( unittest.TestCase ):
+
+    ## Get the factory (not at import, as it imports this module)
+    def setUp( self ):
+        from AthenaConfiguration.ComponentFactory import CompFactory
+        self.factory = CompFactory
+
+    ## Test the different ways of naming the type, and the default name
+    def test_lookup( self ):
+        factory = self.factory
+        for config in [ factory.CP.AsgSelectionAlg( 'Alg' ),
+                        factory.getComp( 'CP::AsgSelectionAlg' )( 'Alg' ),
+                        factory.getComps( 'CP::AsgSelectionAlg' )[ 0 ](
+                            name = 'Alg' ) ]:
+            self.assertEqual( config.getFullJobOptName(),
+                              'CP::AsgSelectionAlg/Alg' )
+        config = factory.CP.AsgSelectionAlg()
+        self.assertEqual( config.name, 'CP::AsgSelectionAlg' )
+        self.assertEqual( config.typeAndName(),
+                          'CP::AsgSelectionAlg/CP__AsgSelectionAlg' )
+
+    ## Test that each kind of component gets its EventLoop type, with tools
+    #  private until they are added as public ones
+    def test_componenttype( self ):
+        for cppType, componentType, gaudiType in [
+                ( 'CP::AsgSelectionAlg', 'AnaAlgorithm', 'Algorithm' ),
+                ( 'CP::AsgLeptonTrackSelectionAlg', 'AnaReentrantAlgorithm',
+                  'Algorithm' ),
+                ( 'CP::AsgFlagSelectionTool', '', 'AlgTool' ),
+                ( 'CP::SystematicsSvc', 'AsgService', 'Service' ) ]:
+            config = self.factory.getComp( cppType )( 'Name' )
+            self.assertEqual( config.componentType(), componentType )
+            self.assertEqual( config.__component_type__, gaudiType )
+
+    ## Test that the component type comes from the component factory maps,
+    #  without loading the library of the component
+    def test_noload( self ):
+        self.factory.CP.AsgSelectionAlg( 'Alg' )
+        self.assertFalse( '/libAsgAnalysisAlgorithms.so' in
+                          str( ROOT.gSystem.GetLibraries() ),
+                          'the component library got loaded' )
+
+    ## Test that properties, private tools included, get set
+    def test_properties( self ):
+        tool = self.factory.CP.AsgFlagSelectionTool(
+            'Tool', selectionFlags = [ 'flag' ] )
+        alg = self.factory.CP.AsgSelectionAlg(
+            'Alg', particles = 'Jets', selectionTool = tool )
+        self.assertEqual( alg.particles, 'Jets' )
+        self.assertIs( alg.selectionTool, tool )
+
+    ## Test that the dual-use code still knows it is not running in Athena
+    def test_dualuse( self ):
+        import AnaAlgorithm.DualUseConfig as DualUseConfig
+        from AnaAlgorithm.AlgSequence import AlgSequence
+        from AthenaConfiguration.ComponentFactory import (
+            isComponentAccumulatorCfg )
+        self.assertTrue( isComponentAccumulatorCfg() )
+        self.assertFalse( DualUseConfig.isAthena )
+        self.assertEqual( AlgSequence.__module__, 'AnaAlgorithm.AlgSequence' )
+
+    ## Test that types EventLoop can't configure fail right away
+    def test_unknown( self ):
+        for componentType in [ self.factory.StoreGateSvc,
+                               self.factory.EL.Detail.EventCountModule,
+                               self.factory.CP.IAsgSelectionTool ]:
+            with self.assertRaises( TypeError ):
+                componentType( 'Name' )
