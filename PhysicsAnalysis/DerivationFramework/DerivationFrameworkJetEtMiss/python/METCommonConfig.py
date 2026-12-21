@@ -1,4 +1,4 @@
-# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 #********************************************************************
 # METCommonConfig.py
@@ -16,6 +16,12 @@ def METCommonCfg(ConfigFlags):
 
     acc = ComponentAccumulator()
     acc.flagPerfmonDomain('MET')
+
+    # The calo-based MET soft term requires origin-corrected LCTopo
+    from JetRecConfig.JetRecConfig import JetInputCfg
+    from JetRecConfig.StandardJetConstits import stdConstitDic as cst
+    acc.merge(JetInputCfg(ConfigFlags,cst.LCTopoOrigin))
+
     metDefs = ['AntiKt4EMTopo']
     if ConfigFlags.MET.DoPFlow:
         metDefs.append('AntiKt4EMPFlow')
