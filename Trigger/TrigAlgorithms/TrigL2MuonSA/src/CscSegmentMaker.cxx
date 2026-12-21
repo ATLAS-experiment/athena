@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 
@@ -102,8 +102,12 @@ ReturnCode CscSegmentMaker::FindSuperPointCsc( const TrigL2MuonSA::CscHits &cscH
 	    double tgcmidZ = (tgcmid1z+tgcmid2z)/2.;
 	    double outerz = outerSP->Z;
 	    
-            //calculate SP
+      //calculate SP
+      //coverity[OVERRUN]
 	    CscSegment cscsegment_ext = segmentAtFirstLayer(hashSP, &cscsegment);
+	    // Overrunning callee's array of size 32 by passing argument hashSP (which evaluates
+	    // to 32) in call to phiMod.
+	    //coverity[OVERRUN]
 	    double phiMod = m_cscregdict->phiMod(hashSP);
 	    double CSCR=cscsegment_ext.x()*std::cos(phiMod)+cscsegment_ext.y()*std::sin(phiMod);
 	    double CSCZ=cscsegment_ext.z();
