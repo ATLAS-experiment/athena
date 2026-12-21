@@ -1,12 +1,11 @@
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
-isAthena = False
+from AthenaConfiguration.AthConfigFlags import isGaudiEnv
 
-try:
+isAthena = isGaudiEnv()
+
+if isAthena:
     from AthenaConfiguration.ComponentFactory import CompFactory
-    isAthena = True
-except ImportError:
-    pass
 
 
 def createComponent( typeName, instanceName, componentType ):

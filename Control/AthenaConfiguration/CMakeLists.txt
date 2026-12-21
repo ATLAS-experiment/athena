@@ -7,6 +7,7 @@ if( XAOD_STANDALONE )
     atlas_install_python_modules( python/AllConfigFlags.py
                                   python/AthConfigFlags.py
                                   python/AutoConfigFlags.py
+                                  python/ComponentFactory.py
                                   python/GeoModelConfigFlags.py
                                   python/Enums.py
                                   python/TestDefaults.py

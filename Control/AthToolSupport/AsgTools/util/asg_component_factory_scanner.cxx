@@ -72,7 +72,7 @@ int main (int argc, char **argv)
   {
     ANA_MSG_ERROR ("already loaded component factory types:");
     for (const auto& type : types)
-      ANA_MSG_ERROR ("  " << type);
+      ANA_MSG_ERROR ("  " << type.first);
     return 1;
   }
 
@@ -80,10 +80,10 @@ int main (int argc, char **argv)
   loadComponentFactoryModule (moduleName, modulePath);
 
   std::ofstream outputStream (outputFile);
-  for (auto& type : getLoadedComponentFactoryTypes ())
+  for (const auto& [type, componentType] : getLoadedComponentFactoryTypes ())
   {
     ANA_MSG_DEBUG ("module loaded type " << type);
-    outputStream << moduleName << " " << type << "\n";
+    outputStream << moduleName << " " << type << " " << componentType << "\n";
   }
 
   return 0;

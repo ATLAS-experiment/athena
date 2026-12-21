@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /// @author Nils Krumnack
@@ -31,10 +31,21 @@ namespace asg
 #ifdef XAOD_STANDALONE
 
   /// @brief register a factory for the given tool type
-  StatusCode registerComponentFactory (const std::string& type, const std::function<std::unique_ptr<AsgComponent>(const std::string& name)>& factory);
+  ///
+  /// The component type is the base type of the component ("AnaAlgorithm",
+  /// "AnaReentrantAlgorithm", "AsgTool", "AsgService" or "ELModule").
+  StatusCode registerComponentFactory (const std::string& componentType, const std::string& type, const std::function<std::unique_ptr<AsgComponent>(const std::string& name)>& factory);
 
   /// @brief get the factory for the given tool type (or null if none exists)
   const std::function<std::unique_ptr<AsgComponent>(const std::string& name)> *getComponentFactory (const std::string& type);
+
+  /// @brief get the component type of the given type (or an empty string
+  /// if the type is not known)
+  ///
+  /// This comes from the component factory maps, without loading the
+  /// module of the type. This allows python configuration code to know
+  /// the component type without a dictionary for it.
+  std::string getComponentType (const std::string& type);
 
 
   /// @brief simple helpers to register factories via templates
@@ -44,19 +55,20 @@ namespace asg
   /// @{
   template<typename T> StatusCode registerToolFactory (const std::string& type)
   {
-    return registerComponentFactory (type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name); });
+    return registerComponentFactory ("AsgTool", type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name); });
   }
   template<typename T> StatusCode registerServiceFactory (const std::string& type)
   {
-    return registerComponentFactory (type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name, nullptr); });
+    return registerComponentFactory ("AsgService", type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name, nullptr); });
   }
   template<typename T> StatusCode registerAlgorithmFactory (const std::string& type)
   {
-    return registerComponentFactory (type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name, nullptr); });
+    return registerComponentFactory (std::is_base_of_v<EL::AnaReentrantAlgorithm,T> ? "AnaReentrantAlgorithm" : "AnaAlgorithm",
+                                     type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name, nullptr); });
   }
   template<typename T> StatusCode registerELModuleFactory (const std::string& type)
   {
-    return registerComponentFactory (type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name); });
+    return registerComponentFactory ("ELModule", type, [] (const std::string& name) -> std::unique_ptr<AsgComponent> { return std::make_unique<T> (name); });
   }
   /// @}
 
@@ -112,8 +124,9 @@ namespace asg
     }
   #define DECLARE_COMPONENT(TYPE) DECLARE_COMPONENT_IMP(TYPE)
 
-  /// @brief get the list of loaded component factory types
-  std::vector<std::string> getLoadedComponentFactoryTypes ();
+  /// @brief get the list of loaded component factory types, with their
+  /// component types
+  std::vector<std::pair<std::string,std::string>> getLoadedComponentFactoryTypes ();
 
   /// @brief load a component factory module, optionally specifying the module path name
   void loadComponentFactoryModule (const std::string& moduleName, const std::string& modulePath = "");

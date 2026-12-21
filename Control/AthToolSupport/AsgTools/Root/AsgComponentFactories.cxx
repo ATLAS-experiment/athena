@@ -20,6 +20,7 @@
 #include <fstream>
 #include <mutex>
 #include <regex>
+#include <sstream>
 #include <tbb/concurrent_unordered_map.h>
 #include <unordered_set>
 
@@ -33,8 +34,14 @@ namespace asg
 
   namespace
   {
-    tbb::concurrent_unordered_map<std::string, std::function<std::unique_ptr<AsgComponent>(const std::string& name)>> s_factories;
-    tbb::concurrent_unordered_map<std::string,std::string> s_typeModuleMap;
+    struct Factory final
+    {
+      std::string componentType;
+      std::function<std::unique_ptr<AsgComponent>(const std::string& name)> create;
+    };
+    tbb::concurrent_unordered_map<std::string,Factory> s_factories;
+    /// type -> (module, component type), from the component factory maps
+    tbb::concurrent_unordered_map<std::string,std::pair<std::string,std::string>> s_typeMap;
 
     struct ModuleData final
     {
@@ -46,10 +53,10 @@ namespace asg
 
 
 
-  StatusCode registerComponentFactory (const std::string& type, const std::function<std::unique_ptr<AsgComponent>(const std::string& name)>& factory)
+  StatusCode registerComponentFactory (const std::string& componentType, const std::string& type, const std::function<std::unique_ptr<AsgComponent>(const std::string& name)>& factory)
   {
     using namespace msgComponentConfig;
-    if (!s_factories.emplace (type, factory).second)
+    if (!s_factories.emplace (type, Factory{componentType, factory}).second)
     {
       ANA_MSG_ERROR ("attempt to register a factory for type " << type << " that already has a factory");
       return StatusCode::FAILURE;
@@ -59,46 +66,58 @@ namespace asg
 
 
 
+  namespace
+  {
+    /// load all component factory maps in LD_LIBRARY_PATH (only once)
+    void loadComponentFactoryMaps ()
+    {
+      using namespace msgComponentConfig;
+      static std::once_flag flag;
+      std::call_once (flag, [&] () {
+        const char *path = gSystem->Getenv ("LD_LIBRARY_PATH");
+        if (!path) return;
+        std::regex pathRegex ("\\.asgcomponents$");
+        for (auto&& part : std::views::split(std::string_view(path), ':'))
+        {
+          std::string_view p(&*part.begin(), std::ranges::distance(part));
+          if (p.empty()) continue;
+          std::error_code ec;
+          if (!std::filesystem::exists(p, ec))
+          {
+            ANA_MSG_DEBUG ("skipping non-existent directory for component factory maps: " << p);
+            continue;
+          }
+          ANA_MSG_DEBUG ("checking for component factory map in " << p);
+          // find all files that end in ".asgcomponents"
+          for (auto const& entry : std::filesystem::directory_iterator(p))
+          {
+            if (std::regex_search (entry.path().filename().string(), pathRegex))
+              loadComponentFactoryMap (entry.path());
+          }
+        }
+      });
+    }
+  }
+
+
+
   const std::function<std::unique_ptr<AsgComponent>(const std::string& name)> *getComponentFactory (const std::string& type)
   {
     using namespace msgComponentConfig;
     if (auto iter = s_factories.find (type); iter != s_factories.end())
-      return &iter->second;
-    static std::once_flag flag;
-    std::call_once (flag, [&] () {
-      const char *path = gSystem->Getenv ("LD_LIBRARY_PATH");
-      if (!path) return;
-      std::regex pathRegex ("\\.asgcomponents$");
-      for (auto&& part : std::views::split(std::string_view(path), ':'))
-      {
-        std::string_view p(&*part.begin(), std::ranges::distance(part));
-        if (p.empty()) continue;
-        std::error_code ec;
-        if (!std::filesystem::exists(p, ec))
-        {
-          ANA_MSG_DEBUG ("skipping non-existent directory for component factory maps: " << p);
-          continue;
-        }
-        ANA_MSG_DEBUG ("checking for component factory map in " << p);
-        // find all files that end in ".asgcomponents"
-        for (auto const& entry : std::filesystem::directory_iterator(p))
-        {
-          if (std::regex_search (entry.path().filename().string(), pathRegex))
-            loadComponentFactoryMap (entry.path());
-        }
-      }
-    });
-    if (auto iter = s_typeModuleMap.find (type); iter != s_typeModuleMap.end())
+      return &iter->second.create;
+    loadComponentFactoryMaps ();
+    if (auto iter = s_typeMap.find (type); iter != s_typeMap.end())
     {
-      ANA_MSG_DEBUG ("loading component factory module for type " << type << " from " << iter->second);
-      loadComponentFactoryModule (iter->second);
+      ANA_MSG_DEBUG ("loading component factory module for type " << type << " from " << iter->second.first);
+      loadComponentFactoryModule (iter->second.first);
     } else
     {
       ANA_MSG_DEBUG ("no component factory module known for type " << type);
       return nullptr;
     }
     if (auto iter = s_factories.find (type); iter != s_factories.end())
-      return &iter->second;
+      return &iter->second.create;
     else
     {
       ANA_MSG_WARNING ("no component factory found for type " << type << " even after loading its module");
@@ -108,14 +127,23 @@ namespace asg
 
 
 
-  std::vector<std::string> getLoadedComponentFactoryTypes ()
+  std::string getComponentType (const std::string& type)
+  {
+    loadComponentFactoryMaps ();
+    auto iter = s_typeMap.find (type);
+    return iter != s_typeMap.end() ? iter->second.second : "";
+  }
+
+
+
+  std::vector<std::pair<std::string,std::string>> getLoadedComponentFactoryTypes ()
   {
     using namespace msgComponentConfig;
     ANA_MSG_DEBUG ("getting component factory types");
-    std::vector<std::string> result;
+    std::vector<std::pair<std::string,std::string>> result;
     result.reserve (s_factories.size());
-    for (const auto& pair : s_factories)
-      result.push_back (pair.first);
+    for (const auto& [type, factory] : s_factories)
+      result.emplace_back (type, factory.componentType);
     std::sort (result.begin(), result.end());
     return result;
   }
@@ -170,9 +198,17 @@ namespace asg
     }
     std::unordered_set<std::string> foundModules;
     std::unordered_set<std::string> skippedModules;
-    std::string moduleName, typeName;
-    while (inputStream >> moduleName >> typeName)
+    std::string line;
+    while (std::getline (inputStream, line))
     {
+      std::istringstream lineStream (line);
+      std::string moduleName, typeName, componentType;
+      if (!(lineStream >> moduleName >> typeName >> componentType))
+      {
+        ANA_MSG_FATAL ("invalid line in component factory map " << path << ": " << line);
+        std::abort();
+      }
+
       // If the module is already known from another component factory
       // map, we skip it. This is for a niche case in which we drop a
       // component factory map in our local version that exists in the
@@ -185,13 +221,13 @@ namespace asg
       }
       foundModules.insert(moduleName);
       ANA_MSG_DEBUG ("registering component factory type " << typeName << " from module " << moduleName);
-      auto [iter, success] = s_typeModuleMap.emplace (typeName, moduleName);
+      auto [iter, success] = s_typeMap.emplace (typeName, std::make_pair (moduleName, componentType));
       if (!success)
       {
-        if (iter->second != moduleName)
+        if (iter->second.first != moduleName)
         {
           ANA_MSG_FATAL ("conflicting component factory module for type " << typeName
-                         << ": already registered from " << iter->second
+                         << ": already registered from " << iter->second.first
                          << ", but trying to register from " << moduleName);
           std::abort();
         } else

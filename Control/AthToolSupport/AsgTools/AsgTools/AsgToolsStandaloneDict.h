@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef ASGTOOLS_ASGTOOLSSTANDALONEDICT_H
@@ -11,6 +11,7 @@
 
 // Local include(s):
 #include "AsgTools/AsgComponent.h"
+#include "AsgTools/AsgComponentFactories.h"
 #include "AsgTools/AsgComponentConfig.h"
 #include "AsgTools/AsgToolConfig.h"
 
