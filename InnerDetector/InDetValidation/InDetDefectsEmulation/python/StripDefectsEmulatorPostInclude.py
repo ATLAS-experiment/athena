@@ -267,7 +267,7 @@ def emulateITkStripDefectsDefault(flags,
                                   DefectsOutputFile=None,
                                   HistogramFileName: str=None,
                                   PropagateDefectsToStatus=True,
-                                  MinCellDefectSizeForPropagation=False) :
+                                  MinCellDefectSizeForPropagation=0) :
             emulateITkStripDefects(flags,cfg,
                                StripDefectProb=StripDefectProb,
                                ModuleDefectProb=ModuleDefectProb,

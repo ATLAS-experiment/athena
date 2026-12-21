@@ -10,6 +10,13 @@ def defects(flags, cfg, suffix="", **kwargs) :
     flags:  config flags
     cfg:    component accumulator
     suffix: suffix added to histogram files
+    Extra global arguments:
+      PropagateDefectsToStatus:         Propagate defects to the detector element status [default True]
+                                        Module defects are propagated and depending on MinCellDefectSizeForPropagation
+                                        eventually also defect(s) or defect ranges of a minimum size will
+                                        be propagated.
+      MinCellDefectSizeForPropagation:  Minimum size of a defect range to be propagated to the detector element
+                                        status. 0 means only module defects are propagated. [default 0]
     Extra arguments for pixel defects:
       PixelNumberOfCCDefects:           -1 (Poisson distributed number of CC defects matching probability),
                                         or fixed number of CC defects for modules with CC defects.
@@ -33,6 +40,8 @@ def defects(flags, cfg, suffix="", **kwargs) :
       StripDefectsInputFiles:          []   or a list of root or json files describing certain defects (which would be merged)
       StripDefectsOutputFile:          None or a file name (ending in ".root" or ".json") to write the defects to.
     '''
+    PropagateDefectsToStatus=kwargs.pop("PropagateDefectsToStatus",True)
+    MinCellDefectSizeForPropagation=kwargs.pop("MinCellDefectSizeForPropagation",0)
     if kwargs.pop("Pixel",True) :
         cc_defects = kwargs.pop("PixelNumberOfCCDefects", -1)
         if cc_defects <= 0 :
@@ -44,7 +53,8 @@ def defects(flags, cfg, suffix="", **kwargs) :
                                           ModuleDefectProb=kwargs.pop("PixelModuleDefectProb",1e-2),
                                           CornerDefectProb=kwargs.pop("PixelCornerDefectProb",15e-2),
                                           NoiseProb=0.,
-                                          PropagateDefectsToStatus=True,
+                                          PropagateDefectsToStatus=PropagateDefectsToStatus,
+                                          MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation,
                                           HistogramFileName=f"EmulatedITkPixelDefects{suffix}.root" if suffix is not None else None
                                           ,FrontEndCCDefectProbBarrel=kwargs.pop("PixelFrontEndCCDefectProbBarrel",None)
                                           ,FrontEndCCDefectProbEndcap=kwargs.pop("PixelFrontEndCCDefectProbEndcap",None)
@@ -65,7 +75,8 @@ def defects(flags, cfg, suffix="", **kwargs) :
                                         # RngPerDefectType=False,
                                         # DefectsInputFiles=[],
                                         # DefectsOutputFile=None,
-                                        PropagateDefectsToStatus=True,
+                                        PropagateDefectsToStatus=PropagateDefectsToStatus,
+                                        MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation,
                                         HistogramFileName=f"EmulatedITkPixelDefects{suffix}.root" if suffix is not None else None
                                         ,FrontEndCCDefectProbBarrel=kwargs.pop("PixelFrontEndCCDefectProbBarrel",None)
                                         ,FrontEndCCDefectProbEndcap=kwargs.pop("PixelFrontEndCCDefectProbEndcap",None)
@@ -97,7 +108,8 @@ def defects(flags, cfg, suffix="", **kwargs) :
                                coldNoiseNDefectFractions=coldNoiseDefectFractions,
                                coldNoiseDefectsEvenOnly=kwargs.pop("StripColdNoiseEvenOnly",True),
                                NoiseProb=0.,
-                               PropagateDefectsToStatus=True,
+                               PropagateDefectsToStatus=PropagateDefectsToStatus,
+                               MinCellDefectSizeForPropagation=MinCellDefectSizeForPropagation,
                                DefectsInputFiles=kwargs.pop("StripDefectsInputFiles",[]),
                                DefectsOutputFile=kwargs.pop("StripDefectsOutputFile",None),
                                HistogramFileName=f"EmulatedITkStripDefects{suffix}.root" if suffix is not None else None)
@@ -125,7 +137,7 @@ def defects(flags, cfg, suffix="", **kwargs) :
 # StripDefectsInputFiles: [] or list of file names (.root or .json) with persistified strip defects
 # common_path:            '' or a common path prefix (including trailing '/' if there should be one)
 #                            prepanded to the file names with pixel or strip defects.
-def composedDefects(flags, cfg, suffix, PixelDefectsInputFiles=[], StripDefectsInputFiles=[], common_path='') :
+def composedDefects(flags, cfg, suffix, PixelDefectsInputFiles=[], StripDefectsInputFiles=[], common_path='',**kwargs) :
     defects(flags,cfg,suffix,
             StripColdNoiseDefectProb=0.,
             StripDefectProb=0.,
@@ -135,82 +147,82 @@ def composedDefects(flags, cfg, suffix, PixelDefectsInputFiles=[], StripDefectsI
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=0.,
             PixelDefectsInputFiles=[common_path+elm for elm in PixelDefectsInputFiles],
-            StripDefectsInputFiles=[common_path+elm for elm in StripDefectsInputFiles]
-            )
+            StripDefectsInputFiles=[common_path+elm for elm in StripDefectsInputFiles],
+            **kwargs)
 
 # default defects
 # no strip cold noise induced defects
-def defaultDefects(flags,cfg) :
-    defects(flags,cfg,"defaultDefects",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=9164./(9164)*.1)
+def defaultDefects(flags,cfg,**kwargs) :
+    defects(flags,cfg,"defaultDefects",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=9164./(9164)*.1,**kwargs)
 
 
 # default defects but no CC defects in L0 barrel
 # to match total CC probability more defects in outer layers
 # no strip cold noise induced defects
-def defaultDefectsNol0CC(flags,cfg) :
-    defects(flags,cfg,"defaultDefectsNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=9164./(9164-288)*.1,PixelFrontEndCCDefectProbBarrelL0=0.)
+def defaultDefectsNol0CC(flags,cfg,**kwargs) :
+    defects(flags,cfg,"defaultDefectsNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=9164./(9164-288)*.1,PixelFrontEndCCDefectProbBarrelL0=0.,**kwargs)
 
 # default defects but no CC defects
 # no strip cold noise induced defects
-def noCCDefects(flags,cfg) :
-    defects(flags,cfg,"noCCDefectsNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=0.,PixelFrontEndCCDefectProbBarrelL0=0.)
+def noCCDefects(flags,cfg,**kwargs) :
+    defects(flags,cfg,"noCCDefectsNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=0.,PixelFrontEndCCDefectProbBarrelL0=0.,**kwargs)
 
 # default defects but no CC defects in end-caps, and no CC defects in L0 barrel
 # no strip cold noise induced defects
-def noECCCDefectsNol0CC(flags,cfg) :
+def noECCCDefectsNol0CC(flags,cfg,**kwargs) :
     defects(flags,cfg,"noECCCDefectsNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProbBarrel=(6260+2904)/(2904-288)*.1,PixelFrontEndCCDefectProbEndcap=0.,
-            PixelFrontEndCCDefectProbBarrelL0=0.)
+            PixelFrontEndCCDefectProbBarrelL0=0.,**kwargs)
 
 # default defects but no CC defects in barrel
 # no strip cold noise induced defects
-def noBarrelCCDefectsNol0CC(flags,cfg) :
+def noBarrelCCDefectsNol0CC(flags,cfg,**kwargs) :
     defects(flags,cfg,"noBarrelCCDefectsNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProbBarrel=0.,PixelFrontEndCCDefectProbEndcap=(6260+2904)/6260.*.1,
-            PixelFrontEndCCDefectProbBarrelL0=0.)
+            PixelFrontEndCCDefectProbBarrelL0=0.,**kwargs)
 
 
 # default defects but no CC defects in end-caps
 # no strip cold noise induced defects
-def noECCCDefects(flags,cfg) :
+def noECCCDefects(flags,cfg,**kwargs) :
     defects(flags,cfg,"noECCCDefects",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProbBarrel=(6260+2904)/2904.*.1,
-            PixelFrontEndCCDefectProbEndcap=0.)
+            PixelFrontEndCCDefectProbEndcap=0.,**kwargs)
 
 # default defects but no CC defects in barrel
 # no strip cold noise induced defects
-def noBarrelCCDefects(flags,cfg) :
-    defects(flags,cfg,"noBarrelCCDefects",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProbBarrel=0.,PixelFrontEndCCDefectProbEndcap=(6260+2904)/6260.*.1)
+def noBarrelCCDefects(flags,cfg,**kwargs) :
+    defects(flags,cfg,"noBarrelCCDefects",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProbBarrel=0.,PixelFrontEndCCDefectProbEndcap=(6260+2904)/6260.*.1,**kwargs)
 
 # default defects but 20% CC defect prob rather than 10%
 # no strip cold noise induced defects
-def defaultDefectsMoreCC(flags,cfg) :
+def defaultDefectsMoreCC(flags,cfg,**kwargs) :
     defects(flags,cfg,"defaultDefectsMoreCC",StripColdNoiseDefectProb=0.,
-            PixelFrontEndCCDefectProb=9164./(9164)*.2
-            )
+            PixelFrontEndCCDefectProb=9164./(9164)*.2,
+            **kwargs)
 
-def defaultDefectsMoreModules(flags,cfg) :
+def defaultDefectsMoreModules(flags,cfg,**kwargs) :
     defects(flags,cfg,"defaultDefectsMoreModules",StripColdNoiseDefectProb=0.,
             PixelFrontEndCCDefectProb=9164./(9164)*.1,
             PixelFrontEndCCDefectProbBarrel=9164./(9164)*.2,
-            PixelFrontEndCCDefectProbEndcap=9164./(9164)*.2
-            )
+            PixelFrontEndCCDefectProbEndcap=9164./(9164)*.2,
+            **kwargs)
 # default defects but 20% CC defect prob rather than 10%, no L0 CC defects in barrel
 # no strip cold noise induced defects
-def defaultDefectsMoreCCNol0CC(flags,cfg) :
+def defaultDefectsMoreCCNol0CC(flags,cfg,**kwargs) :
     defects(flags,cfg,"defaultDefectsMoreCCNol0CC",StripColdNoiseDefectProb=0.,
             PixelFrontEndCCDefectProb=9164./(9164-288-900)*.2,
-            PixelFrontEndCCDefectProbBarrelL0=0.
-            )
+            PixelFrontEndCCDefectProbBarrelL0=0.,
+            **kwargs)
 
 # default defects but 1.5% defect pixel rather than 1%, no CC defects in L0 barrel
 # no strip cold noise induced defects
-def defaultDefectsMorePixelNol0CC(flags,cfg) :
+def defaultDefectsMorePixelNol0CC(flags,cfg,**kwargs) :
     defects(flags,cfg,"defaultDefectsMorePixelNol0CC",StripColdNoiseDefectProb=0.,PixelFrontEndCCDefectProb=9164./(9164-288-900)*.1,
             PixelFrontEndCCDefectProbBarrelL0=0.,
-            PixelDefectProb=1.5e-2
-            )
+            PixelDefectProb=1.5e-2,
+            **kwargs)
 
 # only pixel CC defects without L0 barrel+endcap CC defects and persistify defects to RNTuple
 # prob: probability of CC defects
-def persOnlyPixelCCNoL0(flags,cfg,prob) :
+def persOnlyPixelCCNoL0(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'PixelCC{prob_int}NoL0',
             StripColdNoiseDefectProb=0.,
@@ -223,12 +235,12 @@ def persOnlyPixelCCNoL0(flags,cfg,prob) :
             PixelFrontEndCCDefectProbBarrel=9164./(9164-288-900)*prob,
             PixelFrontEndCCDefectProbEndcap=9164./(9164-288-900)*prob,
             PixelFrontEndCCDefectProbBarrelL0=0.,
-            PixelDefectsOutputFile=f'PixelDefectsCC{prob_int}NoL0.root'
-            )
+            PixelDefectsOutputFile=f'PixelDefectsCC{prob_int}NoL0.root',
+            **kwargs)
 
 # only pixel CC defects _with_ L0 barrel+endcap CC defects and persistify defects to RNTuple
 # prob: probability of CC defects
-def persOnlyPixelCC(flags,cfg,prob) :
+def persOnlyPixelCC(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'PixelCC{prob_int}',
             StripColdNoiseDefectProb=0.,
@@ -238,12 +250,12 @@ def persOnlyPixelCC(flags,cfg,prob) :
             PixelCornerDefectProb=0.,
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=prob,
-            PixelDefectsOutputFile=f'PixelDefectsCC{prob_int}.root'
-            )
+            PixelDefectsOutputFile=f'PixelDefectsCC{prob_int}.root',
+            **kwargs)
 
 # only individual pixel defects and persistify defects to RNTuple
 # prob: probability of individual defects
-def persOnlyPixelSingle(flags,cfg,prob) :
+def persOnlyPixelSingle(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'PixelSingle{prob_int}',
             StripColdNoiseDefectProb=0.,
@@ -253,12 +265,12 @@ def persOnlyPixelSingle(flags,cfg,prob) :
             PixelCornerDefectProb=0.,
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=0.,
-            PixelDefectsOutputFile=f'PixelDefectsSingle{prob_int}.root'
-            )
+            PixelDefectsOutputFile=f'PixelDefectsSingle{prob_int}.root',
+            **kwargs)
 
 # only pixel corner defects for 3D modules and persistify defects to RNTuple
 # prob: probability of corner defects
-def persOnlyPixelCorner(flags,cfg,prob) :
+def persOnlyPixelCorner(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'PixelCorner{prob_int}',
             StripColdNoiseDefectProb=0.,
@@ -268,12 +280,12 @@ def persOnlyPixelCorner(flags,cfg,prob) :
             PixelCornerDefectProb=prob,
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=0.,
-            PixelDefectsOutputFile=f'PixelDefectsCorner{prob_int}.root'
-            )
+            PixelDefectsOutputFile=f'PixelDefectsCorner{prob_int}.root',
+            **kwargs)
 
 # only pixel module defects and persistify defects to RNTuple
 # prob: probability of module defects
-def persOnlyPixelModule(flags,cfg,prob) :
+def persOnlyPixelModule(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'PixelModule{prob_int}',
             StripColdNoiseDefectProb=0.,
@@ -283,12 +295,12 @@ def persOnlyPixelModule(flags,cfg,prob) :
             PixelCornerDefectProb=0.,
             PixelModuleDefectProb=prob,
             PixelFrontEndCCDefectProb=0.,
-            PixelDefectsOutputFile=f'PixelDefectsModule{prob_int}.root'
-            )
+            PixelDefectsOutputFile=f'PixelDefectsModule{prob_int}.root',
+            **kwargs)
 
 # only individual strip defects and persistify defects to RNTuple
 # prob: probability of individual defects
-def persOnlyStripSingle(flags,cfg,prob) :
+def persOnlyStripSingle(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'StripSingle{prob_int}',
             StripColdNoiseDefectProb=0.,
@@ -298,12 +310,12 @@ def persOnlyStripSingle(flags,cfg,prob) :
             PixelCornerDefectProb=0.,
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=0.,
-            StripDefectsOutputFile=f'StripDefectsSingle{prob_int}.root'
-            )
+            StripDefectsOutputFile=f'StripDefectsSingle{prob_int}.root',
+            **kwargs)
 
 # only strip module defects and persistify defects to RNTuple
 # prob: probability of module defects
-def persOnlyStripModule(flags,cfg,prob) :
+def persOnlyStripModule(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'StripModule{prob_int}',
             StripColdNoiseDefectProb=0.,
@@ -313,12 +325,12 @@ def persOnlyStripModule(flags,cfg,prob) :
             PixelCornerDefectProb=0.,
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=0.,
-            StripDefectsOutputFile=f'StripDefectsModule{prob_int}.root'
-            )
+            StripDefectsOutputFile=f'StripDefectsModule{prob_int}.root',
+            **kwargs)
 
 # only strip cold noise induced defects and persistify defects to RNTuple
 # prob: probability of cold noise induced defects
-def persOnlyStripColdNoise(flags,cfg,prob) :
+def persOnlyStripColdNoise(flags,cfg,prob,**kwargs) :
     prob_int=int(prob*100)
     defects(flags,cfg,f'StripColdNoise{prob_int}',
             StripColdNoiseDefectProb=prob,
@@ -328,10 +340,10 @@ def persOnlyStripColdNoise(flags,cfg,prob) :
             PixelCornerDefectProb=0.,
             PixelModuleDefectProb=0.,
             PixelFrontEndCCDefectProb=0.,
-            StripDefectsOutputFile=f'StripDefectsColdNoise{prob_int}.root'
-            )
+            StripDefectsOutputFile=f'StripDefectsColdNoise{prob_int}.root',
+            **kwargs)
 
-def defaultDefectsFromFiles(flags, cfg, suffix="") :
+def defaultDefectsFromFiles(flags, cfg, suffix="", **kwargs) :
     composedDefects(flags,cfg,suffix=f'defaultDefects{suffix}',
                     PixelDefectsInputFiles=['PixelDefectsModule1.root',
                                             'PixelDefectsCorner15.root',
@@ -339,4 +351,5 @@ def defaultDefectsFromFiles(flags, cfg, suffix="") :
                                             'PixelDefectsCC10NoL0.root'],
                     StripDefectsInputFiles=['StripDefectsModule1.root',
                                             'StripDefectsSingle1.root',
-                                            'StripDefectsColdNoise10.root'])
+                                            'StripDefectsColdNoise10.root'],
+                    **kwargs)
