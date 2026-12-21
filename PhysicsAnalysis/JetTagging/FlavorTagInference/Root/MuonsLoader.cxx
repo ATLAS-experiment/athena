@@ -122,13 +122,13 @@ namespace FlavorTagInference {
       };
       m_used_remap = m_seqGetter.getUsedRemap();
       m_deps.bTagInputs.insert(options.muon_link_name);
-      // when the muons don't follow the tracks nothing else declares these
-      if (!options.muon_ip_prefix.empty()
-          && options.muon_ip_prefix != options.track_prefix) {
-        for (const InputVariableConfig& input: cfg.inputs) {
-          m_deps.trackInputs.merge(getter_utils::ipDataDependencies(
-            input.name, options.muon_ip_prefix));
-        }
+      // the impact parameters are read from the muons' own ID tracks,
+      // which need not be the tagger's track container
+      const std::string& ip_prefix = options.muon_ip_prefix.empty()
+        ? options.track_prefix : options.muon_ip_prefix;
+      for (const InputVariableConfig& input: cfg.inputs) {
+        m_deps.muonTrackInputs.merge(getter_utils::ipDataDependencies(
+          input.name, ip_prefix));
       }
       m_name = cfg.name;
     }

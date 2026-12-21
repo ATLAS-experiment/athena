@@ -47,6 +47,7 @@ namespace FlavorTagInference {
     ATH_CHECK(m_constituents.initialize(deps.trackInputs, veto));
     ATH_CHECK(m_electrons.initialize(deps.electronInputs, veto));
     ATH_CHECK(m_muons.initialize(deps.muonInputs, veto));
+    ATH_CHECK(m_muonTracks.initialize(deps.muonTrackInputs, veto));
     ATH_CHECK(m_caloClusters.initialize(deps.caloClusterInputs, veto));
     // jet outputs
     std::set<std::string> keys = deps.bTagOutputs;

@@ -11,6 +11,7 @@
 
 #include "xAODEgamma/ElectronContainer.h"
 #include "xAODMuon/MuonContainer.h"
+#include "xAODTracking/TrackParticleContainer.h"
 #include "xAODBase/IParticleContainer.h"
 
 #include "StoreGate/WriteDecorHandleKey.h"
@@ -36,6 +37,8 @@ namespace FlavorTagInference {
       this, "electronContainer", "key for input electron container"};
     InputDependency<xAOD::MuonContainer> m_muons{
       this, "muonContainer", "key for input muon container"};
+    InputDependency<xAOD::TrackParticleContainer> m_muonTracks{
+      this, "muonTrackContainer", "key for the container of the muons' ID tracks"};
     // same type as CaloChargedFlowDecoratorAlg writes
     InputDependency<xAOD::IParticleContainer> m_caloClusters{
       this, "caloClusterContainer", "key for input calo cluster container"};

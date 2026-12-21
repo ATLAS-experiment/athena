@@ -13,6 +13,8 @@ namespace FlavorTagInference {
     std::set<std::string> trackInputs;
     std::set<std::string> electronInputs;
     std::set<std::string> muonInputs;
+    // read from the muons' own ID tracks
+    std::set<std::string> muonTrackInputs;
     std::set<std::string> caloClusterInputs;
     std::set<std::string> bTagInputs;
     std::set<std::string> bTagOutputs;
