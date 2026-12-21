@@ -2,9 +2,6 @@
   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
-// System include(s):
-#include <sstream>
-#include <stdexcept>
 
 // xAOD include(s):
 #include "xAODCore/AuxStoreAccessorMacros.h"
@@ -15,6 +12,9 @@
 // Trigger include(s):
 #include "L1CTCommon/MUCTPI_Constants.h"
 #include "L1CTCommon/MUCTPI_Dataformat.h"
+// System include(s):
+#include <sstream>
+#include <stdexcept>
 
 namespace xAOD {
 
@@ -149,8 +149,19 @@ namespace xAOD {
                                   + " or fiber ID " + std::to_string(fiberID()) + " for " + systemName(system()));
       }
       const uint16_t board = boardNumber();
-      const unsigned firstLink = (system() == TGC) ? LVL1::MUCTPIConstants::TGC_SL_BOARD_TO_MSP_FIRST_LINK[board]
-                                                   : LVL1::MUCTPIConstants::RPC_SL_BOARD_TO_MSP_FIRST_LINK[board];
+      if (system() == TGC){
+        constexpr std::size_t tgcEnd = std::size(LVL1::MUCTPIConstants::TGC_SL_BOARD_TO_MSP_FIRST_LINK);
+        if (board >=tgcEnd){
+          throw std::out_of_range("SectorLogicCandData_v1::mspLinkPosition(): TGC board is out of range");
+        }
+        const unsigned firstLink = LVL1::MUCTPIConstants::TGC_SL_BOARD_TO_MSP_FIRST_LINK[board];
+        return firstLink + fiberID();;
+      }
+      constexpr std::size_t rpcEnd = std::size(LVL1::MUCTPIConstants::RPC_SL_BOARD_TO_MSP_FIRST_LINK);
+      if (board >= rpcEnd){
+        throw std::out_of_range("SectorLogicCandData_v1::mspLinkPosition(): RPC board is out of range");
+      }
+      const unsigned firstLink = LVL1::MUCTPIConstants::RPC_SL_BOARD_TO_MSP_FIRST_LINK[board];
       return firstLink + fiberID();
    }
 
