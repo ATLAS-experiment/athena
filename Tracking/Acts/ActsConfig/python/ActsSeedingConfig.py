@@ -21,7 +21,7 @@ def setPixelSpacePointVarianceDefaults(flags, kwargs: dict) -> None:
     """Pixel space point variance model of a seeder, as the space point formation strategy used to compute them"""
     from ActsConfig.ActsConfigFlags import PixelSpacePointVarianceModel, SpacePointStrategy
     from AthenaConfiguration.Enums import BeamType
-    from InDetConfig.ITkActsHelpers import isFastPrimaryPass
+    from InDetConfig.ITkActsHelpers import isPrimaryPass
     if flags.Acts.PixelSpacePointStrategy is SpacePointStrategy.ActsTrk:
         model = PixelSpacePointVarianceModel.Width
     elif flags.Acts.Clusters.UsePixelBroadErrors or flags.Beam.Type is BeamType.Cosmics:
@@ -29,7 +29,7 @@ def setPixelSpacePointVarianceDefaults(flags, kwargs: dict) -> None:
     else:
         model = PixelSpacePointVarianceModel.SingleCell
     kwargs.setdefault("PixelVarianceModel", model.value)
-    kwargs.setdefault("UseMaxVariance", model is PixelSpacePointVarianceModel.Width and isFastPrimaryPass(flags))
+    kwargs.setdefault("UseMaxVariance", model is PixelSpacePointVarianceModel.Width and isPrimaryPass(flags))
 
 # ACTS tools
 def ActsPixelGridTripletSeedingToolCfg(
