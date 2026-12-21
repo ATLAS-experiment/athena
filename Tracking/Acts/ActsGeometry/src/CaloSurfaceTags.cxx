@@ -32,7 +32,7 @@ namespace {
     struct Part {
         std::string_view name;
         Value_t volumeId;
-        int side;
+        int side{};
     };
     constexpr std::array<Part, 5> s_parts{{{"CaloBarrel", s_caloBarrelId, 0},
                                            {"CaloBarrelA", s_caloBarrelId, 1},
@@ -109,9 +109,9 @@ namespace {
 
     /** A portal name split into its part, sampling and position */
     struct PortalName {
-        Part part;
+        Part part{};
         CaloSampling::CaloSample sample;
-        Position position;
+        Position position{};
     };
     std::optional<PortalName> parse(std::string_view name) {
         const std::size_t first = name.find('.');
