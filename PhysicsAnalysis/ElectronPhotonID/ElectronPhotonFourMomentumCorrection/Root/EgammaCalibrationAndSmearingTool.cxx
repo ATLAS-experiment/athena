@@ -5,12 +5,6 @@
 #include <AsgServices/AsgServiceConfig.h>
 #include <AsgTools/AsgToolConfig.h>
 
-#include <algorithm>
-#include <format>
-#include <memory>
-#include <string>
-#include <utility>
-
 #include "AthContainers/ConstAccessor.h"
 #include "PATInterfaces/SystematicRegistry.h"
 #include "PathResolver/PathResolver.h"
@@ -28,9 +22,6 @@
 #include "AthAnalysisBaseComps/AthAnalysisHelper.h"
 #endif
 
-// internal (old) tool
-#include <cmath>
-
 #include "ElectronPhotonFourMomentumCorrection/EgammaCalibrationAndSmearingTool.h"
 #include "ElectronPhotonFourMomentumCorrection/GainTool.h"
 #include "ElectronPhotonFourMomentumCorrection/GainUncertainty.h"
@@ -39,6 +30,12 @@
 #include "egammaLayerRecalibTool/egammaLayerRecalibTool.h"
 
 #include "TFile.h"
+#include <cmath>
+#include <algorithm>
+#include <format>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace ADD_CMODE(CP) {
 
@@ -2093,11 +2090,11 @@ double EgammaCalibrationAndSmearingTool::intermodule_correction(
   //   c, d           : slopes controlling the two sigmoid transitions
   //   wrapsAround    : sector crossing the -pi/pi boundary
   struct Correction {
-    double phiMin;
-    double phiMax;
-    double b;
-    double c;
-    double d;
+    double phiMin{};
+    double phiMax{};
+    double b{};
+    double c{};
+    double d{};
     bool wrapsAround = false;
   };
 
