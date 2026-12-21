@@ -78,6 +78,7 @@ StatusCode LundNetTagger::initialize() {
   ATH_MSG_INFO("Prefix: " << m_prefix);
   ATH_MSG_INFO("kT selection: " << m_kTSelection);
   ATH_MSG_INFO("scoreName: " << m_scoreName);
+  ATH_MSG_INFO("DS4q fVqq,ftop: " << m_fVqq.value() << " , " << m_ftop.value());
   std::string decorFull =
     m_inputJetContainer.value() + "." +
     m_prefix.value() +
@@ -94,6 +95,10 @@ StatusCode LundNetTagger::initialize() {
   m_scoreThreeDecorKey = decorFull + "LundNetScoreP3";
   m_scoreFourDecorKey = decorFull + "LundNetScoreP4";
   m_scoreFiveDecorKey = decorFull + "LundNetScoreP5";
+  m_scoreDiscriminantKey = 
+   decorFull + 
+    "LundNetDS4q_fVqq" + std::to_string((int) (m_fVqq.value() * 100)) +
+    "_ftop" + std::to_string((int) (m_ftop.value() * 100));
   
   ATH_CHECK(m_validDecorKey.initialize());
   ATH_CHECK(m_classNDecorKey.initialize());
@@ -102,8 +107,10 @@ StatusCode LundNetTagger::initialize() {
   ATH_CHECK(m_scoreThreeDecorKey.initialize());
   ATH_CHECK(m_scoreFourDecorKey.initialize());
   ATH_CHECK(m_scoreFiveDecorKey.initialize());
+  ATH_CHECK(m_scoreDiscriminantKey.initialize());
 
   ATH_MSG_INFO("Will write decoration: " << decorFull);
+  ATH_MSG_DEBUG("Will write DS4q: " << m_scoreDiscriminantKey.key());
 
   /// Call base class initialize
   ATH_CHECK( JSSTaggerBase::initialize() );
@@ -122,6 +129,7 @@ StatusCode LundNetTagger::decorate( const xAOD::JetContainer& jets ) const {
   SG::WriteDecorHandle<xAOD::JetContainer, float> scoreThreeDecor(m_scoreThreeDecorKey);
   SG::WriteDecorHandle<xAOD::JetContainer, float> scoreFourDecor(m_scoreFourDecorKey);
   SG::WriteDecorHandle<xAOD::JetContainer, float> scoreFiveDecor(m_scoreFiveDecorKey);
+  SG::WriteDecorHandle<xAOD::JetContainer, float> scoreDiscriminant(m_scoreDiscriminantKey);
   // ONNX helpers
   Ort::AllocatorWithDefaultOptions allocator;
   auto memory_info =
@@ -138,6 +146,8 @@ StatusCode LundNetTagger::decorate( const xAOD::JetContainer& jets ) const {
     scoreThreeDecor(*jptr) = -999.9f;
     scoreFourDecor(*jptr) = -999.9f;
     scoreFiveDecor(*jptr) = -999.9f;
+    scoreDiscriminant(*jptr) = -999.9f;
+    
     // ---------------------------
     // Build inputs
     // ---------------------------
@@ -285,6 +295,11 @@ StatusCode LundNetTagger::decorate( const xAOD::JetContainer& jets ) const {
     scoreThreeDecor(*jptr) = score_vec[2];
     scoreFourDecor(*jptr) = score_vec[3];
     scoreFiveDecor(*jptr) = score_vec[4];
+    if (m_classN == 4) {
+      float denom = (m_fVqq * score_vec[1]) + (m_ftop * score_vec[2]) + ((1.0 - m_fVqq - m_ftop) * score_vec[0]);
+      float ds4q = std::log(score_vec[3] / denom);
+      scoreDiscriminant(*jptr) = ds4q;
+    }
     
     // Printout the all score_vec
     ATH_MSG_DEBUG("Jet decorated with LundNet score_vec:");
@@ -315,6 +330,7 @@ StatusCode LundNetTagger::tag( const xAOD::Jet& jet ) const {
   SG::WriteDecorHandle<xAOD::JetContainer, float> scoreThreeDecor(m_scoreThreeDecorKey);
   SG::WriteDecorHandle<xAOD::JetContainer, float> scoreFourDecor(m_scoreFourDecorKey);
   SG::WriteDecorHandle<xAOD::JetContainer, float> scoreFiveDecor(m_scoreFiveDecorKey);
+  SG::WriteDecorHandle<xAOD::JetContainer, float> scoreDiscriminant(m_scoreDiscriminantKey);
   // ONNX helpers
   Ort::AllocatorWithDefaultOptions allocator;
   auto memory_info =
@@ -327,6 +343,7 @@ StatusCode LundNetTagger::tag( const xAOD::Jet& jet ) const {
   scoreThreeDecor(jet) = -999.9f;
   scoreFourDecor(jet) = -999.9f;
   scoreFiveDecor(jet) = -999.9f;
+  scoreDiscriminant(jet) = -999.9f;
   // ---------------------------
   // Build inputs
   // ---------------------------
@@ -474,6 +491,11 @@ StatusCode LundNetTagger::tag( const xAOD::Jet& jet ) const {
   scoreThreeDecor(jet) = score_vec[2];
   scoreFourDecor(jet) = score_vec[3];
   scoreFiveDecor(jet) = score_vec[4];
+  if (m_classN == 4) {
+    float denom = (m_fVqq * score_vec[1]) + (m_ftop * score_vec[2]) + ((1.0 - m_fVqq - m_ftop) * score_vec[0]);
+    float ds4q = std::log(score_vec[3] / denom);
+    scoreDiscriminant(jet) = ds4q;
+  }
   
   // Printout the all score_vec
   ATH_MSG_DEBUG("Jet decorated with LundNet score_vec:");

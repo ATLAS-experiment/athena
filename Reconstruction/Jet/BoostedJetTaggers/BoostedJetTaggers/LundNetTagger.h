@@ -83,6 +83,9 @@ private:
   SG::WriteDecorHandleKey<xAOD::JetContainer> m_scoreFiveDecorKey{
     this, "ScoreFiveDecorKey", "", "Score five decoration key"
   };
+  SG::WriteDecorHandleKey<xAOD::JetContainer> m_scoreDiscriminantKey{
+    this, "ScoreDiscriminantKey", "", "Multiclass discriminant key"
+  };
   // Means and stds used for normalization (defaults from your python snippet)
   Gaudi::Property<float> m_mean_z{ this, "MeanZ", 2.0568479032747313f, "mean z (for normalization)" };
   Gaudi::Property<float> m_std_z{ this, "StdZ", 1.4450598054504056f, "std z (for normalization)" };
@@ -102,6 +105,15 @@ private:
   std::unique_ptr<Ort::Env>     m_env;
   std::unique_ptr<Ort::Session> m_session;
   // The IAthInferenceTool that wraps ONNX runtime (provided via CA)
+
+  Gaudi::Property<float> m_fVqq{
+    this, "fVqq", 0.01,
+    "DS4q discriminant Vqq background class weight"
+  };
+  Gaudi::Property<float> m_ftop{
+    this, "ftop", 0.01,
+    "DS4q discriminant contained-top background class weight"
+  };
 
   unsigned int m_classN = 0;
   // Check the classN from the output shape in initialize()
