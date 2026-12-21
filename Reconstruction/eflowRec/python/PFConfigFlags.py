@@ -36,4 +36,16 @@ def createPFConfigFlags():
     #Toggle creation of GNN (Triton served) calibrated neutral FlowElements - requires a Triton server, configured via the Calo.Triton flags
     pfConfigFlags.addFlag("PF.useGNNCalib",False)
 
+    # The classical particle flow chain (matching, subtraction, split-shower
+    # recovery; JetETMiss*ParticleFlowObjects). False runs only ML particle flow
+    # (PF.Triton.model), e.g. for its studies; the consumers of JetETMiss*
+    # (jets, MET, taus, lepton links) then have to be switched off as well.
+    pfConfigFlags.addFlag("PF.useClassicalPF", True)
+
+    # ML particle flow (PFMLAlgorithm, MLPF*ParticleFlowObjects), off by default:
+    # the name of the Triton-served model (e.g. "glow"), and its server
+    pfConfigFlags.addFlag("PF.Triton.model", "")
+    pfConfigFlags.addFlag("PF.Triton.url", "localhost")
+    pfConfigFlags.addFlag("PF.Triton.port", 8001)
+
     return pfConfigFlags

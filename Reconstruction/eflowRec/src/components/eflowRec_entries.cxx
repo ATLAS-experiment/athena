@@ -34,6 +34,8 @@
 #include "../PFRadialEnergyCalculatorTool.h"
 #include "../PFMatchingTruthTool.h"
 #include "../PFSubtractionTruthTool.h"
+#include "../PFMLTool.h"
+#include "../PFMLAlgorithm.h"
 #include "../PFTrackCaloExtensionTool.h"
 
 DECLARE_COMPONENT( PFLeptonSelector )
@@ -68,4 +70,6 @@ DECLARE_COMPONENT( PFMomentCalculatorTool )
 DECLARE_COMPONENT( PFRadialEnergyCalculatorTool )
 DECLARE_COMPONENT( PFMatchingTruthTool )
 DECLARE_COMPONENT( PFSubtractionTruthTool )
+DECLARE_COMPONENT( PFMLTool )
+DECLARE_COMPONENT( PFMLAlgorithm )
 DECLARE_COMPONENT( PFTrackCaloExtensionTool )

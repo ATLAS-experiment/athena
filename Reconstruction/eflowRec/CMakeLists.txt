@@ -21,3 +21,13 @@ atlas_add_component( eflowRec
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )
 atlas_install_joboptions( share/*.py )
 atlas_install_runtime( share/rmsvsdr.dat )
+
+# Tests in the package:
+atlas_add_test( PFMLOutput_test
+                SOURCES test/PFMLOutput_test.cxx
+                POST_EXEC_SCRIPT nopost.sh )
+
+atlas_add_test( PFMLConfig_test
+                SCRIPT python ${CMAKE_CURRENT_SOURCE_DIR}/test/PFMLConfig_test.py
+                PROPERTIES TIMEOUT 300
+                POST_EXEC_SCRIPT noerror.sh )
