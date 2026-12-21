@@ -53,13 +53,16 @@ namespace MuonR4::bs {
       }
       const std::size_t start = m_pos + offset;
       check(start, size);
-      // bit_slice needs a target as large as all the words spanned: a field of up to 32 bits spans
-      // at most 2 words (fits in 64 bits), a longer one up to 3, so it is read in two parts
-      if (size <= s_wordBits) return static_cast<T>(sliceUpTo32(start, size));
-      const std::size_t highBits = size - s_wordBits;
-      const uint64_t high = sliceUpTo32(start, highBits);
-      const uint64_t low = sliceUpTo32(start + highBits, s_wordBits);
-      return static_cast<T>((high << s_wordBits) | low);
+      // Fields wider than 32 bits may span three words and must be read in two parts.
+      if constexpr (std::numeric_limits<T>::digits > s_wordBits) {
+        if (size > s_wordBits) {
+          const std::size_t highBits = size - s_wordBits;
+          const uint64_t high = sliceUpTo32(start, highBits);
+          const uint64_t low = sliceUpTo32(start + highBits, s_wordBits);
+          return static_cast<T>((high << s_wordBits) | low);
+        }
+      }
+      return static_cast<T>(sliceUpTo32(start, size));
     }
 
     /// advance by @p size bits
