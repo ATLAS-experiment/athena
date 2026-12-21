@@ -584,6 +584,8 @@ def load_yaml_cfg(configFile):
     from yaml import safe_load
 
     configFilePath = PathResolver.FindCalibFile(configFile)
+    if not configFilePath:
+        raise FileNotFoundError(f"Could not locate {configFile} via PathResolver")
     with open(configFilePath) as yamlFile:
         configDict = safe_load(yamlFile)
 

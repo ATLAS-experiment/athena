@@ -5,18 +5,11 @@ from PathResolver import PathResolver
 from AthenaCommon import Logging
 jetcaliblog = Logging.logging.getLogger('JetCalibToolsConfig')
 
-
-all = ['getJetCalibTool']
-
 import yaml
 from functools import lru_cache
 
 # Index mapping jet collection and calibration context to the config file
 CONFIG_FILE = "JetCalibTools/calibDict.yaml"
-
-# Optional: once the config files are distributed via cvmfs
-# it can be dropped from the yaml and the paths left for PathResolver.
-COMMONPATH_KEY = "commonPath"
 
 @lru_cache(maxsize=1)
 def load_calib_cfg():
@@ -25,12 +18,6 @@ def load_calib_cfg():
         raise FileNotFoundError("Could not locate %s via PathResolver" % CONFIG_FILE)
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
-
-def full_calib_path(rel_path: str) -> str:
-    commonPath = load_calib_cfg().get(COMMONPATH_KEY)
-    if not commonPath or rel_path.startswith("/"):
-        return rel_path
-    return commonPath.rstrip("/") + "/" + rel_path
 
 def get_jet_collection_name(name: str) -> str:
     # For some specific jet collections, e.g. lepton-free PFlow jets,
@@ -49,17 +36,16 @@ def get_calib_cfg_path(context: str, jetcollection: str) -> str:
     data = load_calib_cfg()
 
     contexts = data.get(jetcollection)
-    if contexts is None or jetcollection == COMMONPATH_KEY:
-        known = [k for k in data if k != COMMONPATH_KEY]
+    if contexts is None:
         raise KeyError(f"No calibrations listed in {CONFIG_FILE} for jet collection "
-                       f"'{jetcollection}'. Known collections: {known}")
+                       f"'{jetcollection}'. Known collections: {list(data)}")
 
     rel = contexts.get(context)
     if rel is None:
         raise KeyError(f"No '{context}' calibration listed in {CONFIG_FILE} for jet collection "
                        f"'{jetcollection}'. Known contexts: {list(contexts)}")
 
-    return full_calib_path(rel)
+    return rel
 
 def get_calib_cfg(context: str, jetcollection: str):
     from JetCalibTools.JetCalibStepsConfig import load_yaml_cfg
@@ -71,9 +57,8 @@ def defineJetCalibTool(jetdef, modspec):
 
     # Get the yaml file and calibration sequence
     cfg, calibSeqKey = getJetCalibToolSettings(jetdef, modspec)
-    path_configFile = PathResolver.FindCalibFile(cfg) 
     toolname = "jetcalib_new_{0}_{1}".format(jetdef.basename,modspec)
-    jct = calibToolFromConfigFile(jetdef._cflags, path_configFile, toolname, calibSeqKey)
+    jct = calibToolFromConfigFile(jetdef._cflags, cfg, toolname, calibSeqKey)
 
     return jct
 
