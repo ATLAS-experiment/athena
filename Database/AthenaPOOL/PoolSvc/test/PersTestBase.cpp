@@ -11,6 +11,7 @@
 #include "GaudiKernel/ISvcLocator.h"
 #include "GaudiKernel/System.h"
 #include "PersistentDataModel/Token.h"
+#include "StorageSvc/DbType.h"
 
 #include <filesystem>
 
@@ -49,6 +50,7 @@ ToolHandle<SessionTool> PersTestBase::createSession(Gaudi::IFileCatalog& catalog
     throw std::runtime_error("Could not create DB Session");
   }
   dbsession->setupFC(catalog);
+  dbsession->setupTech(pool::ROOT_StorageType.type());
   return dbsession;
 }
 

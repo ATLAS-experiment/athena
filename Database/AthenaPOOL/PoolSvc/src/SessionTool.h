@@ -33,6 +33,7 @@ public:
   virtual ~SessionTool();
 
   virtual void setupFC(Gaudi::IFileCatalog& fileCatalog, int ageLimit = -1);
+  virtual void setupTech(int technology);
 
   StatusCode finalize() override final;
 

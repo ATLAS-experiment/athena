@@ -40,7 +40,6 @@
 #include "AthenaKernel/IDictLoaderSvc.h"
 #include "AthenaKernel/CLIDRegistry.h"
 #include "CxxUtils/checker_macros.h"
-#include "StorageSvc/DbType.h"
 
 // StoreGate includes
 
@@ -855,7 +854,7 @@ xAODEventSelector::createRootBranchAddresses(StoreID::type storeID,
       const std::string br_name = itr->second.branchName();
 
       Athena::xAODBranchAddress* addr = new Athena::xAODBranchAddress
-        (pool::ROOT_StorageType.type(), id,
+        (ROOT_StorageType, id,
          ntupleName,
          br_name,
          (unsigned long)(value_ptr),
@@ -1002,7 +1001,7 @@ xAODEventSelector::createMetaDataRootBranchAddresses() const
 	ATH_MSG_DEBUG("id = " << id << ", br_name = " << br_name << ", value_ptr = " << value_ptr);
         CxxUtils::RefCountedPtr<Athena::xAODBranchAddress> addr
           (new Athena::xAODBranchAddress
-           (pool::ROOT_StorageType.type(), id,
+           (ROOT_StorageType, id,
             xAOD::Event::METADATA_OBJECT_NAME,
             br_name,
             (unsigned long)(value_ptr),

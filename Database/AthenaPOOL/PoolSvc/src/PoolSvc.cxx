@@ -759,6 +759,7 @@ StatusCode PoolSvc::createSession(const std::string& sessionName, int dbAgeLimit
   ToolHandle<SessionTool> session_tool = ToolHandle<SessionTool>("SessionTool/" + sessionName, this);
   ATH_CHECK(session_tool.retrieve());
   session_tool->setupFC(*m_catalog, dbAgeLimit);
+  session_tool->setupTech(pool::ROOT_StorageType.type());
   m_dbSessionVec.push_back(session_tool);
   return StatusCode::SUCCESS;
 }
