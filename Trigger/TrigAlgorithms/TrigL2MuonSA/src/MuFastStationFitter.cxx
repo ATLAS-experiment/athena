@@ -1,17 +1,17 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "MuFastStationFitter.h"
 #include "xAODTrigMuon/L2StandAloneMuonAuxContainer.h"
-#include <math.h>
+
 
 #include "TMath.h"
 
 #include "xAODTrigMuon/TrigMuonDefs.h"
 
 #include "AthenaBaseComps/AthMsgStreamMacros.h"
-
+#include <cmath>
 namespace{
   constexpr double ZERO_LIMIT = 1.e-6;
 }
@@ -1030,23 +1030,13 @@ double TrigL2MuonSA::MuFastStationFitter::fromAlphaPtToInn(const TrigL2MuonSA::T
 {
     float MiddleSlope     = 0;
     float OuterSlope      = 0;
-
-    for (int i_station=4; i_station<6; i_station++) {
-
-        int chamberID = -1;
-
-        if ( i_station == 4 ) chamberID = xAOD::L2MuonParameters::Chamber::EndcapMiddle;
-        if ( i_station == 5 ) chamberID = xAOD::L2MuonParameters::Chamber::EndcapOuter;
-
+    using enum xAOD::L2MuonParameters::Chamber; //EndcapMiddle, EndcapOuter
+    for (int i_station=4; i_station<6; i_station++) { //loop over 4, 5
+        int chamberID = ( i_station == 4 ) ? EndcapMiddle : EndcapOuter;
         const TrigL2MuonSA::SuperPoint& superPoint {trackPattern.superPoints[chamberID]};
-
         if ( superPoint.Npoint > 2 && superPoint.R > 0.) {
-            if ( i_station==4 ) { 
-                MiddleSlope = superPoint.Alin;
-            } 
-            if ( i_station==5 ) {
-                OuterSlope  = superPoint.Alin;
-            }
+            float & slope = (i_station==4) ? MiddleSlope : OuterSlope;
+            slope = superPoint.Alin;
         }
     }
 
@@ -1195,7 +1185,7 @@ void TrigL2MuonSA::MuFastStationFitter::findSubLayerCombination(std::vector<unsi
 
       for (int j = 0;j<r; j++) t.push_back(b[j]);
 
-      c.push_back(t);
+      c.push_back(std::move(t));
       nr++;
 
     } else {
