@@ -62,6 +62,8 @@ std::expected<TracccTrkParamCodec::Collection, std::string> TracccTrkParamCodec:
 
   Collection records(header.count);
   if (body > 0) {
+    //non-POD variable records.data() [ActsTrk::TracccTrkParam] has its memory accessed as bytes.
+    //coverity[NON_POD_BYTE_ACCESS]
     std::memcpy(records.data(), data.data() + sizeof(Header), body);
   }
   return records;

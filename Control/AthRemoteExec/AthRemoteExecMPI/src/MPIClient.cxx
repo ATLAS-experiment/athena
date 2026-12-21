@@ -97,6 +97,8 @@ public:
         MPIProtocol::decode<std::vector<SequenceInfo>>(readResponse(*status));
         return true;
       }
+      //Waiting while holding a lock
+      //coverity[SLEEP]
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     } while (std::chrono::steady_clock::now() < deadline);
     // A late reply cannot be distinguished from a subsequent response.
