@@ -27,6 +27,25 @@ User's support: for all requests and reports, feel free to file a JIRA ticket on
 Mailing list - feel free to send us any questions about VP1 and related topics: https://atlas-vp1.web.cern.ch/atlas-vp1/home/contacts/
 
  
+### Drawing xAOD tracks
+
+In **Extrapolate from 1st parameter** mode, Analysis first uses the same
+configured Athena extrapolator and single-parameter trajectory builder as
+Tracks. The POOL launcher configures `AtlasExtrapolator` by default. Tracks
+can still select a different tool or propagation destination in its own controls.
+
+To configure `AtlasExtrapolation` as an optional Analysis fallback, run:
+
+```bash
+vp1 /path/to/myESD.pool.root VP1.UseLegacyAnalysisExtrapolation=True
+```
+
+In a ComponentAccumulator job, pass `useLegacyAnalysisExtrapolation=True`
+to `VP1AlgCfg`. The alternate engine is tried only if the primary tool cannot
+produce a drawable path. If neither tool produces a path, Analysis uses stored
+track points or draws a 10 cm direction segment for a perigee-only track.
+**Use existing track parameters** skips extrapolation.
+
 ### Inspecting tracking geometry in 3DCocktail
 
 Use **TrkGeo → Display Options → Clip Plane** to expose the detector interior.

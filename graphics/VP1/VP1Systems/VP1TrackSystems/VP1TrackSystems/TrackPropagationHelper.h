@@ -22,6 +22,7 @@
 #include "VP1Base/VP1HelperClassBase.h"
 
 #include "TrkSurfaces/PlaneSurface.h"
+#include "TrkParameters/TrackParameters.h"
 #include "TrkEventPrimitives/ParticleHypothesis.h"
 
 //#include "CLHEP/Geometry/Point3D.h"
@@ -46,6 +47,15 @@ public:
   bool makePointsNeutral( std::vector<Amg::Vector3D >& points, const Trk::Track* );
   bool makePointsCharged( std::vector<Amg::Vector3D >& points, const Trk::Track*,
 			  Trk::IExtrapolator * extrapolator, Trk::ParticleHypothesis hypo = Trk::nonInteracting, bool useMEOT=false, const Trk::Volume* volume=0 );
+
+  bool makePointsFromParameters(std::vector<Amg::Vector3D>& points,
+                                const Trk::TrackParameters* parameters,
+                                Trk::IExtrapolator* extrapolator,
+                                Trk::ParticleHypothesis hypothesis);
+
+  static void setExtrapolatorNames(const QString& primary, const QString& analysisFallback);
+  static const QString& defaultExtrapolatorName();
+  static const QString& analysisFallbackName();
 
   std::vector<Trk::PlaneSurface>& getExtrapolationSurfaces() const;
   bool showExtrapolationSurfaces() const;

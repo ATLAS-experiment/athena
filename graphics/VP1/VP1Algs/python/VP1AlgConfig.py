@@ -82,7 +82,7 @@ def getATLASVersion():
     return "Unknown"
 
 
-def VP1AlgCfg(flags, name="VP1AlgCA", **kwargs):
+def VP1AlgCfg(flags, name="VP1AlgCA", *, useLegacyAnalysisExtrapolation=False, **kwargs):
     # This is based on a few old-style configuation files:
     # JiveXML_RecEx_config.py
     # JiveXML_jobOptionBase.py
@@ -93,6 +93,11 @@ def VP1AlgCfg(flags, name="VP1AlgCA", **kwargs):
         # Disable the default tool handle: the framework also retrieves tools
         # after initialize(), even when VP1 skips its explicit retrieval.
         kwargs.setdefault("ExtrapolatorTool", "")
+        kwargs["AnalysisExtrapolationEngine"] = ""
+    elif useLegacyAnalysisExtrapolation and "AnalysisExtrapolationEngine" not in kwargs:
+        from TrkConfig.AtlasExtrapolationEngineConfig import AtlasExtrapolationEngineCfg
+        engine = result.getPrimaryAndMerge(AtlasExtrapolationEngineCfg(flags))
+        kwargs["AnalysisExtrapolationEngine"] = engine.getFullJobOptName()
     the_alg = CompFactory.VP1Alg(name="VP1EventDisplayAlg", **kwargs)
     result.addEventAlgo(the_alg, primary=True)
     return result
@@ -189,6 +194,7 @@ def SetupVP1():
     from AthenaConfiguration.AllConfigFlags import initConfigFlags
 
     flags = initConfigFlags()
+    flags.addFlag("VP1.UseLegacyAnalysisExtrapolation", False)
     flags.Concurrency.NumThreads = 0
     # ^ VP1 will not work with the scheduler, since its condition/data dependencies are not known in advance
     # More in details: the scheduler needs to know BEFORE the event, what the dependencies of each Alg are.
@@ -526,7 +532,9 @@ def SetupVP1():
     cfg.merge(MuonRdoToDigitCfg(flags))
 
     # configure VP1
-    cfg.merge(VP1AlgCfg(flags, **vp1config))
+    cfg.merge(VP1AlgCfg(
+        flags, useLegacyAnalysisExtrapolation=flags.VP1.UseLegacyAnalysisExtrapolation, **vp1config
+    ))
     cfg.run()
 
 

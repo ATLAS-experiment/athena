@@ -5,6 +5,7 @@
 #include "VP1Algs/VP1Alg.h"
 
 #include "VP1Gui/VP1Gui.h"
+#include "VP1TrackSystems/TrackPropagationHelper.h"
 #include "VP1UtilsBase/VP1FileUtilities.h"
 
 #include <xAODEventInfo/EventInfo.h>
@@ -94,6 +95,14 @@ StatusCode VP1Alg::initialize()
   } else {
       ATH_MSG_INFO("VP1 has been started with no input data files; so we don't need to retrieve the Extrapolator tool.");
   }
+
+  ATH_CHECK(m_analysisExtrapolationEngine.retrieve(
+      DisableTool{m_vp1Conf_emptyInput || m_analysisExtrapolationEngine.empty()}));
+  TrackPropagationHelper::setExtrapolatorNames(
+      m_vp1Conf_emptyInput || m_extrapolator.empty()
+          ? QString{} : QString::fromStdString(m_extrapolator.typeAndName()),
+      m_vp1Conf_emptyInput || m_analysisExtrapolationEngine.empty()
+          ? QString{} : QString::fromStdString(m_analysisExtrapolationEngine.typeAndName()));
 
   if (std::getenv("VP1_EXTRAPOLATOR_DIAGNOSTIC_PROBE")) {
       const std::string type = m_extrapolator.type();

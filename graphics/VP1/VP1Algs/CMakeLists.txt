@@ -13,7 +13,7 @@ atlas_add_component( VP1Algs
                      src/*.cxx
                      src/components/*.cxx
                      LINK_LIBRARIES AthenaBaseComps GaudiKernel PathResolver xAODEventInfo 
-                     PRIVATE_LINK_LIBRARIES VP1Gui VP1UtilsBase TrkExInterfaces )
+                     PRIVATE_LINK_LIBRARIES VP1Gui VP1TrackSystems VP1UtilsBase TrkExInterfaces )
 
 # Install files from the package:
 atlas_install_python_modules( python/*.py POST_BUILD_CMD ${ATLAS_FLAKE8} )

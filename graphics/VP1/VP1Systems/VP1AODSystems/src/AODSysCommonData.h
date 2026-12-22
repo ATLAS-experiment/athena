@@ -19,6 +19,11 @@
 #include "VP1Base/VP1HelperClassBase.h"
 #include "VP1Base/VisibleObjectToMaterialHelper.h"
 #include "VP1Utils/HitsSoNodeManager.h"
+#include "xAODTracking/TrackParticleFwd.h"
+#include <vector>
+#ifndef BUILDVP1LIGHT
+#include "TrkEventPrimitives/ParticleHypothesis.h"
+#endif
 // #include "AODHandleSelectionManager.h"
 class IVP13DSystem;
 class AODSystemController;
@@ -37,6 +42,7 @@ namespace xAOD {
 
 namespace Trk {
   class IExtrapolationEngine;
+  class IExtrapolator;
 }
 
 class AODSysCommonData : public VP1HelperClassBase {
@@ -54,6 +60,12 @@ public:
 
   const Trk::IExtrapolationEngine * extrapolator() const { return m_extrapolator; }
   void setExtrapolator(Trk::IExtrapolationEngine * e) { m_extrapolator=e; }
+
+#ifndef BUILDVP1LIGHT
+  void setTrackExtrapolator(Trk::IExtrapolator* tool);
+  bool extrapolateTrack(std::vector<Amg::Vector3D>& points, const xAOD::TrackParticle& track,
+                        Trk::ParticleHypothesis hypothesis = Trk::pion) const;
+#endif
   
   // AODHandleSelectionManager* selectionManager() const { return m_selManager; }
   // void setSelManager(AODHandleSelectionManager* m) {m_selManager=m;}

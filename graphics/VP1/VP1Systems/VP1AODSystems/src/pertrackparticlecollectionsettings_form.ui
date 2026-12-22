@@ -164,7 +164,7 @@
            <bool>true</bool>
           </property>
           <property name="toolTip">
-           <string>Try to use a simpler method to draw tracks</string>
+           <string>Draw stored track points. If only the perigee is available, draw a 10 cm momentum-direction segment.</string>
           </property>
           <property name="text">
            <string>Use existing track parameters  </string>
@@ -176,6 +176,9 @@
         </item>
         <item>
          <widget class="QRadioButton" name="radioButton_extrapolate">
+          <property name="toolTip">
+           <string>Use the configured Tracks extrapolator first, then an optional legacy engine. Otherwise draw stored points or a 10 cm momentum-direction segment.</string>
+          </property>
           <property name="text">
            <string>Extrapolate from 1st parameter</string>
           </property>

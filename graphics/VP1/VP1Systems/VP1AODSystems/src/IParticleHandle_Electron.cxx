@@ -299,7 +299,20 @@ void IParticleHandle_Electron::fillLineFromSplineFit(const std::vector<Amg::Vect
 void IParticleHandle_Electron::addLine_Extrapolated(){
   VP1Msg::messageVerbose("IParticleHandle_Electron::addLine_Extrapolated().");
 
-  const Trk::Perigee& peri = m_d->electron->trackParticle()->perigeeParameters(); // FIXME - I'd quite like not to use anything which requires Athena ...
+  const auto* track = m_d->electron->trackParticle();
+  if (!track)
+    return;
+
+  auto* common = collHandle()->common();
+  std::vector<Amg::Vector3D> points;
+  if (common->extrapolateTrack(points, *track, Trk::electron)) {
+    fillLineFromSplineFit(points, {});
+    m_d->sep->addChild(m_d->collHandle->material());
+    m_d->sep->addChild(m_d->line);
+    return;
+  }
+
+  const Trk::Perigee& peri = track->perigeeParameters();
 
   Trk::CurvilinearParameters startParameters(peri.position(),peri.momentum(),peri.charge());
   Trk::ExtrapolationCell<Trk::TrackParameters> ecc(startParameters);
@@ -314,8 +327,8 @@ void IParticleHandle_Electron::addLine_Extrapolated(){
   // call the extrapolation engine
   const Trk::IExtrapolationEngine * engine = collHandle()->common()->extrapolator();
   if (!engine) {
-     VP1Msg::messageVerbose("No extrapolator engine available. Aborting.");
-     return;
+    addLine_FromElectron();
+    return;
   }
 
   std::vector<Amg::Vector3D> positions;

@@ -36,7 +36,7 @@
 #include "VP1Base/VP1Deserialise.h"
 #include "VP1Utils/VP1DetInfo.h"
 #ifndef BUILDVP1LIGHT
-  #include "VP1Utils/VP1AvailableToolsHelper.h"
+  #include "VP1TrackSystems/TrackPropagationHelper.h"
   #include "VP1Utils/VP1ToolAccessHelper.h"
 #endif
 
@@ -61,6 +61,7 @@
   // Athena
   #include "StoreGate/StoreGateSvc.h"
   #include "TrkExInterfaces/IExtrapolationEngine.h"
+  #include "TrkExInterfaces/IExtrapolator.h"
 #endif
 
 // Qt
@@ -172,18 +173,13 @@ void VP1AODSystem::systemcreate(StoreGateSvc* /*detstore*/)
   ensureBuildController();
 
 #ifndef BUILDVP1LIGHT
-  //Get available extrapolators:
-  QString tooltype("Trk::ExtrapolationEngine");
-  VP1AvailableToolsHelper availTools(this);
-  availTools.addMonitoredType(tooltype);
-  QStringList existingExtrapolators =  availTools.availableTools();
-
-  for (const QString& value :  existingExtrapolators)
-    messageVerbose(value);
-
   VP1ToolAccessHelper toolaccess(this);
-  Trk::IExtrapolationEngine * extrapolator = toolaccess.getToolPointer<Trk::IExtrapolationEngine>("Trk::ExtrapolationEngine/AtlasExtrapolation",false/*silent*/,true/*create if not exists*/);
-  m_d->common->setExtrapolator(extrapolator);
+  const auto& primary = TrackPropagationHelper::defaultExtrapolatorName();
+  const auto& fallback = TrackPropagationHelper::analysisFallbackName();
+  m_d->common->setTrackExtrapolator(
+      primary.isEmpty() ? nullptr : toolaccess.getToolPointer<Trk::IExtrapolator>(primary, true));
+  m_d->common->setExtrapolator(
+      fallback.isEmpty() ? nullptr : toolaccess.getToolPointer<Trk::IExtrapolationEngine>(fallback, true));
 #endif
 
 #ifdef BUILDVP1LIGHT

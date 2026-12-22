@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from AthenaConfiguration.AllConfigFlags import initConfigFlags
 from AthenaConfiguration.ComponentAccumulator import ComponentAccumulator
+from AthenaConfiguration.ComponentFactory import CompFactory
 from VP1Algs.VP1AlgConfig import SetupVP1, VP1AlgCfg, VP1EventInfoCfg
 from VP1Algs.VP1AlgsConf import VP1Alg
 from GaudiKernel.GaudiHandles import PublicToolHandle
@@ -30,6 +31,21 @@ class VP1AlgConfigTest(unittest.TestCase):
         alg = self.algorithm(EmptyInput=True)
         self.assertTrue(alg.EmptyInput)
         self.assertEqual(alg.ExtrapolatorTool.getName(), "")
+
+    def test_legacy_analysis_engine_is_opt_in(self):
+        with patch("TrkConfig.AtlasExtrapolationEngineConfig.AtlasExtrapolationEngineCfg") as configure:
+            self.assertEqual(self.algorithm().AnalysisExtrapolationEngine.getName(), "")
+            self.assertEqual(self.algorithm(
+                EmptyInput=True, useLegacyAnalysisExtrapolation=True
+            ).AnalysisExtrapolationEngine.getName(), "")
+            configure.assert_not_called()
+
+            engine_cfg = ComponentAccumulator()
+            engine_cfg.addPublicTool(CompFactory.Trk.ExtrapolationEngine("AtlasExtrapolation"), primary=True)
+            configure.return_value = engine_cfg
+            alg = self.algorithm(useLegacyAnalysisExtrapolation=True)
+            self.assertEqual(alg.AnalysisExtrapolationEngine.getName(), "AtlasExtrapolation")
+            configure.assert_called_once_with(self.flags)
 
     def test_extrapolator_property_is_public(self):
         self.assertIsInstance(VP1Alg.getDefaultProperty("ExtrapolatorTool"), PublicToolHandle)
