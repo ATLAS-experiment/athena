@@ -26,12 +26,8 @@
 //____________________________________________________________________
 class TrackCollHandle_TrkSegment::Imp {
 public:
-  static bool alwaysShowAllTrackColls;
 };
 
-
-bool TrackCollHandle_TrkSegment::Imp::alwaysShowAllTrackColls
-  = VP1QtUtils::environmentVariableIsOn("VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS");
 
 //____________________________________________________________________
 QStringList TrackCollHandle_TrkSegment::availableCollections(IVP1System*sys)
@@ -46,7 +42,7 @@ QStringList TrackCollHandle_TrkSegment::availableCollections(IVP1System*sys)
   }
 
   QStringList keysInSG = VP1SGContentsHelper(sys).getKeys<Trk::SegmentCollection>();
-  if (keysInSG.isEmpty()||Imp::alwaysShowAllTrackColls)
+  if (keysInSG.isEmpty() || VP1QtUtils::environmentVariableIsOn("VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS"))
     return keysInSG;
 
   QRegExp needsMuonsPattern("Converted.*|.*MBoy.*|.*Moore.*|.*Mu.*|.*Staco.*");

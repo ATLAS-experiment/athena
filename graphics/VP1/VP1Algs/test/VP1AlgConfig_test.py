@@ -107,6 +107,22 @@ class VP1AlgConfigTest(unittest.TestCase):
         self.assertTrue(alg.EmptyInput)
         self.assertEqual(alg.ExtrapolatorTool.getName(), "")
 
+    def test_track_collection_preset(self):
+        key = "VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS"
+        for initial, options, expected in (
+            (None, (), "1"),
+            ("0", (), "0"),
+            (None, ("--easy",), "0"),
+            ("1", ("--easy",), "0"),
+        ):
+            with self.subTest(initial=initial, options=options), patch.dict(os.environ):
+                if initial is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = initial
+                self.check_empty_input_launch(*options)
+                self.assertEqual(os.environ[key], expected)
+
     def test_xrootd_input_reaches_athena_configuration(self):
         class ReachedDetectorConfiguration(Exception):
             pass

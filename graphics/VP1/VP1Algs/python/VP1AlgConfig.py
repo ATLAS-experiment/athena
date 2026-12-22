@@ -183,6 +183,8 @@ def MuonRdoToDigitCfg(flags):
 
 
 def SetupVP1():
+    import os
+
     from AthenaConfiguration.Enums import Format
     from AthenaCommon.Logging import logging
     from AthenaCommon.Constants import VERBOSE
@@ -217,6 +219,9 @@ def SetupVP1():
     group = parser.add_argument_group("VP1 specific")
     from VP1Algs.VP1RemoteMode import addRemoteArguments
     addRemoteArguments(group)
+    group.add_argument(
+        "--easy", action="store_true", help="Use the simplified preset and filter track collections by geometry."
+    )
     group.add_argument(
         "Filename",
         nargs='?',
@@ -336,6 +341,11 @@ def SetupVP1():
         parser.error("--server-port can only be used together with --server")
     if args.server_port is not None and not 1 <= args.server_port <= 65535:
         parser.error("--server-port must be between 1 and 65535")
+
+    if args.easy:
+        os.environ["VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS"] = "0"
+    else:
+        os.environ.setdefault("VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS", "1")
 
     from VP1Algs.VP1RemoteMode import configureRemoteMode
     configureRemoteMode(no_remote=args.no_remote, force_remote=args.remote, reuse_bootstrap=True)
