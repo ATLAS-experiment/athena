@@ -26,13 +26,13 @@
 #include "ResultBuilderPhase2.h"
 
 #include "AthenaKernel/IAthRNGSvc.h"
+#include "AthenaMonitoringKernel/GenericMonitoringTool.h"
 #include "GaudiKernel/ServiceHandle.h"
-
-#include "L1CTCommon/CTP_Constants.h"
 
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace LVL1CTP {
 
@@ -63,16 +63,27 @@ namespace LVL1CTP {
                                                  std::map<std::string, unsigned int>& thrMultiMap) const;
 
       StatusCode simulateItems(const std::map<std::string, unsigned int>& thrMultiMap,
+                               std::vector<uint32_t>& tbp,
+                               std::vector<uint32_t>& tap,
+                               std::vector<uint32_t>& tav,
                                const EventContext& context) const;
 
       StatusCode addInternalTriggerMultiplicities(std::map<std::string, unsigned int>& thrMultiMap,
                                                   const EventContext& context) const;
+
+      void fillInputHistograms(const std::map<std::string, unsigned int>& thrMultiMap,
+                               const EventContext& context) const;
+
+      void fillOutputHistogram(const std::string& stage,
+                               const std::vector<uint32_t>& words) const;
 
       ToolHandle<LVL1CTP::ResultBuilderPhase2> m_resultBuilder {
          this, "ResultBuilder", "LVL1CTP::ResultBuilderPhase2/ResultBuilderPhase2", "Builds the CTP result"
       };
 
       ServiceHandle<IAthRNGSvc> m_rngSvc { this, "AthRNGSvc", "AthRNGSvc", "Random number service" };
+
+      ToolHandle<GenericMonitoringTool> m_monTool { this, "MonTool", "", "Monitoring tool" };
 
       SG::ReadHandleKey<xAOD::GlobalCTP> m_iKeyGlobalCTP { this, "GlobalCTPInput", "", "Input from Global CTP" };
       /// TODO: Add MUCTPI input here
