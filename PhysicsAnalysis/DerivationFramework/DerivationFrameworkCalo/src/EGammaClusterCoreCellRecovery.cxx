@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 /////////////////////////////////////////////////////////////////
@@ -34,9 +34,11 @@ DerivationFramework::EGammaClusterCoreCellRecovery::initialize()
 {
   ATH_MSG_VERBOSE("initialize() ...");
 
+  ATH_CHECK(m_caloDetDescrMgrKey.initialize());
+
   // The main tool
   ATH_CHECK(m_egammaCellRecoveryTool.retrieve());
-  
+
   if (m_SGKey_photons.key().empty() && m_SGKey_electrons.key().empty()) {
     ATH_MSG_FATAL("No e-gamma collection provided for thinning. At least one "
                   "egamma collection (photons/electrons) must be provided!");
@@ -96,6 +98,14 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches() const
   decon.reserve(2);
   decoE.reserve(2);
 
+  SG::ReadCondHandle<CaloDetDescrManager> caloDetDescrMgrHandle{
+    m_caloDetDescrMgrKey, ctx};
+  if (!caloDetDescrMgrHandle.isValid()) {
+    ATH_MSG_FATAL("Could not retrieve calorimeter detector description manager");
+    return StatusCode::FAILURE;
+  }
+  const CaloDetDescrManager* mgr = *caloDetDescrMgrHandle;
+
   // Photon decorations
   if (!m_SGKey_photons.key().empty()) {
 
@@ -109,7 +119,7 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches() const
 
     // Decorate photons
     for (const auto* photon : *photonContainer.ptr()) {
-      IegammaCellRecoveryTool::Info res = decorateObject(photon);
+      IegammaCellRecoveryTool::Info res = decorateObject(photon,mgr);
       for (int i = 0; i < 2; i++) {
 	decon[i](*photon) = res.nCells[i];
 	decoE[i](*photon) = res.eCells[i];
@@ -134,7 +144,7 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches() const
 
     // Decorate electrons
     for (const auto* electron : *electronContainer.ptr()) {
-      IegammaCellRecoveryTool::Info res = decorateObject(electron);
+      IegammaCellRecoveryTool::Info res = decorateObject(electron,mgr);
       for (int i = 0; i < 2; i++) {
 	decon[i](*electron) = res.nCells[i];
 	decoE[i](*electron) = res.eCells[i];
@@ -147,7 +157,8 @@ DerivationFramework::EGammaClusterCoreCellRecovery::addBranches() const
 
 IegammaCellRecoveryTool::Info
 DerivationFramework::EGammaClusterCoreCellRecovery::decorateObject(
-  const xAOD::Egamma*& egamma) const
+  const xAOD::Egamma*& egamma,
+  const CaloDetDescrManager* mgr) const
 {
   IegammaCellRecoveryTool::Info info{};
 
@@ -171,14 +182,13 @@ DerivationFramework::EGammaClusterCoreCellRecovery::decorateObject(
 
   info.etamax = etamax;
   info.phimax = phimax;
-  if (m_egammaCellRecoveryTool->execute(*clus,info).isFailure()) {
+  if (m_egammaCellRecoveryTool->execute(*clus,info,mgr).isFailure()) {
     ATH_MSG_WARNING("Issue trying to recover cells");
   }
   return info;
 }
 
-StatusCode
-DerivationFramework::EGammaClusterCoreCellRecovery::findMaxECell(
+StatusCode DerivationFramework::EGammaClusterCoreCellRecovery::findMaxECell(
   const xAOD::CaloCluster *clus, double &etamax, double &phimax) const
 {
   const CaloClusterCellLink* cellLinks = clus->getCellLinks();
