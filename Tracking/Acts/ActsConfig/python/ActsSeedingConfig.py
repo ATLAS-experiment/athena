@@ -355,6 +355,8 @@ def ActsPixelGbtsSeedingToolCfg(flags,
     kwargs.setdefault("maxZ0", flags.Tracking.ActiveConfig.maxZImpactSeed *
                       ActsUnits.mm / GaudiUnits.mm)
 
+    kwargs.setdefault("useGbtsSeedParams", flags.Acts.Gbts.useSeedFitParams)
+
     acc.setPrivateTools(CompFactory.ActsTrk.GbtsSeedingTool(name, **kwargs))
     return acc
 

@@ -83,7 +83,9 @@ namespace ActsTrk {
     Gaudi::Property< std::vector<double> > m_initialVarInflation {this, "initialVarInflation", {1., 1., 1., 1., 1., 1.},
         "Inflate track variances"};
     Gaudi::Property< int > m_parameterEstimationMode {this, "parameterEstimationMode", 2,
-        "0=use 1st 3 SPs, 1=use first,middle,last SPs to improve pT measurement, 2=use for all parameters, "
+        "0=use 1st 3 SPs, "
+        "1=use first,middle,last SPs to improve pT measurement, "
+        "2=use for all parameters, "
         "3=use 1st 3 SPs separated by more than minDeltaR, starting from the first SP of the estimate, "
         "4=fit all SPs"};
     Gaudi::Property<int> m_bFieldMode{this, "bFieldMode", 0,
@@ -101,6 +103,19 @@ namespace ActsTrk {
     Gaudi::Property<double> m_spacePointWeightExponent{this, "spacePointWeightExponent", 0.,
         "Weight each SP in the fit by 1/r^exponent, where 0 gives uniform weights (parameterEstimationMode=4)"};
     Gaudi::Property<bool> m_refitSeeds{this, "refitSeeds", false, "Run KalmanFitter on seeds"};
+    Gaudi::Property<bool> m_useGbtsSeedParams{this, "useGbtsSeedParams", false, "Use track parameters from GBTS (if available). Otherwise use SPs."};
+
+    // private implementation of public method, allowing recursive call with different useGbtsSeedParams
+    std::pair<std::optional<Acts::BoundTrackParameters>, EstimationStatus>
+      estimateTrackParameters(
+			      bool useGbtsSeedParams,
+			      const ActsTrk::Seed& seed,
+			      std::size_t spIndex,
+			      const Acts::GeometryContext& geoContext,
+			      const Acts::MagneticFieldContext& magFieldContext,
+			      const Acts::CalibrationContext& calContext,
+			      const Acts::Surface& surface,
+			      const Acts::Vector3& bField) const;
 
     std::optional<Acts::BoundTrackParameters> doRefit(
         const ActsTrk::Seed &measurement,

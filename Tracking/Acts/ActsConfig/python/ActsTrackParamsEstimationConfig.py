@@ -20,6 +20,9 @@ def ActsTrackParamsEstimationToolCfg(ConfigFlags,
 
     kwargs.setdefault("refitSeeds", ConfigFlags.Acts.refitSeeds)
 
+    # Use the fit of the GBTS tracking filter stored in the seed, where present
+    kwargs.setdefault("useGbtsSeedParams", ConfigFlags.Acts.Gbts.useSeedFitParams)
+
     if 'FitterTool' not in kwargs:
         from ActsConfig.ActsTrackFittingConfig import ActsFitterCfg
         # This fitter is only used for the seed refit, so restore a finite

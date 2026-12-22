@@ -13,6 +13,7 @@
 #include "Acts/Utilities/Result.hpp"
 #include "Acts/Utilities/VectorHelpers.hpp"
 
+#include <cstddef>
 #include <algorithm>
 #include <cmath>
 #include <ranges>
@@ -94,6 +95,17 @@ Acts::FreeVector estimateTrackParamsFromSeed(
 
   return Acts::estimateTrackParamsFromSeed(
     spPositions[0], 0, spPositions[1], spPositions[2], bField);
+}
+
+// Free track parameters fitted to the seed by the GBTS tracking filter, if
+// the seed carries a usable fit. Split seeds and seeds of other seeders
+// carry no fit, and a zero q/p would give NaN in the covariance transport.
+std::optional<Acts::FreeVector> seedGbtsFreeParams(const ActsTrk::Seed& seed) {
+  const std::optional<Acts::FreeVector> freeParams = seed.freeParameters();
+  if (freeParams && (*freeParams)[Acts::eFreeQOverP] == 0.0) {
+    return std::nullopt;
+  }
+  return freeParams;
 }
 
 // Fit a helix through all space points of the range. The fit of three space
@@ -186,6 +198,7 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
     ATH_MSG_DEBUG( "   " << m_geometricRefineIterations );
     ATH_MSG_DEBUG( "   " << m_spacePointWeightExponent );
     ATH_MSG_DEBUG( "   " << m_refitSeeds );
+    ATH_MSG_DEBUG( "   " << m_useGbtsSeedParams );
 
     if (m_bFieldMode < 0 || m_bFieldMode > 2) {
       ATH_MSG_FATAL("bFieldMode must be 0, 1 or 2, but is " << m_bFieldMode.value());
@@ -255,7 +268,29 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
 						     const Acts::MagneticFieldContext& magFieldContext,
 						     const Acts::CalibrationContext& calContext,
 						     const Acts::Surface& surface,
-						     const Acts::Vector3& bField) const 
+						     const Acts::Vector3& bField) const
+  {
+    return estimateTrackParameters(
+				   m_useGbtsSeedParams,
+				   seed,
+				   spIndex,
+				   geoContext,
+				   magFieldContext,
+				   calContext,
+				   surface,
+				   bField);
+  }
+
+  std::pair<std::optional<Acts::BoundTrackParameters>, TrackParamsEstimationTool::EstimationStatus>
+  TrackParamsEstimationTool::estimateTrackParameters(
+						     bool useGbtsSeedParams,
+						     const ActsTrk::Seed& seed,
+						     std::size_t spIndex,
+						     const Acts::GeometryContext& geoContext,
+						     const Acts::MagneticFieldContext& magFieldContext,
+						     const Acts::CalibrationContext& calContext,
+						     const Acts::Surface& surface,
+						     const Acts::Vector3& bField) const
   {
     // Get SPs
     const auto& sp_collection = seed.sp();
@@ -271,7 +306,12 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
 
     // Compute free parameters
     Acts::FreeVector freeParams;
-    if (m_parameterEstimationMode == 4) {
+    bool freeParamsFromGbtsFit = false;
+    if (const std::optional<Acts::FreeVector> gbtsFreeParams = useGbtsSeedParams ? seedGbtsFreeParams(seed) : std::nullopt) {
+      // The GBTS tracking filter already fit a helix to the seed while seeding; use that instead of refitting the space points
+      freeParams = *gbtsFreeParams;
+      freeParamsFromGbtsFit = true;
+    } else if (m_parameterEstimationMode == 4) {
       const Acts::Result<Acts::FreeVector> freeParamsResult = estimateTrackParamsFromAllSpacePoints(
         std::views::iota(std::size_t{0}, nSp) | in_order | sp_collection_extract, bField, m_stripCalibrationIterations,
         m_geometricRefineIterations, m_spacePointWeightExponent);
@@ -283,6 +323,7 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
     } else {
       freeParams = estimateTrackParamsFromSeed(m_spacePointIndicesFun(sp_collection, spIndex) | sp_collection_extract, bField, m_stripCalibrationIterations);
     }
+
     // The fit cannot resolve the curvature of a straight seed, and a zero
     // q/p gives NaN in the covariance transport
     if (freeParams[Acts::eFreeQOverP] == 0) {
@@ -290,7 +331,7 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
        return {std::nullopt, kNoSeedRefit};
     }
 
-    if (m_parameterEstimationMode == 1 && nSp > 3ul) {
+    if (!freeParamsFromGbtsFit && m_parameterEstimationMode == 1 && nSp > 3ul) {
       const auto spacePointIndicesFun2 = [](std::size_t nSp) -> std::array<std::size_t, 3> {
         return {0, nSp / 2ul, nSp - 1};
       };
@@ -327,8 +368,22 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
 
     if (!boundParamsResult.ok()) {
       ATH_MSG_DEBUG("Extrapolation from " << seed.sp().size() << "-SP seed at SP " << spIndex << " failed - "
-                    << (m_allowPropagatorFailure ? "use curvilinear parameters" : "skip seed"));
-      if (m_allowPropagatorFailure) {
+                    << (freeParamsFromGbtsFit    ? "use the fit of the space points" :
+                        m_allowPropagatorFailure ? "use curvilinear parameters" :
+                                                   "skip seed"));
+      if (freeParamsFromGbtsFit) {
+        // The GBTS fit does not reach the surface, give way to the estimate from the space points and try again
+        // using a recursive call with useGbtsSeedParams=false (so can only recurse one time).
+        return estimateTrackParameters(
+                                       false,
+                                       seed,
+                                       spIndex,
+                                       geoContext,
+                                       magFieldContext,
+                                       calContext,
+                                       surface,
+                                       bField);
+      } else if (m_allowPropagatorFailure) {
         // Fallback: use curvilinear parameters instead of failing
         boundParams = curvilinearParams;
       } else {
@@ -351,8 +406,10 @@ Acts::Result<Acts::FreeVector> estimateTrackParamsFromAllSpacePoints(
       false);
 
     if (!m_refitSeeds) {
-      ATH_MSG_DEBUG("estimateTrackParams from " << seed.sp().size() << "-SP seed at SP " << spIndex << " succeeded");
-      return {boundParams, kNoSeedRefit};
+      ATH_MSG_DEBUG("estimateTrackParams from " << seed.sp().size() << "-SP seed at SP " << spIndex << " succeeded"
+                    << (freeParamsFromGbtsFit ? " (GBTS filter fit)" : ""));
+      return {boundParams,
+              freeParamsFromGbtsFit ? kGbtsSeedParams : kNoSeedRefit};
     }
 
     auto refitResult = doRefit(seed, *boundParams, geoContext, magFieldContext, calContext, spIndex);

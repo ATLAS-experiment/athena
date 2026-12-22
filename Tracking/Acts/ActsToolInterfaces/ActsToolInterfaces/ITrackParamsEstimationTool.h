@@ -29,7 +29,8 @@ namespace ActsTrk {
     {
       kNoSeedRefit,
       kSeedRefitFailed,
-      kSeedRefitSuccess
+      kSeedRefitSuccess,
+      kGbtsSeedParams
     };
 
     /// Surface of the measurement measIndex of a space point

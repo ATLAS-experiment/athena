@@ -230,6 +230,7 @@ def createActsConfigFlags():
     actscf.addFlag("Acts.Gbts.connectionTableLrt", 'binTables_ITK_RUN4_LRT.txt')
     actscf.addFlag("Acts.Gbts.dumpGbtsGeometry", False)
     actscf.addFlag("Acts.Gbts.geometryDump", 'gbts_layer_geometry.txt') # for gbts training tool
+    actscf.addFlag("Acts.Gbts.useSeedFitParams", False) # Use track parameters from GBTS, instead of from the space points in TrackParamsEstimationTool
 
     # GBTS Training
     ## Connection table settings

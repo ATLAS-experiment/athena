@@ -41,6 +41,7 @@ ActsTrackFindingAlg                                               INFO statistic
 | Input seeds                       |      18393 |       7206 |      25599 |
 | No track parameters               |          0 |          0 |          0 |
 | Used   seeds                      |      17931 |       4200 |      22131 |
+| Seeds w. GBTS fit params          |          0 |          0 |          0 |
 | Cannot find track                 |       5167 |       2646 |       7813 |
 | Duplicate seeds                   |        462 |       2739 |       3201 |
 | Initial param estimation failed   |          0 |        267 |        267 |
@@ -66,6 +67,7 @@ ActsTrackFindingAlg                                               INFO Ratios
 |-------------------------------------------|------------|------------|------------|
 | failed / seeds                            |   0.280922 |   0.404246 |   0.315637 |
 | duplication / seeds                       |  0.0251183 |     0.3801 |   0.125044 |
+| GBTS fit params / seeds                   |          0 |          0 |          0 |
 | Rejected seed params / seeds              |          0 |          0 |          0 |
 | selected / CKF tracks                     |   0.530711 |    0.17825 |   0.492457 |
 | selected tracks / used seeds              |   0.377782 |  0.0659524 |   0.318603 |
@@ -175,6 +177,7 @@ ActsConversionTrackFindingAlg                                     INFO statistic
 | Input seeds                       |        142 |        142 |
 | No track parameters               |          0 |          0 |
 | Used   seeds                      |        133 |        133 |
+| Seeds w. GBTS fit params          |          0 |          0 |
 | Cannot find track                 |         37 |         37 |
 | Duplicate seeds                   |          4 |          4 |
 | Initial param estimation failed   |          5 |          5 |
@@ -200,6 +203,7 @@ ActsConversionTrackFindingAlg                                     INFO Ratios
 |-------------------------------------------|------------|------------|
 | failed / seeds                            |   0.295775 |   0.295775 |
 | duplication / seeds                       |   0.028169 |   0.028169 |
+| GBTS fit params / seeds                   |          0 |          0 |
 | Rejected seed params / seeds              |          0 |          0 |
 | selected / CKF tracks                     |    0.03125 |    0.03125 |
 | selected tracks / used seeds              |  0.0225564 |  0.0225564 |
@@ -314,6 +318,7 @@ ActsLargeRadiusTrackFindingAlg                                    INFO statistic
 | Input seeds                       |      23403 |      23403 |
 | No track parameters               |          0 |          0 |
 | Used   seeds                      |      22892 |      22892 |
+| Seeds w. GBTS fit params          |          0 |          0 |
 | Cannot find track                 |      15349 |      15349 |
 | Duplicate seeds                   |        511 |        511 |
 | Initial param estimation failed   |          0 |          0 |
@@ -339,6 +344,7 @@ ActsLargeRadiusTrackFindingAlg                                    INFO Ratios
 |-------------------------------------------|------------|------------|
 | failed / seeds                            |   0.655856 |   0.655856 |
 | duplication / seeds                       |  0.0218348 |  0.0218348 |
+| GBTS fit params / seeds                   |          0 |          0 |
 | Rejected seed params / seeds              |   0.136478 |   0.136478 |
 | selected / CKF tracks                     |   0.160727 |   0.160727 |
 | selected tracks / used seeds              |  0.0305347 |  0.0305347 |
@@ -448,6 +454,7 @@ ActsLowPtTrackFindingAlg                                          INFO statistic
 | Input seeds                       |      28474 |      28474 |
 | No track parameters               |          0 |          0 |
 | Used   seeds                      |      26314 |      26314 |
+| Seeds w. GBTS fit params          |          0 |          0 |
 | Cannot find track                 |       7340 |       7340 |
 | Duplicate seeds                   |       2160 |       2160 |
 | Initial param estimation failed   |          0 |          0 |
@@ -473,6 +480,7 @@ ActsLowPtTrackFindingAlg                                          INFO Ratios
 |-------------------------------------------|------------|------------|
 | failed / seeds                            |   0.257779 |   0.257779 |
 | duplication / seeds                       |  0.0758587 |  0.0758587 |
+| GBTS fit params / seeds                   |          0 |          0 |
 | Rejected seed params / seeds              |          0 |          0 |
 | selected / CKF tracks                     |   0.667703 |   0.667703 |
 | selected tracks / used seeds              |   0.481455 |   0.481455 |
@@ -622,6 +630,7 @@ ActsHGTDTrackExtensionAlg                                         INFO statistic
 | Input seeds                       |          0 |
 | No track parameters               |          0 |
 | Used   seeds                      |          0 |
+| Seeds w. GBTS fit params          |          0 |
 | Cannot find track                 |          0 |
 | Duplicate seeds                   |          0 |
 | Initial param estimation failed   |          0 |
@@ -647,6 +656,7 @@ ActsHGTDTrackExtensionAlg                                         INFO Ratios
 |-------------------------------------------|------------|
 | failed / seeds                            |          0 |
 | duplication / seeds                       |          0 |
+| GBTS fit params / seeds                   |          0 |
 | Rejected seed params / seeds              |          0 |
 | selected / CKF tracks                     |          0 |
 | selected tracks / used seeds              |          0 |
