@@ -24,7 +24,7 @@ if(NOT BUILDVP1LIGHT)
        Qt5::Core Qt5::Gui
        PRIVATE_LINK_LIBRARIES ${COIN3D_LIBRARIES} GeoPrimitives EventPrimitives
        xAODBase xAODCaloEvent xAODJet xAODMissingET PathResolver TrkExInterfaces
-       VP1HEPVis VP1Utils Qt5::Gui )
+       VP1HEPVis VP1TrackSystems VP1Utils Qt5::Gui )
 
     # Enable Qt support for cppcheck:
     if( CMAKE_CXX_CPPCHECK )
@@ -54,7 +54,14 @@ atlas_add_test( VertexCollectionState
    ENVIRONMENT QT_QPA_PLATFORM=offscreen
    POST_EXEC_SCRIPT nopost.sh )
 
+atlas_add_test( TrackDisplay
+   SOURCES test/TrackDisplay_test.cxx
+   INCLUDE_DIRS ${COIN3D_INCLUDE_DIRS}
+   LINK_LIBRARIES VP1AODSystems VP1Utils ${COIN3D_LIBRARIES} Qt5::Widgets
+   ENVIRONMENT QT_QPA_PLATFORM=offscreen
+   POST_EXEC_SCRIPT nopost.sh )
+
 if( CMAKE_CXX_CPPCHECK )
-   set_property( TARGET VP1AODSystems_VertexCollectionState
+   set_property( TARGET VP1AODSystems_VertexCollectionState VP1AODSystems_TrackDisplay
       APPEND PROPERTY CXX_CPPCHECK "--library=qt" )
 endif()

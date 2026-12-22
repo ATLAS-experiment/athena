@@ -25,6 +25,7 @@
 
 //Tools
 #include "TrkExInterfaces/IExtrapolator.h"
+#include "TrkExInterfaces/IExtrapolationEngine.h"
 
 // C++
 #include <string>
@@ -76,7 +77,8 @@ class VP1Alg: public AthAlgorithm,
 
 
   PublicToolHandle<Trk::IExtrapolator> m_extrapolator{this, "ExtrapolatorTool", "Trk::Extrapolator/AtlasExtrapolator"};
-   //ToolHandle<Trk::IExtrapolationEngine> m_extrapolator{this, "Extrapolator", "Trk::ExtrapolationEngine/AtlasExtrapolation"};
+  PublicToolHandle<Trk::IExtrapolationEngine> m_analysisExtrapolationEngine{
+    this, "AnalysisExtrapolationEngine", "", "Optional fallback engine for Analysis track drawing"};
 
   VP1Gui * m_vp1gui;
 /* 

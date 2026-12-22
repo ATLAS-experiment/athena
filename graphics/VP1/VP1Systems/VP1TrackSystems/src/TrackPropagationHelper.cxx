@@ -35,6 +35,27 @@
 #include <limits>
 #include <memory>
 
+namespace {
+QString primaryExtrapolatorName = QStringLiteral("Trk::Extrapolator/AtlasExtrapolator");
+QString fallbackExtrapolatorName;
+}
+
+void TrackPropagationHelper::setExtrapolatorNames(const QString& primary, const QString& analysisFallback)
+{
+  primaryExtrapolatorName = primary;
+  fallbackExtrapolatorName = analysisFallback;
+}
+
+const QString& TrackPropagationHelper::defaultExtrapolatorName()
+{
+  return primaryExtrapolatorName;
+}
+
+const QString& TrackPropagationHelper::analysisFallbackName()
+{
+  return fallbackExtrapolatorName;
+}
+
 //____________________________________________________________________
 class TrackPropagationHelper::Imp {
 public:
@@ -65,15 +86,15 @@ public:
   void movePoint1ToInfiniteCylinderAndPoint2( Amg::Vector3D&p1, const Amg::Vector3D&p2, const double& r ) const;
 
   bool makePointsNeutral_SinglePar( std::vector<Amg::Vector3D >& points, const Trk::Track* );
-  bool makePointsCharged_SinglePar( std::vector<Amg::Vector3D >& points, const Trk::Track*,
-            Trk::IExtrapolator * extrapolator, Trk::ParticleHypothesis hypo );
-  bool addPointsBetweenParameters_Charged( std::vector<Amg::Vector3D >& points, const Trk::Track*,
+  bool extendToVolume(std::vector<Amg::Vector3D>& points,
+                      const Trk::TrackParameters* start, Trk::IExtrapolator* extrapolator,
+                      Trk::ParticleHypothesis hypo, const Trk::Volume& volume);
+  bool addPointsBetweenParameters_Charged( std::vector<Amg::Vector3D >& points,
              const Trk::TrackParameters * par1, const Trk::TrackParameters * par2,
              Trk::IExtrapolator * extrapolator, Trk::ParticleHypothesis hypo );
 
     //Will create new track par:
   const Trk::TrackParameters * extrapolateToNewPar( Trk::IExtrapolator * extrapolator,
-                const Trk::Track* trk,
                 const Trk::TrackParameters * prevpars,
                 Trk::ParticleHypothesis hypo,
                 const double& dist );
@@ -263,11 +284,17 @@ bool TrackPropagationHelper::makePointsCharged( std::vector<Amg::Vector3D >& poi
     message("makePointsCharged ERROR: No TrackParameters on track!");
     return false;
   }
-  if (npars==1)
-    return m_d->makePointsCharged_SinglePar(points,track,extrapolator,hypo);
+  if (npars==1) {
+    const Trk::TrackParameters* start = track->trackParameters()->front();
+    if (volume && m_d->tracksanity->isSafe(start) && !m_d->outsideIDVolume(start->position())) {
+      points.push_back(start->position());
+      if (m_d->extendToVolume(points, start, extrapolator, hypo, *volume))
+        return true;
+    }
+    return makePointsFromParameters(points, start, extrapolator, hypo);
+  }
 
   points.reserve(npars);//At least we need this.
-  const EventContext& ctx = Gaudi::Hive::currentContext();
     //Add a point for each parameter, and add extra points between them where appropriate.
   Trk::TrackStates::const_iterator tsos_iter = track->trackStateOnSurfaces()->begin();
   Trk::TrackStates::const_iterator tsos_end = track->trackStateOnSurfaces()->end();
@@ -288,7 +315,7 @@ bool TrackPropagationHelper::makePointsCharged( std::vector<Amg::Vector3D >& poi
       points.push_back(prevpar->position());
       continue;
     }
-    if (!m_d->addPointsBetweenParameters_Charged(points,track,prevpar,trackParam,extrapolator,hypo))
+    if (!m_d->addPointsBetweenParameters_Charged(points,prevpar,trackParam,extrapolator,hypo))
       problems = true;
     points.push_back(trackParam->position());
     prevpar = trackParam;
@@ -298,66 +325,74 @@ bool TrackPropagationHelper::makePointsCharged( std::vector<Amg::Vector3D >& poi
     messageDebug("WARNING: Problems encountered adding point(s) between track parameters");
 
   // Only tracks ending inside the inner detector are eligible for extension.
-  if (volume && prevpar && !m_d->outsideIDVolume(prevpar->position())) {
-    messageVerbose("Extending to Volume");
-    const auto surfaces = const_cast<Trk::VolumeBounds&>(volume->volumeBounds())
-      .decomposeToSurfaces(volume->transform());
-    std::size_t intersections = 0;
-    bool extended = false;
-    QStringList surfaceErrors;
-    for (std::size_t i = 0; i < surfaces.size(); ++i) {
-      try {
-        const auto target = extrapolator->extrapolate(ctx, *prevpar, *surfaces[i],
-                                                     Trk::alongMomentum, true, hypo);
-        if (!target)
-          continue;
+  if (volume && prevpar && !m_d->outsideIDVolume(prevpar->position()))
+    m_d->extendToVolume(points, prevpar, extrapolator, hypo, *volume);
 
-        ++intersections;
-        messageVerbose("Extrapolation succeeded");
-        const auto pointCount = points.size();
-        const bool sampled = m_d->addPointsBetweenParameters_Charged(
-          points, track, prevpar, target.get(), extrapolator, hypo);
-        if (sampled && points.size() > pointCount)
-          extended = true;
-      } catch (const std::runtime_error& error) {
-        surfaceErrors << QStringLiteral("surface %1: %2").arg(i + 1).arg(error.what());
-      }
-    }
-
-    if (!extended) {
-      const QString warning = QStringLiteral("WARNING: The extrapolator could not extend a track to the selected destination.");
-      message(warning + QStringLiteral(" See the terminal for details."));
-
-      std::ostringstream details;
-      details << VP1Msg::prefix_msg() << " [TrackPropagationHelper]: " << warning.toStdString()
-              << " Target bounds: " << volume->volumeBounds()
-              << " | Start (x, y, z) [mm]: " << prevpar->position().transpose()
-              << " | Particle hypothesis: " << hypo
-              << " | Target intersections: " << intersections << '/' << surfaces.size() << ". ";
-      if (surfaces.empty())
-        details << "The target volume has no boundary surfaces.";
-      else if (intersections == 0)
-        details << "No boundary surface could be reached along the track momentum.";
-      else
-        details << "An intersection was found, but no extension segment was sampled successfully.";
-      if (!surfaceErrors.empty())
-        details << " Extrapolator exceptions: " << surfaceErrors.join(QStringLiteral("; ")).toStdString();
-      std::cerr << details.str() << std::endl;
-    }
-  }
   if (VP1Msg::verbose())
     messageVerbose("makePointsCharged end with "+str(points.size())+"points");
   return true;
 }
 
+//____________________________________________________________________
+bool TrackPropagationHelper::Imp::extendToVolume(
+    std::vector<Amg::Vector3D>& points, const Trk::TrackParameters* start, Trk::IExtrapolator* extrapolator,
+    Trk::ParticleHypothesis hypo, const Trk::Volume& volume)
+{
+  theclass->messageVerbose("Extending to Volume");
+  const EventContext& ctx = Gaudi::Hive::currentContext();
+  const auto boundaries = const_cast<Trk::VolumeBounds&>(volume.volumeBounds())
+    .decomposeToSurfaces(volume.transform());
+  const auto pointCount = points.size();
+  std::size_t intersections = 0;
+  QStringList surfaceErrors;
+
+  for (std::size_t i = 0; i < boundaries.size(); ++i) {
+    try {
+      const auto target = extrapolator->extrapolate(ctx, *start, *boundaries[i],
+                                                   Trk::alongMomentum, true, hypo);
+      if (!target)
+        continue;
+
+      ++intersections;
+      if (addPointsBetweenParameters_Charged(points, start, target.get(), extrapolator, hypo)) {
+        points.push_back(target->position());
+        theclass->messageVerbose("Extrapolation succeeded");
+        return true;
+      }
+    } catch (const std::runtime_error& error) {
+      surfaceErrors << QStringLiteral("surface %1: %2").arg(i + 1).arg(error.what());
+    }
+    points.resize(pointCount);
+  }
+
+  const QString warning = QStringLiteral("WARNING: The extrapolator could not extend a track to the selected destination.");
+  theclass->message(warning + QStringLiteral(" See the terminal for details."));
+
+  std::ostringstream details;
+  details << VP1Msg::prefix_msg() << " [TrackPropagationHelper]: " << warning.toStdString()
+          << " Target bounds: " << volume.volumeBounds()
+          << " | Start (x, y, z) [mm]: " << start->position().transpose()
+          << " | Particle hypothesis: " << hypo
+          << " | Target intersections: " << intersections << '/' << boundaries.size() << ". ";
+  if (boundaries.empty())
+    details << "The target volume has no boundary surfaces.";
+  else if (intersections == 0)
+    details << "No boundary surface could be reached along the track momentum.";
+  else
+    details << "An intersection was found, but no extension segment was sampled successfully.";
+  if (!surfaceErrors.empty())
+    details << " Extrapolator exceptions: " << surfaceErrors.join(QStringLiteral("; ")).toStdString();
+  std::cerr << details.str() << std::endl;
+  return false;
+}
+
   //____________________________________________________________________
 const Trk::TrackParameters * TrackPropagationHelper::Imp::extrapolateToNewPar( Trk::IExtrapolator * extrapolator,
-                         const Trk::Track* trk,
                          const Trk::TrackParameters * prevpars,
                          Trk::ParticleHypothesis hypo,
                          const double& dist )
 {
-  if (!trk||!prevpars||!extrapolator)
+  if (!prevpars||!extrapolator)
     return nullptr;
 
   Trk::CurvilinearUVT uvt(prevpars->momentum().unit());
@@ -398,69 +433,48 @@ bool TrackPropagationHelper::showExtrapolationSurfaces() const {
 
 
   //____________________________________________________________________
-bool TrackPropagationHelper::Imp::makePointsCharged_SinglePar( std::vector<Amg::Vector3D >& points, const Trk::Track* track,
-                     Trk::IExtrapolator * extrapolator, Trk::ParticleHypothesis hypo )
+bool TrackPropagationHelper::makePointsFromParameters(std::vector<Amg::Vector3D>& points,
+                                                      const Trk::TrackParameters* start,
+                                                      Trk::IExtrapolator* extrapolator,
+                                                      Trk::ParticleHypothesis hypothesis)
 {
-  if (VP1Msg::verbose())
-    theclass->messageVerbose("makePointsCharged_SinglePar start");
   points.clear();
-  if (!extrapolator) {
-    theclass->message("makePointsCharged_SinglePar ERROR: Null extrapolator tool provided!");
+  if (!extrapolator || !m_d->tracksanity->isSafe(start) || !start->position().allFinite()
+      || !start->momentum().allFinite() || start->momentum().squaredNorm() == 0)
     return false;
-  }
-  const Trk::TrackParameters * par = *(track->trackParameters()->begin());
-  if (!tracksanity->isSafe(par)) {
-    theclass->messageDebug("makePointsCharged_SinglePar called with unsafe track parameter");
-    return false;
-  }
 
-  Amg::Vector3D p0(par->position());
-  points.push_back(p0);
-  const bool startoutsideID(outsideIDVolume(p0));
-
-  double distadded(0);
-  const double maxdistadded = 2*CLHEP::m;
-  points.reserve(20);//skip a few reallocs
-  const Trk::TrackParameters * prevpars = par;
-  const Trk::TrackParameters * temppars(nullptr);
-
-  while (distadded<maxdistadded) {
-    temppars = extrapolateToNewPar( extrapolator, track, prevpars, hypo, maxPointDistSq(prevpars->position()));
-    if (temppars)
-      distadded += (temppars->position()-prevpars->position()).mag();
-    if (prevpars!=par)
-      delete prevpars;
-    prevpars = nullptr;
-    if (!temppars) {
-      theclass->messageDebug("makePointsCharged_SinglePar ERROR: Failed to use extrapolator for next point");
-      if (points.size()<2) {
-  points.clear();
-  return false;
-      }
-      return true;//Fixme??
-    }
-    Amg::Vector3D p(temppars->position());
-    points.push_back(p);
-    prevpars = temppars;
-    //temppars is overwritten on the next loop
-    if (!startoutsideID && outsideIDVolume(p)) {
-      if (prevpars!=par)
-  delete prevpars;
-      prevpars = nullptr;
+  points.reserve(20);
+  points.push_back(start->position());
+  const bool startsOutsideID = m_d->outsideIDVolume(start->position());
+  const Trk::TrackParameters* previous = start;
+  std::unique_ptr<const Trk::TrackParameters> current;
+  double distance = 0;
+  while (distance < 2 * CLHEP::m) {
+    std::unique_ptr<const Trk::TrackParameters> next(m_d->extrapolateToNewPar(
+        extrapolator, previous, hypothesis, m_d->maxPointDistSq(previous->position())));
+    if (!m_d->tracksanity->isSafe(next.get()))
       break;
-    }
+
+    const double step = (next->position() - previous->position()).mag();
+    if (!std::isfinite(step) || step <= 0)
+      break;
+    distance += step;
+    points.push_back(next->position());
+    if (!startsOutsideID && m_d->outsideIDVolume(next->position()))
+      break;
+    current = std::move(next);
+    previous = current.get();
   }
-  if (prevpars!=par)
-    delete prevpars;
 
-  if (VP1Msg::verbose())
-    theclass->messageVerbose("makePointsCharged_SinglePar end");
+  if (points.size() < 2) {
+    points.clear();
+    return false;
+  }
   return true;
-
 }
 
   //____________________________________________________________________
-bool TrackPropagationHelper::Imp::addPointsBetweenParameters_Charged( std::vector<Amg::Vector3D >& points, const Trk::Track* trk,
+bool TrackPropagationHelper::Imp::addPointsBetweenParameters_Charged( std::vector<Amg::Vector3D >& points,
                       const Trk::TrackParameters * par1, const Trk::TrackParameters * par2,
                       Trk::IExtrapolator * extrapolator, Trk::ParticleHypothesis hypo )
 {
@@ -481,7 +495,7 @@ bool TrackPropagationHelper::Imp::addPointsBetweenParameters_Charged( std::vecto
   while ( (prevpars->position()-p2).mag()> maxPointDistSq(prevpars->position()) && distadded<maxdistadded ) {
 
     // theclass->messageVerbose("distadded: "+str(distadded)+", distance left="+str(sqrt((prevpars->position()-p2).mag2()))+", jump="+str(maxPointDistSq(prevpars->position())));
-    const Trk::TrackParameters * newpars = extrapolateToNewPar( extrapolator, trk, prevpars, hypo, maxPointDistSq(prevpars->position()) );
+    const Trk::TrackParameters * newpars = extrapolateToNewPar( extrapolator, prevpars, hypo, maxPointDistSq(prevpars->position()) );
     if (!newpars){
       if (prevpars!=par1)
         delete prevpars;

@@ -109,14 +109,16 @@ SoNode* IParticleHandle_TrackParticle::nodes(){
     m_d->sep->ref();
   }
 
-  bool fromTrack=m_d->collHandle->collSettingsButton().useExistingParameters();
-  
-  if (fromTrack) {
+#ifndef BUILDVP1LIGHT
+  if (!m_d->collHandle->collSettingsButton().useExistingParameters())
+    addLine_Extrapolated();
+#endif
+  if (!m_d->line)
     addLine_FromTrackParticle();
-  } else {
-    #ifndef BUILDVP1LIGHT
-      addLine_Extrapolated();
-    #endif // BUILDVP1LIGHT
+
+  if (m_d->line) {
+    m_d->sep->addChild(m_d->collHandle->material());
+    m_d->sep->addChild(m_d->line);
   }
 
   if (m_d->collHandle->collSettingsButton().showParameters()) 
@@ -126,47 +128,33 @@ SoNode* IParticleHandle_TrackParticle::nodes(){
 }
 
 void IParticleHandle_TrackParticle::addParameterShapes(){
-  // Points:
-  SoPointSet* parameterPoints = 0;
-  SoVertexProperty * vertices2 = 0;
+  const auto& settings = m_d->collHandle->collSettingsButton();
+  const auto& parameters = parametersAndPositions();
+  if (parameters.isEmpty())
+    return;
 
-  // std::cout<<"showing parameters... have "<<m_d->trackparticle->numberOfParameters()+1<<" to draw"<<std::endl;
-  
-      // Okay. so let's make the containers to hold them...
-  parameterPoints = new SoPointSet;
-  vertices2 = new SoVertexProperty;
-
-  int i = 0;
-  bool colourByParamType = m_d->collHandle->collSettingsButton().colourParametersByType();
-  QList<std::pair<xAOD::ParameterPosition, Amg::Vector3D> > parAndPoses = parametersAndPositions();
-  
-  for (std::pair<xAOD::ParameterPosition, Amg::Vector3D> parpos : parAndPoses ) {
-    Amg::Vector3D pos = parpos.second;
-
-    if (colourByParamType) {
-      // Okay, so we treat each point separately & add materials as we go...
-      m_d->sep->addChild(m_d->collHandle->collSettingsButton().parameterMaterial(parpos.first));
-      vertices2->vertex.set1Value(0,pos.x(),pos.y(),pos.z());
-      parameterPoints->numPoints=1;
-      parameterPoints->vertexProperty = vertices2;
-      m_d->sep->addChild(parameterPoints);
-      parameterPoints = new SoPointSet; // reset for next point
-      vertices2 = new SoVertexProperty;
-    } else { // Not colouring by type
-      vertices2->vertex.set1Value(i++,pos.x(),pos.y(),pos.z());
-    } 
-  }
- 
-  if (colourByParamType) {
-    // In this case, we don't need the last Nodes created in the loop.
-    parameterPoints->unref();
-    vertices2->unref();
-  
-  } else {  
-    parameterPoints->numPoints=i;
-    parameterPoints->vertexProperty = vertices2;
-    m_d->sep->addChild(static_cast<const IParticleCollHandle_TrackParticle*>(collHandle())->collSettingsButton().defaultParameterMaterial());
-    m_d->sep->addChild(parameterPoints);
+  if (settings.colourParametersByType()) {
+    for (const auto& [type, position] : parameters) {
+      auto* vertices = new SoVertexProperty;
+      vertices->vertex.set1Value(0, position.x(), position.y(), position.z());
+      auto* point = new SoPointSet;
+      point->numPoints = 1;
+      point->vertexProperty = vertices;
+      m_d->sep->addChild(settings.parameterMaterial(type));
+      m_d->sep->addChild(point);
+    }
+  } else {
+    auto* vertices = new SoVertexProperty;
+    int index = 0;
+    for (const auto& parameter : parameters) {
+      const auto& position = parameter.second;
+      vertices->vertex.set1Value(index++, position.x(), position.y(), position.z());
+    }
+    auto* points = new SoPointSet;
+    points->numPoints = index;
+    points->vertexProperty = vertices;
+    m_d->sep->addChild(settings.defaultParameterMaterial());
+    m_d->sep->addChild(points);
   }
 }
 
@@ -199,15 +187,17 @@ void IParticleHandle_TrackParticle::addLine_FromTrackParticle(){
 
   } // end of loop.
 
-  // if ( positions.size()<2 ) VP1Msg::messageVerbose("IParticleHandle_TrackParticle::addLine_FromTrackParticle - WARNING - not enough points to make a line.");
+  if (positions.size() == 1) {
+    const auto& direction = momenta.front();
+    if (!positions.front().allFinite() || !direction.allFinite() || direction.squaredNorm() == 0)
+      return;
+    // A perigee-only track still has a measured direction, but no stored trajectory.
+    constexpr double directionLength = 10 * SYSTEM_OF_UNITS::cm;
+    positions.push_back((positions.front() + directionLength * direction.normalized()).eval());
+    momenta.push_back(momenta.back());
+  }
 
   fillLineFromSplineFit(positions, momenta);
-
-  // std::cout<<"About to add "<<collHandleTrk->material()<<std::endl;
-  m_d->sep->addChild(m_d->collHandle->material()); 
-  // ^^ FIXME - should rearrange so we don't need to reset material
-
-  m_d->sep->addChild(m_d->line);
 }
 
 void IParticleHandle_TrackParticle::linear(Amg::Vector3D& output, Amg::Vector3D& a, Amg::Vector3D& b, float t){
@@ -229,23 +219,15 @@ void IParticleHandle_TrackParticle::bezier(Amg::Vector3D& output, Amg::Vector3D&
 }
 
 void IParticleHandle_TrackParticle::fillLineFromSplineFit(const std::vector<Amg::Vector3D>& positions, const std::vector<Amg::Vector3D>&momenta){
-  int iver(0);
-  unsigned int npointsused(0);
-  // Create new lineset etc
-  m_d->line = new SoLineSet();
-  m_d->line->ref();
-  
-  // For the moment, lets just draw the lines.
-  SoVertexProperty * vertices = new SoVertexProperty();
-  
-  //  std::cout<<"About to loop over "<<positions.size()<<" points to make line"<<std::endl;
-  // for (unsigned int i=0; i<positions.size(); ++i){
-  //   std::cout<<"i: "<<i<<" at ("<<positions[i].x()<<","<<positions[i].y()<<","<<positions[i].z()<<")"<<" \tmom = ("<<momenta[i].x()<<","<<momenta[i].y()<<","<<momenta[i].z()<<")"<<std::endl;
-  // }
+  auto* vertices = new SoVertexProperty;
+  const auto addPoint = [&](const Amg::Vector3D& point) {
+    vertices->vertex.set1Value(vertices->vertex.getNum(), point.x(), point.y(), point.z());
+    m_d->positionsToWrite.append(point);
+  };
+  addPoint(positions.front());
 
-  // std::cout<<"Now do interpolations."<<std::endl;
-
-  bool useExistingParams = m_d->collHandle->collSettingsButton().useExistingParameters();
+  const bool useExistingParams = positions.size() == momenta.size()
+    && m_d->collHandle->collSettingsButton().useExistingParameters();
 
   for (unsigned int i=1; i<positions.size(); ++i){
     // std::cout<<"i: "<<i<<" at ("<<positions[i].x()<<","<<positions[i].y()<<","<<positions[i].z()<<")"<<" \tmom = ("<<momenta[i].x()<<","<<momenta[i].y()<<","<<momenta[i].z()<<")"<<std::endl;
@@ -269,26 +251,17 @@ void IParticleHandle_TrackParticle::fillLineFromSplineFit(const std::vector<Amg:
         // std::cout<<"j: "<<count<<" \tat ("<<pos.x()<<","<<pos.y()<<","<<pos.z()<<")"<<std::endl;
       
         // pos = pos + momdelta;
-        vertices->vertex.set1Value(iver++,pos.x(),pos.y(),pos.z());
-        m_d->positionsToWrite.append(pos);
-      
-        npointsused++;        
+        addPoint(pos);
       }
     } else {
-      vertices->vertex.set1Value(iver++,positions[i].x(),positions[i].y(),positions[i].z());
-      m_d->positionsToWrite.append(positions[i]);
-      npointsused++;        
+      addPoint(positions[i]);
     }
   }
-  
-  // Add final point.
-  
-  
-    
-  // Add to SoLine set
-  m_d->line->numVertices.set1Value(0,npointsused);
+
+  m_d->line = new SoLineSet;
+  m_d->line->ref();
+  m_d->line->numVertices.set1Value(0, vertices->vertex.getNum());
   m_d->line->vertexProperty = vertices;
-  
 }
 
 #ifndef BUILDVP1LIGHT
@@ -297,6 +270,13 @@ void IParticleHandle_TrackParticle::addLine_Extrapolated(){
 
   const Trk::Perigee& peri = m_d->trackparticle->perigeeParameters (); // FIXME - I'd quite like not to use anything which requires Athena ...
   
+  auto* common = collHandle()->common();
+  std::vector<Amg::Vector3D> points;
+  if (common->extrapolateTrack(points, *m_d->trackparticle)) {
+    fillLineFromSplineFit(points, {});
+    return;
+  }
+
   Trk::CurvilinearParameters startParameters(peri.position(),peri.momentum(),peri.charge());
   Trk::ExtrapolationCell<Trk::TrackParameters> ecc(startParameters);
   // ecc.addConfigurationMode(Trk::ExtrapolationMode::StopAtBoundary);
@@ -308,9 +288,9 @@ void IParticleHandle_TrackParticle::addLine_Extrapolated(){
     ecc.addConfigurationMode(Trk::ExtrapolationMode::StopAtBoundary);
   
   // call the extrapolation engine
-  const Trk::IExtrapolationEngine * engine = collHandle()->common()->extrapolator();
+  const Trk::IExtrapolationEngine * engine = common->extrapolator();
   if (!engine) {
-     VP1Msg::messageVerbose("No extrapolator engine available. Aborting.");
+     VP1Msg::messageVerbose("No legacy extrapolation engine is configured.");
      return;
   }
   
@@ -344,22 +324,17 @@ void IParticleHandle_TrackParticle::addLine_Extrapolated(){
       }
     }//
     
-    Amg::Vector3D pos = ecc.endParameters->position();
-    Amg::Vector3D mom = ecc.endParameters->momentum();
-    positions.push_back(pos);
-    momenta.push_back(mom);
-    // and delete the final parameter
-    delete ecc.endParameters;
+    if (ecc.endParameters) {
+      positions.push_back(ecc.endParameters->position());
+      momenta.push_back(ecc.endParameters->momentum());
+      delete ecc.endParameters;
+    }
   } else {
     VP1Msg::messageVerbose("IParticleHandle_TrackParticle::addLine_Extrapolated() - extrapolation failed.");
   }
-  fillLineFromSplineFit(positions, momenta);
-  // std::cout<<"About to add "<<collHandleTrk->material()<<std::endl;
-  m_d->sep->addChild(m_d->collHandle->material()); 
-  // ^^ FIXME - should rearrange so we don't need to reset material
 
-
-  m_d->sep->addChild(m_d->line);
+  if (positions.size() > 1)
+    fillLineFromSplineFit(positions, momenta);
 }
 #endif // BUILDVP1LIGHT
 

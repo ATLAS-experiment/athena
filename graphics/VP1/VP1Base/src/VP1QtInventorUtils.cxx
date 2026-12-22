@@ -47,6 +47,7 @@
 #include <QTextStream>
 #include <QSlider>
 #include <QGLFormat>
+#include <QGuiApplication>
 #include <QtCoreVersion>
 
 #include <iostream>
@@ -1538,6 +1539,14 @@ void VP1QtInventorUtils::ensureInitLineWidthAndPointSize(  SoQtRenderArea * ra )
 	if (!Imp::lineWidthAndPointSizeNeedsInit)
 		return;
 	Imp::lineWidthAndPointSizeNeedsInit = false;
+	// An offscreen settings widget has no viewer to query. Avoid opening a
+	// temporary SoQt viewer and use the portable one-pixel size instead.
+	if (!ra && QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+		Imp::allowedLineWidthMin = Imp::allowedLineWidthMax = 1.0;
+		Imp::allowedPointSizeMin = Imp::allowedPointSizeMax = 1.0;
+		Imp::allowedLineWidthGranularity = Imp::allowedPointSizeGranularity = 1.0;
+		return;
+	}
 	QWidget * w(0);
 	if (!ra) {
 		VP1Msg::messageVerbose("VP1QtInventorUtils WARNING: Have to create temporary renderarea for the sole "

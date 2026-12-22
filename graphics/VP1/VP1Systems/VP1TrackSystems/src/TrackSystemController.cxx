@@ -42,6 +42,7 @@
 
 #include "VP1Utils/VP1AvailableToolsHelper.h"
 #include "VP1Utils/VP1ToolAccessHelper.h"
+#include "VP1TrackSystems/TrackPropagationHelper.h"
 #include "VP1Utils/VP1JobConfigInfo.h"
 #include "VP1Utils/VP1ParticleData.h"
 #include "VP1Base/VP1QtUtils.h"
@@ -1915,7 +1916,7 @@ bool TrackSystemController::Imp::updateComboBoxContents(QComboBox*cb,const QStri
       	  i_atlas = j;
       }
       const int standard = preferAtlas
-          ? cb->findText("Trk::Extrapolator/AtlasExtrapolator") : -1;
+          ? cb->findText(TrackPropagationHelper::defaultExtrapolatorName()) : -1;
       if (standard >= 0)
         cb->setCurrentIndex(standard);
       else if (i_vp1>=0)

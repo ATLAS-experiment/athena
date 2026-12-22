@@ -16,6 +16,10 @@
 #include "VP1AODSystems/VP1AODSystem.h"
 #include "VP1AODSystems/AODSystemController.h"
 #include "AODHandleBase.h"
+#ifndef BUILDVP1LIGHT
+#include "VP1TrackSystems/TrackPropagationHelper.h"
+#include "xAODTracking/TrackParticle.h"
+#endif
 
 #include <Inventor/C/errors/debugerror.h>
 #include <Inventor/nodes/SoVertexProperty.h>
@@ -32,6 +36,10 @@
 class AODSysCommonData::Imp {
 public:
   std::map<SoNode*,AODHandleBase*> nodeToHandle;
+#ifndef BUILDVP1LIGHT
+  Trk::IExtrapolator* trackExtrapolator = nullptr;
+  TrackPropagationHelper propagationHelper{nullptr};
+#endif
   AODHandleBase* last_selectedHandle = nullptr;
 };
 
@@ -56,6 +64,25 @@ AODSysCommonData::~AODSysCommonData()
   m_singlePoint->unref();
   delete m_d;
 }
+
+#ifndef BUILDVP1LIGHT
+void AODSysCommonData::setTrackExtrapolator(Trk::IExtrapolator* tool)
+{
+  m_d->trackExtrapolator = tool;
+}
+
+bool AODSysCommonData::extrapolateTrack(std::vector<Amg::Vector3D>& points,
+                                      const xAOD::TrackParticle& track,
+                                      Trk::ParticleHypothesis hypothesis) const
+{
+  if (!m_d->trackExtrapolator)
+    return false;
+  const auto& perigee = track.perigeeParameters();
+  if (perigee.charge() == 0)
+    hypothesis = Trk::nonInteracting;
+  return m_d->propagationHelper.makePointsFromParameters(points, &perigee, m_d->trackExtrapolator, hypothesis);
+}
+#endif
 
 void AODSysCommonData::registerHandle( AODHandleBase* h ){
   // if (m_d->nodeToHandle.find(node)!=m_d->nodeToHandle.end()){

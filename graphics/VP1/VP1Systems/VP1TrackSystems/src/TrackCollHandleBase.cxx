@@ -202,7 +202,10 @@ void TrackCollHandleBase::setupSettingsFromController(TrackSystemController* con
   assert(controller);
   largeChangesBegin();
 
-  connect(TrackSystemController::customTourEditor(),SIGNAL(clipVolumeRadiusChanged(double)),this,SLOT(clipVolumeChanged(double)));
+  if (auto* editor = TrackSystemController::customTourEditor()) {
+    connect(editor, &VP1CustomTourEditor::clipVolumeRadiusChanged,
+            this, &TrackCollHandleBase::clipVolumeChanged);
+  }
 
   connect(controller,SIGNAL(propagatorChanged(Trk::IExtrapolator *)),this,SLOT(setPropagator(Trk::IExtrapolator *)));
   setPropagator(controller->propagator());
