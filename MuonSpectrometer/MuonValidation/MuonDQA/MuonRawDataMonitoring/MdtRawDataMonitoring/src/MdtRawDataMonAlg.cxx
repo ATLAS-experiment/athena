@@ -465,7 +465,8 @@ StatusCode MdtRawDataMonAlg::fillHistograms(const EventContext& ctx) const
             ATH_MSG_ERROR("evtStore() does not contain mdt segms Collection with name " << key);
             return StatusCode::FAILURE;
         }
-
+        //Local variable segsPlots uses 24576 bytes of stack space
+        //coverity[STACK_USE]
         MDTSegmentHistogramStruct segsPlots[4][4][16];  // [region][layer][phi]
 
         ATH_CHECK(handleEvent_effCalc_fillVects(segms.cptr(), segsPlots));
@@ -1043,7 +1044,7 @@ StatusCode MdtRawDataMonAlg::handleEvent_effCalc_fillVects(const Trk::SegmentCol
 		unique_chambers.push_back(ROTs_chamber.at(i));
 		std::vector<int> tmp_ML;
 		tmp_ML.push_back(ROTs_ML.at(i));
-		unique_chambers_ML.push_back(tmp_ML);
+		unique_chambers_ML.push_back(std::move(tmp_ML));
 	      }
 	    }
             // Done finding unique chambers

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 ///////////////////////////////////////////////////////////////////////////
@@ -17,7 +17,9 @@
 
 #include "TH1.h"
 #include "TH2.h"
-
+#include <algorithm>
+#include <string>
+#include <string_view>
 #include <vector>
 #include <map>
   
@@ -35,28 +37,19 @@ class MuonDQAHistList {
   void addHist( TH2* p ) {
     m_H2s.push_back(p);
   }
-  TH1* getH1( const std::string& hist_name ) const {
-    std::vector<TH1*>::const_iterator it = m_H1s.begin(),
-      itEnd = m_H1s.end();
-    for ( ; it != itEnd; ++it ) {
-      if ( (*it)->GetName() == hist_name ) {
-	return *it;
-      }
-    }
-    return 0;    
+  TH1* getH1( std::string_view histName ) const {
+    return findHist(m_H1s, histName);
   }
-  TH2* getH2( const std::string& hist_name ) const {
-    std::vector<TH2*>::const_iterator it = m_H2s.begin(),
-      itEnd = m_H2s.end();
-    for ( ; it != itEnd; ++it ) {
-      if ( (*it)->GetName() == hist_name ) {
-	return *it;
-      }
-    }
-    return 0;
+  TH2* getH2( std::string_view histName ) const {
+    return findHist(m_H2s, histName);
   }
    
  private:
+  template <typename T>
+  static T* findHist(const std::vector<T*>& histograms, std::string_view histName) {
+    const auto it = std::ranges::find(histograms, histName, &T::GetName);
+    return it != histograms.end() ? *it : nullptr;
+  }
   std::vector<TH1*> m_H1s;
   std::vector<TH2*> m_H2s;
 };
@@ -68,34 +61,20 @@ class MuonDQAHistMap {
     m_data.clear();
   }
   
-  void addList( const std::string& station_name, const MuonDQAHistList& lst ) {
-    m_data[station_name] = lst;
+  void addList( const std::string& stationName, const MuonDQAHistList& lst ) {
+    m_data[stationName] = lst;
   }
 	
-  MuonDQAHistList& getList( std::string station_name ) {
-    std::map<std::string,MuonDQAHistList>::iterator it;
-    it = m_data.find( station_name );
-    if ( it != m_data.end() ) {
-      return it->second;
-    } else {
-      m_data[station_name] = MuonDQAHistList();
-      return m_data[station_name];
-    }
+  MuonDQAHistList& getList( const std::string & stationName ) {
+    return m_data[stationName];
   }
  
-  void addList( const int& station_idInt, const MuonDQAHistList& lst ) {
-    m_data_int[station_idInt] = lst;
+  void addList( int stationId, const MuonDQAHistList& lst ) {
+    m_data_int[stationId] = lst;
   }
 	
-  MuonDQAHistList& getList( int station_idInt) {
-    std::map<int, MuonDQAHistList>::iterator it;
-    it = m_data_int.find( station_idInt );
-    if ( it != m_data_int.end() ) {
-      return it->second;
-    } else {
-      m_data_int[station_idInt] = MuonDQAHistList();
-      return m_data_int[station_idInt];
-    }
+  MuonDQAHistList& getList( int stationId) {
+    return m_data_int[stationId];
   }
   
  private:
