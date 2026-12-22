@@ -45,11 +45,6 @@ namespace met{
 
     StatusCode executeTool(xAOD::MissingETContainer* metCont, xAOD::MissingETAssociationMap* metMap, const EventContext& ctx) const final;
 
-    virtual StatusCode extractPFO(const xAOD::IParticle*,
-                          std::vector<const xAOD::IParticle*>&,
-                          const met::METAssociator::ConstitHolder&,
-                          std::map<const xAOD::IParticle*,MissingETBase::Types::constvec_t>&, const EventContext&) const final
-    {return StatusCode::FAILURE;} // should not be called
     virtual StatusCode extractFE(const xAOD::IParticle*,
                          std::vector<const xAOD::IParticle*>&,
                          const met::METAssociator::ConstitHolder&,
@@ -70,7 +65,6 @@ namespace met{
     METSoftAssociator();
 
     Gaudi::Property<bool> m_decorateSoftTermConst{this, "DecorateSoftConst", false};
-    bool m_weight_soft_pfo = false;
 
     SG::ReadHandleKey<xAOD::CaloClusterContainer> m_lcmodclus_key{this, "LCModClusterKey", "LCOriginTopoClusters"};
     SG::ReadHandleKey<xAOD::CaloClusterContainer> m_emmodclus_key{this, "EMModClusterKey", "EMOriginTopoClusters"};

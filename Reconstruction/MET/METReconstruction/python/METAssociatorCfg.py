@@ -66,7 +66,7 @@ def METAssociatorCfg(configFlags, jetType):
                                     configFlags,
                                     associators,
                                     doPFlow=True,
-                                    usePFOLinks=configFlags.MET.UseFELinks
+                                    useFELinks=configFlags.MET.UseFELinks
                                     )
         components_akt4pf= getAssocCA(cfg_akt4pf,METName='AntiKt4EMPFlow')
         components.merge(components_akt4pf)

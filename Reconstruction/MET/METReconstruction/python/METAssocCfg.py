@@ -108,13 +108,9 @@ def getAssociator(configFlags, config,suffix,doPFlow=False,doRecoil=False,
             if config.inputKey == '':
                 metlog.error("Unable to correctly set {}.InputCollection as config.inputKey is empty! config.objType = {}".format(tool.name, config.ObjType))
         if config.objType in ['Gamma']:
-            tool.photonNeutralPFOReadDecorKey = "{}.neutralpfoLinks".format(config.inputKey)
-            tool.photonChargedPFOReadDecorKey = "{}.chargedpfoLinks".format(config.inputKey)
             tool.photonNeutralFEReadDecorKey = "{}.neutralGlobalFELinks".format(config.inputKey)
             tool.photonChargedFEReadDecorKey = "{}.chargedGlobalFELinks".format(config.inputKey)
         if config.objType in ['Ele', 'LRTEle']:
-            tool.electronNeutralPFOReadDecorKey = "{}.neutralpfoLinks".format(config.inputKey)
-            tool.electronChargedPFOReadDecorKey = "{}.chargedpfoLinks".format(config.inputKey)
             tool.electronNeutralFEReadDecorKey = "{}.neutralGlobalFELinks".format(config.inputKey)
             tool.electronChargedFEReadDecorKey = "{}.chargedGlobalFELinks".format(config.inputKey)
 
@@ -162,7 +158,7 @@ class METAssocConfig:
     #
     def __init__(self,suffix,inputFlags,buildconfigs=[],
                  doPFlow=False, doRecoil=False, doTruth=False,
-                 usePFOLinks=False,
+                 useFELinks=False,
                  trksel=None,
                  modConstKey="",
                  modClusColls={}
@@ -186,7 +182,7 @@ class METAssocConfig:
         self.suffix = suffix
         self.doPFlow = doPFlow
         self.doRecoil = doRecoil
-        self.useFELinks = usePFOLinks
+        self.useFELinks = useFELinks
         self.modConstKey=modConstKey_tmp
         self.modClusColls=modClusColls_tmp
         self.doTruth = doTruth

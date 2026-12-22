@@ -31,7 +31,6 @@
 
 #include "tauRecTools/HelperFunctions.h"
 #include "xAODCaloEvent/CaloVertexedTopoCluster.h"
-#include "PFlowUtils/IWeightPFOTool.h"
 
 
 using TauLink_t = ElementLink<xAOD::TauJetContainer>;
@@ -136,46 +135,6 @@ namespace met {
   }
   //*********************************************************************************************************
   // Get tau constituents
-  StatusCode METTauAssociator::extractPFO(const xAOD::IParticle* obj,
-                                          std::vector<const xAOD::IParticle*>& pfolist,
-                                          const met::METAssociator::ConstitHolder& constits,
-                                          std::map<const IParticle*,MissingETBase::Types::constvec_t> &/*momenta*/, const EventContext&) const
-  {
-    const TauJet* tau = static_cast<const TauJet*>(obj);
-    const Jet* seedjet = *tau->jetLink();
-    TLorentzVector momentum;
-    for(const auto *const pfo : *constits.pfoCont) {
-      bool match = false;
-      if (!pfo->isCharged()) {
-        if(xAOD::P4Helpers::isInDeltaR(*seedjet,*pfo,0.2,m_useRapidity) && pfo->eEM()>0) {
-          ATH_MSG_VERBOSE("Found nPFO with dR " << seedjet->p4().DeltaR(pfo->p4EM()));
-          match = true;
-        }
-      }
-      else {
-        const TrackParticle* pfotrk = pfo->track(0);
-        for( const xAOD::TauTrack* ttrk : tau->tracks(xAOD::TauJetParameters::coreTrack) ){//all tracks <0.2, no quality
-          if(ttrk->trackLinks().empty() || !ttrk->trackLinks().at(0).isValid()){
-            ATH_MSG_DEBUG("Skipping absent tau track, probably thinned");
-            continue;
-          }
-          const TrackParticle* tautrk = ttrk->track();
-          if(tautrk==pfotrk) {
-            ATH_MSG_VERBOSE("Found cPFO with dR " << seedjet->p4().DeltaR(ttrk->p4()));
-            // We set a small -ve pt for cPFOs that were rejected
-            // by the ChargedHadronSubtractionTool
-            const static SG::ConstAccessor<char> PVMatchedAcc("matchedToPV");        
-            if(PVMatchedAcc(*pfo) && ( !m_cleanChargedPFO || isGoodEoverP(pfotrk) )) match = true;
-          }
-        }
-      }
-      if(match) {
-        pfolist.push_back(pfo);
-      }
-    }
-    return StatusCode::SUCCESS;
-  }
-
   StatusCode METTauAssociator::extractFE(const xAOD::IParticle* obj, 
                                             std::vector<const xAOD::IParticle*>& felist,
                                             const met::METAssociator::ConstitHolder& constits,

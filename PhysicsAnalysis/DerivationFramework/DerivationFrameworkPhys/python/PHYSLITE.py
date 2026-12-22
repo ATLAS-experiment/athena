@@ -354,7 +354,7 @@ def PHYSLITEKernelCfg(flags, name='PHYSLITEKernel', **kwargs):
                                       flags,
                                       associators,
                                       doPFlow=True,
-                                      usePFOLinks=True)
+                                      useFELinks=True)
         components_PHYSLITE_cfg = getAssocCA(PHYSLITE_cfg,METName='AnalysisMET')
         acc.merge(components_PHYSLITE_cfg)
     elif 'StreamDAOD_PHYS' in flags.Input.ProcessingTags:

@@ -35,8 +35,6 @@
 
 #include "xAODTracking/TrackParticleContainer.h"
 #include "xAODTracking/Vertex.h"
-#include "xAODPFlow/PFOContainer.h"
-#include "xAODPFlow/PFO.h"
 #include "xAODPFlow/FlowElementContainer.h"
 
 // Tool interface headers
@@ -59,7 +57,6 @@ namespace met {
       const xAOD::TrackParticleContainer* trkCont = 0;
       // Use IParticleContainer for flexibility e.g. if combining clusters & towers
       const xAOD::IParticleContainer* tcCont = 0;
-      const xAOD::PFOContainer* pfoCont = 0;
       const xAOD::FlowElementContainer* feCont = 0;
       const xAOD::Vertex* pv = 0;
     };
@@ -82,18 +79,12 @@ namespace met {
     ToolHandle<xAOD::ITrackIsolationTool> m_trkIsolationTool{this, "TrackIsolationTool",  ""};
     ToolHandle<xAOD::ICaloTopoClusterIsolationTool> m_caloIsolationTool{this, "CaloIsolationTool", ""};
 
-    Gaudi::Property<std::string> m_neutralFELinksKey{this, "NeutralFELinksKey", "neutralGlobalFELinks"};
-    Gaudi::Property<std::string> m_chargedFELinksKey{this, "ChargedFELinksKey", "chargedGlobalFELinks"};
-    Gaudi::Property<std::string> m_neutralPFOLinksKey{this, "NeutralPFOLinksKey", "neutralpfoLinks"};
-    Gaudi::Property<std::string> m_chargedPFOLinksKey{this, "ChargedPFOLinksKey", "chargedpfoLinks"};
-    Gaudi::Property<bool> m_usePFOLinks{this, "UsePFOLinks", false};
     Gaudi::Property<bool> m_useFELinks{this, "UseFELinks", false};
 
     SG::ReadHandleKey<xAOD::VertexContainer>  m_pvcollKey{this,"PrimVxColl","PrimaryVertices","Primary Vertex Collection"};
     SG::ReadHandleKey<xAOD::IParticleContainer>  m_clcollKey{this,"ClusColl","CaloCalTopoClusters","Topo cluster Collection"};
     SG::ReadHandleKey<xAOD::TrackParticleContainer>  m_trkcollKey{this,"TrkColl","InDetTrackParticles","Track particle Collection"};
-    SG::ReadHandleKey<xAOD::PFOContainer>  m_pfcollKey{this,"PFlowColl","","PFO Collection"};
-    SG::ReadHandleKey<xAOD::FlowElementContainer>  m_fecollKey{this,"FlowElementCollection","","FlowElement Collection (overrides PFO if not empty)"};
+    SG::ReadHandleKey<xAOD::FlowElementContainer>  m_fecollKey{this,"FlowElementCollection","","FlowElement Collection"};
     SG::ReadHandleKey<xAOD::IParticleContainer>  m_hybridContKey{this,"HybridKey","","Hybrid Collection"};
 
     SG::WriteDecorHandleKey<xAOD::IParticleContainer> m_UEcorrPtDecorKey{this, "UEcorrPtDecorKey",  "", "UE correction for each lepton"};
@@ -126,10 +117,6 @@ namespace met {
 
     virtual StatusCode fillAssocMap(xAOD::MissingETAssociationMap* metMap,
                                     const xAOD::IParticleContainer* hardObjs, const EventContext& ctx) const;
-    virtual StatusCode extractPFO(const xAOD::IParticle* obj,
-                                  std::vector<const xAOD::IParticle*>& pfolist,
-                                  const met::METAssociator::ConstitHolder& constits,
-                                  std::map<const xAOD::IParticle*,MissingETBase::Types::constvec_t> &momenta, const EventContext& ctx) const = 0;
 
     //Get UE correction for HR implementation using METMaker
     StatusCode GetUEcorr(const met::METAssociator::ConstitHolder& constits,
@@ -161,12 +148,6 @@ namespace met {
                                            std::vector<const xAOD::IParticle*>& tclist,
                                            const met::METAssociator::ConstitHolder& constits, const EventContext& ctx) const = 0;
     static inline bool greaterPt(const xAOD::IParticle* part1, const xAOD::IParticle* part2) {
-      return part1->pt()>part2->pt();
-    }
-    static inline bool greaterPtPFO(const xAOD::PFO* part1, const xAOD::PFO* part2) {
-      if (part1->charge()==0 && part2->charge()!=0) return false;
-      if (part1->charge()!=0 && part2->charge()==0) return true;
-      if (part1->charge()==0 && part2->charge()==0) return part1->ptEM()>part2->ptEM();
       return part1->pt()>part2->pt();
     }
     static inline bool greaterPtFE(const xAOD::FlowElement* part1, const xAOD::FlowElement* part2) {

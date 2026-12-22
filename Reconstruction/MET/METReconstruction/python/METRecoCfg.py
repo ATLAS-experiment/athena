@@ -17,7 +17,6 @@ defaultInputKey = {
    'Muon'     :'Muons',
    'SoftTrk'  :'InDetTrackParticles',
    'SoftClus' :'CaloCalTopoClusters',
-   'SoftPFlow':'JetETMissNeutralParticleFlowObjects',
    'PrimaryVx':'PrimaryVertices',
    'Truth'    :'TruthEvents',
    'Calo'     :'AllCalo',
@@ -33,7 +32,6 @@ defaultOutputKey = {
     'Muon'     :'Muons',
     'SoftTrk'  :'SoftTrk',
     'SoftClus' :'SoftClus',
-    'SoftPFlow':'SoftPFlow',
     'Total'    :'Final',
     'Truth'    :'Truth',
     'Calo'     :'Calo'
@@ -63,11 +61,6 @@ def getBuilder(config,suffix,doTracks,doCells,doTriggerMET,doOriginCorrClus):
         tool.InputComposition = 'Clusters'
         tool.CaloClusterKey = defaultInputKey[config.objType]
         config.inputKey = defaultInputKey[config.objType]
-    if config.objType == 'SoftPFlow':
-        tool = CompFactory.getComp("met::METSoftTermsTool")('MET_SoftPFlowTool_'+suffix)
-        tool.InputComposition = 'PFlow'
-        pfotool = CompFactory.RetrievePFOTool('MET_PFOTool_'+suffix)
-        tool.PFOTool = pfotool
     if suffix == 'Truth':
         tool = CompFactory.getComp("met::METTruthTool")('MET_TruthTool_'+config.objType)
         tool.InputComposition = config.objType
