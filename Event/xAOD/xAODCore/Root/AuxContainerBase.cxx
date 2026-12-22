@@ -383,7 +383,7 @@ namespace xAOD {
       if( m_store ) {
          ids.insert (m_store->getAuxIDs());
       }
-      m_auxids = std::move(ids);
+      m_auxids = ids;
 
       return true;
    }
