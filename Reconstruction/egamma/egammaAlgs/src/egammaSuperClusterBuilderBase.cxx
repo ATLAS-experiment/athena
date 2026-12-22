@@ -348,6 +348,13 @@ egammaSuperClusterBuilderBase::initialize()
   } else {
     m_egammaCheckEnergyDepositTool.disable();
   }
+
+  if (!m_egammaCellRecoveryTool.empty()) {
+    ATH_CHECK(m_egammaCellRecoveryTool.retrieve());
+  } else {
+    m_egammaCellRecoveryTool.disable();
+  }
+
   m_addCellsWindowEtaBarrel =
     m_addCellsWindowEtaCellsBarrel * s_cellEtaSize * 0.5;
   m_addCellsWindowEtaEndcap =
@@ -483,7 +490,7 @@ egammaSuperClusterBuilderBase::createNewCluster(
   }
 
   // Actually fill the cluster here
-  if (fillClusterConstrained(*newCluster, clusters, cp0).isFailure()) {
+  if (fillClusterConstrained(*newCluster, clusters, cp0, mgr).isFailure()) {
     newClusters->pop_back();
     return false;
   }
@@ -583,7 +590,8 @@ StatusCode
 egammaSuperClusterBuilderBase::fillClusterConstrained(
   xAOD::CaloCluster& tofill,
   const std::vector<const xAOD::CaloCluster*>& clusters,
-  const egammaSuperClusterBuilderBase::CentralPosition& cp0) const
+  const egammaSuperClusterBuilderBase::CentralPosition& cp0,
+  const CaloDetDescrManager& mgr) const
 {
   const float addCellsWindowEtaBarrel = m_addCellsWindowEtaBarrel;
   const float addCellsWindowEtaEndcap = m_addCellsWindowEtaEndcap;
@@ -732,6 +740,42 @@ egammaSuperClusterBuilderBase::fillClusterConstrained(
       tofill.addCell(cell_itr.index(), cell_itr.weight());
     } // Cell Loop for L0/L1
   }   // Cluster loop for L0/L1
+
+  if (!m_egammaCellRecoveryTool.empty()) {
+    IegammaCellRecoveryTool::Info info;
+    if (cp0.emaxB > cp0.emaxEC) {
+      info.etamax = cp0.etaB;
+      info.phimax = cp0.phiB;
+    } else {
+      info.etamax = cp0.etaEC;
+      info.phimax = cp0.phiEC;
+    }
+    ATH_MSG_VERBOSE("seed eta, phi = " << info.etamax << " " << info.phimax);
+    if (m_egammaCellRecoveryTool->execute(tofill,info,&mgr).isFailure()) {
+      ATH_MSG_WARNING("Issue trying to recover cells");
+    }
+
+    // And finally add the recovered cells
+    const CaloCellContainer* inputcells =
+      tofill.getCellLinks()->getCellContainer();
+    for (const auto *c : info.addedCells) {
+      int index = inputcells->findIndex(c->caloDDE()->calo_hash());
+      ATH_MSG_VERBOSE("Adding cell index " << index
+		      << " raw eta/phi, e = "
+		      << c->caloDDE()->eta_raw() << " "
+		      << c->caloDDE()->phi_raw() << " "
+		      << c->energy());
+      tofill.addCell(index, 1.);
+    }
+
+    // Also decorate the cluster with these two quantities,
+    // to be used for isolation core fix
+    static const SG::AuxElement::Accessor<float> aaE2("Eadded_Lr2");
+    static const SG::AuxElement::Accessor<float> aaE3("Eadded_Lr3");
+    aaE2(tofill) = info.eCells[0];
+    aaE3(tofill) = info.eCells[1];
+  }
+
   return StatusCode::SUCCESS;
 }
 
