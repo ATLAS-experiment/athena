@@ -59,6 +59,7 @@ ServiceHandle<AthOnnx::IOnnxRuntimeSvc> m_onnxRuntimeSvc{this, "OnnxRuntimeSvc",
 
 //The following matters only in the MC case, when we have a 32 sample shapes
 Gaudi::Property<int>m_firstSample{this, "firstSample", 0, "first of the 32 sampels of the MC shape to be used"};
+Gaudi::Property<unsigned> m_maxADC{this,"maxADC",4096,"Maxium ADC value +1 (for overflow)"};
 
 //Identifier helper
 const LArOnlineID* m_onlineId = nullptr;

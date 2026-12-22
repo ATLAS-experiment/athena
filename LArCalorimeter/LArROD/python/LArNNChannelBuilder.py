@@ -10,7 +10,10 @@ from IOVDbSvc.IOVDbSvcConfig import addFolders
 def LArNNRawChannelBuilderCfg(flags, name="LArNNRawChannelBuilder", **kwargs):
     acc = LArADC2MeVCondAlgCfg(flags)
 
-    acc.merge(addFolders(flags,"/LAR/IdentifierOfl/OnnxMap", "LAR_OFL", className="CondAttrListCollection", db="OFLP200", tag="LARIdentifierOflOnnxMap-RUN4-000"))
+    nn_folder = "/LAR/ElecCalibFlat/CNN"
+    # CNN tag: lar.ElecCalibFlat_OnnxCNN-TEST-02
+    acc.merge(addFolders(flags, nn_folder, tag="lar.ElecCalibFlat_OnnxCNN-TEST-01",
+                         className="CondAttrListCollection"))
 
     # the NN always requires 1 sample in the past
     kwargs.setdefault("firstSample", flags.LAr.ROD.nPreceedingSamples if flags.LAr.ROD.nPreceedingSamples!=0 else flags.LAr.ROD.FirstSample)
@@ -81,7 +84,9 @@ def LArNNRawChannelBuilderCfg(flags, name="LArNNRawChannelBuilder", **kwargs):
 
         acc.addEventAlgo(LArRawChannelBuilderIterAlg(**kwargs))
     else:
-       
+        if flags.GeoModel.Run==LHCPeriod.Run4 and flags.IOVDb.UseCREST:
+            kwargs.setdefault("maxADC",32767) # matches digitization but actually maxADC is 1 count short, should be 32767
+        kwargs.setdefault("nnClustersDbFolder", nn_folder)
         acc.addEventAlgo(CompFactory.LArNNRawChannelBuilder(name, **kwargs))
 
     return acc

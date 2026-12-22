@@ -20,6 +20,7 @@
 #include "CoraCool/CoraCoolDatabaseSvcFactory.h"
 #include "CoraCool/CoraCoolDatabaseSvc.h"
 //
+#include <array>
 #include <cmath>
 #include <map>
 #include <vector>
@@ -133,8 +134,12 @@ StatusCode LArNNRawChannelBuilder::execute(const EventContext& ctx) const {
   // Same shapes should be provided for every neural networks
   std::vector<std::vector<int64_t>> inputShape;
   // Same input and output names sould be provided for every neural networks
-  std::vector<char*> input_names;
-  std::vector<const char*> output_names;
+  std::vector<Ort::AllocatedStringPtr> input_name_storage;
+  std::vector<const char*> input_names;
+  const char* output_names[] = {"energy_MeV"};
+  std::array<float, 5> calibration{};
+  constexpr std::array<int64_t, 1> calibrationShape{5};
+  size_t calibrationIndex = 0;
   // Indices are sorted differently with the ORT, so it's needed to keep in memory to go faster than reading for each cell
   std::vector<int> indicesOrder(24,-1);
   // Boolean for the first iteration
@@ -163,21 +168,25 @@ StatusCode LArNNRawChannelBuilder::execute(const EventContext& ctx) const {
       return StatusCode::FAILURE;
     
     }
-    unsigned nnNumInputs = clusterToOnnx[clusterFromHash]->GetInputCount();
-    unsigned nnNumOutputs = clusterToOnnx[clusterFromHash]->GetOutputCount();
-
     if(firstIter==1){
+      const size_t nnNumInputs = clusterToOnnx[clusterFromHash]->GetInputCount();
       inputShape.resize(nnNumInputs);
       indicesOrder.resize(nnNumInputs);
+      inputSamples.resize(nnNumInputs, std::vector<float>(1, 0.0f));
       input_names.resize(nnNumInputs);
-      for(unsigned int i = 0; i < nnNumInputs; i++){
+      calibrationIndex = nnNumInputs;
+      for(size_t i = 0; i < nnNumInputs; i++){
+        auto nnVariableNameStrPtr = clusterToOnnx[clusterFromHash]->GetInputNameAllocated(i, Ort::AllocatorWithDefaultOptions());
+        const char* nnVariableName = nnVariableNameStrPtr.get();
+        input_names[i] = nnVariableName;
+        input_name_storage.push_back(std::move(nnVariableNameStrPtr));
+        if (std::strcmp(nnVariableName, "calibration") == 0) {
+          calibrationIndex = i;
+          input_tensors.push_back(Ort::Value::CreateTensor<float>(memory_info, calibration.data(), calibration.size(), calibrationShape.data(), calibrationShape.size()));
+          continue;
+        }
         auto type_info = clusterToOnnx[clusterFromHash]->GetInputTypeInfo(i);
         auto tensor_info = type_info.GetTensorTypeAndShapeInfo();
-        Ort::AllocatedStringPtr nnVariableNameStrPtr = clusterToOnnx[clusterFromHash]->GetInputNameAllocated(i, Ort::AllocatorWithDefaultOptions());
-        // Retrieving the ownership of the unique_ptr that was keeping the variable name
-        char * nnVariableName = nnVariableNameStrPtr.release();
-        input_names[i] = nnVariableName;
-        inputSamples.resize(static_cast<int>(nnNumInputs));
         if(std::strlen(nnVariableName) <= 7){
           ATH_MSG_ERROR("Input name must starts with \"sample_\", then \"m\" (< 0) or \"p\" (>= 0) and end with an index (example : sample_m2)");
           return StatusCode::FAILURE;
@@ -201,27 +210,21 @@ StatusCode LArNNRawChannelBuilder::execute(const EventContext& ctx) const {
         }
         input_tensors.push_back(Ort::Value::CreateTensor<float>(memory_info, inputSamples[i].data(), inputSamples[i].size(), inputShape[i].data(), inputShape[i].size()));
       }
-      for(unsigned int i = 0; i < nnNumOutputs; i++){
-        auto outputName = clusterToOnnx[clusterFromHash]->GetOutputNameAllocated(i, Ort::AllocatorWithDefaultOptions());
-        output_names.push_back(outputName.release());
+      if (calibrationIndex == nnNumInputs) {
+        ATH_MSG_ERROR("ONNX model is missing the calibration input");
+        return StatusCode::FAILURE;
       }
     }
 
     firstIter = 0;
-    for(unsigned int i = 0; i < nnNumInputs; i++){
-      char index_sign = input_names[i][7];
-      int index = std::atoi(input_names[i] + 8);
-      if(index_sign == 'm'){
-        index*=-1;
-      }
-      else if(index_sign != 'p'){
-        ATH_MSG_ERROR("Wrong sign used, you have to use \"m\" (< 0) or \"p\" (>= 0)");
-        return StatusCode::FAILURE;
-      }
-      inputSamples[i][0] = ((samples[index+m_firstSample]-pedestal_value)/(4096.0-pedestal_value));
+    for(size_t i = 0; i < input_names.size(); i++){
+      if (i == calibrationIndex) continue;
+      inputSamples[i][0] = samples[indicesOrder[i]+m_firstSample];
     }
     //The following autos will resolve either into vectors or vector-proxies
     const auto& adc2mev = adc2MeVs->ADC2MEV(id, gain);
+    // load HG adc2mev for calibration
+    const auto& adc2mev_HG = adc2MeVs->ADC2MEV(id, CaloGain::LARHIGHGAIN);
 
     if (pedestal_value == ILArPedestal::ERRORCODE) [[unlikely]] {
       if (!connected) continue;       //No conditions for disconencted channel, who cares?
@@ -230,37 +233,26 @@ StatusCode LArNNRawChannelBuilder::execute(const EventContext& ctx) const {
       return StatusCode::FAILURE;
     }
 
-    if (adc2mev.size() < 2) [[unlikely]] {
+    if (adc2mev.size() < 2 || adc2mev_HG.size() < 2) [[unlikely]] {
       if (!connected) continue;       //No conditions for disconencted channel, who cares?
       ATH_MSG_ERROR("No valid ADC2MeV for connected channel " << m_onlineId->channel_name(id)
                                                               << " gain " << gain);
       return StatusCode::FAILURE;
     }
 
-    // Compute amplitude
-    float An = 0;
-    float A = 0;
+    calibration = {pedestal_value, adc2mev[0], adc2mev[1], adc2mev_HG[0], adc2mev_HG[1]};
+
     bool saturated = false;
-    // Check saturation AND discount pedestal on samples used by the NN
-    std::vector<float>samp_no_ped(nnNumInputs, 0.0);
-    for (unsigned int i = 0; i < nnNumInputs; i++) {
+    // Check saturation on samples used by the NN
+    for (size_t i = 0; i < input_names.size(); i++) {
+      if (i == calibrationIndex) continue;
       int index = indicesOrder[i]+m_firstSample;
-      if (samples[index] == 4096 || samples[index] == 0) saturated = true;
-      samp_no_ped[i] = samples[index]-pedestal_value;
+      if (samples[index] == m_maxADC || samples[index] == 0) saturated = true;
     }
 
-    std::vector<Ort::Value> outputs;
-         
-    outputs = clusterToOnnx[clusterFromHash]->Run(Ort::RunOptions{nullptr}, input_names.data(), input_tensors.data(), input_tensors.size(), output_names.data(), output_names.size());
-
-    //normalised output
-    An = outputs.front().GetTensorMutableData<float>()[0];
-
-    //taking the normalisation into account
-    A = An*(4096.0-pedestal_value);
-
-    //Apply Ramp
-    const float E = adc2mev[0]+A*adc2mev[1];
+    const auto outputs = clusterToOnnx[clusterFromHash]->Run(
+      Ort::RunOptions{nullptr}, input_names.data(), input_tensors.data(), input_tensors.size(), output_names, 1);
+    const float E = outputs.front().GetTensorData<float>()[0];
 
     uint16_t iquaShort = 0;
     float tau = 0;
@@ -278,13 +270,6 @@ StatusCode LArNNRawChannelBuilder::execute(const EventContext& ctx) const {
 
   SG::WriteHandle<LArRawChannelContainer>outputContainer(m_rawChannelKey, ctx);
   
-  for(auto el : input_names){
-    delete el;
-  }
-
-  for(auto el : output_names){
-    delete el;
-  }
   ATH_CHECK(outputContainer.record(std::move(outputContainerLRPtr) ) );
   
   return StatusCode::SUCCESS;
