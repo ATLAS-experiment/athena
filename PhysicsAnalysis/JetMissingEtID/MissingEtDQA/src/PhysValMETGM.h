@@ -68,6 +68,8 @@ namespace MissingEtDQA {
     void fillSignificance(const xAOD::MissingETContainer& met, float eventWeight) const;
     void fillResiduals(const xAOD::MissingETContainer& met, const xAOD::MissingET& truth,
                        float eventWeight) const;
+    StatusCode fillCaloMET(const xAOD::MissingETAssociationMap& metMap,
+                           const xAOD::MissingETContainer& coreMet, float eventWeight) const;
 
     ToolHandle<GenericMonitoringTool> m_monTool{this, "MonTool", ""};
 
@@ -102,6 +104,8 @@ namespace MissingEtDQA {
       {this, "TruthMETContainer", "MET_Truth"};
 
     Gaudi::Property<bool> m_isMC{this, "DoTruth", true};
+    Gaudi::Property<bool> m_isEMTopo{this, "IsEMTopo", false,
+      "EMTopo jets: sets the default source of the cluster soft term and fills the MET_Calo histograms"};
 
   };
 }

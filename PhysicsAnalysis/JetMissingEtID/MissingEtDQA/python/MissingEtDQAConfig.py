@@ -193,6 +193,26 @@ def PhysValMETMonTool(flags, jetColl, doTruth=False, stream="PhysVal"):
                                 weight="weight", opt="Sumw2,kAlwaysCreate",
                                 title=f"MET_multi {title}; Multiplicity; Entries", xbins=21, xmin=-0.5, xmax=20.5)
 
+    # CST MET from the soft term only, filled in PhysValMETGM::fillCaloMET (EMTopo only)
+    if jetColl == "AntiKt4EMTopo":
+        path = "MET_Calo"
+        title = "MET_Calo"
+        monTool.defineHistogram("Calo_met;Calo", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"{title}; E_{{T}}^{{miss}} [GeV]; Entries / 5 GeV", xbins=100, xmin=0., xmax=500.)
+        monTool.defineHistogram("Calo_x;Calo_x", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"{title} x; E_{{x}}^{{miss}} [GeV]; Entries / 5 GeV", xbins=100, xmin=-250., xmax=250.)
+        monTool.defineHistogram("Calo_y;Calo_y", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"{title} y; E_{{y}}^{{miss}} [GeV]; Entries / 5 GeV", xbins=100, xmin=-250., xmax=250.)
+        monTool.defineHistogram("Calo_phi;Calo_phi", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"{title} phi; #Phi; Entries / 0.1", xbins=63, xmin=-3.15, xmax=3.15)
+        monTool.defineHistogram("Calo_sum;Calo_sum", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"{title} sum; E_{{T}}^{{sum}} [GeV]; Entries / 25 GeV", xbins=100, xmin=0., xmax=2500.)
+
     return monTool
 
 
@@ -208,6 +228,7 @@ def PhysValMETGMCfg(flags, name="PhysValMETGM", usePFlow=True, **kwargs):
     kwargs.setdefault("JetContainer", jetColl + "Jets")
     kwargs.setdefault("CoreMET", "MET_Core_"+jetColl)
     kwargs.setdefault("METAssociationMaps", "METAssoc_"+jetColl)
+    kwargs.setdefault("IsEMTopo", not usePFlow)
 
     from METUtilities.METMakerConfig import METMakerToolCfg
     kwargs.setdefault("METMaker", acc.popToolsAndMerge(METMakerToolCfg(flags,
