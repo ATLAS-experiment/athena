@@ -19,10 +19,8 @@
 //   The fjvt value for every forward jet of the container is then calculated and can be retrieved.
 ///////////////////////////////////////////////////////////////////
     //Parameters
-    // m_orLabel:  ""  
     // m_jetsName : "Container name for the output reconstructed PU jets " 
     // m_tightOP: "If true a tight fjvt threshold value is applied" 
-    // m_outLabelFjvt: "Decorator for passing fJVT threshold (tight or loose)"                            
     // m_jetchargedp4: "Name of the jet charged momentum 4-vector" 
     // m_etaThresh: "Maximum eta value for considering a jet as central" 
     // m_forwardMinPt: "Minimum forward jet pt" 
@@ -37,13 +35,8 @@
     // m_maxRap: "Maximum rapidity value in fastjet::AreaDefinition" 
     // m_neutMaxRap: "Maximum rapidity value for neutral pfos participating in jet reco"
     // m_weight: "PFO weight value"
-    // m_pfoToolName: "Name of PFO retriever tool"
-    // m_wpfoToolName: "Name of PFO weighting tool"
-    // m_pfoJESName: "Name of jet calibration tool"
-    // m_jetAlgo: "Jet calibration collection name"
-    // m_calibconfig: "Calibration config for PFlow jets, need to be updated with latest one"
-    // m_calibSeq: "Calibration sequence to be applied"
-    // m_calibArea: "Calibration area" 
+    // m_wpfotool: "PFO weighting tool"
+    // m_pfoJES: "Jet calibration tool for the PU jets"
     // m_isdata: "True if data"
 
 
@@ -116,7 +109,6 @@ namespace pflow {
     pflow::puJets buildPFlowPUjets(const xAOD::Vertex &vx) const;
     bool hasCloseByHSjet(const xAOD::Jet *jet, const xAOD::JetContainer *pjets ) const;
     double getRpt(const xAOD::Jet *jet) const;
-    fastjet::PseudoJet pfoToPseudoJet(const xAOD::PFO* pfo, const CP::PFO_JetMETConfig_charge& theCharge, const xAOD::Vertex *vx) const;
     fastjet::PseudoJet feToPseudoJet(const xAOD::FlowElement* fe, const CP::PFO_JetMETConfig_charge& theCharge, const xAOD::Vertex *vx) const;
     std::size_t getPV() const;
 
@@ -150,12 +142,10 @@ namespace pflow {
     //Gaudi::Property<double> m_centerJvtThresh{"", 0, ""};
 
     SG::ReadHandleKey<xAOD::VertexContainer> m_vxContKey{this, "verticesName", "PrimaryVertices", "Container name of vertices to be retrieved"};
-    SG::ReadHandleKey<xAOD::PFOContainer> m_PFOKey{this, "PFOName", "CHSParticleFlowObjects", "SG Key for CHS PFO Container"};
-    SG::ReadHandleKey<xAOD::FlowElementContainer> m_FEKey{this, "FEName", "", "SG Key for CHS FlowElement Container (overrides PFO if not empty)"};
+    SG::ReadHandleKey<xAOD::FlowElementContainer> m_FEKey{this, "FEName", "", "SG Key for CHS FlowElement Container (required)"};
     SG::ReadHandleKey<xAOD::EventInfo> m_eventInfoKey{"EventInfo"};
 
     SG::ReadDecorHandleKey<xAOD::JetContainer> m_passJvtKey{this, "passJvtName", "NNJvtPass", "SG key for output pass-JVT decoration"};
-    SG::ReadDecorHandleKey<xAOD::PFO> m_orKey{this, "ORName", "", "OR label"};
     SG::ReadDecorHandleKey<xAOD::FlowElement> m_orFEKey{this, "ORNameFE", "", "OR label"};
 
     SG::WriteDecorHandleKey<xAOD::JetContainer> m_fjvtKey{this, "FjvtName", "passOnlyFJVT", "Decorator for passing fJVT threshold (tight or loose)"};

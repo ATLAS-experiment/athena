@@ -6,7 +6,6 @@
 #include "JetMomentTools/JetTrackMomentsTool.h"
 #include <sstream>
 #include "FourMomUtils/xAODP4Helpers.h"
-#include "xAODPFlow/PFO.h"
 #include "xAODPFlow/FlowElement.h"
 #include "AsgDataHandles/WriteDecorHandle.h"
 
@@ -97,18 +96,7 @@ StatusCode JetTrackMomentsTool::decorate(const xAOD::JetContainer& jets) const {
     if(m_doPFlowMoments) {
       // Check if this is a PFlow jet. If so, get the PFO tracks.
       xAOD::Type::ObjectType ctype = jet->rawConstituent(0)->type();
-      if (ctype  == xAOD::Type::ParticleFlow) {
-        isPFlowJet = true;
-        size_t numConstit = jet->numConstituents();
-        for ( size_t i=0; i<numConstit; i++ ) {
-          const xAOD::PFO* constit = dynamic_cast<const xAOD::PFO*>(jet->rawConstituent(i));
-          if (constit && constit->isCharged()){
-            const xAOD::TrackParticle *thisTrack = constit->track(0);//by construction xAOD::PFO can only have one track, in eflowRec usage
-            pflowTracks.push_back(thisTrack);
-          }// We have a charged PFO
-        }// Loop on jet constituents
-      }// This jet is either a PFlow jet (constituent type: xAOD::FlowElement::PFlow) or UFO jets
-      else if (ctype  == xAOD::Type::FlowElement) {
+      if (ctype  == xAOD::Type::FlowElement) {
 	isPFlowJet = true;
         size_t numConstit = jet->numConstituents();
         for ( size_t i=0; i<numConstit; i++ ) {

@@ -213,7 +213,6 @@ def getPFlowfJVTTool(jetdef, modspec):
                                                   WeightPFOTool = wPFOTool,
                                                   JetCalibrationTool = jetCalibrationTool,
                                                   FEName = jetdef.inputdef.containername,
-                                                  ORName = "",
                                                   FjvtRawName = "DFCommonJets_fJvt",
                                                   includePV = False,
                                                   SuppressInputDependence = True)
