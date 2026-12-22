@@ -47,6 +47,9 @@ def createEgammaConfigFlags():
     # Egamma runs in low <mu> mode (e.g UPC )
     egcf.addFlag("Egamma.doLowMu", False)
 
+    # Apply fix for timing cut at reco level
+    egcf.addFlag("Egamma.fixTimingCutIssueAtReco", True)
+
     # The cluster corrections/calib
     egcf.addFlag("Egamma.Calib.ClusterCorrectionVersion",
                  'v12phiflip_noecorrnogap')

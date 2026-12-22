@@ -20,7 +20,7 @@ def electronSuperClusterBuilderCfg(flags,
                                    **kwargs):
 
     mlog = logging.getLogger(name)
-    mlog.debug('Start configuration')
+    mlog.info('Start electronSuperClusterBuilder configuration')
 
     seqkw = {'sequence': sequenceName} if sequenceName else {}
     acc = ComponentAccumulator(**seqkw)
@@ -49,6 +49,16 @@ def electronSuperClusterBuilderCfg(flags,
     kwargs.setdefault("EtThresholdCut",
                       1000 if not flags.Egamma.doLowMu else 300)
     kwargs.setdefault("UseExtendedTG3", flags.GeoModel.Run is LHCPeriod.Run3)
+
+    # Try to fix eg timing issue
+    if flags.Calo.TopoCluster.doTimeCut and \
+      flags.Egamma.fixTimingCutIssueAtReco:
+        mlog.info("Will try to add the cells "
+                      "cut by timing back to egamma clusters")
+        kwargs.setdefault(
+            "egammaCellRecoveryTool",
+            CompFactory.egammaCellRecoveryTool())
+
     elscAlg = CompFactory.electronSuperClusterBuilder(name, **kwargs)
 
     acc.addEventAlgo(elscAlg)
@@ -60,6 +70,9 @@ def photonSuperClusterBuilderCfg(
         name='photonSuperClusterBuilder',
         sequenceName=None,
         **kwargs):
+
+    mlog = logging.getLogger(name)
+    mlog.debug('Start photonSuperClusterBuilder configuration')
 
     seqkw = {'sequence': sequenceName} if sequenceName else {}
     acc = ComponentAccumulator(**seqkw)
@@ -93,6 +106,16 @@ def photonSuperClusterBuilderCfg(
     kwargs.setdefault(
         "EtThresholdCut",
         1500 if not flags.Egamma.doLowMu else 300)
+
+    # Try to fix eg timing issue
+    if flags.Calo.TopoCluster.doTimeCut and \
+      flags.Egamma.fixTimingCutIssueAtReco:
+        mlog.info("Will try to add the cells "
+                      "cut by timing back to egamma clusters")
+        kwargs.setdefault(
+            "egammaCellRecoveryTool",
+            CompFactory.egammaCellRecoveryTool())
+
     phscAlg = photonSuperClusterBuilder(name, **kwargs)
 
     acc.addEventAlgo(phscAlg)

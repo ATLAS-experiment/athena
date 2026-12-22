@@ -16,6 +16,7 @@
 #include "CaloUtils/CaloCellDetPos.h"
 //
 #include "EgammaAnalysisInterfaces/IegammaMVASvc.h"
+#include "egammaInterfaces/IegammaCellRecoveryTool.h"
 #include "egammaInterfaces/IegammaCheckEnergyDepositTool.h"
 #include "egammaInterfaces/IegammaSwTool.h"
 #include "egammaRecEvent/egammaRecContainer.h"
@@ -202,7 +203,8 @@ private:
   StatusCode fillClusterConstrained(
     xAOD::CaloCluster& tofill,
     const std::vector<const xAOD::CaloCluster*>& clusters,
-    const CentralPosition& cp0) const;
+    const CentralPosition& cp0,
+    const CaloDetDescrManager& mgr) const;
 
   /** add all tile Gap 3 cells in a window.
    * All the cells in the TileGap3 layer which are in a eta x phi window 0.2,
@@ -350,6 +352,15 @@ private:
     "egammaCheckEnergyDepositTool",
     "",
     "Optional tool that performs basic checks of viability of cluster"
+  };
+
+  /** @brief Pointer to the egammaCellRecoveryTool*/
+  ToolHandle<IegammaCellRecoveryTool> m_egammaCellRecoveryTool{
+    this,
+    "egammaCellRecoveryTool",
+    "",
+    "Optional tool that adds cells in L2 or L3 "
+    "that could have been rejected by timing cut"
   };
 };
 
