@@ -420,7 +420,8 @@ StatusCode TrigFastTrackFinder::execute(const EventContext& ctx) const {
     }
 
     TrigRoiDescriptor internalRoI = **roiCollection->begin();
-
+    //The ATH_CHECK(inputTrackHandle.isValid()); should be sufficient to guarantee no nullptr.
+    //coverity[FORWARD_NULL]
     ATH_CHECK(findTracks(*pTrackEventData, internalRoI, inputTracks, *outputTracks, ctx));
   }
 
@@ -440,7 +441,7 @@ StatusCode TrigFastTrackFinder::findTracks(InDet::SiTrackMakerEventData_xk &trac
                                            TrackCollection& outputTracks,
                                            const EventContext& ctx) const {
   ATH_MSG_DEBUG( "Input RoI " << roi );
-
+  
   auto mnt_roi_nTracks = Monitored::Scalar<int>("roi_nTracks", 0);
   std::vector<int> vec_seedSize;
   auto mnt_seedSize = Monitored::Collection("trk_seedSize", vec_seedSize);
@@ -481,12 +482,12 @@ StatusCode TrigFastTrackFinder::findTracks(InDet::SiTrackMakerEventData_xk &trac
 
     if (m_LRTmode) {
       // In LRT mode read the input track collection and enter the clusters on track into the cluster map so these are not used for seeding
-      if (!m_inputTracksKey.key().empty()) {
-	ATH_MSG_DEBUG("LRT Mode: Got input track collection with "<<inputTracks->size()<< "tracks");
-	long int trackIndex=0;
-	for (auto t:*inputTracks) {
-	  updateClusterMap(trackIndex++, t, siClusterMap);
-	}
+      if (!m_inputTracksKey.key().empty() and inputTracks) {
+        ATH_MSG_DEBUG("LRT Mode: Got input track collection with "<<inputTracks->size()<< "tracks");
+        long int trackIndex=0;
+        for (auto t:*inputTracks) {
+          updateClusterMap(trackIndex++, t, siClusterMap);
+        }
       }
       ATH_CHECK(m_spacePointTool->getSpacePoints(roi, convertedSpacePoints, mnt_roi_nSPsPIX, mnt_roi_nSPsSCT, ctx, &siClusterMap));
     }
