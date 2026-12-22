@@ -58,19 +58,7 @@ class TrigEgammaFastElectronReAlgo : public AthReentrantAlgorithm  {
 
   private:
 
-
-    // Static getter methods for monitoring of TrigElectron container
-    static inline double getCaloPt(const xAOD::TrigElectron* el) {
-      if(!el) return -999.0;
-      return el->pt();
-    }
-
-    static inline double getTkPt(const xAOD::TrigElectron* el) {
-      if(!el) return -999.0;
-      return (el->trackParticle() ? el->trackParticle()->pt()   : -999);
-    }
-
-    bool extrapolate(const EventContext& ctx, 
+    bool extrapolate(const EventContext& ctx,
                      const CaloDetDescrManager& caloDD,
                      const xAOD::TrigEMCluster *, 
                      const xAOD::TrackParticle *, 
