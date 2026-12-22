@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 // MuonPhysValMonitoringTool.cxx
@@ -874,6 +874,10 @@ namespace MuonPhysValMonitoring {
             ATH_MSG_ERROR("Cannot retrieve aux-item - rejecting muon");
             return;
         }
+        if (!mu_c)[[unlikely]]{
+          ATH_MSG_ERROR("mu_c is nullptr - rejecting muon");
+          return;
+        }
 
         if (m_isData) {
             MUCATEGORY thisMuonCategory = ALL;
@@ -885,11 +889,9 @@ namespace MuonPhysValMonitoring {
             // fill plots
             for (unsigned int i = 0; i < m_selectMuonCategories.size(); i++) {
                 if (m_selectMuonCategories[i] == ALL or m_selectMuonCategories[i] == thisMuonCategory) {
-                  if (mu_c){
-                    // histos
-                    m_muonValidationPlots[i]->fill(*mu_c, weight);
-                    if (smu) m_slowMuonValidationPlots[i]->fill(*smu, *mu_c, weight);
-                  }
+                  // histos
+                  m_muonValidationPlots[i]->fill(*mu_c, weight);
+                  if (smu) m_slowMuonValidationPlots[i]->fill(*smu, *mu_c, weight);
                 }
             }
         }
@@ -900,10 +902,9 @@ namespace MuonPhysValMonitoring {
         if (my_quality <= xAOD::Muon::Quality::Medium && m_isoTool->accept(*mu_c)) m_vRecoMuons.emplace_back(mu);
         ///////////////////////////////////////////////////////
 
-        if (smu) {
-            if (std::find(std::begin(m_vMatchedSlowMuons), std::end(m_vMatchedSlowMuons), smu) != std::end(m_vMatchedSlowMuons)) { return; }
-        } else {
-            if (std::find(std::begin(m_vMatchedMuons), std::end(m_vMatchedMuons), mu) != std::end(m_vMatchedMuons)) { return; }
+        if (smu ? std::ranges::contains(m_vMatchedSlowMuons, smu) : 
+            std::ranges::contains(m_vMatchedMuons, mu)) {
+          return;
         }
 
         // unmatched reco muons (not matched with any kind of truth particle, fakes)
