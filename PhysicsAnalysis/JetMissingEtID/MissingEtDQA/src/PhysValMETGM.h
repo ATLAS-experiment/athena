@@ -27,6 +27,7 @@
 #include "xAODMissingET/MissingETAssociationMap.h"
 
 #include <string>
+#include <vector>
 
 
 namespace MissingEtDQA {
@@ -47,9 +48,23 @@ namespace MissingEtDQA {
 
     // MET building
     StatusCode buildFinalMET(xAOD::MissingETContainer& met) const;
+    StatusCode selectJetsWithoutOR(const xAOD::MissingETAssociationMap& metMap,
+                                   const xAOD::JetContainer& jets,
+                                   const xAOD::MissingETContainer& coreMet,
+                                   std::vector<const xAOD::Jet*>& selected) const;
 
     // Histogram filling
     void fillTerms(const xAOD::MissingETContainer& met, float eventWeight) const;
+    void fillCorrelations(const xAOD::MissingETContainer& met, float eventWeight) const;
+    void fillDeltaPhi(const xAOD::MissingETContainer& met, const xAOD::JetContainer& jets,
+                      const xAOD::MuonContainer& muons, const xAOD::ElectronContainer& electrons,
+                      float eventWeight) const;
+    template <class Container>
+    void fillDifference(const xAOD::MissingETContainer& met, const std::string& name,
+                        const Container& inputs, float eventWeight) const;
+    template <class Particle>
+    void fillKinematics(const xAOD::MissingETContainer& met, const std::string& name,
+                        float eventWeight) const;
     void fillSignificance(const xAOD::MissingETContainer& met, float eventWeight) const;
     void fillResiduals(const xAOD::MissingETContainer& met, const xAOD::MissingET& truth,
                        float eventWeight) const;

@@ -138,6 +138,61 @@ def PhysValMETMonTool(flags, jetColl, doTruth=False, stream="PhysVal"):
                                     weight="weight", opt="Sumw2,kAlwaysCreate",
                                     title=f"y-{title}; {delta}_{{y}} [GeV]; Entries / 5 GeV", xbins=100, xmin=-250., xmax=250.)
 
+    # Terms to consider for correlations, differences and kinematics histograms
+    objectTerms = ["RefEle", "RefGamma", "RefTau", "RefMuons", "RefJet"]
+
+    for term, tag, softTerm in (("FinalTrk", "TST", "PVSoftTrk"), ("FinalClus", "CST", "SoftClus")):
+        # Correlations of the terms with the final MET, filled in PhysValMETGM::fillCorrelations
+        path = f"{met}/Correlations"
+        for corrTerm in objectTerms + [softTerm]:
+            title = f"{met} {METterms[corrTerm]} vs. {tag} MET"
+            monTool.defineHistogram(f"{corrTerm}_corr,{term}_corr;{met}_{corrTerm}_{term}", type="TH2D", path=path,
+                                    weight="weight", opt="Sumw2,kAlwaysCreate",
+                                    title=f"{title}; E_{{T,{corrTerm}}}^{{miss}} [GeV]; E_{{T,{tag}}}^{{miss}} [GeV]; Entries", xbins=100, xmin=0., xmax=500., ybins=100, ymin=0., ymax=500.)
+
+        # Angle between the final MET and the leading objects, filled in PhysValMETGM::fillDeltaPhi
+        path = f"{met}/dPhi"
+        for obj, label in (("leadJet", "leading jet"), ("subleadJet", "subleading jet"), ("leadLep", "leading lepton")):
+            title = f"MET deltaPhi vs {label} for {met} {tag}"
+            monTool.defineHistogram(f"{term}_dPhi_{obj};{met}_dPhi_{obj}MET_{term}", type="TH1D", path=path,
+                                    weight="weight", opt="Sumw2,kAlwaysCreate",
+                                    title=f"{title}; #Delta#Phi({obj}, MET); Entries / 0.05", xbins=63, xmin=0., xmax=3.15)
+
+    for term in objectTerms:
+        # Term minus the sum of the objects given to the METMaker, filled in PhysValMETGM::fillDifference
+        path = f"{met}/Differences/{term}"
+        title = f"{METterms[term]} in {met}"
+        monTool.defineHistogram(f"{term}_diff_pt;{met}_Diff_{term}", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Diff {title}; #Sigma p_{{T}}^{{Val}} - #Sigma p_{{T}}^{{No Val}} [GeV]; Entries / 4 GeV", xbins=100, xmin=-200., xmax=200.)
+        monTool.defineHistogram(f"{term}_diff_x;{met}_Diff_{term}_x", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Diff x {title}; #Sigma p_{{x}}^{{Val}} - #Sigma p_{{x}}^{{No Val}} [GeV]; Entries / 4 GeV", xbins=100, xmin=-200., xmax=200.)
+        monTool.defineHistogram(f"{term}_diff_y;{met}_Diff_{term}_y", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Diff y {title}; #Sigma p_{{y}}^{{Val}} - #Sigma p_{{y}}^{{No Val}} [GeV]; Entries / 4 GeV", xbins=100, xmin=-200., xmax=200.)
+        monTool.defineHistogram(f"{term}_diff_phi;{met}_Diff_{term}_phi", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Diff phi {title}; #Delta#Phi(#Sigma p_{{T}}^{{Val}},#Sigma p_{{T}}^{{No Val}}); Entries / 0.1", xbins=63, xmin=-3.15, xmax=3.15)
+        monTool.defineHistogram(f"{term}_diff_sum;{met}_Diff_{term}_sum", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Diff sumet {title}; E_{{T}}^{{sum Val}} - #Sigma |p_{{T}}^{{No Val}}| [GeV]; Entries / 6 GeV", xbins=100, xmin=-300., xmax=300.)
+
+        # Objects entering the term, filled in PhysValMETGM::fillKinematics
+        path = f"{met}/Kinematics/{term}"
+        monTool.defineHistogram(f"{term}_obj_pt;{met}_Kinematic_{term}_pt", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Kinematic_pt {title}; p_{{T}} [GeV]; Entries / 3 GeV", xbins=100, xmin=0., xmax=300.)
+        monTool.defineHistogram(f"{term}_obj_eta;{met}_Kinematic_{term}_eta", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Kinematic_eta {title}; #eta ; Entries / 0.1", xbins=100, xmin=-5., xmax=5.)
+        monTool.defineHistogram(f"{term}_obj_phi;{met}_Kinematic_{term}_phi", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_Kinematic_phi {title}; #Phi ; Entries / 0.1", xbins=63, xmin=-3.15, xmax=3.15)
+        monTool.defineHistogram(f"{term}_obj_n;{met}_Multi_{term}", type="TH1D", path=path,
+                                weight="weight", opt="Sumw2,kAlwaysCreate",
+                                title=f"MET_multi {title}; Multiplicity; Entries", xbins=21, xmin=-0.5, xmax=20.5)
+
     return monTool
 
 
