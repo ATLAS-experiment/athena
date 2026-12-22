@@ -34,6 +34,7 @@ def TRUTH3Cfg(flags):
                                                'TruthBottom': 'xAOD::TruthParticleContainer', 'TruthBottomAux': 'xAOD::TruthParticleAuxContainer',
                                                'TruthTop': 'xAOD::TruthParticleContainer', 'TruthTopAux': 'xAOD::TruthParticleAuxContainer',
                                                'TruthForwardProtons': 'xAOD::TruthParticleContainer', 'TruthForwardProtonsAux': 'xAOD::TruthParticleAuxContainer',
+                                               'TruthLight': 'xAOD::TruthParticleContainer', 'TruthLightAux': 'xAOD::TruthParticleAuxContainer',
                                                'BornLeptons': 'xAOD::TruthParticleContainer', 'BornLeptonsAux': 'xAOD::TruthParticleAuxContainer',
                                                'TruthBosonsWithDecayParticles': 'xAOD::TruthParticleContainer', 'TruthBosonsWithDecayParticlesAux': 'xAOD::TruthParticleAuxContainer',
                                                'TruthBosonsWithDecayVertices': 'xAOD::TruthVertexContainer', 'TruthBosonsWithDecayVerticesAux': 'xAOD::TruthVertexAuxContainer',

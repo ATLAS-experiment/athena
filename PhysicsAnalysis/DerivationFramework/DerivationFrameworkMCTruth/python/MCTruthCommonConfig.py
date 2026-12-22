@@ -129,14 +129,14 @@ def PreJetMCTruthAugmentationsCfg(flags, **kwargs):
     # If requested, add a decoration to photons that were used in the dressing
 
     from DerivationFrameworkMCTruth.TruthDerivationToolsConfig import (DFCommonTruthElectronDressingToolCfg,
-                                                                       DFCommonTruthMuonDressingToolCfg, DFCommonTruthMuonToolCfg, DFCommonTruthElectronToolCfg,
+                                                                       DFCommonTruthMuonDressingToolCfg, DFCommonTruthMuonToolCfg, DFCommonTruthElectronToolCfg, DFCommonTruthLightToolCfg,
                                                                        DFCommonTruthPhotonToolSimCfg, DFCommonTruthNeutrinoToolCfg, DFCommonTruthBottomToolCfg, DFCommonTruthTopToolCfg,
                                                                        DFCommonTruthBosonToolCfg, DFCommonTruthBSMToolCfg, DFCommonTruthForwardProtonToolCfg, DFCommonTruthElectronIsolationTool1Cfg,
                                                                        DFCommonTruthElectronIsolationTool2Cfg, DFCommonTruthMuonIsolationTool1Cfg, DFCommonTruthMuonIsolationTool2Cfg,
                                                                        DFCommonTruthPhotonIsolationTool1Cfg, DFCommonTruthPhotonIsolationTool2Cfg, DFCommonTruthPhotonIsolationTool3Cfg)
 
     # schedule the special truth building tools and add them to a common augmentation; note taus are handled separately below
-    for item in [DFCommonTruthMuonToolCfg, DFCommonTruthElectronToolCfg,
+    for item in [DFCommonTruthMuonToolCfg, DFCommonTruthElectronToolCfg, DFCommonTruthLightToolCfg,
                  DFCommonTruthPhotonToolSimCfg, DFCommonTruthNeutrinoToolCfg, DFCommonTruthBottomToolCfg, DFCommonTruthTopToolCfg,
                  DFCommonTruthBosonToolCfg, DFCommonTruthBSMToolCfg, DFCommonTruthElectronIsolationTool1Cfg,
                  DFCommonTruthElectronIsolationTool2Cfg, DFCommonTruthMuonIsolationTool1Cfg, DFCommonTruthMuonIsolationTool2Cfg,
@@ -238,6 +238,8 @@ def AddStandardTruthContentsCfg(flags,
 
     # Add back the navigation contect for the collections we want
     acc.merge(AddTruthCollectionNavigationDecorationsCfg(flags, navInputCollections, prefix=prefix))
+    # Separate navigation for the light partons, linking their beforeFSR and afterFSR copies
+    acc.merge(AddTruthCollectionNavigationDecorationsCfg(flags, ["TruthLight"], prefix=prefix+"TruthLight"))
     # Some more additions for standard TRUTH3
     acc.merge(AddBosonsAndDownstreamParticlesCfg(flags))
     if isEVNT:
@@ -627,7 +629,8 @@ def addTruth3ContentToSlimmerTool(slimmer, reduced=False):
         "TruthBosonsWithDecayParticles.m.px.py.pz.e.pdgId.status.classifierParticleOrigin.classifierParticleType.classifierParticleOutCome.Classification.id.x.y.z.t.prodVtxLink.decayVtxLink.incomingParticleLinks.outgoingParticleLinks.uid",
         "TruthBosonsWithDecayVertices.id.x.y.z.t.prodVtxLink.decayVtxLink.incomingParticleLinks.outgoingParticleLinks.uid.status",
         "TruthBSMWithDecayParticles.Classification.classifierParticleOrigin.classifierParticleOutCome.classifierParticleType.decayVtxLink.e.m.pdgId.prodVtxLink.px.py.pz.status.uid",
-        "TruthBSMWithDecayVertices.id.incomingParticleLinks.outgoingParticleLinks.t.x.y.z.uid"
+        "TruthBSMWithDecayVertices.id.incomingParticleLinks.outgoingParticleLinks.t.x.y.z.uid",
+        "TruthLight.m.px.py.pz.e.pdgId.status.parentLinks.childLinks.uid",
     ]
 
 

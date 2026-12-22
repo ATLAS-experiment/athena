@@ -1,0 +1,11 @@
+LineNumber,VariableName,Type,Description
+1,m,vector<float>,Hard-process light parton (u/d/s/c quark or gluon) mass
+2,px,vector<float>,Hard-process light parton x-momentum
+3,py,vector<float>,Hard-process light parton y-momentum
+4,pz,vector<float>,Hard-process light parton z-momentum
+5,e,vector<float>,Hard-process light parton energy
+6,pdgId,vector<int>,Hard-process light parton PDG identification
+7,uid,vector<int>,Hard-process light parton unique identifier
+8,status,vector<int>,Hard-process light parton status
+9,parentLinks,vector<vector<ElementLink<DataVector<xAOD::TruthParticle_v1> > > >,Parent of the light parton within this collection: the beforeFSR copy for an afterFSR entry (empty for beforeFSR entries and for partons without FSR copy)
+10,childLinks,vector<vector<ElementLink<DataVector<xAOD::TruthParticle_v1> > > >,Child of the light parton within this collection: the afterFSR copy for a beforeFSR entry (empty for afterFSR entries and for partons without FSR copy)

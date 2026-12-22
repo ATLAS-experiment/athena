@@ -48,6 +48,8 @@ def ContainersOnTheFly(flags=None):
         ['TruthWbosonWithDecayVerticesAux','xAOD::TruthVertexAuxContainer'],
         ['TruthForwardProtons','xAOD::TruthParticleContainer'],
         ['TruthForwardProtonsAux','xAOD::TruthParticleAuxContainer'],
+        ['TruthLight','xAOD::TruthParticleContainer'],
+        ['TruthLightAux','xAOD::TruthParticleAuxContainer'],
         ['BornLeptons','xAOD::TruthParticleContainer'],
         ['BornLeptonsAux','xAOD::TruthParticleAuxContainer'],
         ['TruthBosonsWithDecayParticles','xAOD::TruthParticleContainer'],
