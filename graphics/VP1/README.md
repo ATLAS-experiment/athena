@@ -27,6 +27,26 @@ User's support: for all requests and reports, feel free to file a JIRA ticket on
 Mailing list - feel free to send us any questions about VP1 and related topics: https://atlas-vp1.web.cern.ch/atlas-vp1/home/contacts/
 
  
+### Track collection listing
+
+The standard `vp1` launcher lists discovered full track and segment
+collections without applying the geometry-based name filters. The Tracks
+tab lists collections by their event-store keys. Select a collection to
+draw it.
+
+| Example | Track collection listing |
+| --- | --- |
+| `vp1 events.pool.root` | Lists all discovered full track and segment collections by default. |
+| `vp1 --easy events.pool.root` | Applies the geometry-based name filters. |
+| `VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS=0 vp1 events.pool.root` | Applies the same listing filters for this launch. |
+| `VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS=1 vp1 --easy events.pool.root` | Applies the filters because `--easy` takes precedence. |
+
+On a normal launch, VP1 uses any explicit value of
+`VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS` and defaults to `1` when it is unset.
+`--easy` sets it to `0` in the VP1 process. See the
+[Tracks system README](VP1Systems/VP1TrackSystems/README.md) for the exact
+name rules and examples involving Run 4 collections.
+
 ### Drawing xAOD tracks
 
 In **Extrapolate from 1st parameter** mode, Analysis first uses the same

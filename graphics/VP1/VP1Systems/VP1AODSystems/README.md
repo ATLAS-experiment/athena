@@ -12,3 +12,6 @@ See the [VP1 README](../../README.md#drawing-xaod-tracks) for launcher and
 ComponentAccumulator examples. The `VP1AlgConfig` CTest checks the legacy
 engine opt-in. The `TrackDisplay` CTest checks track drawing when neither
 engine is configured.
+
+For the full track and segment collection list and the `--easy` preset,
+see the [Tracks system README](../VP1TrackSystems/README.md).

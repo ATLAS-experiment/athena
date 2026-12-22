@@ -30,14 +30,10 @@
 class TrackCollHandle_TrkTrack::Imp {
 public:
   static bool isFatrasTruthTrack(const QString& key);
-  static bool alwaysShowAllTrackColls;
   TrackCollHandle_TrkTrack * theclass = nullptr;
   TrackCommonFlags::DETAILLEVEL detailLevel{};
 
 };
-
-bool TrackCollHandle_TrkTrack::Imp::alwaysShowAllTrackColls
-  = VP1QtUtils::environmentVariableIsOn("VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS");
 
 //____________________________________________________________________
 QStringList TrackCollHandle_TrkTrack::availableCollections(IVP1System*sys)
@@ -57,7 +53,7 @@ QStringList TrackCollHandle_TrkTrack::availableCollections(IVP1System*sys)
       keysInSG<<key;
   }
 
-  if (keysInSG.isEmpty()||Imp::alwaysShowAllTrackColls)
+  if (keysInSG.isEmpty() || VP1QtUtils::environmentVariableIsOn("VP1_ALWAYS_SHOW_ALL_TRACK_COLLECTIONS"))
     return keysInSG;
 
   QRegExp needsMuonsPattern("Converted.*|.*MBoy.*|.*Moore.*|.*Mu.*|.*Staco.*");
