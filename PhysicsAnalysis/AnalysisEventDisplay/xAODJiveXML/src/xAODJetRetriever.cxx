@@ -8,7 +8,6 @@
 #include "xAODCaloEvent/CaloCluster.h"
 #include "xAODTracking/TrackParticle.h"
 #include "xAODJet/JetAttributes.h"
-#include "xAODPFlow/PFO.h"
 #include "xAODPFlow/FlowElement.h"
 
 #include "AthenaKernel/Units.h"
@@ -134,20 +133,8 @@ namespace JiveXML {
 	const xAOD::IParticle* constituent = jet->rawConstituent(0);
 	if (constituent){
 	  xAOD::Type::ObjectType ctype=jet->rawConstituent(0)->type();
-	  // PFlow and Flow jets from athena/Reconstruction/Jet/JetMomentTools/Root/JetTrackMomentsTool.cxx
-	  if (ctype == xAOD::Type::ParticleFlow) {
-	    // This jet is either a PFlow jet (constituent type: xAOD::FlowElement::PFlow) or UFO jets
-	    for (size_t i = 0; i < numConstit; i++) {
-	      const xAOD::PFO *constit =
-		static_cast<const xAOD::PFO *>(jet->rawConstituent(i));
-	      if (constit->isCharged()) {
-		const xAOD::TrackParticle *thisTrack = constit->track(0); // by construction xAOD::PFO can only have one track, in eflowRec usage
-		trackKey.emplace_back(DataType(thisTrack->index()));
-		trackContKey.emplace_back(m_tracksName.value());
-		trackcounter++;
-	      } // We have a charged PFO
-	    } // Loop on jet constituents
-	  } else if (ctype == xAOD::Type::FlowElement) {
+	  // Particle Flow jets
+	  if (ctype == xAOD::Type::FlowElement) {
 	    // This jet is made from xAOD::FlowElement, so we calculate the pflow moments if they're PFOs
 	    size_t numConstit = jet->numConstituents();
 	    for (size_t i = 0; i < numConstit; i++) {
