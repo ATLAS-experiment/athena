@@ -151,6 +151,10 @@ namespace MissingEtDQA {
       fillResiduals(met, *nonInt, weight);
     }
 
+    if (m_isEMTopo) {
+      ATH_CHECK(fillCaloMET(*metMap, *coreMet, weight));
+    }
+
     return StatusCode::SUCCESS;
   }
 
@@ -173,8 +177,7 @@ namespace MissingEtDQA {
     if (const xAOD::MissingET* soft = met["PVSoftTrk"]) trkSource = soft->source();
     ATH_CHECK(met::buildMETSum(finalTrk, &met, trkSource));
 
-    const bool isEMTopo = m_jetColl.key() == "AntiKt4EMTopoJets";
-    bitmask_t clusSource = static_cast<bitmask_t>(isEMTopo ? Signal::EMTopo : Signal::UnknownSignal);
+    bitmask_t clusSource = static_cast<bitmask_t>(m_isEMTopo ? Signal::EMTopo : Signal::UnknownSignal);
     if (const xAOD::MissingET* soft = met["SoftClus"]) clusSource = soft->source();
     ATH_CHECK(met::buildMETSum(finalClus, &met, clusSource));
 
@@ -368,6 +371,37 @@ namespace MissingEtDQA {
       auto n = Monitored::Scalar<int>(name + "_obj_n", static_cast<int>(particles.size()));
       auto mon = Monitored::Group(m_monTool, weight, n);
     }
+  }
+
+
+  // Calo_{met,x,y,phi,sum}: CST MET without any hard objects, i.e. only the
+  // cluster soft term. Only filled for EMTopo jets, as in PhysValMET.
+  StatusCode PhysValMETGM::fillCaloMET(const xAOD::MissingETAssociationMap& metMap,
+                                       const xAOD::MissingETContainer& coreMet, float eventWeight) const
+  {
+    xAOD::MissingETAuxContainer metAux;
+    xAOD::MissingETContainer met;
+    met.setStore(&metAux);
+    xAOD::MissingETAssociationHelper metHelper(&metMap);
+    ConstDataVector<xAOD::JetContainer> noJets(SG::VIEW_ELEMENTS);
+
+    ATH_CHECK(m_metmaker->rebuildJetMET("RefJet", "SoftClus", "PVSoftTrk", &met, noJets.asDataVector(), &coreMet, metHelper, true));
+
+    using bitmask_t = MissingETBase::Types::bitmask_t;
+    bitmask_t source = static_cast<bitmask_t>(MissingETBase::Source::Signal::EMTopo);
+    if (const xAOD::MissingET* soft = met["SoftClus"]) source = soft->source();
+    ATH_CHECK(met::buildMETSum(finalClus, &met, source));
+
+    if (const xAOD::MissingET* calo = met[finalClus]) {
+      auto weight = Monitored::Scalar<float>("weight", eventWeight);
+      auto et  = Monitored::Scalar<double>("Calo_met", calo->met() * toGeV);
+      auto ex  = Monitored::Scalar<double>("Calo_x", calo->mpx() * toGeV);
+      auto ey  = Monitored::Scalar<double>("Calo_y", calo->mpy() * toGeV);
+      auto phi = Monitored::Scalar<double>("Calo_phi", calo->phi());
+      auto sum = Monitored::Scalar<double>("Calo_sum", calo->sumet() * toGeV);
+      auto mon = Monitored::Group(m_monTool, weight, et, ex, ey, phi, sum);
+    }
+    return StatusCode::SUCCESS;
   }
 
 
