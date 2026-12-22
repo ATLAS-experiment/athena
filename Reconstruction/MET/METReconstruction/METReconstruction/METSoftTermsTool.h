@@ -70,7 +70,7 @@ namespace met{
     // Default constructor: 
     METSoftTermsTool();
 
-    // Use Case - Clusters OR Tracks OR PFOs
+    // Use Case - Clusters OR Tracks
     Gaudi::Property<std::string> m_inputType{this, "InputComposition", "Clusters", ""};  // Options : Clusters (default) OR Tracks
     xAOD::Type::ObjectType m_st_objtype;
     // Cluster selection

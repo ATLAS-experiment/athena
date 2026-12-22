@@ -46,7 +46,7 @@ def METCustomVtxCfg(ConfigFlags, vxColl, jetColl, constituentColl):
                          ConfigFlags,
                          buildconfigs = associators,
                          doPFlow = ('PFlow' in jetColl),
-                         usePFOLinks = ConfigFlags.MET.UseFELinks,
+                         useFELinks = ConfigFlags.MET.UseFELinks,
                          modConstKey = constituentColl)
 
     for assoc in cfg.assoclist:
@@ -85,7 +85,7 @@ def METLRTCfg(ConfigFlags, jetType):
                          ConfigFlags,
                          buildconfigs = associators,
                          doPFlow = usePFlow,
-                         usePFOLinks = (ConfigFlags.MET.UseFELinks if usePFlow else False),
+                         useFELinks = (ConfigFlags.MET.UseFELinks if usePFlow else False),
                          modConstKey=("" if usePFlow else modConstKey),
                          modClusColls=({} if usePFlow else modClusColls) )
 
@@ -121,7 +121,7 @@ def HadRecoilMETCfg(ConfigFlags):
                          buildconfigs = associators,
                          doPFlow = doPFlow,
                          doRecoil = doRecoil,
-                         usePFOLinks = ConfigFlags.MET.UseFELinks)
+                         useFELinks = ConfigFlags.MET.UseFELinks)
 
 
     return getAssocCA(cfg, METName=assocname)

@@ -161,7 +161,7 @@ def JETMOD1KernelCfg(flags, name='JETMOD1Kernel', **kwargs):
                                       flags,
                                       associators,
                                       doPFlow=True,
-                                      usePFOLinks=True)
+                                      useFELinks=True)
         components_JETMOD1_cfg = getAssocCA(JETMOD1_cfg,METName='AnalysisMET')
         acc.merge(components_JETMOD1_cfg)
     elif 'StreamDAOD_PHYS' in flags.Input.ProcessingTags:

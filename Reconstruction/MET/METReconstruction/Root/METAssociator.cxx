@@ -89,20 +89,13 @@ namespace met {
     ATH_CHECK( m_pvcollKey.initialize(m_useTracks));
     ATH_CHECK( m_trkcollKey.initialize(m_useTracks));
 
-    ATH_CHECK(m_fecollKey.initialize(m_pflow && !m_fecollKey.key().empty()));
-    ATH_CHECK( m_pfcollKey.initialize(m_pflow && m_fecollKey.key().empty()));
+    if(m_pflow && m_fecollKey.key().empty()){
+      ATH_MSG_ERROR("PFlow MET requested, but no FlowElement collection configured!");
+      return StatusCode::FAILURE;
+    }
+    ATH_CHECK(m_fecollKey.initialize(m_pflow));
     if(m_pflow){
-      if(!m_fecollKey.key().empty()){
-        ATH_MSG_INFO("Configured to use FlowElement collection \"" << m_fecollKey.key() << "\".");
-      }
-      else{
-        ATH_MSG_INFO("Configured to use PFlow collection \"" << m_pfcollKey.key() << "\".");
-        if(m_pfcollKey.key() == "JetETMissParticleFlowObjects") {
-          ATH_MSG_ERROR("Configured to use standard pflow collection \"" << m_pfcollKey.key() << "\".");
-          ATH_MSG_ERROR("This is no longer supported -- please use the CHSParticleFlowObjects collection, which has the four-vector corrections built in.");
-          return StatusCode::FAILURE;
-        }
-      }
+      ATH_MSG_INFO("Configured to use FlowElement collection \"" << m_fecollKey.key() << "\".");
     }
 
     ATH_CHECK( m_clcollKey.initialize(!m_skipconst || m_forcoll.value().empty()));
@@ -245,26 +238,14 @@ namespace met {
       constits.trkCont=trCont.cptr();
 
       if(m_pflow){
-        if(!m_fecollKey.key().empty()){
-          ATH_MSG_DEBUG("Retrieving FlowElement collection " << m_fecollKey.key());
-          constits.feCont = nullptr;
-          SG::ReadHandle<xAOD::FlowElementContainer> feCont(m_fecollKey, ctx);
-          if (!feCont.isValid()) {
-            ATH_MSG_ERROR("Unable to retrieve FlowElement container "<< m_fecollKey.key());
-            return StatusCode::FAILURE;
-          }
-          constits.feCont=feCont.cptr();
+        ATH_MSG_DEBUG("Retrieving FlowElement collection " << m_fecollKey.key());
+        constits.feCont = nullptr;
+        SG::ReadHandle<xAOD::FlowElementContainer> feCont(m_fecollKey, ctx);
+        if (!feCont.isValid()) {
+          ATH_MSG_ERROR("Unable to retrieve FlowElement container "<< m_fecollKey.key());
+          return StatusCode::FAILURE;
         }
-        else{
-          ATH_MSG_DEBUG("Retrieving PFlow collection " << m_pfcollKey.key());
-          constits.pfoCont = nullptr;
-          SG::ReadHandle<PFOContainer> pfCont(m_pfcollKey, ctx);
-          if (!pfCont.isValid()) {
-            ATH_MSG_WARNING("Unable to PFlow object container");
-            return StatusCode::FAILURE;
-          }
-          constits.pfoCont=pfCont.cptr();
-        }
+        constits.feCont=feCont.cptr();
       }//pflow
     }//retrieve track/pfo containers
 
@@ -296,40 +277,27 @@ namespace met {
 
     for(const auto& obj : hardObjs_tmp) {
       if(obj->pt()<4e3 && obj->type()!=xAOD::Type::Muon){
-        if (m_pflow && !m_fecollKey.key().empty() && m_useTracks && m_recoil) { dec_UEcorr(*obj) = 0.f; }
+        if (m_pflow && m_useTracks && m_recoil) { dec_UEcorr(*obj) = 0.f; }
         continue;
       }
       constlist.clear();
       ATH_MSG_VERBOSE( "Object type, pt, eta, phi = " << obj->type() << ", " << obj->pt() << ", " << obj->eta() << "," << obj->phi() );
       if(m_pflow){
-        if(!m_fecollKey.key().empty()){
-          if(!m_useTracks){
-            ATH_MSG_ERROR("Attempting to build FlowElement MET without a track collection.");
-            return StatusCode::FAILURE;
-          }
-          std::map<const IParticle*, MissingETBase::Types::constvec_t> momentumOverride;
-          if(m_recoil){ // HR part:
-            float UEcorr_Pt = 0.; // Underlying event correction for HR
-            ATH_CHECK(extractFEHR(obj,hardObjs_tmp,constlist,constits,momentumOverride, UEcorr_Pt));
-            ATH_MSG_DEBUG("Energy correction is: " << UEcorr_Pt);
-            dec_UEcorr(*obj) = UEcorr_Pt;
-          }
-          else{ // MET part:
-            ATH_CHECK( this->extractFE(obj, constlist, constits, momentumOverride, ctx) );
-          }
-          MissingETComposition::insert(metMap, obj, constlist, std::move(momentumOverride));
+        if(!m_useTracks){
+          ATH_MSG_ERROR("Attempting to build FlowElement MET without a track collection.");
+          return StatusCode::FAILURE;
         }
-        else{
-          // Old PFO EDM
-          if(!m_useTracks){
-            ATH_MSG_DEBUG("Attempting to build PFlow without a track collection.");
-            return StatusCode::FAILURE;
-          }else{
-            std::map<const IParticle*,MissingETBase::Types::constvec_t> momentumOverride;
-            ATH_CHECK( this->extractPFO(obj,constlist,constits,momentumOverride, ctx) );
-            MissingETComposition::insert(metMap,obj,constlist,std::move(momentumOverride));
-          }
+        std::map<const IParticle*, MissingETBase::Types::constvec_t> momentumOverride;
+        if(m_recoil){ // HR part:
+          float UEcorr_Pt = 0.; // Underlying event correction for HR
+          ATH_CHECK(extractFEHR(obj,hardObjs_tmp,constlist,constits,momentumOverride, UEcorr_Pt));
+          ATH_MSG_DEBUG("Energy correction is: " << UEcorr_Pt);
+          dec_UEcorr(*obj) = UEcorr_Pt;
         }
+        else{ // MET part:
+          ATH_CHECK( this->extractFE(obj, constlist, constits, momentumOverride, ctx) );
+        }
+        MissingETComposition::insert(metMap, obj, constlist, std::move(momentumOverride));
       } else {
         std::vector<const IParticle*> tclist;
         tclist.reserve(20);

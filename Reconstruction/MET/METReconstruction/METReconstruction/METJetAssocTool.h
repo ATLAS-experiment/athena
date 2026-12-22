@@ -46,12 +46,6 @@ namespace met{
     StatusCode executeTool(xAOD::MissingETContainer* metCont, xAOD::MissingETAssociationMap* metMap, const EventContext& ctx) const override;
 
     virtual
-    StatusCode extractPFO(const xAOD::IParticle*,
-                          std::vector<const xAOD::IParticle*>&,
-                          const met::METAssociator::ConstitHolder&,
-                          std::map<const xAOD::IParticle*,MissingETBase::Types::constvec_t>&, const EventContext&) const override
-    {return StatusCode::FAILURE;} // should not be called
-    virtual
     StatusCode extractFE(const xAOD::IParticle*,
                          std::vector<const xAOD::IParticle*>&,
                          const met::METAssociator::ConstitHolder&,
@@ -73,7 +67,7 @@ namespace met{
     /// Default constructor: 
     METJetAssocTool();
     SG::ReadHandleKey<xAOD::JetContainer> m_jetContKey{this, "InputCollection", "AntiKt4EMPFlowJets", "jets input key"};
-    static void getPFOs(const xAOD::Jet *jet,
+    static void getFEs(const xAOD::Jet *jet,
                  std::vector<const xAOD::IParticle*> &consts,
                  const met::METAssociator::ConstitHolder& constits,
                  std::map<const xAOD::IParticle*,MissingETBase::Types::constvec_t> &momenta) ;

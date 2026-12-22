@@ -64,11 +64,6 @@ namespace met{
     //
     StatusCode computeSoftTerms(xAOD::MissingETContainer* metCont, xAOD::MissingETAssociationMap* metMap, const EventContext& ctx) const;
     //
-    virtual StatusCode extractPFO(const xAOD::IParticle*,
-                          std::vector<const xAOD::IParticle*>&,
-                          const met::METAssociator::ConstitHolder&,
-                          std::map<const xAOD::IParticle*,MissingETBase::Types::constvec_t>&, const EventContext&) const final
-    {return StatusCode::FAILURE;} // should not be called
     virtual StatusCode extractFE(const xAOD::IParticle*,
                          std::vector<const xAOD::IParticle*>&,
                          const met::METAssociator::ConstitHolder&,

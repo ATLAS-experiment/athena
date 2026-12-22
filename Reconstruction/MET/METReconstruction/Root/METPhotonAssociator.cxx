@@ -40,12 +40,8 @@ namespace met {
     ATH_CHECK( m_phContKey.initialize());
     ATH_CHECK( METEgammaAssociator::initialize() );
 
-    ATH_CHECK(m_photonNeutralPFOReadDecorKey.initialize(m_usePFOLinks));
-    ATH_CHECK(m_photonChargedPFOReadDecorKey.initialize(m_usePFOLinks));
     ATH_CHECK(m_photonNeutralFEReadDecorKey.initialize(m_useFELinks));
     ATH_CHECK(m_photonChargedFEReadDecorKey.initialize(m_useFELinks));
-    ATH_CHECK(m_electronNeutralPFOReadDecorKey.initialize(false));
-    ATH_CHECK(m_electronChargedPFOReadDecorKey.initialize(false));
     ATH_CHECK(m_electronNeutralFEReadDecorKey.initialize(false));
     ATH_CHECK(m_electronChargedFEReadDecorKey.initialize(false));
 

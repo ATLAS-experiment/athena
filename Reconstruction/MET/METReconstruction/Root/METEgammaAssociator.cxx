@@ -28,7 +28,6 @@
 
 using ElectronLink_t = ElementLink<xAOD::ElectronContainer>;
 using PhotonLink_t = ElementLink<xAOD::PhotonContainer>;
-using PFOLink_t = ElementLink<xAOD::PFOContainer>;
 using FELink_t = ElementLink<xAOD::FlowElementContainer>;
 
 namespace met {
@@ -50,7 +49,6 @@ namespace met {
     declareProperty( "TCMatchMaxRat",     m_tcMatch_maxRat = 1.5    );
     declareProperty( "TCMatchDeltaR",     m_tcMatch_dR     = 0.1    );
     declareProperty( "ExtraTrackMatchDeltaR", m_extraTrkMatch_dR = 0.05 );
-    declareProperty( "CheckUnmatched", m_checkUnmatched = false); 
   }
 
   // Destructor
@@ -144,163 +142,6 @@ namespace met {
         constlist.push_back(track);
       }
     }
-    return StatusCode::SUCCESS;
-  }
-
-  StatusCode METEgammaAssociator::extractPFO(const xAOD::IParticle* obj,
-                                             std::vector<const xAOD::IParticle*>& pfolist,
-                                             const met::METAssociator::ConstitHolder& constits,
-                                             std::map<const IParticle*,MissingETBase::Types::constvec_t> &/*momenta*/, const EventContext& ctx) const
-  {
-    const xAOD::Egamma *eg = static_cast<const xAOD::Egamma*>(obj);
-
-    if (m_usePFOLinks)
-      ATH_CHECK( extractPFOsFromLinks(eg, pfolist,constits, ctx) );
-    else
-      ATH_CHECK( extractPFOs(eg, pfolist, constits) );
-
-    return StatusCode::SUCCESS;
-  }
-
-  StatusCode METEgammaAssociator::extractPFOsFromLinks(const xAOD::Egamma* eg,
-						       std::vector<const xAOD::IParticle*>& pfolist,
-						       const met::METAssociator::ConstitHolder& constits, const EventContext& ctx) const
-  {
-
-    ATH_MSG_DEBUG("Extract PFOs From Links for " << eg->type()  << " with pT " << eg->pt());
-
-    std::vector<PFOLink_t> cPFOLinks;
-    std::vector<PFOLink_t> nPFOLinks;
-
-    if (eg->type() == xAOD::Type::Electron){
-      SG::ReadDecorHandle<xAOD::ElectronContainer, std::vector<PFOLink_t> > neutralPFOReadDecorHandle (m_electronNeutralPFOReadDecorKey, ctx);
-      SG::ReadDecorHandle<xAOD::ElectronContainer, std::vector<PFOLink_t> > chargedPFOReadDecorHandle (m_electronChargedPFOReadDecorKey, ctx);
-      nPFOLinks=neutralPFOReadDecorHandle(*eg);
-      cPFOLinks=chargedPFOReadDecorHandle(*eg);
-    }
-    if (eg->type() == xAOD::Type::Photon) {
-      SG::ReadDecorHandle<xAOD::PhotonContainer, std::vector<PFOLink_t> > neutralPFOReadDecorHandle (m_photonNeutralPFOReadDecorKey, ctx);
-      SG::ReadDecorHandle<xAOD::PhotonContainer, std::vector<PFOLink_t> > chargedPFOReadDecorHandle (m_photonChargedPFOReadDecorKey, ctx);
-      nPFOLinks=neutralPFOReadDecorHandle(*eg);
-      cPFOLinks=chargedPFOReadDecorHandle(*eg);
-    }
-
-
-    // Charged PFOs
-    for (const PFOLink_t& pfoLink : cPFOLinks) {
-      if (!pfoLink.isValid()) continue;
-      const xAOD::PFO* pfo_init = *pfoLink;
-      for (const auto *const pfo : *constits.pfoCont){
-        if (pfo->index() == pfo_init->index() && pfo->isCharged()){ //index-based match between JetETmiss and CHSParticleFlow collections
-          const static SG::ConstAccessor<char> PVMatchedAcc("matchedToPV");
-          if(  pfo->isCharged() && PVMatchedAcc(*pfo)&& ( !m_cleanChargedPFO || isGoodEoverP(pfo->track(0)) ) ) {
-            ATH_MSG_DEBUG("Accept cPFO with pt " << pfo->pt() << ", e " << pfo->e() << ", eta " << pfo->eta() << ", phi " << pfo->phi() );
-            if (!m_checkUnmatched || !hasUnmatchedClusters(eg,pfo_init)) pfolist.push_back(pfo); 
-          }
-        } 
-      }
-    } // end cPFO loop
-
-    // Neutral PFOs
-    double eg_cl_e = eg->caloCluster()->e();
-    double sumE_pfo = 0.;
-
-    for (const PFOLink_t& pfoLink : nPFOLinks) {
-      if (!pfoLink.isValid()) continue;
-      const xAOD::PFO* pfo_init = *pfoLink;
-      for (const auto *const pfo : *constits.pfoCont){
-        if (pfo->index() == pfo_init->index() && !pfo->isCharged()){ //index-based match between JetETmiss and CHSParticleFlow collections
-          double pfo_e = pfo->eEM();
-          if( ( !pfo->isCharged()&& pfo->e() > FLT_MIN ) ){   
-            sumE_pfo += pfo_e;
-            ATH_MSG_DEBUG("E match with new nPFO: " << fabs(sumE_pfo+pfo_e - eg_cl_e) / eg_cl_e);
-            ATH_MSG_DEBUG("Accept nPFO with pt " << pfo->pt() << ", e " << pfo->e() << ", eta " << pfo->eta() << ", phi " << pfo->phi() << " in sum.");
-            ATH_MSG_DEBUG("Energy ratio of nPFO to eg: " << pfo_e / eg_cl_e);
-            pfolist.push_back(pfo);
-          }   
-        }
-      }
-    } // end nPFO links loop
-
-
-    return StatusCode::SUCCESS;
-  }
-
-  StatusCode METEgammaAssociator::extractPFOs(const xAOD::Egamma* eg,
-						    std::vector<const xAOD::IParticle*>& pfolist,
-						    const met::METAssociator::ConstitHolder& constits) const
-
-  {
-    // safe to assume a single SW cluster?
-    // will do so for now...
-    const xAOD::IParticle* swclus = eg->caloCluster();
-    ANA_MSG_VERBOSE("Extract PFOs with DeltaR for " << eg->type()  << " with pT " << eg->pt());
-
-    // Preselect PFOs based on proximity: dR<0.4
-    std::vector<const xAOD::PFO*> nearbyPFO;
-    nearbyPFO.reserve(20);
-    for(const auto *const pfo : *constits.pfoCont) {
-      if(P4Helpers::isInDeltaR(*pfo, *swclus, 0.4, m_useRapidity)) {
-        // We set a small -ve pt for cPFOs that were rejected
-        // by the ChargedHadronSubtractionTool
-        const static SG::ConstAccessor<char> PVMatchedAcc("matchedToPV");        
-        if( ( !pfo->isCharged() && pfo->e() > FLT_MIN ) ||
-            ( pfo->isCharged() && PVMatchedAcc(*pfo)
-              && ( !m_cleanChargedPFO || isGoodEoverP(pfo->track(0)) ) )
-            ) {
-          nearbyPFO.push_back(pfo);
-        } // retain +ve E neutral PFOs and charged PFOs passing PV association
-      } // DeltaR check
-    } // PFO loop
-    ATH_MSG_VERBOSE("Found " << nearbyPFO.size() << " nearby pfos");
-
-    std::set<const xAOD::TrackParticle*> trackset; // use a set for duplicate-free retrieval
-    ATH_CHECK( selectEgammaTracks(eg, constits.trkCont, trackset) );
-    for(const auto& track : trackset) {
-      for(const auto& pfo : nearbyPFO) {
-        if(pfo->isCharged() && pfo->track(0) == track) {
-          pfolist.push_back(pfo);
-        } // PFO/track match
-      } // PFO loop
-    } // Track loop
-    double eg_cl_e = swclus->e();
-
-    // the matching strategy depends on how the cluster container is sorted
-    // easier if it's sorted in descending pt order
-    // ideally this should be done using cell matching, but we can't use the links from topoclusters reliably
-    // because some PFOs don't correspond to the original TC
-    bool doSum = true;
-    double sumE_pfo = 0.;
-    const IParticle* bestbadmatch = nullptr;
-    std::sort(nearbyPFO.begin(),nearbyPFO.end(),greaterPtPFO);
-    for(const auto& pfo : nearbyPFO) {
-      // Skip charged PFOs, as we already matched them
-      if(pfo->isCharged() || !P4Helpers::isInDeltaR(*pfo, *swclus, m_tcMatch_dR, m_useRapidity)) {continue;}
-      // Handle neutral PFOs like topoclusters
-      double pfo_e = pfo->eEM();
-      // skip cluster if it's above our bad match threshold or outside the matching radius
-      if(pfo_e>m_tcMatch_maxRat*eg_cl_e) {
-        ATH_MSG_VERBOSE("Reject topocluster in sum. Ratio vs eg cluster: " << (pfo_e/eg_cl_e));
-            if( !bestbadmatch || (fabs(pfo_e/eg_cl_e-1.) < fabs(bestbadmatch->e()/eg_cl_e-1.)) ) bestbadmatch = pfo;
-        continue;
-      }
-
-      ATH_MSG_VERBOSE("E match with new nPFO: " << fabs(sumE_pfo+pfo_e - eg_cl_e) / eg_cl_e);
-      if( (doSum = fabs(sumE_pfo+pfo_e-eg_cl_e) < fabs(sumE_pfo - eg_cl_e)) ) {
-        pfolist.push_back(pfo);
-        sumE_pfo += pfo_e;
-            ATH_MSG_VERBOSE("Accept pfo with pt " << pfo->pt() << ", e " << pfo->e() << " in sum.");
-            ATH_MSG_VERBOSE("Energy ratio of nPFO to eg: " << pfo_e / eg_cl_e);
-            ATH_MSG_VERBOSE("E match with new PFO: " << fabs(sumE_pfo+pfo_e - eg_cl_e) / eg_cl_e);
-      } // if we will retain the topocluster
-      else {break;}
-    } // loop over nearby clusters
-    if(sumE_pfo<FLT_MIN && bestbadmatch) {
-      ATH_MSG_VERBOSE("No better matches found -- add bad match topocluster with pt "
-                          << bestbadmatch->pt() << ", e " << bestbadmatch->e() << ".");
-      pfolist.push_back(bestbadmatch);
-    }
-
     return StatusCode::SUCCESS;
   }
 
@@ -641,70 +482,5 @@ namespace met {
     } // end extra track loop
     return StatusCode::SUCCESS;
   }
-
-
-  bool METEgammaAssociator::hasUnmatchedClusters(const xAOD::Egamma* eg, const xAOD::PFO* pfo) const{
-
-          bool   has_unmatched=false;
-	  float  totSumpt=0;
-	  float  unmatchedSumpt=0;
-	  float  unmatchedE=0;
-	  float  unmatchedTotEMFrac=0;
-	  double emfrac=0;
-
-    	  static const SG::Decorator<Float_t> dec_unmatchedFrac("unmatchedFrac"); // TODO Should this be a WriteDecorHandle
-    	  static const SG::Decorator<Float_t> dec_unmatchedFracSumpt("unmatchedFracSumpt"); // TODO Should this be a WriteDecorHandle
-    	  static const SG::Decorator<Float_t> dec_unmatchedFracPt("unmatchedFracPt"); // TODO Should this be a WriteDecorHandle
-    	  static const SG::Decorator<Float_t> dec_unmatchedFracE("unmatchedFracE"); // TODO Should this be a WriteDecorHandle
-    	  static const SG::Decorator<Float_t> dec_unmatchedFracEClusterPFO("unmatchedFracEClusterPFO"); // TODO Should this be a WriteDecorHandle
-    	  static const SG::Decorator<Float_t> dec_unmatchedFracPtClusterPFO("unmatchedFracPtClusterPFO"); // TODO Should this be a WriteDecorHandle
-    	  static const SG::Decorator<Float_t> dec_unmatchedTotEMFrac("unmatchedTotEMFrac"); // TODO Should this be a WriteDecorHandle
-
-	  TLorentzVector totVec(0.,0.,0.,0.), unmatchedVec(0.,0.,0.,0.);
-	  const std::vector<const xAOD::CaloCluster*> egClusters = xAOD::EgammaHelpers::getAssociatedTopoClusters(eg->caloCluster());
-	  std::set<const xAOD::CaloCluster*> cPFOClusters;
-	  int nCluscPFO = pfo->nCaloCluster();
-
-	  for (int cl = 0; cl < nCluscPFO; ++cl) {
-	      if (pfo->cluster(cl)) cPFOClusters.insert( pfo->cluster(cl) );
-	  }
-
-	  std::vector<const xAOD::CaloCluster*> unmatchedClusters;
-	  for (const xAOD::CaloCluster* pfoclus : cPFOClusters) {
-	      TLorentzVector tmpVec;
-	      tmpVec.SetPtEtaPhiE(pfoclus->pt(),pfoclus->eta(),pfoclus->phi(),pfoclus->e());
-	      totSumpt+=pfoclus->pt();
-	      totVec+=tmpVec;
-	      bool inEgamma = false;
-	      for (const xAOD::CaloCluster* phclus : egClusters) {
-	        if (pfoclus == phclus) {
-		   inEgamma = true;
-	        }
-	    }
-	    if (!inEgamma) {
-	        unmatchedClusters.push_back(pfoclus);
-		unmatchedSumpt+=pfoclus->pt();
-		unmatchedE+=pfoclus->e();
-		unmatchedVec+=tmpVec;
-		pfoclus->retrieveMoment(xAOD::CaloCluster::ENG_FRAC_EM ,emfrac);
-		unmatchedTotEMFrac=unmatchedTotEMFrac+emfrac*pfoclus->e(); 
-	    }
-
-	  }
-
-	  ATH_MSG_DEBUG("PFO associated to "<<nCluscPFO<< " cluster, of which " << unmatchedClusters.size() << "unmatched one and unmatched pt "<<unmatchedSumpt);
-	  dec_unmatchedFrac(*pfo)=nCluscPFO>0 ?  float(unmatchedClusters.size())/float(nCluscPFO) : -1;
-	  dec_unmatchedFracPt(*pfo)= totVec.Pt()>0 ? float(unmatchedVec.Pt()/totVec.Pt()): -1;
-	  dec_unmatchedFracSumpt(*pfo)= totSumpt>0 ? float(unmatchedSumpt/totSumpt): -1;
-	  dec_unmatchedFracE(*pfo)= totVec.E()>0 ? float(unmatchedE/totVec.E()): -1;
-	  dec_unmatchedTotEMFrac(*pfo)= totVec.E()>0 ? float(unmatchedTotEMFrac/totVec.E()): -1; 
-	  dec_unmatchedFracEClusterPFO(*pfo)= pfo->e()>0 ? float(unmatchedE/pfo->e()): -1;
-	  dec_unmatchedFracPtClusterPFO(*pfo)= pfo->pt()>0 ? float(unmatchedE/pfo->pt()): -1;
-                                                                                                                                           	  
-   return has_unmatched;
-  }
-
-
-
 }
 

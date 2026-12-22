@@ -47,10 +47,6 @@ namespace met{
     virtual StatusCode extractTopoClusters(const xAOD::IParticle* obj,
                                            std::vector<const xAOD::IParticle*>& tclist,
                                            const met::METAssociator::ConstitHolder& constits, const EventContext& ctx) const final;
-    virtual StatusCode extractPFO(const xAOD::IParticle* obj,
-                                  std::vector<const xAOD::IParticle*>& pfolist,
-                                  const met::METAssociator::ConstitHolder& constits,
-                                  std::map<const xAOD::IParticle*,MissingETBase::Types::constvec_t> &momenta, const EventContext& ctx) const final;
 
     virtual StatusCode extractFE(const xAOD::IParticle* obj,
                                  std::vector<const xAOD::IParticle*>& felist,

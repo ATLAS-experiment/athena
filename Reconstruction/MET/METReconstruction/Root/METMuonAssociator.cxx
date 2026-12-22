@@ -133,68 +133,6 @@ namespace met {
 
   // *********************************************************************************************************
   // Get constituents
-  StatusCode METMuonAssociator::extractPFO(const xAOD::IParticle* obj,
-                                           std::vector<const xAOD::IParticle*>& pfolist,
-                                           const met::METAssociator::ConstitHolder& constits,
-                                           std::map<const IParticle*,MissingETBase::Types::constvec_t>& /*momenta*/, const EventContext& ctx) const
-  {
-    const xAOD::Muon *mu = static_cast<const xAOD::Muon*>(obj);
-    const TrackParticle* idtrack = mu->trackParticle(xAOD::Muon::InnerDetectorTrackParticle);
-    const CaloCluster* muclus = mu->cluster();
-
-    ATH_MSG_VERBOSE("Muon " << mu->index() << " with pt " << mu->pt()
-                    << ", eta "   << mu->eta()
-                    << ", phi " << mu->phi());
-    if(muclus) {
-      ATH_MSG_VERBOSE(" has cluster with "
-                      << "eta "   << muclus->calEta()
-                      << ", phi " << muclus->calPhi()
-                      << ", E "   << muclus->calE()
-                      << " formed of " << muclus->size() << " cells.");
-    }
-    ATH_MSG_VERBOSE("Muon Eloss type: " << mu->energyLossType()
-                    << " Eloss: " << mu->floatParameter(xAOD::Muon::ParamDef::EnergyLoss)
-                    << " MeasuredEloss: " << mu->floatParameter(xAOD::Muon::ParamDef::MeasEnergyLoss)
-                    << " FSR E: " << mu->floatParameter(xAOD::Muon::ParamDef::FSR_CandidateEnergy) );
-
-    // One loop over PFOs
-    for(const auto *const pfo : *constits.pfoCont) {
-      if(pfo->isCharged()) {
-        // get charged PFOs by matching the muon ID track
-        // We set a small -ve pt for cPFOs that were rejected
-        // by the ChargedHadronSubtractionTool
-        const static SG::ConstAccessor<char> PVMatchedAcc("matchedToPV");
-        if(idtrack && pfo->track(0) == idtrack && PVMatchedAcc(*pfo) &&
-           ( !m_cleanChargedPFO || isGoodEoverP(pfo->track(0)) )
-           ) {
-          ATH_MSG_VERBOSE("Accept muon PFO " << pfo << " px, py = " << pfo->p4().Px() << ", " << pfo->p4().Py());
-          ATH_MSG_VERBOSE("Muon PFO index: " << pfo->index() << ", pt: " << pfo->pt() << ", eta: " << pfo->eta() << ", phi: " << pfo->phi() );
-          ATH_MSG_VERBOSE("Muon ID Track index: " << idtrack->index() << ", pt: " << idtrack->pt() << ", eta: " << idtrack->eta() << ", phi: " << idtrack->phi() );
-          pfolist.push_back(pfo);
-          break;
-        } // track match
-      } else {
-        // get neutral PFOs by matching the muon cluster
-        if(muclus && m_doMuonClusterMatch) {
-
-          SG::ReadDecorHandle<CaloClusterContainer, std::vector<ElementLink<CaloClusterContainer> > > tcLinkAcc(m_elementLinkName, ctx);
-                for(const auto& matchel : tcLinkAcc(*muclus)) {
-            if(!matchel.isValid()) {
-              ATH_MSG_DEBUG("Invalid muon-cluster elementLink");
-            } else {
-              if((*matchel)->e()>FLT_MIN && pfo->cluster(0) == *matchel) { // +ve E && matches cluster
-                ATH_MSG_VERBOSE("Tool found cluster " << (*matchel)->index() << " with pt " << (*matchel)->pt() );
-                pfolist.push_back(pfo);
-              }
-            }
-          }
-        } // muon has linked cluster
-      } 
-    } // end of cluster loop
-
-    return StatusCode::SUCCESS;
-  }
-
 
   StatusCode METMuonAssociator::extractFE(const xAOD::IParticle* obj,
                                             std::vector<const xAOD::IParticle*>& felist,
