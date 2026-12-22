@@ -805,6 +805,7 @@ namespace ActsTrk {
                                           std::make_pair(kNTotalSeeds, "Input seeds"),
                                           std::make_pair(kNoTrackParam, "No track parameters"),
                                           std::make_pair(kNUsedSeeds, "Used   seeds"),
+                                          std::make_pair(kNGbtsSeedParams, "Seeds w. GBTS fit params"),
                                           std::make_pair(kNoTrack, "Cannot find track"),
                                           std::make_pair(kNDuplicateSeeds, "Duplicate seeds"),
                                           std::make_pair(kNNoEstimatedParams, "Initial param estimation failed"),
@@ -911,6 +912,7 @@ namespace ActsTrk {
                                                                                       }, // failed seeds i.e. seeds which are not duplicates but did not produce a track
                                                                                       std::vector<TableUtils::SummandDefinition>{TableUtils::defineSummand(kNTotalSeeds, 1)}),
                                                       TableUtils::defineSimpleRatio("duplication / seeds", kNDuplicateSeeds, kNTotalSeeds),
+                                                      TableUtils::defineSimpleRatio("GBTS fit params / seeds", kNGbtsSeedParams, kNTotalSeeds),
                                                       TableUtils::defineSimpleRatio("Rejected seed params / seeds", kNRejectedSeedParams, kNTotalSeeds),
                                                       TableUtils::defineSimpleRatio("selected / CKF tracks", kNSelectedTracks, kNOutputTracks),
                                                       TableUtils::defineSimpleRatio("selected tracks / used seeds", kNSelectedTracks, kNUsedSeeds),
@@ -970,7 +972,7 @@ namespace ActsTrk {
 
         // also dump a table for final tracks over used seeds (ratio_i==6 or 4) showing one row per eta bin
         eta_labels.erase(eta_labels.end() - 1); // drop last line of table which shows again all eta bins summed.
-        std::size_t ratio_i = m_showResolvedStats ? 6 : 4;
+        std::size_t ratio_i = m_showResolvedStats ? 7 : 5; // kNResolvedTracks/kNSelectedTracks or kNSelectedTracks/kNUsedSeeds based on position in ratio_labels
         table_out << makeTable(ratio,
                                ratio_i * ratio_stride,
                                ratio_eta_stride,

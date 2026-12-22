@@ -163,6 +163,8 @@ namespace ActsTrk {
 
     // GbtsNodeStorage
     Gaudi::Property<float> m_maxEndcapClusterwidth {this, "maxEndcapClusterwidth", 0.35, "discards any spacepoints which dr/dz cant be accurately modelled"};
+
+    Gaudi::Property<bool> m_useGbtsSeedParams{this, "useGbtsSeedParams", false, "Get track parameters from GBTS"};
   };
   
 } // namespace

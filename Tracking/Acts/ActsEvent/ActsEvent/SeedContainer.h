@@ -6,10 +6,12 @@
 #define ACTSTRKEVENT_SEEDCONTAINER_H 1
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "EventPrimitives/EventPrimitives.h"
+#include "Acts/Definitions/Algebra.hpp"
 #include "Acts/EventData/SeedContainer.hpp"
 #include "xAODInDetMeasurement/SpacePoint.h"
 
@@ -54,6 +56,11 @@ struct Seed final {
   float quality() const noexcept;
   float vertexZ() const noexcept;
 
+  /// Free track parameters fitted to the seed by the seeding algorithm
+  /// itself (currently: the GBTS tracking filter). Zero when the seed
+  /// carries no such fit; a zero q/p means no usable fit.
+  std::optional<Acts::FreeVector> freeParameters() const noexcept;
+
   // emulate old Acts::Seed methods
   SpacePointRange sp() const noexcept { return spacePoints(); }
   float z() const noexcept { return vertexZ(); }
@@ -75,6 +82,7 @@ struct SeedContainer final {
     m_spacePointCounts.reserve(size);
     m_qualities.reserve(size);
     m_vertexZs.reserve(size);
+    // don't m_freeParameters.reserve() until actually needed
     m_spacePoints.reserve(static_cast<std::size_t>(size * averageSpacePoints));
   }
   void clear() noexcept {
@@ -83,6 +91,7 @@ struct SeedContainer final {
     m_spacePointCounts.clear();
     m_qualities.clear();
     m_vertexZs.clear();
+    m_freeParameters.clear();
     m_spacePoints.clear();
   }
 
@@ -101,6 +110,11 @@ struct SeedContainer final {
   }
   float quality(Index index) const noexcept { return m_qualities[index]; }
   float vertexZ(Index index) const noexcept { return m_vertexZs[index]; }
+
+  std::optional<Acts::FreeVector> freeParameters(Index index) const noexcept {
+    return (index < m_freeParameters.size()) ? m_freeParameters[index]
+                                             : std::nullopt;
+  }
 
   using const_iterator =
       Acts::detail::ContainerIterator<SeedContainer, Seed, Index, true>;
@@ -121,6 +135,22 @@ struct SeedContainer final {
   Seed push_back(const arbitrary_sp_range_t& arbitrarySpacePoints,
                  const xaod_sp_ptr_projector_t& xAODspProjector, float quality,
                  float vertexZ) {
+    push_back_(arbitrarySpacePoints.size(), quality, vertexZ);
+    std::ranges::copy(
+        std::views::transform(arbitrarySpacePoints, xAODspProjector),
+        std::back_inserter(m_spacePoints));
+    return at(m_size++);
+  }
+
+  /// Like the four-argument overload but also stores the free track
+  /// parameters fitted to the seed by the seeding algorithm.
+  template <typename arbitrary_sp_range_t, typename xaod_sp_ptr_projector_t>
+  Seed push_back(const arbitrary_sp_range_t& arbitrarySpacePoints,
+                 const xaod_sp_ptr_projector_t& xAODspProjector, float quality,
+                 float vertexZ, const Acts::FreeVector& freeParams) {
+    m_freeParameters.reserve(m_spacePointOffsets.capacity()); // for first call, reserve enough space (otherwise no effect)
+    m_freeParameters.resize(m_spacePointOffsets.size());      // in case previous calls didn't specify freeParams
+    m_freeParameters.push_back(freeParams);
     push_back_(arbitrarySpacePoints.size(), quality, vertexZ);
     std::ranges::copy(
         std::views::transform(arbitrarySpacePoints, xAODspProjector),
@@ -154,6 +184,9 @@ struct SeedContainer final {
   std::vector<float> m_qualities;
   std::vector<float> m_vertexZs;
 
+  /// Free track parameters per seed, see Seed::freeParameters. Never persisted.
+  std::vector<std::optional<Acts::FreeVector>> m_freeParameters;
+
   std::vector<const xAOD::SpacePoint*> m_spacePoints;
 
   void push_back_(std::size_t nSpacePoints, float quality, float vertexZ) {
@@ -177,11 +210,14 @@ inline float Seed::quality() const noexcept {
 inline float Seed::vertexZ() const noexcept {
   return container().vertexZ(m_index);
 }
+inline std::optional<Acts::FreeVector> Seed::freeParameters() const noexcept {
+  return container().freeParameters(m_index);
+}
 
 }  // namespace ActsTrk
 
 // Set up a CLID for the type:
 #include "AthenaKernel/CLASS_DEF.h"
-CLASS_DEF(ActsTrk::SeedContainer, 1261318102, 2)
+CLASS_DEF(ActsTrk::SeedContainer, 1261318102, 3)
 
 #endif

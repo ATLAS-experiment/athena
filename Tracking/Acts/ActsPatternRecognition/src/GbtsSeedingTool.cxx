@@ -9,6 +9,8 @@
 
 #include "src/GbtsSeedingTool.h"
 
+#include "Acts/Seeding/GbtsSeedFit.hpp"
+
 #include "CxxUtils/inline_hints.h"
 
 #include <algorithm>
@@ -232,17 +234,43 @@ namespace ActsTrk {
     ATH_MSG_VERBOSE("Spacepoints successfully added to node storage");
 
     Acts::SeedContainer seeds;
+    std::vector<std::optional<Acts::Experimental::GbtsSeedFit>> seedFits;
     m_finder->createSeeds(nodeStorage, m_internalRoi.value(), *m_graphBuilder,
-      *m_filter, options, seeds);
+      *m_filter, options, seeds, &seedFits);
 
-    // add seeds to the output container
+
     seedContainer.reserve(seedContainer.size() + seeds.size(), 7.0f);
-    for (auto seed : seeds) {
-      seedContainer.push_back(
-        seed.asConst(),
-        [&](const Acts::SpacePointIndex spIndex) {
-          return tmpSpacePoints[spIndex];
-        });
+    if (!m_useGbtsSeedParams || seedFits.size() != seeds.size()) {
+      if (m_useGbtsSeedParams) {
+        ATH_MSG_WARNING("The GBTS seeder produced " << seeds.size() << " seeds but " << seedFits.size() << " fits - fall back to using SPs");
+      }
+      // add seeds to the output container
+      for (auto seed : seeds) {
+        seedContainer.push_back(
+          seed.asConst(),
+          [&](const Acts::SpacePointIndex spIndex) {
+            return tmpSpacePoints[spIndex];
+          });
+      }
+    } else {
+      // Free track parameters from the fit of the tracking filter, for the seed
+      // parameter estimation. Seeds without a fit of their own (split off a
+      // candidate) carry a zero q/p, which means "fit the space points".
+      // The constant Bz passed to seeding is used for the q/p conversion, the
+      // same field the graph building used for its pT and tau cuts
+      // (the transverse field is neglected, as in bFieldMode=1).
+      for (std::size_t i = 0; i < seeds.size(); ++i) {
+        Acts::FreeVector freeParameters {seedFits[i] ? Acts::Experimental::freeParametersFromGbtsSeedFit(*seedFits[i])
+                                                     : Acts::FreeVector::Zero()};
+        seedContainer.push_back(
+            seeds[i].spacePointIndices(),
+            [&](const Acts::SpacePointIndex spIndex) {
+              return tmpSpacePoints[spIndex];
+            },
+            seeds[i].quality(),
+            seeds[i].vertexZ(),
+            freeParameters);
+      }
     }
 
     ATH_MSG_VERBOSE("Number of seeds created is " << seedContainer.size());

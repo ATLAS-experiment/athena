@@ -682,6 +682,9 @@ namespace ActsTrk
         ++event_stat[category_i][kNTotalSeeds];  // also updated for duplicate seeds
         ++event_stat[category_i][kNUsedSeeds];
 
+        if (estimationStatus == ITrackParamsEstimationTool::kGbtsSeedParams) {
+          ++event_stat[category_i][kNGbtsSeedParams];
+        }
         if (estimationStatus == ITrackParamsEstimationTool::kSeedRefitFailed) {
           ++event_stat[category_i][kNSeedRefitFailure];
         } else if (m_seedPtMinFactor > 0) {

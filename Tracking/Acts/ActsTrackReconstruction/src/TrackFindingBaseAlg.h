@@ -211,6 +211,7 @@ namespace ActsTrk {
       kNTotalSeeds,
       kNoTrackParam,
       kNUsedSeeds,
+      kNGbtsSeedParams,
       kNoTrack,
       kNDuplicateSeeds,
       kNNoEstimatedParams,
