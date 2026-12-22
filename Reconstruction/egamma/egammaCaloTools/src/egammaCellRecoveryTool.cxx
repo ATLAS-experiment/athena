@@ -1,9 +1,10 @@
 /*
-   Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+   Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
  */
 
 #include "egammaCellRecoveryTool.h"
 #include "xAODCaloEvent/CaloCluster.h"
+#include "CaloUtils/CaloCellList.h"
 #include "CaloEvent/CaloCellContainer.h"
 
 egammaCellRecoveryTool::egammaCellRecoveryTool(const std::string& type,
@@ -14,15 +15,14 @@ egammaCellRecoveryTool::egammaCellRecoveryTool(const std::string& type,
   declareInterface<IegammaCellRecoveryTool>(this);
 }
 
-egammaCellRecoveryTool::~egammaCellRecoveryTool()= default;
-
 StatusCode egammaCellRecoveryTool::initialize(){
   ATH_MSG_DEBUG("Initializing egammaCellRecoveryTool");
   return StatusCode::SUCCESS;
 }
 
 StatusCode egammaCellRecoveryTool::execute(const xAOD::CaloCluster& cluster,
-					   Info& info) const {
+					   Info& info,
+					   const CaloDetDescrManager* mgr) const {
 
   double etamax = info.etamax;
   double phimax = info.phimax;
@@ -45,7 +45,11 @@ StatusCode egammaCellRecoveryTool::execute(const xAOD::CaloCluster& cluster,
   }
 
   const CaloCellContainer *caloCells = cluster.getCellLinks()->getCellContainer();
-  for (const auto * cell : *caloCells) {
+  CaloCellList cellList(mgr, caloCells, CaloCell_Base_ID::LAREM);
+  cellList.select(etamax,phimax,0.1,0.1);
+  CaloCellList::list_iterator it = cellList.begin();
+  for (; it != cellList.end(); it++) {
+    const CaloCell *cell = *it;
     if (!cell->caloDDE()) {
       ATH_MSG_WARNING("Calo cell without detector element ?? eta = "
 		      << cell->eta() << " phi = " << cell->phi());
