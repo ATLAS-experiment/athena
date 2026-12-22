@@ -46,7 +46,7 @@ class TruthCollectionsFixerBlock(ConfigBlock):
                 "TruthElectrons", "TruthMuons", "TruthPhotons", "TruthNeutrinos",
                 "TruthTaus",
                 "TruthTop", "TruthBottom",
-                "TruthForwardProtons",
+                "TruthForwardProtons", "TruthLight",
                 "TruthBSM", "TruthBSMWithDecayParticles",
                 "BornLeptons"
             ]
@@ -56,7 +56,7 @@ class TruthCollectionsFixerBlock(ConfigBlock):
                 "TruthElectrons", "TruthMuons", "TruthPhotons", "TruthNeutrinos",
                 "TruthTaus", "TruthTausWithDecayParticles",
                 "TruthTop", "TruthBottom", "TruthCharm", "TruthHFWithDecayParticles",
-                "TruthForwardProtons", "TruthPileupParticles",
+                "TruthForwardProtons", "TruthLight", "TruthPileupParticles",
                 "TruthBSM", "TruthBSMWithDecayParticles",
                 "BornLeptons"
             ]

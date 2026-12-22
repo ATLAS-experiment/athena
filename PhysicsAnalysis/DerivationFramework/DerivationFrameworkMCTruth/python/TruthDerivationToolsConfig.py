@@ -143,6 +143,18 @@ def DFCommonTruthForwardProtonToolCfg(flags, name="DFCommonTruthForwardProtonToo
     acc.addPublicTool(CompFactory.DerivationFramework.TruthCollectionMakerForwardProton(name, **kwargs), primary=True)
     return acc
 
+
+def DFCommonTruthLightToolCfg(flags, name="DFCommonTruthLightTool", **kwargs):
+    """Hard-process outgoing light parton (beforeFSR and afterFSR) truth collection maker"""
+    acc = ComponentAccumulator()
+    kwargs.setdefault("OutputCollectionName", "TruthLight")
+    kwargs.setdefault("KeepNavigationInfo", False)
+    kwargs.setdefault("FillCollection", flags.Input.MCChannelNumber in flags.Derivation.truthLightDSIDs)
+    acc.addPublicTool(CompFactory.DerivationFramework.TruthCollectionMakerLight(name=name, **kwargs),
+                      primary=True)
+    return acc
+
+
 # ==============================================================================
 # Decoration tools
 # ==============================================================================

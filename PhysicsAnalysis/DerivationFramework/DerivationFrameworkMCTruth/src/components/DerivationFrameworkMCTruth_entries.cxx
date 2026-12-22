@@ -8,6 +8,7 @@
 #include "DerivationFrameworkMCTruth/TruthCollectionMakerBSM.h"
 #include "DerivationFrameworkMCTruth/TruthCollectionMakerCharm.h"
 #include "DerivationFrameworkMCTruth/TruthCollectionMakerElectron.h"
+#include "DerivationFrameworkMCTruth/TruthCollectionMakerLight.h"
 #include "DerivationFrameworkMCTruth/TruthCollectionMakerForwardProton.h"
 #include "DerivationFrameworkMCTruth/TruthCollectionMaker.h"
 #include "DerivationFrameworkMCTruth/TruthCollectionMakerMuon.h"
@@ -48,6 +49,7 @@ DECLARE_COMPONENT( TruthCollectionMakerBottom )
 DECLARE_COMPONENT( TruthCollectionMakerBSM )
 DECLARE_COMPONENT( TruthCollectionMakerCharm )
 DECLARE_COMPONENT( TruthCollectionMakerElectron )
+DECLARE_COMPONENT( TruthCollectionMakerLight )
 DECLARE_COMPONENT( TruthCollectionMakerForwardProton )
 DECLARE_COMPONENT( TruthCollectionMakerMuon )
 DECLARE_COMPONENT( TruthCollectionMakerNeutrino )
