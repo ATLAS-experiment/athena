@@ -7,7 +7,6 @@
 #include "xAODJet/JetAccessorMap.h"
 #include "xAODCaloEvent/CaloCluster.h"
 
-#include "xAODPFlow/PFO.h"
 #include "xAODPFlow/FlowElement.h"
 
 #include "JetUtils/JetCaloCalculations.h"
@@ -45,42 +44,6 @@ namespace CaloConstitHelpers {
       const xAOD::CaloCluster* cl = static_cast<const xAOD::CaloCluster*>(it->rawConstituent());
       return cl->eSample( CaloSampling::HEC0) + cl->eSample( CaloSampling::HEC1) + 
         cl->eSample( CaloSampling::HEC2) + cl->eSample( CaloSampling::HEC3);
-    }
-
-  };
-
-  ///****************************************************
-  /// \class PFlowExtractor
-  /// 
-  /// Extract cluster moments when JetConstituents are PFO particles.
-  struct PFOExtractor : public CaloConstitExtractor {
-    virtual ~PFOExtractor()= default;
-    virtual bool valid(JetConstitIterator & it ) const override {
-      const xAOD::PFO* pfo = dynamic_cast<const xAOD::PFO*>(it->rawConstituent());
-      if (pfo!=nullptr) return (!pfo->isCharged());
-      return false;
-    }
-
-    virtual double moment(JetConstitIterator & it , xAOD::CaloCluster::MomentType momentType) const override {
-      float m=0.;
-      const xAOD::PFO* pfo = static_cast<const xAOD::PFO*>(it->rawConstituent()) ;
-      bool ok [[maybe_unused]] = pfo->getClusterMoment(m, momentType );
-      return m;      
-    }
-
-    virtual double time(JetConstitIterator & it) const override {
-      float t=0.;
-      const xAOD::PFO* pfo = static_cast<const xAOD::PFO*>(it->rawConstituent()) ;
-      bool ok[[maybe_unused]] = pfo->attribute( xAOD::PFODetails::eflowRec_TIMING, t);
-      
-      return t;
-    }        
-
-    virtual double energyHEC(JetConstitIterator & it ) const override {
-      float m=0.;
-      const xAOD::PFO* pfo = static_cast<const xAOD::PFO*>(it->rawConstituent()) ;
-      bool ok[[maybe_unused]] = pfo->attribute( xAOD::PFODetails::eflowRec_LAYERENERGY_HEC, m);
-      return m;
     }
 
   };
@@ -186,7 +149,6 @@ namespace CaloConstitHelpers {
   const CaloConstitExtractor* extractorForJet(const xAOD::Jet* jet){
     static const CaloConstitExtractor nullEx;
     static const CaloClusterExtractor clusteEx;
-    static const PFOExtractor pfoEx;
     static const FlowElementExtractor feEx;
 
     if(jet->numConstituents() == 0 ) return &nullEx;    
@@ -196,8 +158,6 @@ namespace CaloConstitHelpers {
     switch(jet->rawConstituent(0)->type() ) {
     case xAOD::Type::CaloCluster: 
       return &clusteEx;
-    case xAOD::Type::ParticleFlow:
-      return &pfoEx;
     case xAOD::Type::FlowElement:
       return &feEx;
     default:

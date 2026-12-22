@@ -7,7 +7,6 @@
 #include "AsgDataHandles/WriteDecorHandle.h"
 #include "JetMomentTools/JetECPSFractionTool.h"
 #include "xAODCaloEvent/CaloCluster.h"
-#include "xAODPFlow/PFO.h"
 #include "xAODPFlow/FlowElement.h"
 #include "CaloGeoHelpers/CaloSampling.h"
 
@@ -70,17 +69,7 @@ double JetECPSFractionTool::energyFraction(const xAOD::Jet& jet) const {
 
     // If constituent is pflow, then look to see if it is cluster-based.
     const CaloCluster* pclu = nullptr;
-    if ( ppar->type() == xAOD::Type::ParticleFlow){
-      const xAOD::PFO* ppfl = static_cast<const xAOD::PFO*>(ppar);
-      if ( !ppfl->isCharged() ) {
-        pclu = ppfl->cluster(0);  // Assume PFO has exactly one cluster.
-        if ( pclu != nullptr ) ATH_MSG_VERBOSE("  Constituent is a PFO pointing to a cluster");
-        else ATH_MSG_WARNING("  Constituent is cluster-based PFO but the cluster is not found.");
-      } else {
-        ATH_MSG_VERBOSE("  Constituent is a PFO pointing to a track");
-      }
-    }
-    else if ( ppar->type() == xAOD::Type::FlowElement){
+    if ( ppar->type() == xAOD::Type::FlowElement){
       const xAOD::FlowElement* pfe = static_cast<const xAOD::FlowElement*>(ppar);
       if(!(pfe->signalType() & xAOD::FlowElement::PFlow)){
         ATH_MSG_WARNING("  Constituent is a FlowElement but not a PFO. This isn't supported; skipping.");

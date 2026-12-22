@@ -8,7 +8,6 @@
 #include "AsgDataHandles/WriteDecorHandle.h"
 #include "xAODJet/JetConstituentVector.h"
 #include "FourMomUtils/xAODP4Helpers.h"
-#include "PFlowUtils/IWeightPFOTool.h"
 
 //**********************************************************************
 

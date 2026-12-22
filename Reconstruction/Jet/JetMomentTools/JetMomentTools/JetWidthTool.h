@@ -18,8 +18,6 @@
 #include "AsgTools/ToolHandle.h"
 #include "AsgDataHandles/WriteDecorHandleKey.h"
 
-#include "PFlowUtils/IWeightPFOTool.h"
-
 class JetWidthTool : public asg::AsgTool,
                      virtual public IJetDecorator {
   ASG_TOOL_CLASS(JetWidthTool, IJetDecorator)
