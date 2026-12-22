@@ -17,7 +17,7 @@ else:
     # Import(s):
     import unittest
     from AnaAlgorithm.AnaAlgorithmConfig import AnaAlgorithmConfig, indentBy
-    from AnaAlgorithm.PythonConfig import PythonConfig
+    from AnaAlgorithm.PythonConfig import CallableStr, PythonConfig
 
     class AlgSequence:
         """Standalone algorithm sequence
@@ -26,27 +26,59 @@ else:
         implementing a simple algorithm sequence for EventLoop jobs.
         """
 
-        def __init__( self, name = "AlgSequence" ):
+        def __init__( self, name = "AlgSequence", **properties ):
             """Algorithm sequence constructor
 
             Keyword arguments:
-              name -- The name of the algorithm sequence (for debugging)
+              name       -- The name of the algorithm sequence (for debugging)
+              properties -- AthSequencer properties, like ModeOR. Except for
+                            Members they are only kept for ComponentAccumulator
+                            (to check them when merging sequences), as
+                            EventLoop runs all algorithms of all sequences.
             """
 
             # Set up the member variables:
             self._name = name
-            self._algsAndSequences = []
+            self._algsAndSequences = list( properties.pop( 'Members', [] ) )
+            self._properties = properties
 
             return
 
+        @property
         def name( self ):
-            """Return the name of this sequence
+            """The name of this sequence, as a string that can also be called
 
             Mainly for debugging purposes, and for when we are embedding
             one sequence into another one.
             """
 
+            return CallableStr( self._name )
+
+        # The rest of the Athena sequencer interface used by
+        # ComponentAccumulator
+        __cpp_type__ = 'AthSequencer'
+        __component_type__ = 'Algorithm'
+
+        def getName( self ):
+            """The name of this sequence, like for Athena configurables"""
+
             return self._name
+
+        def getFullJobOptName( self ):
+            """The "type/name" string, like for Athena configurables"""
+
+            return f'{self.__cpp_type__}/{self._name}'
+
+        @property
+        def Members( self ):
+            """The algorithms and sequences in this sequence, like for the
+            Athena sequencer (the list itself, so it can be modified)"""
+
+            return self._algsAndSequences
+
+        @Members.setter
+        def Members( self, members ):
+            self._algsAndSequences = list( members )
 
         def insert( self, index, algOrSeq ):
             """Insert one algorithm/sequence into this sequence
@@ -193,6 +225,18 @@ else:
             # need to be made smarter at one point.
             return ( self.name() == other.name() )
 
+        def __hash__( self ):
+            """Hash consistent with __eq__, so that sequences can be put in
+            sets (like AthenaCommon.CFElements does)"""
+
+            return hash( self._name )
+
+        def __bool__( self ):
+            """A sequence is true also when empty, like the Athena sequencer
+            (ComponentAccumulator relies on that, despite __len__)"""
+
+            return True
+
         def __str__( self ):
             """Print the algorithm sequence in a user-friendly way
 
@@ -292,6 +336,27 @@ else:
     #
     # Unit tests for the code
     #
+
+    ## Test case for the Athena sequencer interface used by
+    #  ComponentAccumulator
+    class TestAlgSequenceAthenaInterface( unittest.TestCase ):
+
+        ## Test the name, the properties and the Members list
+        def test_interface( self ):
+            alg1 = PythonConfig( 'AlgType1/Algorithm1' )
+            seq = AlgSequence( 'TestSequence', StopOverride = True,
+                               Members = [ alg1 ] )
+            self.assertEqual( seq.name, 'TestSequence' )
+            self.assertEqual( seq.name(), 'TestSequence' )
+            self.assertEqual( seq.getName(), 'TestSequence' )
+            self.assertEqual( seq._properties, { 'StopOverride': True } )
+            seq.Members.append( PythonConfig( 'AlgType2/Algorithm2' ) )
+            self.assertEqual( [ alg.name for alg in seq ],
+                              [ 'Algorithm1', 'Algorithm2' ] )
+            seq.Members = [ alg1 ]
+            self.assertEqual( len( seq ), 1 )
+            self.assertTrue( AlgSequence( 'EmptySequence' ) )
+            return
 
     ## Test case for a sequence with only algorithms in it
     class TestAlgSequenceWithAlgs( unittest.TestCase ):

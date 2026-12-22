@@ -1,9 +1,23 @@
 
 # Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
-import GaudiConfig2
-from GaudiKernel.DataHandle import DataHandle
-import GaudiKernel.GaudiHandles as GaudiHandles
+from AthenaConfiguration.AthConfigFlags import isGaudiEnv
+
+_hasGaudi = isGaudiEnv()
+if _hasGaudi:
+    import GaudiConfig2
+    from GaudiKernel.DataHandle import DataHandle
+    import GaudiKernel.GaudiHandles as GaudiHandles
+    _Configurable = GaudiConfig2.Configurable
+    _PrivateToolHandleArray = GaudiHandles.PrivateToolHandleArray
+else:
+    # No Gaudi (AnalysisBase): the components are EventLoop configurations,
+    # which have no data handles and keep private tool arrays as tuples
+    from AnaAlgorithm.AlgSequence import AlgSequence
+    from AnaAlgorithm.PythonConfig import PythonConfig
+    _Configurable = (PythonConfig, AlgSequence)
+    class DataHandle: pass
+    class _PrivateToolHandleArray: pass
 
 from AthenaCommon.Logging import logging
 from AthenaCommon.Debugging import DbgStage
@@ -44,11 +58,11 @@ def printProperties(msg, c, nestLevel = 0, printDefaults=False):
     for propname, propval in sorted(props.items()):
 
         # Recursively expand these types:
-        if isinstance(propval, GaudiConfig2.Configurable):
+        if isinstance(propval, _Configurable):
             msg.info("%s    * %s: %s", " "*nestLevel, propname, propval.getFullJobOptName())
             printProperties(msg, propval, nestLevel+3, printDefaults)
 
-        elif isinstance(propval, GaudiHandles.PrivateToolHandleArray):
+        elif isinstance(propval, _PrivateToolHandleArray):
             msg.info( "%s    * %s: PrivateToolHandleArray of size %s", " "*nestLevel, propname, len(propval))
             for el in propval:
                 msg.info( "%s    * %s/%s", " "*(nestLevel+3), el.__cpp_type__, el.getName())
@@ -59,6 +73,13 @@ def printProperties(msg, c, nestLevel = 0, printDefaults=False):
             propval = propval.Path
 
         msg.info("%s    * %s: %r", " "*nestLevel, propname, propval)
+
+
+def _checkGaudi():
+    """Running needs Gaudi, EventLoop jobs take the components instead"""
+    if not _hasGaudi:
+        raise ConfigurationError("A ComponentAccumulator can not run without Gaudi, append it to an EventLoop "
+                                 "sequence with AnaAlgorithm.ComponentAccumulatorSupport.appendCAtoAlgSequence")
 
 
 def filterComponents (comps, onlyComponents = []):
@@ -221,7 +242,8 @@ class ComponentAccumulator(AccumulatorCachable):
             def __prop(name):
                 if name in seq._properties:
                     return seq._properties[name]
-                return seq._descriptors[name].default
+                # EventLoop sequences have no defaults (nor control flow)
+                return seq._descriptors[name].default if _hasGaudi else False
             if withDetails:
                 msg.info( "%s\\__ %s (seq: %s %s)", " "*nestLevel, seq.name,
                                 "SEQ" if __prop("Sequential") else "PAR",
@@ -284,6 +306,9 @@ class ComponentAccumulator(AccumulatorCachable):
 
         It is a list of dictionaries containing the: type, key, R / W, the component and name of the property via which it is set
         """
+        if not _hasGaudi:
+            raise ConfigurationError("getIO is not available in EventLoop, which has no data handles")
+
         def __getHandles(comp):
             io = []
             for i in comp.ExtraInputs:
@@ -326,7 +351,7 @@ class ComponentAccumulator(AccumulatorCachable):
         if not isSequence(newseq):
             raise TypeError('{} is not a sequence'.format(newseq.name))
 
-        if not isinstance(newseq, GaudiConfig2.Configurable):
+        if not isinstance(newseq, _Configurable):
             raise ConfigurationError('{} is not the Conf2 Sequence, ComponentAccumulator handles only the former'.format(newseq.name))
 
         algorithmsInside = findAllAlgorithmsByName(newseq)
@@ -480,7 +505,7 @@ class ComponentAccumulator(AccumulatorCachable):
             raise ConfigurationError("Can not find sequence {}".format(sequenceName))
 
         for algo in algorithms:
-            if not isinstance(algo, GaudiConfig2.Configurable):
+            if not isinstance(algo, _Configurable):
                 raise TypeError(f"Attempt to add wrong type: {type(algo).__name__} as event algorithm")
 
             if algo.__component_type__ != "Algorithm":
@@ -530,7 +555,10 @@ class ComponentAccumulator(AccumulatorCachable):
 
     def addCondAlgo(self,algo,primary=False,domain=None):
         """Add Conditions algorithm"""
-        if not isinstance(algo, GaudiConfig2.Configurable):
+        if not _hasGaudi:
+            raise ConfigurationError(f"Can not add conditions algorithm {algo.getName()}: EventLoop has no conditions algorithms")
+
+        if not isinstance(algo, _Configurable):
             raise TypeError(f"Attempt to add wrong type: {type(algo).__name__} as conditions algorithm")
 
         if algo.__component_type__ != "Algorithm":
@@ -566,7 +594,7 @@ class ComponentAccumulator(AccumulatorCachable):
 
     def addService(self, newSvc, primary=False, create=False):
         """Add service and return the deduplicated instance"""
-        if not isinstance(newSvc, GaudiConfig2.Configurable):
+        if not isinstance(newSvc, _Configurable):
             raise TypeError(f"Attempt to add wrong type: {type(newSvc).__name__} as service")
 
         if newSvc.__component_type__ != "Service":
@@ -596,7 +624,7 @@ class ComponentAccumulator(AccumulatorCachable):
     def addAuditor(self, auditor):
         """Add Auditor to ComponentAccumulator and return the deduplicated instance.
         This function will also create the required AuditorSvc."""
-        if not isinstance(auditor, GaudiConfig2.Configurable):
+        if not isinstance(auditor, _Configurable):
             raise TypeError(f"Attempt to add wrong type: {type(auditor).__name__} as auditor")
 
         if auditor.__component_type__ != "Auditor":
@@ -612,11 +640,17 @@ class ComponentAccumulator(AccumulatorCachable):
 
     def addPublicTool(self, newTool, primary=False):
         """Add public tool and return the deduplicated instance."""
-        if not isinstance(newTool, GaudiConfig2.Configurable):
+        if not isinstance(newTool, _Configurable):
             raise TypeError(f"Attempt to add wrong type: {type(newTool).__name__} as public AlgTool")
 
         if newTool.__component_type__ != "AlgTool":
             raise TypeError(f"Attempt to add wrong type: {newTool.__component_type__} as public AlgTool")
+
+        if not _hasGaudi:
+            # EventLoop tools are private, unless the job creates them as public ones
+            if newTool._parent:
+                raise ConfigurationError(f"Public tool {newTool.name} is already attached as a private tool")
+            newTool.setComponentType("AsgTool")
 
         context = createContextForDeduplication("Merging with existing Public Tool", newTool.name, self._componentsContext) # noqa : F841
 
@@ -968,6 +1002,8 @@ class ComponentAccumulator(AccumulatorCachable):
 
 
     def createApp(self):
+        _checkGaudi()
+
         # Set ROOT batch mode
         from PyUtils.Helpers import ROOTSetup
         ROOTSetup(batch = not self.interactive)
@@ -1112,6 +1148,8 @@ class ComponentAccumulator(AccumulatorCachable):
 
         maxEvents: number of events to process (if different from flags)
         """
+        _checkGaudi()
+
         from AthenaCommon import ExitCodes
         from Gaudi.Main import BootstrapHelper
         from os import environ
