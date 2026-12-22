@@ -6,6 +6,7 @@
 
 #include "AthContainers/ConstDataVector.h"
 #include "AthenaMonitoringKernel/Monitored.h"
+#include "FourMomUtils/P4Helpers.h"
 #include "METUtilities/METHelpers.h"
 #include "PATCore/AcceptData.h"
 #include "xAODMissingET/MissingETAssociationHelper.h"
@@ -14,6 +15,8 @@
 #include <array>
 #include <cmath>
 #include <string>
+#include <utility>
+#include <vector>
 
 
 namespace {
@@ -26,6 +29,18 @@ namespace {
     "RefEle", "RefGamma", "RefTau", "RefMuons", "RefJet", "SoftClus", "PVSoftTrk"};
   const std::string finalTrk = "FinalTrk";
   const std::string finalClus = "FinalClus";
+
+  // Vectorial and scalar pT sum of a set of particles
+  std::pair<xAOD::IParticle::FourMom_t, double>
+  calculateParticleSums(const auto& particles) {
+    xAOD::IParticle::FourMom_t fourMom{};
+    double sumPt = 0.0;
+    for (const auto* p : particles) {
+      fourMom += p->p4();
+      sumPt += p->pt();
+    }
+    return {fourMom, sumPt};
+  }
 
 }
 
@@ -103,9 +118,27 @@ namespace MissingEtDQA {
     ATH_CHECK(m_metmaker->rebuildJetMET("RefJet", "SoftClus", "PVSoftTrk", &met, jets.cptr(), coreMet.cptr(), metHelper, true));
     ATH_CHECK(buildFinalMET(met));
 
+    // Jets after JVT but without overlap removal, for the jet differences
+    std::vector<const xAOD::Jet*> jetsNoOR;
+    ATH_CHECK(selectJetsWithoutOR(*metMap, *jets, *coreMet, jetsNoOR));
+
     // Fill histograms
     fillTerms(met, weight);
+    fillCorrelations(met, weight);
     fillSignificance(met, weight);
+    fillDeltaPhi(met, *jets, *muons, *electrons, weight);
+
+    fillDifference(met, "RefEle", selElectrons, weight);
+    fillDifference(met, "RefGamma", selPhotons, weight);
+    fillDifference(met, "RefTau", selTaus, weight);
+    fillDifference(met, "RefMuons", selMuons, weight);
+    fillDifference(met, "RefJet", jetsNoOR, weight);
+
+    fillKinematics<xAOD::Electron>(met, "RefEle", weight);
+    fillKinematics<xAOD::Photon>(met, "RefGamma", weight);
+    fillKinematics<xAOD::TauJet>(met, "RefTau", weight);
+    fillKinematics<xAOD::Muon>(met, "RefMuons", weight);
+    fillKinematics<xAOD::Jet>(met, "RefJet", weight);
 
     if (m_isMC) {
       SG::ReadHandle<xAOD::MissingETContainer> truthMet(m_truthMetKey, ctx);
@@ -149,6 +182,33 @@ namespace MissingEtDQA {
   }
 
 
+  // For difference histograms we need the jets to have JVT applied without OR.
+  // To do this a jets will be fed into a new METMaker with no other particles.
+  // This will apply JVT without considering OR with other particles.
+  StatusCode PhysValMETGM::selectJetsWithoutOR(const xAOD::MissingETAssociationMap& metMap,
+                                               const xAOD::JetContainer& jets,
+                                               const xAOD::MissingETContainer& coreMet,
+                                               std::vector<const xAOD::Jet*>& selected) const
+  {
+    xAOD::MissingETAuxContainer metAux;
+    xAOD::MissingETContainer met;
+    met.setStore(&metAux);
+    xAOD::MissingETAssociationHelper metHelper(&metMap);
+    //METMaker needs a muon term for the rebuildJetMET. Since we want this to only have jets, we produce an empty muon container
+    ConstDataVector<xAOD::MuonContainer> noMuons(SG::VIEW_ELEMENTS);
+
+    ATH_CHECK(m_metmaker->rebuildMET("RefMuons", xAOD::Type::Muon, &met, noMuons.asDataVector(), metHelper));
+    ATH_CHECK(m_metmaker->rebuildJetMET("RefJet", "SoftClus", "PVSoftTrk", &met, &jets, &coreMet, metHelper, true));
+
+    if (const xAOD::MissingET* refJet = met["RefJet"]) {
+      selected = met::getMETElements<xAOD::Jet>(*refJet);
+    } else {
+      ATH_MSG_WARNING("RefJet is missing in the jet only MET");
+    }
+    return StatusCode::SUCCESS;
+  }
+
+
   // ============================ Fill helpers ===============================
 
   // <term>_{met,x,y,phi,sum}
@@ -170,6 +230,67 @@ namespace MissingEtDQA {
     for (const std::string& name : inputTerms) fill(name);
     fill(finalTrk);
     fill(finalClus);
+  }
+
+
+  // <term>_corr vs. {FinalTrk,FinalClus}_corr. Separate variable names, as
+  // the _met variables would also fill the 1D histograms of fillTerms again.
+  void PhysValMETGM::fillCorrelations(const xAOD::MissingETContainer& met, float eventWeight) const
+  {
+    auto weight = Monitored::Scalar<float>("weight", eventWeight);
+    auto trk = Monitored::Scalar<double>(finalTrk + "_corr", met[finalTrk]->met() * toGeV);
+    auto clus = Monitored::Scalar<double>(finalClus + "_corr", met[finalClus]->met() * toGeV);
+
+    // Which term is paired with which final MET is decided in python
+    for (const std::string& name : inputTerms) {
+      const xAOD::MissingET* term = met[name];
+      if (!term) continue;
+      auto et = Monitored::Scalar<double>(name + "_corr", term->met() * toGeV);
+      auto mon = Monitored::Group(m_monTool, weight, et, trk, clus);
+    }
+  }
+
+
+  // {FinalTrk,FinalClus}_dPhi_{leadJet,subleadJet,leadLep}
+  void PhysValMETGM::fillDeltaPhi(const xAOD::MissingETContainer& met, const xAOD::JetContainer& jets,
+                                  const xAOD::MuonContainer& muons, const xAOD::ElectronContainer& electrons,
+                                  float eventWeight) const
+  {
+    double leadPt = 0., subleadPt = 0., leadPhi = 0., subleadPhi = 0.;
+    for (const xAOD::Jet* jet : jets) {
+      if (jet->pt() > leadPt) {
+        subleadPt = leadPt;
+        subleadPhi = leadPhi;
+        leadPt = jet->pt();
+        leadPhi = jet->phi();
+      } else if (jet->pt() > subleadPt) {
+        subleadPt = jet->pt();
+        subleadPhi = jet->phi();
+      }
+    }
+
+    // As in PhysValMET: all muons and electrons, before any selection
+    double lepPt = 0., lepPhi = 0.;
+    auto findLeading = [&](const auto& leptons) {
+      for (const auto* lep : leptons) {
+        if (lep->pt() > lepPt) {
+          lepPt = lep->pt();
+          lepPhi = lep->phi();
+        }
+      }
+    };
+    findLeading(muons);
+    findLeading(electrons);
+
+    auto weight = Monitored::Scalar<float>("weight", eventWeight);
+    for (const std::string& name : {finalTrk, finalClus}) {
+      const double metPhi = met[name]->phi();
+      auto absDPhi = [metPhi](double phi) { return std::abs(P4Helpers::deltaPhi(metPhi, phi)); };
+      auto lead    = Monitored::Scalar<double>(name + "_dPhi_leadJet", absDPhi(leadPhi));
+      auto sublead = Monitored::Scalar<double>(name + "_dPhi_subleadJet", absDPhi(subleadPhi));
+      auto lep     = Monitored::Scalar<double>(name + "_dPhi_leadLep", absDPhi(lepPhi));
+      auto mon = Monitored::Group(m_monTool, weight, lead, sublead, lep);
+    }
   }
 
 
@@ -201,6 +322,51 @@ namespace MissingEtDQA {
       auto dx = Monitored::Scalar<double>(name + "_residual_x", (term->mpx() - truth.mpx()) * toGeV);
       auto dy = Monitored::Scalar<double>(name + "_residual_y", (term->mpy() - truth.mpy()) * toGeV);
       auto mon = Monitored::Group(m_monTool, weight, dx, dy);
+    }
+  }
+
+
+  // MET term (after overlap removal) minus the plain sum of the objects given to the METMaker (before overlap removal)
+  template <class Container>
+  void PhysValMETGM::fillDifference(const xAOD::MissingETContainer& met, const std::string& name,
+                                    const Container& inputs, float eventWeight) const
+  {
+    const xAOD::MissingET* term = met[name];
+    if (inputs.empty() && !(term->sumet() > 0)) return;
+
+    const auto [inputP4, inputSumPt] = calculateParticleSums(inputs);
+    xAOD::IParticle::FourMom_t termP4;
+    termP4.SetPxPyPzE(-term->mpx(), -term->mpy(), 0, term->met());
+
+    auto weight = Monitored::Scalar<float>("weight", eventWeight);
+    auto pt  = Monitored::Scalar<double>(name + "_diff_pt", (termP4.Pt() - inputP4.Pt()) * toGeV);
+    auto px  = Monitored::Scalar<double>(name + "_diff_x", (termP4.Px() - inputP4.Px()) * toGeV);
+    auto py  = Monitored::Scalar<double>(name + "_diff_y", (termP4.Py() - inputP4.Py()) * toGeV);
+    auto phi = Monitored::Scalar<double>(name + "_diff_phi", inputP4.DeltaPhi(termP4));
+    auto sum = Monitored::Scalar<double>(name + "_diff_sum", (term->sumet() - inputSumPt) * toGeV);
+    auto mon = Monitored::Group(m_monTool, weight, pt, px, py, phi, sum);
+  }
+
+
+  // Kinematic histograms for the objects entering the MET terms
+  template <class Particle>
+  void PhysValMETGM::fillKinematics(const xAOD::MissingETContainer& met, const std::string& name,
+                                    float eventWeight) const
+  {
+    const std::vector<const Particle*> particles = met::getMETElements<Particle>(*met[name]);
+
+    {
+      // The weight needs the same length as the plotted variables
+      auto weight = Monitored::Collection("weight", particles, [eventWeight](const Particle*) { return double(eventWeight); });
+      auto pt  = Monitored::Collection(name + "_obj_pt", particles, [](const Particle* p) { return p->pt() * toGeV; });
+      auto eta = Monitored::Collection(name + "_obj_eta", particles, [](const Particle* p) { return p->eta(); });
+      auto phi = Monitored::Collection(name + "_obj_phi", particles, [](const Particle* p) { return p->phi(); });
+      auto mon = Monitored::Group(m_monTool, weight, pt, eta, phi);
+    }
+    {
+      auto weight = Monitored::Scalar<float>("weight", eventWeight);
+      auto n = Monitored::Scalar<int>(name + "_obj_n", static_cast<int>(particles.size()));
+      auto mon = Monitored::Group(m_monTool, weight, n);
     }
   }
 
