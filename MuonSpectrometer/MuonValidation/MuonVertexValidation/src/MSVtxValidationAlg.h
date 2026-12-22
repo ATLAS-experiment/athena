@@ -1,24 +1,16 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef MSVTXVALIDATIONALG_H
 #define MSVTXVALIDATIONALG_H
 
-#include <memory>
-#include <vector>
-#include <string>
-
-#include <TLorentzVector.h>
-#include <TH1.h>
-#include <TMath.h>
 
 #include "AthenaBaseComps/AthHistogramAlgorithm.h"
 #include "StoreGate/ReadHandle.h"
 #include "StoreGate/ReadHandleKey.h"
 
 #include "GaudiKernel/ToolHandle.h"
-#include "GaudiKernel/ITHistSvc.h"
 #include "GaudiKernel/SystemOfUnits.h"
 
 #include "TrigDecisionTool/TrigDecisionTool.h"
@@ -39,7 +31,13 @@
 #include "MuonTesterTree/IParticleFourMomBranch.h"
 #include "MuonTesterTree/ThreeVectorBranch.h"
 #include "MuonPRDTest/SegmentVariables.h"
+#include <memory>
+#include <vector>
+#include <string>
+#include <string_view>
+#include <unordered_set>
 
+class TH1F;
 
 namespace defaults {
    inline constexpr int    Int = -99999;
@@ -79,7 +77,6 @@ class MSVtxValidationAlg: public ::AthHistogramAlgorithm {
       PublicToolHandle<Trig::R3MatchingTool> m_matchingTool{this, "R3MatchingTool", "", "R3MatchingTool (optional)"};
       // struct for easy passing of trigger decisions
       struct TriggerInfo {
-         std::string triggerString;
          std::vector<std::string> names;
          std::vector<bool> passed;
       };
@@ -122,7 +119,7 @@ class MSVtxValidationAlg: public ::AthHistogramAlgorithm {
       // filling helpers
       StatusCode fillLLP(std::vector<const xAOD::TruthParticle*>& llps);
       void fillHits(const xAOD::Vertex* vtx, const std::string& decorator_str, MuonVal::VectorBranch<int>& branch);
-      TriggerInfo getTriggerDecisions(std::string triggerString);
+      TriggerInfo getTriggerDecisions(std::string_view triggerString);
       template <typename T>
       bool getTriggerMatchingDecision(const T* object, TriggerInfo& triggerInfo, float dRmatching);
       StatusCode fillActiveVertices(const EventContext& ctx, const xAOD::Jet* jet);

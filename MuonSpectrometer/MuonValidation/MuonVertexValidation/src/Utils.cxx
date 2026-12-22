@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "Utils.h"
@@ -175,11 +175,12 @@ VtxIso getIso(const xAOD::Vertex *vtx, const xAOD::TrackParticleContainer& Track
     iso.track_pTsum = softTrack_pTsum.mag() != 0. ? softTrack_pTsum.perp()/Gaudi::Units::GeV : -1.;
 
     // isolation towards jets
-    double jet_mindR{99.}; 
+    double jet_mindR{99.};
+    const std::string emFracStr{"EMFrac"};
     for(const xAOD::Jet* Jet : Jets){
         if(Jet->pt() < jetIso_pT) continue;
         // if(!Jet->getAttribute<char>("passJVT")) continue; 
-        double logratio = getCalEnergyLogRatio(Jet->getAttribute<float>("EMFrac"));
+        double logratio = getCalEnergyLogRatio(Jet->getAttribute<float>(emFracStr));
         if(logratio >= jetIso_LogRatio) continue;
 
         double dR = xAOD::P4Helpers::deltaR(vtx_pos.eta(), vtx_pos.phi(), Jet->eta(), Jet->phi());

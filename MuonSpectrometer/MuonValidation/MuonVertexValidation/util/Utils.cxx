@@ -1,10 +1,10 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "Utils.h"
 #include <numeric>
-
+#include <cmath>
 
 namespace MuonVertexValidationMacroUtils {
 
@@ -150,7 +150,7 @@ std::vector<std::vector<Amg::Vector3D>> getConstituentPos(int Nvtx, const std::v
         for (unsigned int k=0; k<obj_x.size(); ++k){
             if (obj_vtx_link[k] == j){consti.push_back(Amg::Vector3D(obj_x[k], obj_y[k], obj_z[k]));}
         }
-        consti_vec.push_back(consti);
+        consti_vec.push_back(std::move(consti));
     }
 
     return consti_vec;

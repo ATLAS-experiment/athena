@@ -1,9 +1,10 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "TrigDecisionTool/ChainGroup.h"
-
+#include <TLorentzVector.h>
+#include <TH1.h>
 #include "MSVtxValidationAlg.h"
 #include "Utils.h"
 
@@ -312,20 +313,11 @@ StatusCode MSVtxValidationAlg::fillJet(const EventContext& ctx) {
 }
 
 
-MSVtxValidationAlg::TriggerInfo MSVtxValidationAlg::getTriggerDecisions(std::string triggerString) {
-    // for the configured trigger chain, store the trigger decision for this event
-    const Trig::ChainGroup* chain = m_trigDec->getChainGroup(triggerString);
-    std::vector<std::string> triggerNames = chain->getListOfTriggers();
-    
-    std::vector<bool> triggerPassed;
-    for (const std::string& triggerName : triggerNames) {
-        if (m_trigDec->isPassed(triggerName)) triggerPassed.push_back(true);
-        else triggerPassed.push_back(false);
-    }
-
-    return {triggerString, triggerNames, triggerPassed};
+MSVtxValidationAlg::TriggerInfo
+MSVtxValidationAlg::getTriggerDecisions(std::string_view triggerString) {
+    const auto* chain = m_trigDec->getChainGroup(triggerString);
+    return {chain->getListOfTriggers(), chain->isPassedForEach()};
 }
-
 
 template <typename T>
 bool MSVtxValidationAlg::getTriggerMatchingDecision(const T* object, TriggerInfo& triggerInfo, float dRmatching) {
