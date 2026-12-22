@@ -5,13 +5,12 @@
 #ifndef MSVTXVALIDATIONMACROUTILS_H
 #define MSVTXVALIDATIONMACROUTILS_H
 
-#include <vector>
-#include <string>
+
 
 #include "GaudiKernel/SystemOfUnits.h"
 #include "FourMomUtils/xAODP4Helpers.h"
 #include "GeoPrimitives/GeoPrimitives.h"
-
+#include <vector>
 
 namespace MuonVertexValidationMacroUtils {
     // fiducial volume definition
