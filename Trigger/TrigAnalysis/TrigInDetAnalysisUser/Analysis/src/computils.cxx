@@ -36,6 +36,7 @@
 #include "TColor.h"
 
 #include "computils.h"
+#include <cstring>
 
 bool LINEF = true;
 bool LINES = false;
@@ -266,20 +267,18 @@ true_mean::true_mean( TH1F* h ) :
 
 
  
-union floaty_t {
+struct floaty_t {
     floaty_t( float n = 0.0f ) : f(n) {}
-
-    /// portable extraction of components
-    /// sign
-    bool negative() const { return i < 0; }
-
-    /// float has 23 bit mentissa
-    int32_t raw_mantissa() const { return i & ((1 << 23) - 1); }
-    /// and an 8 bit exponent 
-    int32_t raw_exponent() const { return (i >> 23) & 0xff; }
- 
-    int32_t i;
-    float   f;
+    int32_t bits() const {
+      int32_t result;
+      static_assert(sizeof(result) == sizeof(f));
+      std::memcpy(&result, &f, sizeof(result));
+      return result;
+    }
+    bool negative() const { return bits() < 0; }
+    int32_t raw_mantissa() const { return bits() & ((1 << 23) - 1); }
+    int32_t raw_exponent() const { return (bits() >> 23) & 0xff; }
+    float f;
 };
  
 
@@ -292,7 +291,7 @@ bool almost_equal( floaty_t a, floaty_t b, int max_diff ) {
   if ( a.negative() != b.negative() ) return false;
   
   // Find the difference in last place units
-  int ulps_diff = std::abs( a.i - b.i );
+  int ulps_diff = std::abs( a.bits() - b.bits() );
   if (ulps_diff <= max_diff) return true;
   
   return false;
