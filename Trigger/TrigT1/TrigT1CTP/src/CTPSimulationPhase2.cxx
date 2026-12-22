@@ -11,7 +11,11 @@
 #include "xAODTrigger/GlobalCTP.h"
 #include "xAODTrigger/GlobalCTPAuxInfo.h"
 
+#include "L1CTCommon/CTP_Constants.h"
+#include "L1CTCommon/CTP_Dataformat.h"
+
 #include "AthenaKernel/RNGWrapper.h"
+#include "AthenaMonitoringKernel/Monitored.h"
 #include "CxxUtils/checker_macros.h"
 
 #include "CLHEP/Random/RandomEngine.h"
@@ -68,6 +72,8 @@ LVL1CTP::CTPSimulationPhase2::initialize() {
    ATH_CHECK( m_resultBuilder.retrieve() );
    ATH_CHECK( m_rngSvc.retrieve() );
 
+   if (!m_monTool.empty()) ATH_CHECK( m_monTool.retrieve() );
+
    return StatusCode::SUCCESS;
 }
 
@@ -111,7 +117,15 @@ LVL1CTP::CTPSimulationPhase2::execute( const EventContext& context ) const {
 
    std::map<std::string, unsigned int> thrMultiMap;
    ATH_CHECK( extractMultiplicities(thrMultiMap, context) );
-   ATH_CHECK( simulateItems(thrMultiMap, context) );
+   if (!m_monTool.empty()) fillInputHistograms(thrMultiMap, context);
+
+   std::vector<uint32_t> tbp, tap, tav;
+   ATH_CHECK( simulateItems(thrMultiMap, tbp, tap, tav, context) );
+   if (!m_monTool.empty()) {
+      fillOutputHistogram("tbp", tbp);
+      fillOutputHistogram("tap", tap);
+      fillOutputHistogram("tav", tav);
+   }
 
    return StatusCode::SUCCESS;
 }
@@ -195,7 +209,10 @@ LVL1CTP::CTPSimulationPhase2::addInternalTriggerMultiplicities(
 
 StatusCode
 LVL1CTP::CTPSimulationPhase2::simulateItems(const std::map<std::string, unsigned int>& thrMultiMap,
-                                      const EventContext& context) const {
+                                            std::vector<uint32_t>& tbp,
+                                            std::vector<uint32_t>& tap,
+                                            std::vector<uint32_t>& tav,
+                                            const EventContext& context) const {
 
    std::vector<uint32_t> tip;
    ATH_CHECK( m_resultBuilder->constructTIPVector( thrMultiMap, tip ) );
@@ -212,7 +229,6 @@ LVL1CTP::CTPSimulationPhase2::simulateItems(const std::map<std::string, unsigned
       ATH_CHECK( m_resultBuilder->buildItemDecision(thrMultiMap, itemDecisionMap, rndmEngine, nullptr) );
    }
 
-   std::vector<uint32_t> tbp, tap, tav;
    uint16_t triggerType(0);
    ATH_CHECK( m_resultBuilder->constructResultVectors( itemDecisionMap, tbp, tap, tav, triggerType ) );
 
@@ -236,4 +252,46 @@ LVL1CTP::CTPSimulationPhase2::simulateItems(const std::map<std::string, unsigned
    ATH_CHECK( ctpResultWriteHandle.record( std::move(result), std::move(resultAux) ) );
 
    return StatusCode::SUCCESS;
+}
+
+
+void
+LVL1CTP::CTPSimulationPhase2::fillInputHistograms(const std::map<std::string, unsigned int>& thrMultiMap,
+                                                  const EventContext& context) const {
+                                    
+   // Make histogram of events per BCID
+   auto bcid = Monitored::Scalar<unsigned int>("bcid", context.eventID().bunch_crossing_id()); // Scalar links number to label
+
+   // Separate keys and values of the map into two vectors for histogramming
+   // (Monitored::Collection needs index access, which std::map lacks)
+   std::vector<std::string> names;
+   std::vector<unsigned int> mults;
+   for (const auto& [thrName, mult] : thrMultiMap) {
+      names.push_back(thrName);
+      mults.push_back(mult);
+   }
+   // Make histogram of multiplicities per threshold name
+   auto mName = Monitored::Collection("thrName", names); // Collection links vector to label
+   auto mMult = Monitored::Collection("thrMult", mults);
+
+   // Group fills each histogram with its own variables when it goes out of scope
+   auto monInputs = Monitored::Group(m_monTool, bcid, mName, mMult);
+}
+
+
+void
+LVL1CTP::CTPSimulationPhase2::fillOutputHistogram(const std::string& stage,
+                                                  const std::vector<uint32_t>& words) const {
+
+   // ctpIDs correspond to the bit positions in the TBP/TAP/TAV vectors
+   // for the payload vector of words, find which ctpIDs are set and fill them into a histogram
+   constexpr unsigned int bitsPerWord = LVL1::CTPDataformat::BITS_PER_WORD;
+   std::vector<unsigned int> ids;
+   for (unsigned int w = 0; w < words.size(); ++w) { // loop over words in the vector
+      for (unsigned int b = 0; b < bitsPerWord; ++b) { // loop over bits in the word
+         if (words[w] & (1u << b)) ids.push_back(w * bitsPerWord + b); // append the ctpID to ids if set
+      }
+   }
+   auto mIds = Monitored::Collection(stage + "Id", ids);
+   auto monStage = Monitored::Group(m_monTool, mIds);
 }
