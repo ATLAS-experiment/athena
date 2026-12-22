@@ -290,7 +290,7 @@ StatusCode TrigMETMonitorAlgorithm::fillHistograms( const EventContext& ctx ) co
     // for histogram filling
     // Fill. First argument is the tool (GMT) name as defined in the py file,
     // all others are the variables to be saved.
-    auto tool = getGroup("TrigMETMonitor");
+    const auto & tool = getGroup("TrigMETMonitor");
 
     // access pileup <mu>
     act_IPBC = eventInfo->actualInteractionsPerCrossing();

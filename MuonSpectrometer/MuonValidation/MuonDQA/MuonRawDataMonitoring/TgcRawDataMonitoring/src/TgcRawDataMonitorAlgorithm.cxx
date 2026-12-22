@@ -94,11 +94,11 @@ StatusCode TgcRawDataMonitorAlgorithm::initialize() {
 	if(sysItem.empty())continue;
 	std::string item = sysItem.substr(4,sysItem.size());// remove "Tit:", "CTP:", "HLT:", "RPC:", "TGC:"
 	if(sysItem.starts_with( "Tit")){
-	  monObj.title = item;
+	  monObj.title = std::move(item);
 	}else if(sysItem.starts_with( "Mul")){
 	  monObj.multiplicity = std::atoi(item.data());
 	}else if(sysItem.starts_with( "CTP")|| sysItem.starts_with( "HLT")){
-	  monObj.trigItem = item;
+	  monObj.trigItem = std::move(item);
 	}else if(sysItem.starts_with( "RPC")){
 	  monObj.rpcThr = std::atoi(item.data());
 	  monObj.rpcR = (item.find('R')!=std::string::npos);
@@ -110,7 +110,7 @@ StatusCode TgcRawDataMonitorAlgorithm::initialize() {
 	  monObj.tgcH = (item.find('H')!=std::string::npos);
 	}
       }
-      m_CtpDecMonObj.push_back(monObj);
+      m_CtpDecMonObj.push_back(std::move(monObj));
     }
   }
 
@@ -121,7 +121,7 @@ StatusCode TgcRawDataMonitorAlgorithm::initialize() {
     for(int i = 0 ; i < arr->GetEntries() ; i++){
       std::string name = arr->At(i)->GetName();
       if(!name.starts_with( "MU"))continue;
-      m_thrMonList.insert(name);
+      m_thrMonList.insert(std::move(name));
     }
   }
 
@@ -1036,7 +1036,7 @@ StatusCode TgcRawDataMonitorAlgorithm::fillHistograms(const EventContext &ctx) c
       double max_dr = getMatchingWindow(mymuon.muon);
       if (AllBCMuonRoIs.size()==0) {
         ATH_MSG_DEBUG("No RoI matching possible as no container has been retrieved");
-        mymuons.push_back(mymuon);
+        mymuons.push_back(std::move(mymuon));
         continue;
       }
       for(const auto& allBcMuonRoI : AllBCMuonRoIs){
@@ -1070,7 +1070,7 @@ StatusCode TgcRawDataMonitorAlgorithm::fillHistograms(const EventContext &ctx) c
         }
       }
       /* store TimedMuon */
-      mymuons.push_back(mymuon);
+      mymuons.push_back(std::move(mymuon));
       mymuon2pv_dz.push_back(dz);
       mymuon2pv_dca.push_back(dca);
     }
@@ -1370,12 +1370,12 @@ return (m.muon->charge()>0);
     }else{
       ATH_MSG_DEBUG("Filling TGC CoinData histograms");
       std::map<int, SG::ReadHandle<Muon::TgcCoinDataContainer> > tgcCoin;
-      tgcCoin[-1] = tgcCoinPrev;
-      tgcCoin[0]  = tgcCoinCurr;
-      tgcCoin[+1] = tgcCoinNext;
+      tgcCoin[-1] = std::move(tgcCoinPrev);
+      tgcCoin[0]  = std::move(tgcCoinCurr);
+      tgcCoin[+1] = std::move(tgcCoinNext);
       if(!m_TgcCoinDataContainerNextNextBCKey.empty()){
 	SG::ReadHandle < Muon::TgcCoinDataContainer > tgcCoinNextNext(m_TgcCoinDataContainerNextNextBCKey, ctx);
-	if(tgcCoinNextNext.isValid())tgcCoin[+2] = tgcCoinNextNext;
+	if(tgcCoinNextNext.isValid())tgcCoin[+2] = std::move(tgcCoinNextNext);
       }
       std::vector< TgcTrig > tgcTrigMap_SL;
       std::vector< TgcTrig > tgcTrigMap_SL_Endcap;
@@ -1568,55 +1568,55 @@ return (m.muon->charge()>0);
 		multiplicity_endcap[ slsector + number_of_trigger_sectors_endcap ]++;
 	      }else if (data->type() == Muon::TgcCoinData::TYPE_SL && data->isForward()) {
 		tgcTrigMap_SL_Forward.push_back(tgcTrig);
-		tgcTrigMap_SL.push_back(tgcTrig);
+		tgcTrigMap_SL.push_back(std::move(tgcTrig));
 		multiplicity_forward[ slsector + number_of_trigger_sectors_forward ]++;
 	      }else if(data->type() == Muon::TgcCoinData::TYPE_HIPT && !data->isForward()){
 		if(tgcTrig.isStrip){
 		  tgcTrigMap_HPT_Endcap_Strip.push_back(tgcTrig);
-		  tgcTrigMap_HPT_Strip.push_back(tgcTrig);
+		  tgcTrigMap_HPT_Strip.push_back(std::move(tgcTrig));
 		}else{
 		  tgcTrigMap_HPT_Endcap_Wire.push_back(tgcTrig);
-		  tgcTrigMap_HPT_Wire.push_back(tgcTrig);
+		  tgcTrigMap_HPT_Wire.push_back(std::move(tgcTrig));
 		}
 	      }else if(data->type() == Muon::TgcCoinData::TYPE_HIPT && data->isForward()){
 		if(tgcTrig.isStrip){
 		  tgcTrigMap_HPT_Forward_Strip.push_back(tgcTrig);
-		  tgcTrigMap_HPT_Strip.push_back(tgcTrig);
+		  tgcTrigMap_HPT_Strip.push_back(std::move(tgcTrig));
 		}else{
 		  tgcTrigMap_HPT_Forward_Wire.push_back(tgcTrig);
-		  tgcTrigMap_HPT_Wire.push_back(tgcTrig);
+		  tgcTrigMap_HPT_Wire.push_back(std::move(tgcTrig));
 		}
 	      }else if(data->type() == Muon::TgcCoinData::TYPE_TRACKLET && !data->isForward()){
 		if(tgcTrig.isStrip){
 		  tgcTrigMap_LPT_Endcap_Strip.push_back(tgcTrig);
-		  tgcTrigMap_LPT_Strip.push_back(tgcTrig);
+		  tgcTrigMap_LPT_Strip.push_back(std::move(tgcTrig));
 		}else{
 		  tgcTrigMap_LPT_Endcap_Wire.push_back(tgcTrig);
-		  tgcTrigMap_LPT_Wire.push_back(tgcTrig);
+		  tgcTrigMap_LPT_Wire.push_back(std::move(tgcTrig));
 		}
 	      }else if(data->type() == Muon::TgcCoinData::TYPE_TRACKLET && data->isForward()){
 		if(tgcTrig.isStrip){
 		  tgcTrigMap_LPT_Forward_Strip.push_back(tgcTrig);
-		  tgcTrigMap_LPT_Strip.push_back(tgcTrig);
+		  tgcTrigMap_LPT_Strip.push_back(std::move(tgcTrig));
 		}else{
 		  tgcTrigMap_LPT_Forward_Wire.push_back(tgcTrig);
-		  tgcTrigMap_LPT_Wire.push_back(tgcTrig);
+		  tgcTrigMap_LPT_Wire.push_back(std::move(tgcTrig));
 		}
 	      }else if(data->type() == Muon::TgcCoinData::TYPE_TRACKLET_EIFI && !data->isForward()){
 		if(tgcTrig.isStrip){
 		  tgcTrigMap_EIFI_Endcap_Strip.push_back(tgcTrig);
-		  tgcTrigMap_EIFI_Strip.push_back(tgcTrig);
+		  tgcTrigMap_EIFI_Strip.push_back(std::move(tgcTrig));
 		}else{
 		  tgcTrigMap_EIFI_Endcap_Wire.push_back(tgcTrig);
-		  tgcTrigMap_EIFI_Wire.push_back(tgcTrig);
+		  tgcTrigMap_EIFI_Wire.push_back(std::move(tgcTrig));
 		}
 	      }else if(data->type() == Muon::TgcCoinData::TYPE_TRACKLET_EIFI && data->isForward()){
 		if(tgcTrig.isStrip){
 		  tgcTrigMap_EIFI_Forward_Strip.push_back(tgcTrig);
-		  tgcTrigMap_EIFI_Strip.push_back(tgcTrig);
+		  tgcTrigMap_EIFI_Strip.push_back(std::move(tgcTrig));
 		}else{
 		  tgcTrigMap_EIFI_Forward_Wire.push_back(tgcTrig);
-		  tgcTrigMap_EIFI_Wire.push_back(tgcTrig);
+		  tgcTrigMap_EIFI_Wire.push_back(std::move(tgcTrig));
 		}
 	      }
 	    }else{ // inner coincidence, i.e. EI/FI/Tile/BIS78/NSW
