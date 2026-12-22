@@ -1,4 +1,4 @@
-#  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 
 import re
 import math
@@ -23,12 +23,13 @@ def get_singlemu_chain_closest_to(chainList, ref_hlt_pt, ref_hlt_type, ref_l1_pt
     chain_data = []
     for chainName in chainList:
       # regexp to match ordinary single-muon HLT chain names
-      match = regex('HLT_mu([0-9]+)(?:_([a-zA-Z_]+))?_(L1MU([0-9]+)[A-Z_]+)').match(chainName)
+      match = regex('(EF|HLT)_mu([0-9]+)(?:_([a-zA-Z_]+))?_(L1MU([0-9]+)[A-Z_]+)').match(chainName)
       if match:
-        hlt_threshold = float(match.group(1))
-        hlt_type = match.group(2) # None, ivarmedium, barrel only...
-        #level1_item = match.group(3) # not used so not assigned
-        level1_threshold = float(match.group(4))
+        #group 1 is EF or HLT, don't need to store that
+        hlt_threshold = float(match.group(2))
+        hlt_type = match.group(3) # None, ivarmedium, barrel only...
+        #level1_item = match.group(4) # not used so not assigned
+        level1_threshold = float(match.group(5))
         if hlt_type is None or hlt_type == 'ivarmedium': # we restrict ourselves to ordinary cases
           chain_data.append((chainName, hlt_type, hlt_threshold, level1_threshold))
 
@@ -54,7 +55,7 @@ def TrigMuonEfficiencyMonTTbarConfig(helper, isPhaseII=False, **kwargs):
     from TrigConfigSvc.TriggerConfigAccess import getHLTMonitoringAccess
     moniAccess = getHLTMonitoringAccess(helper.flags)
     Chains = moniAccess.monitoredChains(signatures="muonMon",monLevels=["shifter","t0","val"])
-    MonitoredChains = [c for c in Chains if 'HLT_mu' in c] # this makes sure we don't consider 2mu, 3mu, 4mu chains
+    MonitoredChains = [c for c in Chains if ('HLT_mu' in c) or ('EF_mu' in c)] # this makes sure we don't consider 2mu, 3mu, 4mu chains
   
     # if mon groups not found fall back to hard-coded trigger monitoring list
     if len(MonitoredChains) == 0:
@@ -89,7 +90,7 @@ def TrigMuonEfficiencyMonTTbarConfig(helper, isPhaseII=False, **kwargs):
         monAlg.TagTrigger = tagandprobe_chain
         monAlg.Method = 'TTbarTagAndProbe'
         monAlg.MonitoredChains = [chain]
-        threshold, level1 = regex('HLT_mu([0-9]+).*_(L1MU[A-Za-z0-9_]+)').match(chain).groups()
+        _, threshold, level1 = regex('(HLT|EF)_mu([0-9]+).*_(L1MU[A-Za-z0-9_]+)').match(chain).groups()
         monAlg.L1Seeds = [regex('L1MU').sub('L1_MU', level1)]
         monAlg.Thresholds = [float(threshold)]
         monAlg.Group = 'Eff_ttbar_'+chain
@@ -111,7 +112,7 @@ def TrigMuonEfficiencyMonZTPConfig(helper, isPhaseII=False, **kwargs):
     from TrigConfigSvc.TriggerConfigAccess import getHLTMonitoringAccess
     moniAccess = getHLTMonitoringAccess(helper.flags)
     Chains = moniAccess.monitoredChains(signatures="muonMon",monLevels=["shifter","t0","val"])
-    MonitoredChains = [c for c in Chains if 'HLT_mu' in c] # this makes sure we don't consider 2mu, 3mu, 4mu chains
+    MonitoredChains = [c for c in Chains if ('HLT_mu' in c) or ('EF_mu' in c)] # this makes sure we don't consider 2mu, 3mu, 4mu chains
           
     # if mon groups not found fall back to hard-coded trigger monitoring list
     if len(MonitoredChains) == 0:
@@ -147,7 +148,7 @@ def TrigMuonEfficiencyMonZTPConfig(helper, isPhaseII=False, **kwargs):
         monAlg.TagTrigger = tagandprobe_chain
         monAlg.Method = 'ZTagAndProbe'
         monAlg.MonitoredChains = [chain]
-        threshold, level1 = regex('HLT_mu([0-9]+).*_(L1MU[A-Za-z0-9_]+)').match(chain).groups()
+        _, threshold, level1 = regex('(HLT|EF)_mu([0-9]+).*_(L1MU[A-Za-z0-9_]+)').match(chain).groups()
         monAlg.L1Seeds = [regex('L1MU').sub('L1_MU', level1)]
         monAlg.Thresholds = [float(threshold)]
         monAlg.Group = 'Eff_ZTP_'+chain
