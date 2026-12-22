@@ -139,8 +139,14 @@ StatusCode TrigEgammaFastElectronReAlgo::execute(const EventContext& ctx) const
   // monitoring
   std::vector<float> calotrkdeta_noextrap_mon; //!< monitor preselection between track eta and cluster before extrapolation 
 
-  auto caloPtMon = Monitored::Collection("PtCalo",   *trigElecColl,  getCaloPt );
-  auto trackPtMon = Monitored::Collection("PtTrack", *trigElecColl, getTkPt );
+  auto caloPtMon = Monitored::Collection("PtCalo",   *trigElecColl,
+                                         [](const xAOD::TrigElectron* el) {
+                                           return el ? el->pt() : -999;} );
+
+  auto trackPtMon = Monitored::Collection("PtTrack", *trigElecColl,
+                                          [](const xAOD::TrigElectron* el) {
+                                            return (el && el->trackParticle()) ? el->trackParticle()->pt() : -999;});
+
   auto caloTrackDEtaMon = Monitored::Collection("CaloTrackdEta", *trigElecColl, &xAOD::TrigElectron::trkClusDeta );
   auto caloTrackDPhiMon = Monitored::Collection("CaloTrackdPhi", *trigElecColl, &xAOD::TrigElectron::trkClusDphi );
   auto etOverPtMon = Monitored::Collection("CaloTrackEoverP", *trigElecColl, &xAOD::TrigElectron::etOverPt );
